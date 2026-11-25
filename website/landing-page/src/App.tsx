@@ -7,6 +7,7 @@ gsap.registerPlugin(ScrollTrigger);
 const GITHUB_URL = 'https://github.com/govtech-responsibleai/metis';
 const DOCS_URL = 'https://govtech-responsibleai.github.io/metis/docs/';
 const PLAYBOOK_URL = 'https://playbooks.aip.gov.sg/evaluation-playbook/';
+const BLOG_POST_URL = 'https://go.gov.sg/metis-blog';
 const FULL_NAME = 'Measurement and Evaluation of Trustworthy Intelligent Systems';
 const INSTALL_CMD = 'git clone https://github.com/govtech-responsibleai/metis.git && cd metis && make install';
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -207,6 +208,10 @@ function Hero() {
   return (
     <section className="hero" id="top">
       <div className="container hero-inner">
+        <a href={BLOG_POST_URL} className="hero-badge" target="_blank" rel="noopener noreferrer">
+          <span className="hero-badge-new">NEW</span>
+          Why we built METIS — read the blog post →
+        </a>
         <h1>Evaluating agents with wisdom.</h1>
         <p className="hero-typing" data-reveal aria-live="polite">{display}<span className="hero-cursor" /></p>
         <div className="hero-actions" data-reveal>
