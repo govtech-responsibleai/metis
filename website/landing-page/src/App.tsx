@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
 
 const GITHUB_URL = 'https://github.com/govtech-responsibleai/metis';
 const DOCS_URL = 'https://govtech-responsibleai.github.io/metis/docs/';
@@ -204,12 +208,12 @@ function Hero() {
     <section className="hero" id="top">
       <div className="container hero-inner">
         <h1>Evaluating agents with wisdom.</h1>
-        <p className="hero-typing" aria-live="polite">{display}<span className="hero-cursor" /></p>
-        <div className="hero-actions">
+        <p className="hero-typing" data-reveal aria-live="polite">{display}<span className="hero-cursor" /></p>
+        <div className="hero-actions" data-reveal>
           <a href="#get-started" className="pill pill-primary">Get started <Arrow /></a>
           <a href={GITHUB_URL} className="pill pill-outline"><Github /> View on GitHub</a>
         </div>
-        <p className="hero-credit">
+        <p className="hero-credit" data-reveal>
           Built by AI Practice, GovTech Singapore · Open source (MIT)
         </p>
       </div>
@@ -217,13 +221,41 @@ function Hero() {
   );
 }
 
+const STATEMENT_TEXT =
+  "Most evaluation tools score an agent's final answer. METIS evaluates the full trajectory: every decision, every tool call, every recovery.";
+
 function Statement() {
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const words = el.querySelectorAll<HTMLSpanElement>('.st-word');
+    gsap.set(words, { color: 'var(--border)' });
+
+    ScrollTrigger.create({
+      trigger: el,
+      start: 'top 78%',
+      end: 'bottom 35%',
+      scrub: true,
+      onUpdate: (self) => {
+        const p = self.progress;
+        words.forEach((w, i) => {
+          const wordP = i / words.length;
+          w.style.color = p > wordP ? 'var(--text)' : 'var(--border)';
+        });
+      },
+    });
+  }, []);
+
   return (
     <section className="statement">
       <div className="container">
-        <p>
-          Most evaluation tools score an agent's final answer. METIS evaluates
-          the full trajectory: every decision, every tool call, every recovery.
+        <p ref={ref}>
+          {STATEMENT_TEXT.split(' ').map((word, i) => (
+            <span key={i} className="st-word">{word} </span>
+          ))}
         </p>
       </div>
     </section>
@@ -231,31 +263,60 @@ function Statement() {
 }
 
 function Parts() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.innerWidth < 900) return;
+
+    const track = el.querySelector<HTMLOListElement>('.parts-track');
+    if (!track) return;
+
+    gsap.to(track, {
+      xPercent: -75,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: el,
+        pin: true,
+        scrub: 0.8,
+        snap: 1 / 3,
+        end: '+=300%',
+      },
+    });
+  }, []);
+
   return (
-    <section className="parts container" id="how">
-      <h2>Four parts, and the files they pass along.</h2>
-      <ol className="cube-grid">
-        {cubeFaces.map(f => (
-          <li
-            key={f.id}
-            className="cube-face"
-            style={{ '--hue': `var(--h-${f.id})`, '--hue-tint': `var(--h-${f.id}-t)` } as React.CSSProperties}
-          >
-            <div className="cube-face-words">
-              <a href={`#${f.id}`}>{f.name}</a>
-              <p>{f.desc}</p>
-              <div className="cube-io">
-                <i>{f.input}</i>
-                <span>→</span>
-                <i>{f.output}</i>
+    <section className="parts" id="how" ref={sectionRef}>
+      <div className="container">
+        <h2 data-reveal>Four parts, and the files they pass along.</h2>
+      </div>
+      <div className="parts-viewport">
+        <ol className="parts-track">
+          {cubeFaces.map(f => (
+            <li
+              key={f.id}
+              className="parts-panel"
+              style={{ '--hue': `var(--h-${f.id})`, '--hue-tint': `var(--h-${f.id}-t)` } as React.CSSProperties}
+            >
+              <div className="parts-panel-inner">
+                <div className="cube-face-words">
+                  <a href={`#${f.id}`}>{f.name}</a>
+                  <p>{f.desc}</p>
+                  <div className="cube-io">
+                    <i>{f.input}</i>
+                    <span>→</span>
+                    <i>{f.output}</i>
+                  </div>
+                </div>
+                <div className="cube-mini">
+                  <MiniPreview id={f.id} />
+                </div>
               </div>
-            </div>
-            <div className="cube-mini">
-              <MiniPreview id={f.id} />
-            </div>
-          </li>
-        ))}
-      </ol>
+            </li>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
@@ -305,16 +366,16 @@ function SceneWizard() {
     <section className="scene" id="wizard" style={{ '--hue': 'var(--h-wizard)', '--hue-tint': 'var(--h-wizard-t)' } as React.CSSProperties}>
       <div className="container scene-inner">
         <div className="scene-copy">
-          <span className="kicker">Wizard</span>
-          <h2>Start with what good looks like.</h2>
+          <span className="kicker" data-reveal>Wizard</span>
+          <h2 data-reveal>Start with what good looks like.</h2>
           <div className="scene-beats">
-            <p className="beat">Describe your agent.</p>
-            <p className="beat">The Wizard asks what should happen.</p>
-            <p className="beat">Your answers become a specification.</p>
-            <p className="beat">Then it writes the tests.</p>
+            <p className="beat" data-reveal>Describe your agent.</p>
+            <p className="beat" data-reveal>The Wizard asks what should happen.</p>
+            <p className="beat" data-reveal>Your answers become a specification.</p>
+            <p className="beat" data-reveal>Then it writes the tests.</p>
           </div>
         </div>
-        <div className="screen">
+        <div className="screen" data-reveal>
           <div className="cols" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
             <div className="pane">
               <div className="pane-head">METIS Wizard</div>
@@ -356,15 +417,15 @@ function SceneEngine() {
     <section className="scene" id="engine" style={{ '--hue': 'var(--h-engine)', '--hue-tint': 'var(--h-engine-t)' } as React.CSSProperties}>
       <div className="container scene-inner">
         <div className="scene-copy">
-          <span className="kicker">Engine</span>
-          <h2>Test the full trajectory.</h2>
+          <span className="kicker" data-reveal>Engine</span>
+          <h2 data-reveal>Test the full trajectory.</h2>
           <div className="scene-beats">
-            <p className="beat">A simulated user starts the conversation.</p>
-            <p className="beat">Your agent answers. Every tool call is traced.</p>
-            <p className="beat">Each test is repeated. One repeat is a trial.</p>
+            <p className="beat" data-reveal>A simulated user starts the conversation.</p>
+            <p className="beat" data-reveal>Your agent answers. Every tool call is traced.</p>
+            <p className="beat" data-reveal>Each test is repeated. One repeat is a trial.</p>
           </div>
         </div>
-        <div className="screen dark">
+        <div className="screen dark" data-reveal>
           <div className="tui">
             <div style={{ marginBottom: 8 }}>
               <span className="dim">METIS Engine Simulate —</span> target-ai-agent
@@ -402,10 +463,10 @@ function SceneEngine() {
                   const colors: Record<string, string> = { TRACE: '#475569', AGENT: 'var(--h-engine)', TOOL: 'var(--accent)', LLM: '#7C3AED' };
                   const bg: Record<string, string> = { TRACE: 'rgba(71,85,105,.15)', AGENT: 'rgba(53,79,141,.12)', TOOL: 'rgba(217,119,6,.12)', LLM: 'rgba(124,58,237,.12)' };
                   return (
-                    <div key={i} className="trace-row" style={{ paddingLeft: (s.depth || 0) * 14 }}>
+                    <div key={i} className="trace-row" data-reveal style={{ paddingLeft: (s.depth || 0) * 14, '--pct': `${s.pct}%`, transitionDelay: `${i * 0.1}s` } as React.CSSProperties}>
                       <span className="trace-type" style={{ background: bg[s.type], color: colors[s.type] }}>{s.type}</span>
                       <span className="trace-name">{s.name}</span>
-                      <div className="trace-bar"><div style={{ width: `${s.pct}%`, background: colors[s.type] }} /></div>
+                      <div className="trace-bar"><div style={{ background: colors[s.type] }} /></div>
                       <span className="trace-ms">{s.ms}</span>
                     </div>
                   );
@@ -424,16 +485,16 @@ function SceneEvaluate() {
     <section className="scene" id="evaluate" style={{ '--hue': 'var(--h-evaluate)', '--hue-tint': 'var(--h-evaluate-t)' } as React.CSSProperties}>
       <div className="container scene-inner">
         <div className="scene-copy">
-          <span className="kicker">Evaluate</span>
-          <h2>Give every trial a verdict.</h2>
+          <span className="kicker" data-reveal>Evaluate</span>
+          <h2 data-reveal>Give every trial a verdict.</h2>
           <div className="scene-beats">
-            <p className="beat">A grader reads one trial.</p>
-            <p className="beat">It gives a score and a reason.</p>
-            <p className="beat">Each criterion has its own grader.</p>
-            <p className="beat">Every trial is graded the same way.</p>
+            <p className="beat" data-reveal>A grader reads one trial.</p>
+            <p className="beat" data-reveal>It gives a score and a reason.</p>
+            <p className="beat" data-reveal>Each criterion has its own grader.</p>
+            <p className="beat" data-reveal>Every trial is graded the same way.</p>
           </div>
         </div>
-        <div className="screen">
+        <div className="screen" data-reveal>
           <div className="cols" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
             <div className="pane">
               <div className="pane-head">Trials</div>
@@ -503,28 +564,67 @@ function SceneEvaluate() {
 }
 
 function SceneInsights() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const counters = el.querySelectorAll<HTMLElement>('[data-count]');
+    counters.forEach((counter) => {
+      const target = parseInt(counter.dataset.count!, 10);
+      const proxy = { val: 0 };
+      ScrollTrigger.create({
+        trigger: counter,
+        start: 'top 85%',
+        once: true,
+        onEnter: () => {
+          gsap.to(proxy, {
+            val: target,
+            duration: 1.2,
+            ease: 'power2.out',
+            snap: { val: 1 },
+            onUpdate: () => { counter.textContent = proxy.val + '%'; },
+          });
+        },
+      });
+    });
+
+    const bars = el.querySelectorAll<HTMLElement>('.bar-fill');
+    bars.forEach((bar) => {
+      const pct = bar.dataset.pct || '0';
+      bar.style.width = '0%';
+      ScrollTrigger.create({
+        trigger: bar,
+        start: 'top 90%',
+        once: true,
+        onEnter: () => { bar.style.width = pct + '%'; },
+      });
+    });
+  }, []);
+
   return (
-    <section className="scene" id="insights" style={{ '--hue': 'var(--h-insights)', '--hue-tint': 'var(--h-insights-t)' } as React.CSSProperties}>
+    <section className="scene" id="insights" ref={sectionRef} style={{ '--hue': 'var(--h-insights)', '--hue-tint': 'var(--h-insights-t)' } as React.CSSProperties}>
       <div className="container scene-inner">
         <div className="scene-copy">
-          <span className="kicker">Insights</span>
-          <h2>Know exactly what to fix.</h2>
+          <span className="kicker" data-reveal>Insights</span>
+          <h2 data-reveal>Know exactly what to fix.</h2>
           <div className="scene-beats">
-            <p className="beat">See how the whole agent scores.</p>
-            <p className="beat">Drill down to the criteria that fail.</p>
-            <p className="beat">Open a trial to see why.</p>
+            <p className="beat" data-reveal>See how the whole agent scores.</p>
+            <p className="beat" data-reveal>Drill down to the criteria that fail.</p>
+            <p className="beat" data-reveal>Open a trial to see why.</p>
           </div>
         </div>
-        <div className="screen">
+        <div className="screen" data-reveal>
           <div className="cols">
             <div className="pane">
               <div className="pane-head">Specification results</div>
               <div className="pane-body">
                 <div className="tree">
                   {treeRows.map((r, i) => (
-                    <div key={i} className={`tree-row t${r.level}${r.low ? ' low' : ''}`}>
+                    <div key={i} className={`tree-row t${r.level}${r.low ? ' low' : ''}`} data-reveal>
                       <span>{r.label}</span>
-                      <b>{r.pct}</b>
+                      <b data-count={parseInt(r.pct)}>{r.pct}</b>
                     </div>
                   ))}
                 </div>
@@ -534,12 +634,12 @@ function SceneInsights() {
               <div className="pane-head">Pass rates by criterion</div>
               <div className="pane-body">
                 {barRows.map((r, i) => (
-                  <div key={i} className="bar-row">
+                  <div key={i} className="bar-row" data-reveal>
                     <span className="bar-label">{r.label}</span>
                     <div className="bar-track">
-                      <div className={`bar-fill ${r.low ? 'fail' : 'pass'}`} style={{ width: `${r.pct}%` }} />
+                      <div className={`bar-fill ${r.low ? 'fail' : 'pass'}`} data-pct={r.pct} />
                     </div>
-                    <span className={`bar-pct ${r.low ? 'fail' : 'pass'}`}>{r.pct}%</span>
+                    <span className={`bar-pct ${r.low ? 'fail' : 'pass'}`} data-count={r.pct}>{r.pct}%</span>
                     <span className="bar-count">{r.count}</span>
                   </div>
                 ))}
@@ -565,14 +665,14 @@ function Closing() {
     <section className="closing-wrap" id="get-started">
       <div className="container">
         <div className="closing">
-          <h2>Run it on your own agent.</h2>
-          <p className="sub">
+          <h2 data-reveal>Run it on your own agent.</h2>
+          <p className="sub" data-reveal>
             METIS runs on your own machine. You paste each command into a terminal.
             Your agent needs an API or a web page, and its traces in Langfuse.
           </p>
           <ol className="steps-list">
             {installSteps.map((s, i) => (
-              <li key={i}>
+              <li key={i} data-reveal>
                 <b>{s.label}</b>
                 <span>{s.desc}</span>
                 {s.cmd ? (
@@ -628,7 +728,31 @@ function Footer() {
 
 /* ── App ── */
 
+function useScrollReveal() {
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.set('[data-reveal]', { opacity: 1, y: 0 });
+      return;
+    }
+    ScrollTrigger.batch('[data-reveal]', {
+      onEnter: (batch) =>
+        gsap.to(batch, {
+          opacity: 1,
+          y: 0,
+          duration: 0.5,
+          ease: 'power2.out',
+          stagger: 0.08,
+          overwrite: true,
+          onComplete: () => batch.forEach((el) => el.classList.add('vis')),
+        }),
+      start: 'top 88%',
+    });
+    return () => ScrollTrigger.getAll().forEach((t) => t.kill());
+  }, []);
+}
+
 export default function App() {
+  useScrollReveal();
   return (
     <>
       <Header />
