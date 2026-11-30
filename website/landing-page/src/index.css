@@ -153,7 +153,7 @@ section[id] { scroll-margin-top: 72px }
 .hero-badge-new { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; color: var(--gold-dark); opacity: 0.7 }
 /* Workshop badge */
 .workshop-badge-wrap { position: relative; margin-bottom: 20px }
-button.hero-badge { cursor: pointer; border: 1px solid var(--line); font: inherit; font-size: 0.8125rem; font-weight: 500; line-height: 1 }
+button.hero-badge { cursor: pointer; border: 1px solid var(--line); font: inherit; font-size: 0.8125rem; font-weight: 500 }
 .workshop-dropdown { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; min-width: 280px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(2, 18, 32, 0.12); display: flex; flex-direction: column; gap: 6px }
 .workshop-heading { font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: 2px }
 .workshop-option { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; background: var(--panel); text-decoration: none; transition: background 0.15s }
@@ -171,7 +171,8 @@ button.hero-badge { cursor: pointer; border: 1px solid var(--line); font: inheri
 .hero-credit { margin-top: 24px; font-size: 0.8125rem; color: var(--muted) }
 
 /* ── Statement ── */
-.statement { max-width: 940px; margin: 0 auto; padding: 120px var(--gutter) 50vh; text-align: center }
+.statement { max-width: 940px; margin: 0 auto; padding: 0 var(--gutter); text-align: center; height: 300vh }
+.statement .container { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; height: 100svh }
 .statement p { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance }
 .statement .w { display: inline-block; transition: opacity 0.4s, filter 0.4s, font-weight 0.3s }
 .js .statement .w:not(.on) { opacity: 0; filter: blur(8px) }
@@ -509,7 +510,7 @@ footer { border-top: 1px solid var(--line) }
   .hero { min-height: auto; padding: 48px 0 64px }
   .hero h1 { font-size: clamp(2rem, 7vw, 2.75rem) }
   .hero-sub { font-size: 1rem }
-  .statement { padding: 60px var(--gutter) 10vh }
+  .statement { height: 200vh }
   .closing-wrap { padding: 64px 0 32px }
   .closing { padding: 20px 16px; border-radius: 16px }
   .header-brand strong { font-size: 1rem }

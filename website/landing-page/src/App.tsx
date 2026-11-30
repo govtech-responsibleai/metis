@@ -93,6 +93,14 @@ function useTypingText() {
     let charIndex = 0
     let deleting = false
 
+    function typeDelay(char: string, next: string) {
+      const base = 45 + Math.random() * 50
+      if (char === " ") return base + Math.random() * 80
+      if (",.?!".includes(next)) return base + Math.random() * 40
+      if (Math.random() < 0.08) return base + 120 + Math.random() * 100
+      return base
+    }
+
     const tick = () => {
       const line = TYPING_LINES[lineIndex]
 
@@ -100,7 +108,8 @@ function useTypingText() {
         charIndex++
         setDisplay(line.slice(0, charIndex))
         if (charIndex < line.length) {
-          timeout = window.setTimeout(tick, 60)
+          const delay = typeDelay(line[charIndex - 1], line[charIndex] || "")
+          timeout = window.setTimeout(tick, delay)
         } else {
           timeout = window.setTimeout(() => {
             deleting = true
@@ -111,11 +120,11 @@ function useTypingText() {
         charIndex--
         setDisplay(line.slice(0, charIndex))
         if (charIndex > 0) {
-          timeout = window.setTimeout(tick, 30)
+          timeout = window.setTimeout(tick, 20 + Math.random() * 20)
         } else {
           deleting = false
           lineIndex = (lineIndex + 1) % TYPING_LINES.length
-          timeout = window.setTimeout(tick, 500)
+          timeout = window.setTimeout(tick, 400 + Math.random() * 300)
         }
       }
     }
@@ -1762,9 +1771,10 @@ function useScrollEngine() {
       const vh = innerHeight
 
       if (statement) {
-        const sr = statement.getBoundingClientRect()
-        const sp = clamp((vh * 0.55 - sr.top) / (vh * 0.5 + sr.height), 0, 1)
-        const lit = Math.round(sp * words.length * 1.15)
+        const section = statement.closest(".statement")!
+        const sr = section.getBoundingClientRect()
+        const sp = clamp(-sr.top / (sr.height - vh), 0, 1)
+        const lit = Math.round(sp * (words.length + 2))
         words.forEach((w, i) => w.classList.toggle("on", i < lit))
         const metisWord = words.find(w => w.textContent === "METIS")
         if (metisWord) {
@@ -1814,6 +1824,12 @@ function useScrollEngine() {
           sc.screen.style.transform = `rotateX(${(1 - enter) * 22 - leave * 14}deg) scale(${sc.fit * (0.9 + 0.1 * enter)})`
 
         const f = beatPosition(sc)
+        const active = Math.min(sc.beats.length - 1, Math.round(f))
+        sc.beats.forEach((b, i) => {
+          b.classList.toggle("active", i === active)
+          b.classList.toggle("done", i < active)
+        })
+
         sc.items.forEach((el) => {
           const on = f >= parseFloat(el.dataset.from!) - LEAD
           if (on !== el.classList.contains("on")) {
