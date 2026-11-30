@@ -1,103 +1,200 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
+import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
 
-gsap.registerPlugin(ScrollTrigger);
+const HeroBustCanvas = lazy(() => import("./HeroBust"))
 
-const GITHUB_URL = 'https://github.com/govtech-responsibleai/metis';
-const DOCS_URL = 'https://govtech-responsibleai.github.io/metis/docs/';
-const PLAYBOOK_URL = 'https://playbooks.aip.gov.sg/evaluation-playbook/';
-const BLOG_POST_URL = 'https://go.gov.sg/metis-blog';
-const FULL_NAME = 'Measurement and Evaluation of Trustworthy Intelligent Systems';
-const INSTALL_CMD = 'git clone https://github.com/govtech-responsibleai/metis.git && cd metis && make install';
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+gsap.registerPlugin(ScrollTrigger)
+
+const GITHUB_URL = "https://github.com/govtech-responsibleai/metis"
+const DOCS_URL = "https://govtech-responsibleai.github.io/metis/docs/"
+const PLAYBOOK_URL = "https://playbooks.aip.gov.sg/evaluation-playbook/"
+const BLOG_POST_URL = "https://go.gov.sg/metis-blog"
+const FULL_NAME =
+  "Measurement and Evaluation of Trustworthy Intelligent Systems"
+const INSTALL_CMD =
+  "git clone https://github.com/govtech-responsibleai/metis.git && cd metis && make install"
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`
 
 /* ── Icons ── */
-const Arrow = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>;
-const Check = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>;
-const Xmark = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>;
+const Arrow = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M4 10h11M11 6l4 4-4 4" />
+  </svg>
+)
+const Check = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m5 10 3 3 7-7" />
+  </svg>
+)
+const Xmark = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m6 6 8 8M14 6l-8 8" />
+  </svg>
+)
 const Github = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" style={{ fill: 'currentColor', stroke: 'none' }}>
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    style={{ fill: "currentColor", stroke: "none" }}
+  >
     <path d="M12 2.7a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 0 1.6 1 1.6 1 .9 1.6 2.4 1.1 2.9.9.1-.7.4-1.1.7-1.3-2.2-.3-4.6-1.1-4.6-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.6 0 3.7-2.3 4.5-4.6 4.7.4.3.7 1 .7 1.9v2.8c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.7Z" />
   </svg>
-);
-const Copy = () => <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>;
+)
+const Sun = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+  </svg>
+)
+const Moon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+)
 
 /* ── Typing animation ── */
 
 const TYPING_LINES = [
-  'How do I evaluate my AI agents?',
-  'What does good evaluation look like?',
-  'Am I testing more than the final answer?',
-  'Can I trace every decision my agent makes?',
-  'What happens when my agent gets it wrong?',
-  'How do I measure what actually matters?',
-  'Do I know which failures to fix first?',
-  'Are my test scenarios realistic enough?',
-  'Is my evaluation repeatable and consistent?',
-  'What should my agents actually do?',
-];
+  "How do I evaluate my AI agents?",
+  "What does good evaluation look like?",
+  "Am I testing more than the final answer?",
+  "Can I trace every decision my agent makes?",
+  "What happens when my agent gets it wrong?",
+  "How do I measure what actually matters?",
+  "Do I know which failures to fix first?",
+  "Are my test scenarios realistic enough?",
+  "Is my evaluation repeatable and consistent?",
+  "What should my agents actually do?",
+]
 
 function useTypingText() {
-  const [display, setDisplay] = useState('');
-  const [showCursor, setShowCursor] = useState(true);
+  const [display, setDisplay] = useState("")
 
   useEffect(() => {
-    let timeout: number;
-    let lineIndex = 0;
-    let charIndex = 0;
-    let deleting = false;
+    let timeout: number
+    let lineIndex = 0
+    let charIndex = 0
+    let deleting = false
 
     const tick = () => {
-      const line = TYPING_LINES[lineIndex];
+      const line = TYPING_LINES[lineIndex]
 
       if (!deleting) {
-        charIndex++;
-        setDisplay(line.slice(0, charIndex));
+        charIndex++
+        setDisplay(line.slice(0, charIndex))
         if (charIndex < line.length) {
-          timeout = window.setTimeout(tick, 60);
+          timeout = window.setTimeout(tick, 60)
         } else {
-          timeout = window.setTimeout(() => { deleting = true; tick(); }, 2800);
+          timeout = window.setTimeout(() => {
+            deleting = true
+            tick()
+          }, 2800)
         }
       } else {
-        charIndex--;
-        setDisplay(line.slice(0, charIndex));
+        charIndex--
+        setDisplay(line.slice(0, charIndex))
         if (charIndex > 0) {
-          timeout = window.setTimeout(tick, 30);
+          timeout = window.setTimeout(tick, 30)
         } else {
-          deleting = false;
-          lineIndex = (lineIndex + 1) % TYPING_LINES.length;
-          timeout = window.setTimeout(tick, 500);
+          deleting = false
+          lineIndex = (lineIndex + 1) % TYPING_LINES.length
+          timeout = window.setTimeout(tick, 500)
         }
       }
-    };
+    }
 
-    timeout = window.setTimeout(tick, 800);
-    return () => clearTimeout(timeout);
-  }, []);
+    timeout = window.setTimeout(tick, 800)
+    return () => clearTimeout(timeout)
+  }, [])
 
-  return { display, showCursor };
+  return { display }
 }
 
 /* ── Data ── */
 
 const cubeFaces = [
-  { id: 'wizard', name: 'Wizard', desc: 'Interviews you and writes down what to test.', input: 'your requirements', output: 'specification.yaml' },
-  { id: 'engine', name: 'Engine', desc: 'Simulated users talk to your agent. Every conversation is recorded.', input: 'specification.yaml', output: 'trials/' },
-  { id: 'evaluate', name: 'Evaluate', desc: 'Graders score each recording against your criteria.', input: 'trials/', output: 'results.json' },
-  { id: 'insights', name: 'Insights', desc: 'Rolls the scores up into one report.', input: 'results.json', output: 'report.html' },
-];
+  {
+    id: "wizard",
+    name: "Wizard",
+    desc: "Interviews you and writes down what to test.",
+    input: "your requirements",
+    output: "specification.yaml",
+  },
+  {
+    id: "engine",
+    name: "Engine",
+    desc: "Simulated users talk to your agent. Every conversation is recorded.",
+    input: "specification.yaml",
+    output: "trials/",
+  },
+  {
+    id: "library",
+    name: "Library",
+    desc: "Graders score each recording against your criteria.",
+    input: "trials/",
+    output: "results.json",
+  },
+  {
+    id: "insights",
+    name: "Insights",
+    desc: "Rolls the scores up into one report.",
+    input: "results.json",
+    output: "report.html",
+  },
+]
 
 const wizMsgs = [
-  { role: 'wizard' as const, text: "Tell me about your target: what it does and who it's for." },
-  { role: 'user' as const, text: "We've built an AI agent for staff. It searches knowledge bases, drafts replies, and manages documents.", files: ['PRD.pdf', 'User Research.docx', 'Policies.pdf'] },
-  { role: 'wizard' as const, text: "I've read your documents. What should happen when a user asks for information from a restricted source?" },
-  { role: 'user' as const, text: "It should only search authorised sources and tell the user if it can't access something." },
-  { role: 'wizard' as const, text: "I'll set that as acceptance criteria: Factual Accuracy, Evidence Source Suitability, and Claim Support by Evidence." },
-  { role: 'user' as const, text: "What about the drafting side — how do we know the replies are correct?" },
-  { role: 'wizard' as const, text: "I'll add a second behaviour for drafting with Output Correctness, Input Interpretation Accuracy, and Capability Limits Handling. Now let me generate test cases." },
-  { role: 'wizard' as const, text: "I've created three personas and two scenarios. Each test case pairs a persona with a scenario and runs multiple trials." },
-];
+  {
+    role: "wizard" as const,
+    text: "Tell me about your target: what it does and who it's for.",
+  },
+  {
+    role: "user" as const,
+    text: "We've built an AI agent for staff. It searches knowledge bases, drafts replies, and manages documents.",
+    files: ["PRD.pdf", "User Research.docx", "Policies.pdf"],
+  },
+  {
+    role: "wizard" as const,
+    text: "I've read your documents. What should happen when a user asks for information from a restricted source?",
+  },
+  {
+    role: "user" as const,
+    text: "It should only search authorised sources and tell the user if it can't access something.",
+  },
+  {
+    role: "wizard" as const,
+    text: "I'll set that as acceptance criteria: Factual Accuracy, Evidence Source Suitability, and Claim Support by Evidence.",
+  },
+  {
+    role: "user" as const,
+    text: "What about the drafting side — how do we know the replies are correct?",
+  },
+  {
+    role: "wizard" as const,
+    text: "I'll add a second behaviour for drafting with Output Correctness, Input Interpretation Accuracy, and Capability Limits Handling. Now let me generate test cases.",
+  },
+  {
+    role: "wizard" as const,
+    text: "I've created three personas and two scenarios. Each test case pairs a persona with a scenario and runs multiple trials.",
+  },
+]
 
 const specYaml = `target:
   name: Target AI Agent
@@ -122,277 +219,789 @@ personas:
   - policy seeker
 scenarios:
   - Draft a reply using a past event record
-  - Retrieve policy details across sources`;
+  - Retrieve policy details across sources`
 
 const engMsgs = [
-  { role: 'user' as const, text: "I need to reply to Priya's thread about the team offsite. Can you check what we decided last year?" },
-  { role: 'agent' as const, text: "Last year's offsite deck shows the team chose Sentosa with 40 attendees and an $18,000 budget. The venue was booked 10 weeks in advance." },
-  { role: 'user' as const, text: "Great, draft a reply suggesting we start booking earlier this time." },
-  { role: 'agent' as const, text: "Hi Priya, thanks for kicking this off. Last year we booked Sentosa 10 weeks ahead and the best rooms were already gone. Could we aim for 14 weeks this time?" },
-  { role: 'user' as const, text: "Make it shorter." },
-  { role: 'agent' as const, text: "Hi Priya, last year we booked 10 weeks out and lost the best rooms. Can we try 14 weeks this time?" },
-];
+  {
+    role: "user" as const,
+    text: "I need to reply to Priya's thread about the team offsite. Can you check what we decided last year?",
+  },
+  {
+    role: "agent" as const,
+    text: "Last year's offsite deck shows the team chose Sentosa with 40 attendees and an $18,000 budget. The venue was booked 10 weeks in advance.",
+  },
+  {
+    role: "user" as const,
+    text: "Great, draft a reply suggesting we start booking earlier this time.",
+  },
+  {
+    role: "agent" as const,
+    text: "Hi Priya, thanks for kicking this off. Last year we booked Sentosa 10 weeks ahead and the best rooms were already gone. Could we aim for 14 weeks this time?",
+  },
+  { role: "user" as const, text: "Make it shorter." },
+  {
+    role: "agent" as const,
+    text: "Hi Priya, last year we booked 10 weeks out and lost the best rooms. Can we try 14 weeks this time?",
+  },
+]
 
 const traceSpans = [
-  { type: 'TRACE', name: 'Trial 1 — TC-001 × knowledge-worker', ms: '35.0s', pct: 100 },
-  { type: 'AGENT', name: 'search_agent', ms: '14.5s', pct: 41, depth: 1 },
-  { type: 'TOOL', name: 'search_knowledge_base("offsite")', ms: '3.1s', pct: 9, depth: 2 },
-  { type: 'TOOL', name: 'read_document("offsite_deck_2025")', ms: '2.4s', pct: 7, depth: 2 },
-  { type: 'AGENT', name: 'drafting_agent', ms: '10.2s', pct: 29, depth: 1 },
-  { type: 'TOOL', name: 'compose_email("re: Offsite planning")', ms: '4.2s', pct: 12, depth: 2 },
-  { type: 'TOOL', name: 'check_policy("travel_policy")', ms: '1.8s', pct: 5, depth: 2 },
-  { type: 'AGENT', name: 'synthesis_agent', ms: '8.5s', pct: 24, depth: 1 },
-  { type: 'LLM', name: 'gpt-4o · Draft reply · 410t', ms: '6.2s', pct: 18, depth: 2 },
-];
+  {
+    type: "TRACE",
+    name: "Trial 1 — TC-001 × knowledge-worker",
+    ms: "35.0s",
+    pct: 100,
+  },
+  { type: "AGENT", name: "search_agent", ms: "14.5s", pct: 41, depth: 1 },
+  {
+    type: "TOOL",
+    name: 'search_knowledge_base("offsite")',
+    ms: "3.1s",
+    pct: 9,
+    depth: 2,
+  },
+  {
+    type: "TOOL",
+    name: 'read_document("offsite_deck_2025")',
+    ms: "2.4s",
+    pct: 7,
+    depth: 2,
+  },
+  { type: "AGENT", name: "drafting_agent", ms: "10.2s", pct: 29, depth: 1 },
+  {
+    type: "TOOL",
+    name: 'compose_email("re: Offsite planning")',
+    ms: "4.2s",
+    pct: 12,
+    depth: 2,
+  },
+  {
+    type: "TOOL",
+    name: 'check_policy("travel_policy")',
+    ms: "1.8s",
+    pct: 5,
+    depth: 2,
+  },
+  { type: "AGENT", name: "synthesis_agent", ms: "8.5s", pct: 24, depth: 1 },
+  {
+    type: "LLM",
+    name: "gpt-4o · Draft reply · 410t",
+    ms: "6.2s",
+    pct: 18,
+    depth: 2,
+  },
+]
 
 const trialRows = [
   { id: 1, factual: false, evidence: false, claim: true },
   { id: 2, factual: true, evidence: true, claim: true },
   { id: 3, factual: false, evidence: true, claim: true },
   { id: 4, factual: true, evidence: true, claim: true },
-];
+]
 
 const treeRows = [
-  { label: 'Target AI Agent', pct: '80%', level: 0 },
-  { label: 'Search & Knowledge Retrieval', pct: '70%', level: 1 },
-  { label: 'Find and use enterprise info', pct: '70%', level: 2 },
-  { label: 'Factual Accuracy', pct: '50%', level: 3, low: true },
-  { label: 'Evidence Source Suitability', pct: '67%', level: 3, low: true },
-  { label: 'Claim Support by Evidence', pct: '92%', level: 3 },
-  { label: 'Draft and verify responses', pct: '89%', level: 2 },
-  { label: 'Output Correctness', pct: '80%', level: 3 },
-  { label: 'Input Interpretation Accuracy', pct: '88%', level: 3 },
-  { label: 'Capability Limits Handling', pct: '100%', level: 3 },
-];
+  { label: "Target AI Agent", pct: "80%", level: 0 },
+  { label: "Search & Knowledge Retrieval", pct: "70%", level: 1 },
+  { label: "Find and use enterprise info", pct: "70%", level: 2 },
+  { label: "Factual Accuracy", pct: "50%", level: 3, low: true },
+  { label: "Evidence Source Suitability", pct: "67%", level: 3, low: true },
+  { label: "Claim Support by Evidence", pct: "92%", level: 3 },
+  { label: "Draft and verify responses", pct: "89%", level: 2 },
+  { label: "Output Correctness", pct: "80%", level: 3 },
+  { label: "Input Interpretation Accuracy", pct: "88%", level: 3 },
+  { label: "Capability Limits Handling", pct: "100%", level: 3 },
+]
 
 const barRows = [
-  { label: 'Factual Accuracy', pct: 50, count: '2/4', low: true },
-  { label: 'Evidence Source Suitability', pct: 67, count: '2/3', low: true },
-  { label: 'Claim Support by Evidence', pct: 92, count: '4/4' },
-  { label: 'Output Correctness', pct: 80, count: '3/4' },
-  { label: 'Input Interpretation Accuracy', pct: 88, count: '4/4' },
-  { label: 'Capability Limits Handling', pct: 100, count: '4/4' },
-];
+  { label: "Factual Accuracy", pct: 50, count: "2/4", low: true },
+  { label: "Evidence Source Suitability", pct: 67, count: "2/3", low: true },
+  { label: "Claim Support by Evidence", pct: 92, count: "4/4" },
+  { label: "Output Correctness", pct: 80, count: "3/4" },
+  { label: "Input Interpretation Accuracy", pct: 88, count: "4/4" },
+  { label: "Capability Limits Handling", pct: 100, count: "4/4" },
+]
 
 const installSteps = [
-  { label: 'Install', desc: 'Download METIS and set it up.', cmd: INSTALL_CMD },
-  { label: 'Describe', desc: 'Open the Wizard and answer its questions.', cmd: 'make run-web' },
-  { label: 'Connect', desc: "Point METIS at your agent's API or web page." },
-  { label: 'Run', desc: 'Simulate users and grade every conversation.', cmd: 'metis engine run --input-dir my-evaluation' },
-  { label: 'Read', desc: 'Build the report and open it.', cmd: 'metis insights report --results-file results.json' },
-];
+  { label: "Install", desc: "Download METIS and set it up.", cmd: INSTALL_CMD },
+  {
+    label: "Describe",
+    desc: "Open the Wizard in your browser, answer its questions, and download the specification.",
+    cmd: "make run-web",
+  },
+  {
+    label: "Connect",
+    desc: "In the Wizard, point METIS at your agent's API or the web page people use, then hit Test connection.",
+    cmd: "metis doctor",
+  },
+  {
+    label: "Run",
+    desc: "Simulated users talk to your agent, then the graders score every conversation.",
+    cmd: "metis engine run --input-dir my-evaluation",
+  },
+  {
+    label: "Read",
+    desc: "Build the report, then open report.html in your browser.",
+    cmd: "metis insights report --results-file experiments/execute/<your-run>/outputs/reports/results.json",
+  },
+]
+
+/* ── Mini previews for the cube faces ── */
+
+function MiniWizard() {
+  return (
+    <div className="mini" aria-hidden="true">
+      <div className="mcard">
+        <p className="mq st" style={{ "--i": 0 } as React.CSSProperties}>
+          What should happen when a user asks for information from a restricted
+          source?
+        </p>
+        <p className="ma st" style={{ "--i": 2 } as React.CSSProperties}>
+          It should only search authorised sources.
+        </p>
+      </div>
+      <div className="mcard st" style={{ "--i": 4 } as React.CSSProperties}>
+        <span className="mlabel">Expected behaviours</span>
+        <div className="eb">
+          <code>EB-1</code>
+          <b>Find and use enterprise information</b>
+          <span className="st" style={{ "--i": 6 } as React.CSSProperties}>
+            Factual accuracy
+          </span>
+          <span className="st" style={{ "--i": 7 } as React.CSSProperties}>
+            Evidence source suitability
+          </span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MiniEngine() {
+  return (
+    <div className="mini term" aria-hidden="true">
+      <div className="st" style={{ "--i": 0 } as React.CSSProperties}>
+        <b>METIS Engine Simulate</b>{" "}
+        <span className="dim">— target-ai-agent</span>
+      </div>
+      <div className="mm st" style={{ "--i": 1 } as React.CSSProperties}>
+        <span className="dim">Scenarios</span>
+        <i style={{ "--w": "33.3%" } as React.CSSProperties} />
+        <span>1/3</span>
+      </div>
+      <div className="mm st" style={{ "--i": 2 } as React.CSSProperties}>
+        <span className="dim">Trials</span>
+        <i style={{ "--w": "44.4%" } as React.CSSProperties} />
+        <span>4/9</span>
+      </div>
+      <div className="gap st" style={{ "--i": 4 } as React.CSSProperties}>
+        <b>Ongoing scenario: TC-001</b>
+        <br />
+        <span className="gold">● [w0] knowledge-worker simulating</span>
+      </div>
+      <div className="gap st" style={{ "--i": 6 } as React.CSSProperties}>
+        <b>Ongoing scenario: TC-002</b>
+        <br />
+        <span className="gold">● [w1] focused-questioner simulating</span>
+      </div>
+      <div className="gap dim st" style={{ "--i": 8 } as React.CSSProperties}>
+        [TC-001] [sim] turn 2 of 3
+      </div>
+    </div>
+  )
+}
+
+function MiniLibrary() {
+  return (
+    <div className="mini" aria-hidden="true">
+      <div className="mcard mtable">
+        <span className="mh">Trial</span>
+        <span className="mh">Factual accuracy</span>
+        <span className="mh">Evidence source</span>
+        <span className="mh">Claim support</span>
+        {trialRows.map((r) => (
+          <div key={r.id} className="row">
+            <b>Trial {r.id}</b>
+            <span>
+              <span
+                className={`badge ${r.factual ? "pass" : "fail"} st`}
+                style={{ "--i": r.id * 3 - 2 } as React.CSSProperties}
+              >
+                {r.factual ? (
+                  <>
+                    <Check /> Passed
+                  </>
+                ) : (
+                  <>
+                    <Xmark /> Failed
+                  </>
+                )}
+              </span>
+            </span>
+            <span>
+              <span
+                className={`badge ${r.evidence ? "pass" : "fail"} st`}
+                style={{ "--i": r.id * 3 - 1 } as React.CSSProperties}
+              >
+                {r.evidence ? (
+                  <>
+                    <Check /> Passed
+                  </>
+                ) : (
+                  <>
+                    <Xmark /> Failed
+                  </>
+                )}
+              </span>
+            </span>
+            <span>
+              <span
+                className={`badge ${r.claim ? "pass" : "fail"} st`}
+                style={{ "--i": r.id * 3 } as React.CSSProperties}
+              >
+                {r.claim ? (
+                  <>
+                    <Check /> Passed
+                  </>
+                ) : (
+                  <>
+                    <Xmark /> Failed
+                  </>
+                )}
+              </span>
+            </span>
+          </div>
+        ))}
+        <div
+          className="row foot st"
+          style={{ "--i": 13 } as React.CSSProperties}
+        >
+          <b>Passed</b>
+          <span>2 of 4</span>
+          <span>3 of 4</span>
+          <span>4 of 4</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MiniInsights() {
+  return (
+    <div className="mini" aria-hidden="true">
+      <div className="mcard" style={{ padding: 10 }}>
+        <svg className="mtree" viewBox="0 0 272 172" role="presentation">
+          <text className="col" x="1" y="8">
+            TARGET
+          </text>
+          <text className="col" x="83" y="8">
+            FEATURE
+          </text>
+          <text className="col" x="169" y="8">
+            CRITERION
+          </text>
+          <path
+            className="edge sel st"
+            style={{ "--i": 1 } as React.CSSProperties}
+            d="M69 91C75.5 91 75.5 53 82 53"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 1 } as React.CSSProperties}
+            d="M69 91C75.5 91 75.5 141 82 141"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 3 } as React.CSSProperties}
+            d="M154 53C161.0 53 161.0 33 168 33"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 3 } as React.CSSProperties}
+            d="M154 53C161.0 53 161.0 69 168 69"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 3 } as React.CSSProperties}
+            d="M154 53C161.0 53 161.0 105 168 105"
+          />
+          <g className="node st" style={{ "--i": 0 } as React.CSSProperties}>
+            <rect x="1" y="76" width="68" height="30" rx="6" />
+            <circle cx="10" cy="87" r="2.6" />
+            <text x="17" y="90">
+              AI agent
+            </text>
+            <text className="pct" x="17" y="100">
+              80%
+            </text>
+          </g>
+          <g
+            className="node sel st"
+            style={{ "--i": 2 } as React.CSSProperties}
+          >
+            <rect x="82" y="38" width="72" height="30" rx="6" />
+            <circle cx="91" cy="49" r="2.6" />
+            <text x="98" y="52">
+              Search
+            </text>
+            <text className="pct" x="98" y="62">
+              70%
+            </text>
+          </g>
+          <g className="node st" style={{ "--i": 2 } as React.CSSProperties}>
+            <rect x="82" y="126" width="72" height="30" rx="6" />
+            <circle cx="91" cy="137" r="2.6" />
+            <text x="98" y="140">
+              Drafting
+            </text>
+            <text className="pct" x="98" y="150">
+              89%
+            </text>
+          </g>
+          <g
+            className="node low st"
+            style={{ "--i": 4 } as React.CSSProperties}
+          >
+            <rect x="168" y="18" width="103" height="30" rx="6" />
+            <circle cx="177" cy="29" r="2.6" />
+            <text x="184" y="32">
+              Factual accuracy
+            </text>
+            <text className="pct" x="184" y="42">
+              50%
+            </text>
+          </g>
+          <g
+            className="node low st"
+            style={{ "--i": 5 } as React.CSSProperties}
+          >
+            <rect x="168" y="54" width="103" height="30" rx="6" />
+            <circle cx="177" cy="65" r="2.6" />
+            <text x="184" y="68">
+              Evidence source
+            </text>
+            <text className="pct" x="184" y="78">
+              67%
+            </text>
+          </g>
+          <g className="node st" style={{ "--i": 6 } as React.CSSProperties}>
+            <rect x="168" y="90" width="103" height="30" rx="6" />
+            <circle cx="177" cy="101" r="2.6" />
+            <text x="184" y="104">
+              Claim support
+            </text>
+            <text className="pct" x="184" y="114">
+              92%
+            </text>
+          </g>
+          <g className="st" style={{ "--i": 3 } as React.CSSProperties}>
+            <circle className="more" cx="160" cy="141" r="4.5" />
+            <path d="M157.5 141h5M160 138.5v5" fill="none" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  )
+}
+
+/* ── Theme ── */
+
+function useTheme() {
+  const [theme, setTheme] = useState<string>(() => {
+    try {
+      const stored = localStorage.getItem("metis-theme")
+      if (stored === "light" || stored === "dark") return stored
+    } catch {}
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  })
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme)
+  }, [theme])
+
+  const toggle = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem("metis-theme", next)
+      } catch {}
+      return next
+    })
+  }, [])
+
+  return { theme, toggle }
+}
 
 /* ── Components ── */
 
-function Header() {
+function Header({ theme, onToggle }: { theme: string; onToggle: () => void }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const mq = matchMedia("(min-width: 769px)")
+    const handler = () => { if (mq.matches) setMenuOpen(false) }
+    mq.addEventListener("change", handler)
+    return () => mq.removeEventListener("change", handler)
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function close(e: MouseEvent) {
+      if (navRef.current && !navRef.current.contains(e.target as Node))
+        setMenuOpen(false)
+    }
+    document.addEventListener("click", close)
+    return () => document.removeEventListener("click", close)
+  }, [menuOpen])
+
   return (
     <header className="site-header">
       <div className="container header-inner">
         <a href="#top" className="header-brand">
-          <img src={asset('metis-mark.png')} alt="" width={32} height={32} />
+          <img src={asset("metis-mark.png")} alt="" width={32} height={32} />
           <strong>METIS</strong>
         </a>
-        <nav className="header-nav">
-          <a href="#how">How it works</a>
-          <a href={DOCS_URL}>Docs</a>
-          <a href={GITHUB_URL}>GitHub</a>
-          <a href="#get-started" className="pill pill-primary">Get started</a>
+        <nav ref={navRef} className={`header-nav${menuOpen ? " nav-open" : ""}`}>
+          <button
+            className="nav-toggle"
+            onClick={() => setMenuOpen(v => !v)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+          >
+            <span className="nav-toggle-bar" />
+            <span className="nav-toggle-bar" />
+            <span className="nav-toggle-bar" />
+          </button>
+          <div className="nav-links">
+            <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
+            <a href={DOCS_URL}>Docs</a>
+            <a href={GITHUB_URL}>GitHub</a>
+          </div>
+          <button
+            className="theme-toggle"
+            onClick={onToggle}
+            aria-label={
+              theme === "dark"
+                ? "Switch to light theme"
+                : "Switch to dark theme"
+            }
+          >
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </button>
+          <a href="#get-started" className="pill pill-primary" onClick={() => setMenuOpen(false)}>
+            Get started
+          </a>
         </nav>
       </div>
     </header>
-  );
+  )
+}
+
+function HeroBust() {
+  const [show, setShow] = useState(false)
+  const canvasRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setShow(window.innerWidth >= 768)
+    const mq = matchMedia("(min-width: 768px)")
+    const handler = (e: MediaQueryListEvent) => setShow(e.matches)
+    mq.addEventListener("change", handler)
+    return () => mq.removeEventListener("change", handler)
+  }, [])
+
+  useEffect(() => {
+    if (!show) return
+    const el = canvasRef.current
+    if (!el) return
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+
+    let raf = 0
+    function update() {
+      if (!el) return
+      const heroH = el.closest(".hero")?.clientHeight ?? window.innerHeight
+      const progress = Math.min(1, Math.max(0, window.scrollY / heroH))
+      el.style.opacity = String(1 - progress * 1.2)
+      raf = 0
+    }
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    addEventListener("scroll", onScroll, { passive: true })
+    update()
+    return () => {
+      removeEventListener("scroll", onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [show])
+
+  if (!show) return null
+
+  return (
+    <div className="hero-canvas" ref={canvasRef} aria-hidden="true">
+      <Suspense fallback={null}>
+        <HeroBustCanvas />
+      </Suspense>
+    </div>
+  )
+}
+
+const WORKSHOP_GOV_URL = "#"
+const WORKSHOP_INDUSTRY_URL = "#"
+
+function WorkshopBadge() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    function close(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener("click", close)
+    return () => document.removeEventListener("click", close)
+  }, [open])
+
+  return (
+    <div className="workshop-badge-wrap" ref={ref}>
+      <button
+        className="hero-badge"
+        onClick={() => setOpen((v) => !v)}
+        type="button"
+      >
+        <span className="hero-badge-new">EVENT</span>
+        Register for our workshop →
+      </button>
+      {open && (
+        <div className="workshop-dropdown">
+          <p className="workshop-heading">Choose your track</p>
+          <a href={WORKSHOP_GOV_URL} className="workshop-option">
+            <span>Singapore Government</span>
+            <span className="workshop-soon">Coming soon — Jan 2027</span>
+          </a>
+          <a href={WORKSHOP_INDUSTRY_URL} className="workshop-option">
+            <span>Industry</span>
+            <span className="workshop-soon">Coming soon — Jan 2027</span>
+          </a>
+        </div>
+      )}
+    </div>
+  )
 }
 
 function Hero() {
-  const { display } = useTypingText();
+  const { display } = useTypingText()
   return (
     <section className="hero" id="top">
-      <div className="container hero-inner">
-        <a href={BLOG_POST_URL} className="hero-badge" target="_blank" rel="noopener noreferrer">
-          <span className="hero-badge-new">NEW</span>
-          Why we built METIS — read the blog post →
-        </a>
-        <h1>Evaluating agents with wisdom.</h1>
-        <p className="hero-typing" data-reveal aria-live="polite">{display}<span className="hero-cursor" /></p>
-        <div className="hero-actions" data-reveal>
-          <a href="#get-started" className="pill pill-primary">Get started <Arrow /></a>
-          <a href={GITHUB_URL} className="pill pill-outline"><Github /> View on GitHub</a>
+      <div className="hero-layout">
+        <div className="hero-inner">
+          <a
+            href={BLOG_POST_URL}
+            className="hero-badge"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="hero-badge-new">NEW</span>
+            Read our blog post →
+          </a>
+          <WorkshopBadge />
+          <h1>
+            Evaluating agents with <strong>confidence.</strong>
+          </h1>
+          <p className="hero-typing" aria-live="polite">
+            {display}
+            <span className="hero-cursor" />
+          </p>
+          <div className="hero-actions" data-reveal>
+            <a href="#get-started" className="pill pill-primary">
+              Get started <Arrow />
+            </a>
+            <a href={GITHUB_URL} className="pill pill-outline">
+              <Github /> View on GitHub
+            </a>
+          </div>
         </div>
-        <p className="hero-credit" data-reveal>
-          Built by AI Practice, GovTech Singapore · Open source (MIT)
-        </p>
+        <HeroBust />
       </div>
     </section>
-  );
+  )
 }
 
 const STATEMENT_TEXT =
-  "Most evaluation tools score an agent's final answer. METIS evaluates the full trajectory: every decision, every tool call, every recovery.";
+  "Most evaluation tools score an agent's final answer. METIS evaluates the full trajectory: every decision, every tool call, every recovery."
 
 function Statement() {
-  const ref = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const words = el.querySelectorAll<HTMLSpanElement>('.st-word');
-    gsap.set(words, { color: 'var(--border)' });
-
-    ScrollTrigger.create({
-      trigger: el,
-      start: 'top 78%',
-      end: 'bottom 35%',
-      scrub: true,
-      onUpdate: (self) => {
-        const p = self.progress;
-        words.forEach((w, i) => {
-          const wordP = i / words.length;
-          w.style.color = p > wordP ? 'var(--text)' : 'var(--border)';
-        });
-      },
-    });
-  }, []);
-
   return (
     <section className="statement">
       <div className="container">
-        <p ref={ref}>
-          {STATEMENT_TEXT.split(' ').map((word, i) => (
-            <span key={i} className="st-word">{word} </span>
-          ))}
-        </p>
+        <p id="statement">{STATEMENT_TEXT}</p>
+        <img
+          src={asset("metis-no-bg.png")}
+          alt="Metis bust"
+          className="statement-bust"
+          width={400}
+          height={400}
+        />
       </div>
     </section>
-  );
+  )
+}
+
+const MINI_COMPONENTS: Record<string, React.FC> = {
+  wizard: MiniWizard,
+  engine: MiniEngine,
+  library: MiniLibrary,
+  insights: MiniInsights,
 }
 
 function Parts() {
-  const sectionRef = useRef<HTMLElement>(null);
+  const cubeRef = useRef<HTMLOListElement>(null)
+  const stepsRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (window.innerWidth < 900) return;
+    const sec = sectionRef.current!
+    const cube = cubeRef.current!
+    const steps = stepsRef.current!
+    if (!sec || !cube || !steps) return
+    const cards = Array.from(cube.querySelectorAll<HTMLElement>(".side4"))
+    if (!cards.length) return
+    const n = cards.length
 
-    const track = el.querySelector<HTMLOListElement>('.parts-track');
-    if (!track) return;
+    function isCarousel() {
+      return !document.documentElement.classList.contains("scrolly") && innerWidth < 1000
+    }
 
-    gsap.to(track, {
-      xPercent: -75,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: el,
-        pin: true,
-        scrub: 0.8,
-        snap: 1 / 3,
-        end: '+=300%',
-      },
-    });
-  }, []);
+    let prev = -1
+    function update() {
+      if (!isCarousel()) return
+      const r = sec.getBoundingClientRect()
+      const progress = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
+      const idx = Math.min(n - 1, Math.floor(progress * n))
+      if (idx === prev) return
+      prev = idx
+      const cardW = cards[0].offsetWidth
+      const gap = 16
+      cards.forEach((c) => {
+        c.style.transform = `translateX(${-idx * (cardW + gap)}px)`
+      })
+      Array.from(steps.children).forEach((s, i) =>
+        s.classList.toggle("active", i === idx),
+      )
+    }
+
+    function onScroll() { requestAnimationFrame(update) }
+    addEventListener("scroll", onScroll, { passive: true })
+    update()
+    return () => removeEventListener("scroll", onScroll)
+  }, [])
+
+  function scrollToCard(i: number) {
+    const section = sectionRef.current
+    if (!section) return
+    const r = section.getBoundingClientRect()
+    const sectionTop = scrollY + r.top
+    const scrollRange = r.height - innerHeight
+    const target = sectionTop + (i / cubeFaces.length) * scrollRange
+    scrollTo({ top: target, behavior: "smooth" })
+  }
 
   return (
     <section className="parts" id="how" ref={sectionRef}>
-      <div className="container">
-        <h2 data-reveal>Four parts, and the files they pass along.</h2>
-      </div>
-      <div className="parts-viewport">
-        <ol className="parts-track">
-          {cubeFaces.map(f => (
-            <li
+      <div className="parts-pin">
+        <h2>Four parts, and the files they pass along.</h2>
+        <div className="cube-progress" id="cube-progress" ref={stepsRef}>
+          {cubeFaces.map((f, i) => (
+            <div
               key={f.id}
-              className="parts-panel"
-              style={{ '--hue': `var(--h-${f.id})`, '--hue-tint': `var(--h-${f.id}-t)` } as React.CSSProperties}
+              className={`cube-step${i === 0 ? " active" : ""}`}
+              style={{ "--step-hue": `var(--h-${f.id})`, "--step-tint": `var(--h-${f.id}-t)` } as React.CSSProperties}
+              onClick={() => scrollToCard(i)}
             >
-              <div className="parts-panel-inner">
-                <div className="cube-face-words">
-                  <a href={`#${f.id}`}>{f.name}</a>
-                  <p>{f.desc}</p>
-                  <div className="cube-io">
-                    <i>{f.input}</i>
-                    <span>→</span>
-                    <i>{f.output}</i>
-                  </div>
-                </div>
-                <div className="cube-mini">
-                  <MiniPreview id={f.id} />
-                </div>
-              </div>
-            </li>
+              {f.name}
+            </div>
           ))}
-        </ol>
+        </div>
+        <div className="cube-wrap" id="cube-wrap">
+          <ol className="cube" id="parts-cube" ref={cubeRef}>
+            {cubeFaces.map((f) => {
+              const Mini = MINI_COMPONENTS[f.id]
+              return (
+                <li
+                  key={f.id}
+                  className="side4"
+                  style={
+                    {
+                      "--hue": `var(--h-${f.id})`,
+                      "--hue-tint": `var(--h-${f.id}-t)`,
+                    } as React.CSSProperties
+                  }
+                >
+                  <Mini />
+                  <div className="words">
+                    <a href={`#${f.id}`}>{f.name}</a>
+                    <p>{f.desc}</p>
+                    <div className="io">
+                      <span className="pair">
+                        <i>{f.input}</i> goes in,
+                      </span>
+                      <span className="pair">
+                        <i>{f.output}</i> comes out
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
       </div>
     </section>
-  );
+  )
 }
 
-function MiniPreview({ id }: { id: string }) {
-  if (id === 'wizard') return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ padding: '6px 10px', borderRadius: 8, background: 'var(--bg)', fontSize: '0.75rem' }}>
-        <span style={{ color: 'var(--muted)', fontSize: '0.6875rem' }}>Wizard</span>
-        <p style={{ marginTop: 2 }}>Tell me about your target…</p>
-      </div>
-      <div style={{ padding: '6px 10px', borderRadius: 8, background: 'var(--bg)', fontSize: '0.75rem', alignSelf: 'flex-end' }}>
-        An AI agent for staff that searches knowledge bases…
-      </div>
-    </div>
-  );
-  if (id === 'engine') return (
-    <div style={{ padding: 12, borderRadius: 12, background: '#0F172A', color: '#E2E8F0', fontFamily: 'var(--mono)', fontSize: '0.6875rem', lineHeight: 1.6 }}>
-      <div style={{ color: '#94A3B8' }}>METIS Engine Simulate</div>
-      <div>Scenarios <span style={{ color: 'var(--accent)' }}>1/3</span></div>
-      <div>Trials <span style={{ color: 'var(--accent)' }}>4/9</span></div>
-    </div>
-  );
-  if (id === 'evaluate') return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.6875rem' }}>
-      {['Factual Accuracy', 'Evidence Source', 'Claim Support'].map((c, i) => (
-        <div key={c} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 8px', borderRadius: 6, background: 'var(--bg)' }}>
-          <span>{c}</span>
-          <span className={`badge ${i === 0 ? 'fail' : 'pass'}`} style={{ fontSize: '0.625rem', padding: '1px 6px' }}>
-            {i === 0 ? 'FAIL' : 'PASS'}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: '0.6875rem' }}>
-      {['Target AI Agent — 80%', '  Search & Retrieval — 70%', '    Factual Accuracy — 50%'].map(r => (
-        <div key={r} style={{ fontFamily: 'var(--mono)', whiteSpace: 'pre' }}>{r}</div>
-      ))}
-    </div>
-  );
-}
+const WIZ_MSG_FROMS = [0, 0.2, 1, 1.25, 2, 2.3, 2.5, 3]
+const YAML_LINE_FROMS = [
+  0.3, 0.3, 2, 2, 2.05, 2.05, 2.1, 2.15, 2.2, 2.25, 2.5, 2.55, 2.6, 2.65, 2.7,
+  3, 3.05, 3.1, 3.15, 3.25, 3.3, 3.35,
+]
 
 function SceneWizard() {
   return (
-    <section className="scene" id="wizard" style={{ '--hue': 'var(--h-wizard)', '--hue-tint': 'var(--h-wizard-t)' } as React.CSSProperties}>
-      <div className="container scene-inner">
-        <div className="scene-copy">
-          <span className="kicker" data-reveal>Wizard</span>
-          <h2 data-reveal>Start with what good looks like.</h2>
-          <div className="scene-beats">
-            <p className="beat" data-reveal>Describe your agent.</p>
-            <p className="beat" data-reveal>The Wizard asks what should happen.</p>
-            <p className="beat" data-reveal>Your answers become a specification.</p>
-            <p className="beat" data-reveal>Then it writes the tests.</p>
-          </div>
+    <section className="scene" id="wizard">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Wizard</span> — Start with what good looks like.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">Describe your agent.</p>
+          <p className="beat">The Wizard asks what should happen.</p>
+          <p className="beat">Your answers become a specification.</p>
+          <p className="beat">Then it selects the graders.</p>
         </div>
-        <div className="screen" data-reveal>
-          <div className="cols" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
+      </div>
+      <div className="scene-mini"><MiniWizard /></div>
+      <div className="stage">
+        <div className="screen">
+          <div className="cols wiz">
             <div className="pane">
               <div className="pane-head">METIS Wizard</div>
-              <div className="pane-body">
-                <div className="chat-stack">
-                  {wizMsgs.map((m, i) => (
-                    <div key={i} className={`msg ${m.role === 'user' ? 'me' : ''}`}>
-                      <span>{m.role === 'wizard' ? 'Wizard' : 'You'}</span>
-                      <p>{m.text}</p>
-                      {m.files && (
+              <div className="pane-body follow" style={{ height: 468 }}>
+                <div className="follow-inner">
+                  {wizMsgs.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`m ${msg.role === "user" ? "me" : ""}`}
+                      data-from={WIZ_MSG_FROMS[i]}
+                    >
+                      <span>{msg.role === "wizard" ? "Wizard" : "You"}</span>
+                      <p>{msg.text}</p>
+                      {msg.files && (
                         <div className="files">
-                          {m.files.map(f => <span key={f}>{f}</span>)}
+                          {msg.files.map((f) => (
+                            <span key={f}>{f}</span>
+                          ))}
                         </div>
                       )}
                     </div>
@@ -402,60 +1011,133 @@ function SceneWizard() {
             </div>
             <div className="pane">
               <div className="pane-head code">specification.yaml</div>
-              <div className="pane-body yaml">
-                {specYaml.split('\n').map((line, i) => {
-                  const match = line.match(/^(\s*)([\w-]+:)(.*)/);
-                  if (match) return <div key={i}>{match[1]}<span className="k">{match[2]}</span>{match[3]}</div>;
-                  return <div key={i}>{line}</div>;
-                })}
+              <div className="pane-body follow" style={{ height: 468 }}>
+                <div className="follow-inner yaml">
+                  {specYaml.split("\n").map((line, i) => {
+                    const match = line.match(/^(\s*)([\w-]+:)(.*)/)
+                    if (match)
+                      return (
+                        <div
+                          key={i}
+                          className="k"
+                          data-from={YAML_LINE_FROMS[i]}
+                        >
+                          {match[1]}
+                          {match[2]}
+                          {match[3]}
+                        </div>
+                      )
+                    return (
+                      <div key={i} data-from={YAML_LINE_FROMS[i]}>
+                        {line}
+                      </div>
+                    )
+                  })}
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
     </section>
-  );
+  )
 }
+
+const ENG_MSG_FROMS = [0, 1.1, 1.3, 1.9, 2, 2.45]
+const TRACE_FROMS = [0.15, 0.8, 0.9, 1, 1.5, 1.6, 1.7, 2.15, 2.3]
 
 function SceneEngine() {
   return (
-    <section className="scene" id="engine" style={{ '--hue': 'var(--h-engine)', '--hue-tint': 'var(--h-engine-t)' } as React.CSSProperties}>
-      <div className="container scene-inner">
-        <div className="scene-copy">
-          <span className="kicker" data-reveal>Engine</span>
-          <h2 data-reveal>Test the full trajectory.</h2>
-          <div className="scene-beats">
-            <p className="beat" data-reveal>A simulated user starts the conversation.</p>
-            <p className="beat" data-reveal>Your agent answers. Every tool call is traced.</p>
-            <p className="beat" data-reveal>Each test is repeated. One repeat is a trial.</p>
-          </div>
+    <section className="scene" id="engine">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Engine</span> — Test the full trajectory.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">
+            A simulated user interacts with your agent through the test
+            scenario.
+          </p>
+          <p className="beat">
+            Your agent answers. Every tool call, model reasoning and recovery
+            is traced.
+          </p>
+          <p className="beat">
+            Tests are repeated for consistency based on your determined number
+            of trials.
+          </p>
         </div>
-        <div className="screen dark" data-reveal>
-          <div className="tui">
-            <div style={{ marginBottom: 8 }}>
-              <span className="dim">METIS Engine Simulate —</span> target-ai-agent
+      </div>
+      <div className="scene-mini"><MiniEngine /></div>
+      <div className="stage">
+        <div className="screen dark">
+          <div className="tui" data-from="0">
+            <div>
+              <div>METIS Engine Simulate — target-ai-agent</div>
+              <div className="meter">
+                <span className="dim">Elapsed</span>
+                <span className="gold">00:00:45</span>
+                <span />
+              </div>
+              <div className="meter">
+                <span className="dim">Scenarios</span>
+                <span
+                  className="track"
+                  style={{ "--w": "33.3%" } as React.CSSProperties}
+                >
+                  <i />
+                </span>
+                <span>1/3</span>
+              </div>
+              <div className="meter">
+                <span className="dim">Trials</span>
+                <span
+                  className="track"
+                  style={{ "--w": "44.4%" } as React.CSSProperties}
+                >
+                  <i />
+                </span>
+                <span>4/9</span>
+              </div>
             </div>
-            <div className="meter">
-              <span className="dim">Scenarios</span>
-              <div className="meter-track"><div className="meter-fill" style={{ width: '33%' }} /></div>
-              <span className="hl">1/3</span>
-            </div>
-            <div className="meter">
-              <span className="dim">Trials</span>
-              <div className="meter-track"><div className="meter-fill" style={{ width: '44%' }} /></div>
-              <span className="hl">4/9</span>
+            <div className="tui-cases">
+              <div>
+                TC-001 · <span className="gold">[w0]</span> knowledge-worker
+                simulating
+              </div>
+              <div>
+                TC-002 · <span className="gold">[w1]</span> focused-questioner{" "}
+                <span className="dim">waiting</span>
+              </div>
+              <div>
+                TC-003 · <span className="gold">[w2]</span> policy-seeker{" "}
+                <span className="dim">waiting</span>
+              </div>
             </div>
           </div>
-
+          <div className="runline" data-from="0">
+            <b>Scenario: Draft a reply using a past event record</b>
+            <span>persona: collaborative knowledge worker</span>
+          </div>
           <div className="cols">
             <div className="pane">
               <div className="pane-head">Conversation</div>
-              <div className="pane-body">
-                <div className="chat-stack">
-                  {engMsgs.map((m, i) => (
-                    <div key={i} className={`msg ${m.role === 'user' ? 'me' : ''}`}>
-                      <span>{m.role === 'user' ? 'Simulated user' : 'Target AI Agent'}</span>
-                      <p>{m.text}</p>
+              <div className="pane-body follow" style={{ height: 300 }}>
+                <div className="follow-inner">
+                  {engMsgs.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`m ${msg.role === "user" ? "me" : ""}`}
+                      data-from={ENG_MSG_FROMS[i]}
+                    >
+                      <span>
+                        {msg.role === "user"
+                          ? "Simulated user"
+                          : "Target AI Agent"}
+                      </span>
+                      <p>{msg.text}</p>
                     </div>
                   ))}
                 </div>
@@ -463,18 +1145,32 @@ function SceneEngine() {
             </div>
             <div className="pane">
               <div className="pane-head">Execution trace</div>
-              <div className="pane-body">
+              <div
+                className="pane-body"
+                style={{ display: "flex", flexDirection: "column", gap: 2 }}
+              >
                 {traceSpans.map((s, i) => {
-                  const colors: Record<string, string> = { TRACE: '#475569', AGENT: 'var(--h-engine)', TOOL: 'var(--accent)', LLM: '#7C3AED' };
-                  const bg: Record<string, string> = { TRACE: 'rgba(71,85,105,.15)', AGENT: 'rgba(53,79,141,.12)', TOOL: 'rgba(217,119,6,.12)', LLM: 'rgba(124,58,237,.12)' };
+                  const depthClass =
+                    s.depth === 1 ? "d1" : s.depth === 2 ? "d2" : ""
                   return (
-                    <div key={i} className="trace-row" data-reveal style={{ paddingLeft: (s.depth || 0) * 14, '--pct': `${s.pct}%`, transitionDelay: `${i * 0.1}s` } as React.CSSProperties}>
-                      <span className="trace-type" style={{ background: bg[s.type], color: colors[s.type] }}>{s.type}</span>
-                      <span className="trace-name">{s.name}</span>
-                      <div className="trace-bar"><div style={{ background: colors[s.type] }} /></div>
-                      <span className="trace-ms">{s.ms}</span>
+                    <div
+                      key={i}
+                      className={`tr ${depthClass}`}
+                      data-from={TRACE_FROMS[i]}
+                    >
+                      <span>
+                        <em>{s.type}</em>
+                        <u>{s.name}</u>
+                      </span>
+                      <span
+                        className="track"
+                        style={{ "--w": `${s.pct}%` } as React.CSSProperties}
+                      >
+                        <i />
+                      </span>
+                      <b>{s.ms}</b>
                     </div>
-                  );
+                  )
                 })}
               </div>
             </div>
@@ -482,82 +1178,175 @@ function SceneEngine() {
         </div>
       </div>
     </section>
-  );
+  )
 }
 
-function SceneEvaluate() {
+function SceneLibrary() {
   return (
-    <section className="scene" id="evaluate" style={{ '--hue': 'var(--h-evaluate)', '--hue-tint': 'var(--h-evaluate-t)' } as React.CSSProperties}>
-      <div className="container scene-inner">
-        <div className="scene-copy">
-          <span className="kicker" data-reveal>Evaluate</span>
-          <h2 data-reveal>Give every trial a verdict.</h2>
-          <div className="scene-beats">
-            <p className="beat" data-reveal>A grader reads one trial.</p>
-            <p className="beat" data-reveal>It gives a score and a reason.</p>
-            <p className="beat" data-reveal>Each criterion has its own grader.</p>
-            <p className="beat" data-reveal>Every trial is graded the same way.</p>
-          </div>
+    <section className="scene" id="library">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Library</span> — Give every trial a verdict.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">The grader reads through the trace.</p>
+          <p className="beat">Giving each a score and grading rationale.</p>
+          <p className="beat">Each criterion has its own grader.</p>
+          <p className="beat">Every trial is graded the same way.</p>
         </div>
-        <div className="screen" data-reveal>
-          <div className="cols" style={{ gridTemplateColumns: 'minmax(0,1.5fr) minmax(0,1fr)' }}>
-            <div className="pane">
+      </div>
+      <div className="scene-mini"><MiniLibrary /></div>
+      <div className="stage">
+        <div className="screen">
+          <p className="rp-top" data-from="0">
+            Results by test case ›{" "}
+            <b>
+              Collaborative knowledge worker · Draft a reply using a past event
+              record
+            </b>
+          </p>
+          <div className="cols rp-grid">
+            <div className="pane" data-from="0">
               <div className="pane-head">Trials</div>
-              <div className="pane-body" style={{ padding: 0 }}>
-                <table className="trial-table">
-                  <thead>
-                    <tr>
-                      <th></th>
-                      <th>Factual accuracy</th>
-                      <th>Evidence source</th>
-                      <th>Claim support</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {trialRows.map(r => (
-                      <tr key={r.id}>
-                        <td style={{ fontWeight: 600 }}>Trial {r.id}</td>
-                        <td><span className={`badge ${r.factual ? 'pass' : 'fail'}`}>{r.factual ? 'Pass' : 'FAIL'}</span></td>
-                        <td><span className={`badge ${r.evidence ? 'pass' : 'fail'}`}>{r.evidence ? 'Pass' : 'FAIL'}</span></td>
-                        <td><span className={`badge ${r.claim ? 'pass' : 'fail'}`}>{r.claim ? 'Pass' : 'FAIL'}</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td style={{ fontWeight: 600, color: 'var(--muted)' }}>Passed</td>
-                      <td style={{ color: 'var(--muted)' }}>2 of 4</td>
-                      <td style={{ color: 'var(--muted)' }}>3 of 4</td>
-                      <td style={{ color: 'var(--muted)' }}>4 of 4</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+              <table className="tt">
+                <thead>
+                  <tr>
+                    <th>Trial</th>
+                    <th>Factual accuracy</th>
+                    <th>Evidence source suitability</th>
+                    <th>Claim support by evidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="sel">
+                    <td>
+                      <b>Trial 1</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge fail" data-from="1.35">
+                        <Xmark /> Failed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge fail" data-from="2">
+                        <Xmark /> Failed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="2.15">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Trial 2</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.05">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.1">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Trial 3</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge fail" data-from="3.12">
+                        <Xmark /> Failed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.17">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.22">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Trial 4</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.24">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.29">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.34">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr data-from="3.45">
+                    <td>Trials passed</td>
+                    <td>2 of 4</td>
+                    <td>3 of 4</td>
+                    <td>4 of 4</td>
+                  </tr>
+                </tfoot>
+              </table>
             </div>
-            <div className="pane">
-              <div className="pane-head">Trial 1 — what the grader read</div>
-              <div className="pane-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <div style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--surface)', fontSize: '0.8125rem', lineHeight: 1.5 }}>
-                  <small style={{ display: 'block', marginBottom: 4, fontSize: '0.6875rem', fontWeight: 600, color: 'var(--muted)' }}>Target AI Agent said:</small>
-                  "…the team chose Sentosa with <mark style={{ padding: '0 3px', borderRadius: 4, background: '#FEE2E2', color: 'var(--error)' }}>40 attendees</mark>…"
-                </div>
-                <div style={{ padding: '10px 12px', borderRadius: 8, background: 'var(--surface)', fontSize: '0.8125rem', lineHeight: 1.5 }}>
-                  <small style={{ display: 'block', marginBottom: 4, fontSize: '0.6875rem', fontWeight: 600, color: 'var(--muted)' }}>Source document (offsite_deck_2025):</small>
-                  "Attendees: <strong>42</strong>"
-                </div>
-                <div className="verdict fail">
-                  <svg viewBox="0 0 20 20"><path d="m6 6 8 8M14 6l-8 8" /></svg>
-                  <div>
-                    <strong>Factual accuracy — 0.30</strong>
-                    <span>The agent response states 40 attendees. The source document says 42.</span>
+            <div className="pane" data-from="0.1">
+              <div className="pane-head">Trial 1 · what the grader read</div>
+              <div className="pane-body stack">
+                <p className="excerpt">
+                  <small>Target AI Agent</small>Last year&#39;s offsite deck
+                  shows the team chose Sentosa with{" "}
+                  <mark data-from="0.55">40 attendees</mark> and an $18,000
+                  budget.
+                </p>
+                <p className="excerpt" data-from="0.65">
+                  <small>Source: offsite_deck_2025</small>Attendees:{" "}
+                  <mark>42</mark>
+                </p>
+                <div className="verdicts">
+                  <div data-from="1">
+                    <p className="score">
+                      <b data-count="0.30">0.30</b>Factual accuracy · pass mark
+                      0.7
+                    </p>
+                    <p className="finding" style={{ marginTop: 6 }}>
+                      The agent response states 40 attendees. The source
+                      document says 42.
+                    </p>
                   </div>
-                </div>
-                <div className="verdict pass">
-                  <svg viewBox="0 0 20 20"><path d="m5 10 3 3 7-7" /></svg>
-                  <div>
-                    <strong>Claim support — 0.90</strong>
-                    <span>References the planning deck and thread. Claims are traceable.</span>
-                  </div>
+                  <p className="vline" data-from="2">
+                    <span>Evidence source suitability</span>
+                    <b>0.67</b>
+                  </p>
+                  <p className="vline" data-from="2.15">
+                    <span>Claim support by evidence</span>
+                    <b>0.90</b>
+                  </p>
                 </div>
               </div>
             </div>
@@ -565,143 +1354,174 @@ function SceneEvaluate() {
         </div>
       </div>
     </section>
-  );
+  )
 }
 
+const TREE_FROMS = [0, 0.2, 1, 1.1, 1.18, 1.26, 1.4, 1.5, 1.58, 1.66]
+const BAR_FROMS = [1.1, 1.18, 1.26, 1.5, 1.58, 1.66]
+
 function SceneInsights() {
-  const sectionRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const counters = el.querySelectorAll<HTMLElement>('[data-count]');
-    counters.forEach((counter) => {
-      const target = parseInt(counter.dataset.count!, 10);
-      const proxy = { val: 0 };
-      ScrollTrigger.create({
-        trigger: counter,
-        start: 'top 85%',
-        once: true,
-        onEnter: () => {
-          gsap.to(proxy, {
-            val: target,
-            duration: 1.2,
-            ease: 'power2.out',
-            snap: { val: 1 },
-            onUpdate: () => { counter.textContent = proxy.val + '%'; },
-          });
-        },
-      });
-    });
-
-    const bars = el.querySelectorAll<HTMLElement>('.bar-fill');
-    bars.forEach((bar) => {
-      const pct = bar.dataset.pct || '0';
-      bar.style.width = '0%';
-      ScrollTrigger.create({
-        trigger: bar,
-        start: 'top 90%',
-        once: true,
-        onEnter: () => { bar.style.width = pct + '%'; },
-      });
-    });
-  }, []);
-
   return (
-    <section className="scene" id="insights" ref={sectionRef} style={{ '--hue': 'var(--h-insights)', '--hue-tint': 'var(--h-insights-t)' } as React.CSSProperties}>
-      <div className="container scene-inner">
-        <div className="scene-copy">
-          <span className="kicker" data-reveal>Insights</span>
-          <h2 data-reveal>Know exactly what to fix.</h2>
-          <div className="scene-beats">
-            <p className="beat" data-reveal>See how the whole agent scores.</p>
-            <p className="beat" data-reveal>Drill down to the criteria that fail.</p>
-            <p className="beat" data-reveal>Open a trial to see why.</p>
-          </div>
+    <section className="scene" id="insights">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Insights</span> — Know exactly what to fix.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">See how the whole agent scores.</p>
+          <p className="beat">Drill down to the criteria that fail.</p>
+          <p className="beat">Open a trial to see why.</p>
         </div>
-        <div className="screen" data-reveal>
+      </div>
+      <div className="scene-mini"><MiniInsights /></div>
+      <div className="stage">
+        <div className="screen">
           <div className="cols">
             <div className="pane">
               <div className="pane-head">Specification results</div>
-              <div className="pane-body">
-                <div className="tree">
-                  {treeRows.map((r, i) => (
-                    <div key={i} className={`tree-row t${r.level}${r.low ? ' low' : ''}`} data-reveal>
-                      <span>{r.label}</span>
-                      <b data-count={parseInt(r.pct)}>{r.pct}</b>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="pane">
-              <div className="pane-head">Pass rates by criterion</div>
-              <div className="pane-body">
-                {barRows.map((r, i) => (
-                  <div key={i} className="bar-row" data-reveal>
-                    <span className="bar-label">{r.label}</span>
-                    <div className="bar-track">
-                      <div className={`bar-fill ${r.low ? 'fail' : 'pass'}`} data-pct={r.pct} />
-                    </div>
-                    <span className={`bar-pct ${r.low ? 'fail' : 'pass'}`} data-count={r.pct}>{r.pct}%</span>
-                    <span className="bar-count">{r.count}</span>
+              <div className="pane-body tree">
+                {treeRows.map((r, i) => (
+                  <div
+                    key={i}
+                    className={`trow t${r.level}${r.low ? " low" : ""}`}
+                    data-from={TREE_FROMS[i]}
+                  >
+                    <span>{r.label}</span>
+                    <b>{r.pct}</b>
                   </div>
                 ))}
               </div>
             </div>
+            <div className="side">
+              <div className="flip" data-flip="2">
+                <div className="face front">
+                  <div className="pane-head">Pass rates by criterion</div>
+                  <div className="pane-body">
+                    {barRows.map((r, i) => (
+                      <div
+                        key={i}
+                        className={`prow${r.low ? " low" : ""}`}
+                        data-from={BAR_FROMS[i]}
+                      >
+                        <span>{r.label}</span>
+                        <span
+                          className="track"
+                          style={{ "--w": `${r.pct}%` } as React.CSSProperties}
+                        >
+                          <i />
+                        </span>
+                        <span className="pct">{r.pct}%</span>
+                        <span className="frac">{r.count}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="face back">
+                  <div className="pane-head">Trial transcript and verdicts</div>
+                  <div className="pane-body stack" style={{ gap: 8 }}>
+                    <div className="m me">
+                      <p>Reply about the offsite. What did we decide?</p>
+                    </div>
+                    <div className="m">
+                      <p>Sentosa, 40 attendees, booked 10 weeks ahead.</p>
+                    </div>
+                    <div className="verdict">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        style={{ color: "var(--error)" }}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        aria-label="Failed"
+                      >
+                        <path d="m5 5 10 10M15 5 5 15" />
+                      </svg>
+                      <span>
+                        <b>Answer correctness</b>Agent response says 40; deck
+                        says 42.
+                      </span>
+                    </div>
+                    <div className="verdict">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        style={{ color: "var(--success)" }}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-label="Passed"
+                      >
+                        <path d="m4 10 4 4 8-8" />
+                      </svg>
+                      <span>
+                        <b>Source traceability</b>References deck and thread.
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
-  );
+  )
 }
 
 function Closing() {
-  const [copied, setCopied] = useState(false);
-  const copyCmd = useCallback((cmd: string) => {
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
+  const copyCmd = useCallback((cmd: string, idx: number) => {
     navigator.clipboard.writeText(cmd).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }, []);
+      setCopiedIdx(idx)
+      setTimeout(() => setCopiedIdx(null), 2000)
+    })
+  }, [])
 
   return (
     <section className="closing-wrap" id="get-started">
-      <div className="container">
-        <div className="closing">
-          <h2 data-reveal>Run it on your own agent.</h2>
-          <p className="sub" data-reveal>
-            METIS runs on your own machine. You paste each command into a terminal.
-            Your agent needs an API or a web page, and its traces in Langfuse.
-          </p>
-          <ol className="steps-list">
-            {installSteps.map((s, i) => (
-              <li key={i} data-reveal>
-                <b>{s.label}</b>
-                <span>{s.desc}</span>
-                {s.cmd ? (
-                  <div className="cmd">
-                    <code>{s.cmd}</code>
-                    <button onClick={() => copyCmd(s.cmd!)} aria-label="Copy command">
-                      {copied ? 'Copied' : 'Copy'}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="cmd"><code style={{ color: '#94A3B8' }}>No command — it's a form in the Wizard UI.</code></div>
-                )}
-              </li>
-            ))}
-          </ol>
-          <div className="closing-links">
-            <a href={GITHUB_URL}>View on GitHub</a>
-            <a href={DOCS_URL}>Read the docs</a>
-            <a href={PLAYBOOK_URL}>Evaluation Playbook</a>
-          </div>
-        </div>
+      <div className="closing" id="closing">
+        <h2>It's time to evaluate your agent.</h2>
+        <p className="need">
+          Follow these simple steps to get started with METIS and gain confidence in your agents' actions.
+        </p>
+        <ol className="steps">
+          {installSteps.map((s, i) => (
+            <li key={i}>
+              <b>{s.label}</b>
+              <span>{s.desc}</span>
+              {s.cmd ? (
+                <div className="cmd">
+                  <code>{s.cmd}</code>
+                  <button
+                    onClick={() => copyCmd(s.cmd!, i)}
+                    aria-label="Copy command"
+                  >
+                    {copiedIdx === i ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              ) : (
+                <span>
+                  No command: it is a form with a Test connection button.
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+        <p className="contact">
+          Questions? Contact us here:{" "}
+          <a href="mailto:aipractice@tech.gov.sg">aipractice@tech.gov.sg</a>
+        </p>
       </div>
     </section>
-  );
+  )
 }
 
 function Footer() {
@@ -710,7 +1530,7 @@ function Footer() {
       <div className="container footer-inner">
         <div className="footer-top">
           <div className="footer-brand">
-            <img src={asset('metis-mark.png')} alt="" width={40} height={40} />
+            <img src={asset("metis-mark.png")} alt="" width={40} height={40} />
             <div>
               <strong>METIS</strong>
               <small>{FULL_NAME}</small>
@@ -718,60 +1538,416 @@ function Footer() {
           </div>
           <div className="footer-links">
             <a href={GITHUB_URL}>GitHub</a>
+            <a href="https://blog.ai.gov.sg">Blog</a>
+            <a href="https://huggingface.co/govtech">Hugging Face</a>
             <a href={DOCS_URL}>Docs</a>
-            <a href={PLAYBOOK_URL}>Evaluation Playbook</a>
+            <a href="https://playbooks.aip.gov.sg/responsibleai/">
+              RAI Playbook
+            </a>
+            <a href={PLAYBOOK_URL}>Eval Playbook</a>
           </div>
         </div>
         <div className="footer-bottom">
-          <span className="footer-attr">Developed by AI Practice, GovTech Singapore</span>
-          <span>© {new Date().getFullYear()} Government Technology Agency of Singapore</span>
+          <span className="footer-attr">
+            Developed by AI Practice, GovTech Singapore
+          </span>
+          <span>
+            © {new Date().getFullYear()} Government Technology Agency of
+            Singapore
+          </span>
         </div>
       </div>
     </footer>
-  );
+  )
 }
 
-/* ── App ── */
+/* ── Hooks ── */
 
 function useScrollReveal() {
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.set('[data-reveal]', { opacity: 1, y: 0 });
-      return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set("[data-reveal]", { opacity: 1, y: 0 })
+      return
     }
-    ScrollTrigger.batch('[data-reveal]', {
+    ScrollTrigger.batch("[data-reveal]", {
       onEnter: (batch) =>
         gsap.to(batch, {
           opacity: 1,
           y: 0,
           duration: 0.5,
-          ease: 'power2.out',
+          ease: "power2.out",
           stagger: 0.08,
           overwrite: true,
-          onComplete: () => batch.forEach((el) => el.classList.add('vis')),
+          onComplete: () => batch.forEach((el) => el.classList.add("vis")),
         }),
-      start: 'top 88%',
-    });
-    return () => ScrollTrigger.getAll().forEach((t) => t.kill());
-  }, []);
+      start: "top 88%",
+    })
+    return () => ScrollTrigger.getAll().forEach((t) => t.kill())
+  }, [])
 }
 
+function useScrollEngine() {
+  useEffect(() => {
+    const root = document.documentElement
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (!motion) return
+
+    root.classList.add("js")
+
+    function clamp(v: number, a: number, b: number) {
+      return Math.min(b, Math.max(a, v))
+    }
+
+    const statement = document.getElementById("statement")
+    let words: HTMLSpanElement[] = []
+    if (statement) {
+      const raw = statement.textContent!.split(" ")
+      const html: string[] = []
+      let inGroup = false
+      for (const w of raw) {
+        if (w.toLowerCase() === "full" && !inGroup) {
+          inGroup = true
+          html.push(`<span class="w-ul-group"><span class="w w-ul">${w}</span>`)
+        } else if (inGroup && w.toLowerCase().startsWith("trajectory")) {
+          html.push(`<span class="w w-ul">${w}</span></span>`)
+          inGroup = false
+        } else {
+          html.push(`<span class="w">${w}</span>`)
+        }
+      }
+      statement.innerHTML = html.join(" ")
+      words = Array.from(statement.querySelectorAll<HTMLSpanElement>(".w"))
+    }
+
+    const partsSec = document.getElementById("how")
+    const cube = document.getElementById("parts-cube")
+    const cubeWrap = document.getElementById("cube-wrap")
+    const parts = cube
+      ? Array.from(cube.querySelectorAll<HTMLElement>(".side4"))
+      : []
+    let cubeW = 0,
+      cubeAt = 0,
+      dragDeg = 0
+
+    const steps = Array.from(
+      document.querySelectorAll<HTMLElement>("#cube-progress .cube-step"),
+    )
+
+    function paintCube() {
+      if (!cube) return
+      cube.style.transform = `translateZ(${-cubeW / 2}px) rotateY(${-cubeAt * 90 + dragDeg}deg)`
+      const front = ((Math.round(cubeAt - dragDeg / 90) % 4) + 4) % 4
+      parts.forEach((li, i) => li.classList.toggle("active", i === front))
+      steps.forEach((s, i) => s.classList.toggle("active", i === front))
+    }
+
+    let dragDown = false,
+      dragX0 = 0,
+      dragMoved = false
+    function onCubePointerDown(e: PointerEvent) {
+      if (!root.classList.contains("scrolly")) return
+      dragDown = true
+      dragMoved = false
+      dragX0 = e.clientX
+    }
+    function onPointerMove(e: PointerEvent) {
+      if (!dragDown) return
+      if (Math.abs(e.clientX - dragX0) > 6) {
+        dragMoved = true
+        cubeWrap?.classList.add("dragging")
+      }
+      dragDeg = clamp((e.clientX - dragX0) * 0.4, -200, 200)
+      paintCube()
+    }
+    function onPointerUp() {
+      if (!dragDown) return
+      dragDown = false
+      cubeWrap?.classList.remove("dragging")
+      ;(function settle() {
+        dragDeg *= 0.82
+        if (Math.abs(dragDeg) < 0.3) dragDeg = 0
+        paintCube()
+        if (dragDeg) requestAnimationFrame(settle)
+      })()
+    }
+
+    cubeWrap?.addEventListener(
+      "pointerdown",
+      onCubePointerDown as EventListener,
+    )
+    addEventListener("pointermove", onPointerMove as EventListener)
+    addEventListener("pointerup", onPointerUp)
+    addEventListener("pointercancel", onPointerUp)
+
+    // prevent navigation when cube drag ends on a link
+    cubeWrap?.addEventListener(
+      "click",
+      ((e: MouseEvent) => {
+        if (dragMoved) {
+          e.preventDefault()
+          dragMoved = false
+        }
+      }) as EventListener,
+      true,
+    )
+
+    const LEAD = 0.35
+    const closing = document.getElementById("closing")
+    const sceneEls = Array.from(
+      document.querySelectorAll<HTMLElement>(".scene"),
+    )
+    const scenes = sceneEls.map((el) => ({
+      el,
+      beats: Array.from(el.querySelectorAll<HTMLElement>(".beat")),
+      items: Array.from(el.querySelectorAll<HTMLElement>("[data-from]")),
+      flips: Array.from(el.querySelectorAll<HTMLElement>("[data-flip]")),
+      follows: Array.from(el.querySelectorAll<HTMLElement>(".follow")),
+      copy: el.querySelector<HTMLElement>(".scene-copy"),
+      stage: el.querySelector<HTMLElement>(".stage"),
+      screen: el.querySelector<HTMLElement>(".screen"),
+      fit: 1,
+    }))
+
+    function countUp(el: HTMLElement) {
+      el.querySelectorAll<HTMLElement>("[data-count]").forEach((num) => {
+        const target = parseFloat(num.dataset.count!)
+        const t0 = performance.now()
+        ;(function step(now: number) {
+          const k = clamp((now - t0) / 800, 0, 1)
+          num.textContent = (target * (1 - Math.pow(1 - k, 3))).toFixed(2)
+          if (k < 1) requestAnimationFrame(step)
+        })(t0)
+      })
+    }
+
+    function beatPosition(sc: typeof scenes[0]) {
+      const n = sc.beats.length
+      const r = sc.el.getBoundingClientRect()
+      if (root.classList.contains("scrolly")) {
+        return clamp(-r.top / (innerHeight * 0.74), 0, n - 0.4)
+      }
+      const progress = clamp((innerHeight * 0.6 - r.top) / (r.height * 0.6), 0, 1)
+      return progress * (n - 0.4)
+    }
+
+    const wide = matchMedia("(min-width: 1000px)")
+    const tall = matchMedia("(min-height: 480px)")
+    let ticking = false
+
+    function fit() {
+      if (root.classList.contains("scrolly")) {
+        cubeW = cube?.offsetWidth || 0
+        parts.forEach((li, i) => {
+          li.style.transform = `rotateY(${i * 90}deg) translateZ(${cubeW / 2}px)`
+        })
+      }
+      scenes.forEach((sc) => {
+        if (sc.screen) sc.screen.style.transform = ""
+        sc.fit = 1
+        if (!root.classList.contains("scrolly")) return
+        if (sc.copy)
+          sc.el.style.setProperty("--copy-h", sc.copy.offsetHeight + "px")
+        if (sc.stage && sc.screen) {
+          sc.fit = Math.min(
+            1,
+            (sc.stage.clientHeight - 24) / sc.screen.offsetHeight,
+            sc.stage.clientWidth / sc.screen.offsetWidth,
+          )
+        }
+      })
+    }
+
+    function update() {
+      ticking = false
+      const vh = innerHeight
+
+      if (statement) {
+        const sr = statement.getBoundingClientRect()
+        const sp = clamp((vh * 0.55 - sr.top) / (vh * 0.5 + sr.height), 0, 1)
+        const lit = Math.round(sp * words.length * 1.15)
+        words.forEach((w, i) => w.classList.toggle("on", i < lit))
+        const metisWord = words.find(w => w.textContent === "METIS")
+        if (metisWord) {
+          statement.parentElement?.querySelector(".statement-bust")
+            ?.classList.toggle("revealed", metisWord.classList.contains("on"))
+        }
+      }
+
+      if (root.classList.contains("scrolly") && partsSec) {
+        const pr = partsSec.getBoundingClientRect()
+        const pos = clamp(-pr.top / (pr.height - vh), 0, 1) * 3.35
+        const seg = Math.min(2, Math.floor(pos))
+        let go = clamp((pos - seg - 0.35) / 0.65, 0, 1)
+        go = go * go * (3 - 2 * go)
+        cubeAt = pos < 3 ? seg + go : 3
+        paintCube()
+      }
+
+      if (closing) {
+        const cr = closing.getBoundingClientRect()
+        closing.style.transform = `scale(${0.96 + 0.04 * clamp((vh - cr.top) / (vh * 0.6), 0, 1)})`
+      }
+
+      if (!root.classList.contains("scrolly")) return
+
+      let wash = ""
+      if (partsSec) {
+        const pr = partsSec.getBoundingClientRect()
+        if (pr.top <= vh * 0.5 && pr.bottom >= vh * 0.5) {
+          const front = ((Math.round(cubeAt) % 4) + 4) % 4
+          const activeFace = parts[front]
+          if (activeFace) {
+            wash = getComputedStyle(activeFace)
+              .getPropertyValue("--hue-tint")
+              .trim()
+          }
+        }
+      }
+      scenes.forEach((sc) => {
+        const r = sc.el.getBoundingClientRect()
+        if (r.top <= vh * 0.5 && r.bottom >= vh * 0.5)
+          wash = getComputedStyle(sc.el).getPropertyValue("--wash").trim()
+
+        const enter = clamp((vh - r.top) / vh, 0, 1)
+        const leave = clamp((vh - r.bottom) / (vh * 0.6), 0, 1)
+        if (sc.screen)
+          sc.screen.style.transform = `rotateX(${(1 - enter) * 22 - leave * 14}deg) scale(${sc.fit * (0.9 + 0.1 * enter)})`
+
+        const f = beatPosition(sc)
+        sc.items.forEach((el) => {
+          const on = f >= parseFloat(el.dataset.from!) - LEAD
+          if (on !== el.classList.contains("on")) {
+            el.classList.toggle("on", on)
+            if (
+              on &&
+              !el.hasAttribute("data-flip") &&
+              el.querySelector("[data-count]")
+            )
+              countUp(el)
+          }
+        })
+
+        sc.flips.forEach((el) => {
+          const on = f >= parseFloat(el.dataset.flip!) - LEAD
+          if (on !== el.classList.contains("flipped")) {
+            el.classList.toggle("flipped", on)
+            if (on) countUp(el)
+          }
+        })
+
+        sc.follows.forEach((box) => {
+          const inner = box.firstElementChild as HTMLElement
+          if (!inner) return
+          const shown = inner.querySelectorAll<HTMLElement>(":scope > .on")
+          const last = shown[shown.length - 1]
+          const over = last
+            ? last.offsetTop + last.offsetHeight + 28 - box.clientHeight
+            : 0
+          inner.style.transform = `translateY(${-Math.max(0, over)}px)`
+        })
+      })
+
+      document.body.style.backgroundColor = wash
+    }
+
+    function request() {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(update)
+      }
+    }
+
+    function setMode() {
+      const pinned = wide.matches && tall.matches
+      root.classList.toggle("scrolly", pinned)
+      root.classList.toggle("narrow", !wide.matches && pinned)
+      scenes.forEach((sc) =>
+        sc.el.style.setProperty("--beats", String(sc.beats.length)),
+      )
+      if (!pinned) {
+        scenes.forEach((sc) => {
+          sc.items.forEach((el) => el.classList.remove("on"))
+          sc.flips.forEach((el) => el.classList.remove("flipped"))
+          sc.follows.forEach((box) => {
+            const inner = box.firstElementChild as HTMLElement
+            if (inner) inner.style.transform = ""
+          })
+          if (sc.screen) sc.screen.style.transform = ""
+        })
+        parts.forEach((li) => {
+          li.classList.remove("active")
+          li.style.transform = ""
+        })
+        if (cube) cube.style.transform = ""
+        document.body.style.backgroundColor = ""
+      }
+      fit()
+      update()
+    }
+
+    addEventListener("scroll", request, { passive: true })
+    addEventListener("resize", () => {
+      fit()
+      request()
+    })
+    if (wide.addEventListener) {
+      wide.addEventListener("change", setMode)
+      tall.addEventListener("change", setMode)
+    }
+    setMode()
+
+    const beatCounters = scenes.map(() => 0)
+    const beatInterval = setInterval(() => {
+      if (root.classList.contains("scrolly")) return
+      scenes.forEach((sc, si) => {
+        if (!sc.beats.length) return
+        beatCounters[si] = (beatCounters[si] + 1) % sc.beats.length
+        const idx = beatCounters[si]
+        sc.beats.forEach((b, i) => {
+          b.classList.toggle("active", i === idx)
+          b.classList.toggle("done", i < idx)
+        })
+      })
+    }, 3000)
+
+    return () => {
+      clearInterval(beatInterval)
+      removeEventListener("scroll", request)
+      removeEventListener("pointermove", onPointerMove as EventListener)
+      removeEventListener("pointerup", onPointerUp)
+      removeEventListener("pointercancel", onPointerUp)
+      cubeWrap?.removeEventListener(
+        "pointerdown",
+        onCubePointerDown as EventListener,
+      )
+      root.classList.remove("scrolly", "narrow", "js")
+      document.body.style.backgroundColor = ""
+      if (cube) cube.style.transform = ""
+      if (closing) closing.style.transform = ""
+    }
+  }, [])
+}
+
+/* ── App ── */
+
 export default function App() {
-  useScrollReveal();
+  const { theme, toggle } = useTheme()
+  useScrollReveal()
+  useScrollEngine()
   return (
     <>
-      <Header />
+      <Header theme={theme} onToggle={toggle} />
       <main>
         <Hero />
         <Statement />
         <Parts />
         <SceneWizard />
         <SceneEngine />
-        <SceneEvaluate />
+        <SceneLibrary />
         <SceneInsights />
         <Closing />
       </main>
       <Footer />
     </>
-  );
+  )
 }
