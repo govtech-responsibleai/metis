@@ -247,8 +247,8 @@ When adding a new workspace package:
 - [ ] `make check` passes locally
 - [ ] New code has tests
 - [ ] No unrelated changes bundled in
-- [ ] It links an issue, unless it is one of the pull requests that need none (see "Issues and
-      milestones")
+- [ ] It links an issue and has the same milestone, unless it is a small or urgent fix (see
+      "Issues and milestones")
 
 ### What Reviewers Look For
 
@@ -258,20 +258,15 @@ When adding a new workspace package:
 
 ### Issues and milestones
 
-Every pull request that changes behaviour or adds a feature links an issue, and the milestone is
-set on that issue, not on the pull request (see "Milestones"). A milestone then counts each piece
-of work once, and the link records which pull request delivered it.
+A pull request carries the milestone of the release it ships in (see "Milestones").
 
-These pull requests need no issue, and get no milestone:
+Link an issue from every pull request that changes behaviour or adds a feature, and give the pull
+request the same milestone as its issue. Small fixes and urgent fixes may skip the issue.
 
-| Pull request | Why |
-|--------------|-----|
-| Version bump (`chore/bump-1.0.0bN`) | It is a step of the release |
-| `next` into `main`, and `main` into `next` | It moves work that is already tracked |
-| Small fixes, such as typos and broken links | The pull request describes itself |
-
-A milestone lists planned work, and the GitHub release notes list everything that shipped, these
-pull requests included.
+Whether or not authors do this, every pull request ends up with a milestone. At each release, the
+person running it sets the release's milestone on every pull request merged since the last tag
+that has none, and lists them in a comment on the release issue. A pull request that changes
+behaviour but has no issue shows up in that list, and is worth a word with its author.
 
 `Closes #N` closes an issue only when the pull request targets the default branch, `main`. Close an
 issue by hand, with a link to the pull request, when its pull request merges into `next`.
@@ -368,7 +363,7 @@ users to it. Every tag also gets a GitHub release, which records what shipped.
 |------|------------|---------|
 | **Tag** | Marks a commit that has shipped | `v1.0.0b3` |
 | **GitHub release** | Publishes a tag with notes on what shipped | the `v1.0.0b3` prerelease |
-| **Milestone** | Groups the issues planned for one release, and holds the planned release notes | `v1.0.0b4` |
+| **Milestone** | Groups the issues and pull requests in one release, and holds the planned release notes | `v1.0.0b4` |
 | **Release issue** | Points users to the milestone, and tells its subscribers when the plan changes | `release/v1.0.0b4` |
 
 #### One milestone per planned release
@@ -393,8 +388,8 @@ landed.
 - Write the planned release notes in its description, in the shape below. The description is the
   only copy of the notes, so a change of plan is made there and nowhere else. Its first line says
   when the plan was last updated, because GitHub keeps no history of milestone descriptions.
-- Set milestones on issues, not on pull requests (see "Issues and milestones" under Pull
-  Requests).
+- Every pull request carries the milestone of the release it ships in (see "Issues and
+  milestones" under Pull Requests).
 - Close a milestone when its tag ships. Move its unfinished issues to the next milestone first.
 - `backlog` is the one milestone that is not a tag. It holds triaged work with no release chosen,
   and it never closes.
@@ -420,8 +415,8 @@ so list every change that breaks a command, a file format or a config. Write "No
 none.
 ```
 
-The issue list below the description is the full list of planned work, so the notes describe
-themes and changes rather than list every issue.
+The issues and pull requests listed below the description are the full list of work, so the notes
+describe themes and changes rather than list every item.
 
 #### One release issue per milestone
 
@@ -446,7 +441,7 @@ to, and it takes no comments.
   Shipping checklist is ticked before closing the issue. Whoever does a step, such as the
   version-bump pull request, may tick its box.
 - Close it when the tag ships, with a link to the GitHub release.
-- Its issues are not sub-issues of it. The milestone is the one list of planned work in a release.
+- Its issues are not sub-issues of it. The milestone is the one list of what is in a release.
 
 The template's Shipping checklist lists every step in "Beta releases", so that the release issue
 shows which steps are done. Change the two together.

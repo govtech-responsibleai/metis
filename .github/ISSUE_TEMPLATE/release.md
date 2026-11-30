@@ -29,6 +29,8 @@ they do, and ask questions about the release here.
 Each step is described in "Beta releases" in `CONTRIBUTING.md`.
 
 - [ ] Every issue in the milestone is closed or moved to a later milestone
+- [ ] Every pull request merged since the last tag carries this milestone. Any that were missing
+      it are listed in a comment here
 - [ ] A pull request from `chore/bump-X.Y.Z` into `next`, titled
       `chore(release): bump the version to X.Y.Z`, is merged. It sets every
       `pyproject.toml` version and the Status section of `README.md` to `X.Y.Z`, and re-locks with
