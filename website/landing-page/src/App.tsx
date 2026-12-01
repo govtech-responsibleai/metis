@@ -754,24 +754,11 @@ function HeroBust() {
   )
 }
 
-const WORKSHOP_GOV_URL = "#"
-const WORKSHOP_INDUSTRY_URL = "https://luma.com/event/manage/evt-NZsOHbTSYk6Fz3D"
+const WORKSHOP_URL = "https://luma.com/event/manage/evt-NZsOHbTSYk6Fz3D"
 
 
 function Hero() {
   const { display } = useTypingText()
-  const [workshopOpen, setWorkshopOpen] = useState(false)
-  const workshopRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!workshopOpen) return
-    function close(e: MouseEvent) {
-      if (workshopRef.current && !workshopRef.current.contains(e.target as Node))
-        setWorkshopOpen(false)
-    }
-    document.addEventListener("click", close)
-    return () => document.removeEventListener("click", close)
-  }, [workshopOpen])
 
   return (
     <section className="hero" id="top">
@@ -788,27 +775,9 @@ function Hero() {
             <a href="#get-started" className="pill pill-primary">
               Get started <Arrow />
             </a>
-            <div className="workshop-btn-wrap" ref={workshopRef}>
-              <button
-                className="pill pill-workshop"
-                onClick={() => setWorkshopOpen((v) => !v)}
-                type="button"
-              >
-                Join our Workshop <Arrow />
-              </button>
-              {workshopOpen && (
-                <div className="workshop-dropdown">
-                  <p className="workshop-heading">Choose your track</p>
-                  <a href={WORKSHOP_GOV_URL} className="workshop-option">
-                    <span>Singapore Government</span>
-                    <span className="workshop-soon">Coming soon — Jan 2027</span>
-                  </a>
-                  <a href={WORKSHOP_INDUSTRY_URL} className="workshop-option" target="_blank" rel="noopener noreferrer">
-                    <span>Industry</span>
-                  </a>
-                </div>
-              )}
-            </div>
+            <a href={WORKSHOP_URL} className="pill pill-workshop" target="_blank" rel="noopener noreferrer">
+              Join our Workshop <Arrow />
+            </a>
             <a
               href={BLOG_POST_URL}
               className="pill pill-blog"
