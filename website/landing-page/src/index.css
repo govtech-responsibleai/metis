@@ -95,6 +95,10 @@ section[id] { scroll-margin-top: 72px }
 .pill-primary:hover { opacity: 0.88 }
 .pill-outline { background: transparent; border: 1.5px solid var(--line); color: var(--text) }
 .pill-outline:hover { border-color: var(--gold); color: var(--gold) }
+.pill-workshop { background: var(--h-wizard); color: #fff; border: 1.5px solid var(--h-wizard) }
+.pill-workshop:hover { opacity: 0.88 }
+.pill-blog { background: var(--h-insights); color: #fff; border: 1.5px solid var(--h-insights) }
+.pill-blog:hover { opacity: 0.88 }
 .pill-dark { background: var(--ink); color: var(--paper) }
 .pill-dark:hover { opacity: 0.88 }
 .pill svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
@@ -131,6 +135,7 @@ section[id] { scroll-margin-top: 72px }
   .hero-layout { grid-template-columns: 1fr }
   .hero-canvas { display: none }
   .hero-inner { text-align: center; align-items: center }
+  .statement { height: 150vh }
   .statement-bust { display: block; width: clamp(200px, 50vw, 300px); height: auto; margin: 40px auto 0; opacity: 0.4 }
   .workshop-dropdown { left: 50%; transform: translateX(-50%); min-width: min(280px, calc(100vw - var(--gutter) * 2)) }
   .pane:has(.tt) { overflow-x: auto }
@@ -148,12 +153,8 @@ section[id] { scroll-margin-top: 72px }
   .nav-links a:hover { background: var(--panel) }
   .header-nav .pill { min-height: 36px; padding: 0 14px; font-size: 0.75rem }
 }
-.hero-badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; margin-bottom: 20px; border-radius: 99px; background: var(--gold-tint); border: 1px solid var(--line); font-size: 0.8125rem; font-weight: 500; color: var(--gold-dark); transition: background 0.2s, border-color 0.2s }
-.hero-badge:hover { border-color: var(--gold) }
-.hero-badge-new { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; color: var(--gold-dark); opacity: 0.7 }
-/* Workshop badge */
-.workshop-badge-wrap { position: relative; margin-bottom: 20px }
-button.hero-badge { cursor: pointer; border: 1px solid var(--line); font: inherit; font-size: 0.8125rem; font-weight: 500 }
+/* Workshop button with dropdown */
+.workshop-btn-wrap { position: relative }
 .workshop-dropdown { position: absolute; top: calc(100% + 8px); left: 0; z-index: 10; min-width: 280px; padding: 12px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 12px 32px rgba(2, 18, 32, 0.12); display: flex; flex-direction: column; gap: 6px }
 .workshop-heading { font-size: 0.8125rem; font-weight: 600; color: var(--muted); margin-bottom: 2px }
 .workshop-option { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 10px; background: var(--panel); text-decoration: none; transition: background 0.15s }
@@ -507,8 +508,8 @@ footer { border-top: 1px solid var(--line) }
 
 /* ── 680px ── */
 @media (max-width: 680px) {
-  .hero { min-height: auto; padding: 48px 0 64px }
-  .hero h1 { font-size: clamp(2rem, 7vw, 2.75rem) }
+  .hero { padding: 48px 0 64px }
+  .hero h1 { font-size: clamp(3rem, 12vw, 4rem) }
   .hero-sub { font-size: 1rem }
   .statement { height: 200vh }
   .closing-wrap { padding: 64px 0 32px }

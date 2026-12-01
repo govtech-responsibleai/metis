@@ -757,62 +757,26 @@ function HeroBust() {
 const WORKSHOP_GOV_URL = "#"
 const WORKSHOP_INDUSTRY_URL = "#"
 
-function WorkshopBadge() {
-  const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    function close(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
-    }
-    document.addEventListener("click", close)
-    return () => document.removeEventListener("click", close)
-  }, [open])
-
-  return (
-    <div className="workshop-badge-wrap" ref={ref}>
-      <button
-        className="hero-badge"
-        onClick={() => setOpen((v) => !v)}
-        type="button"
-      >
-        <span className="hero-badge-new">EVENT</span>
-        Register for our workshop →
-      </button>
-      {open && (
-        <div className="workshop-dropdown">
-          <p className="workshop-heading">Choose your track</p>
-          <a href={WORKSHOP_GOV_URL} className="workshop-option">
-            <span>Singapore Government</span>
-            <span className="workshop-soon">Coming soon — Jan 2027</span>
-          </a>
-          <a href={WORKSHOP_INDUSTRY_URL} className="workshop-option">
-            <span>Industry</span>
-            <span className="workshop-soon">Coming soon — Jan 2027</span>
-          </a>
-        </div>
-      )}
-    </div>
-  )
-}
 
 function Hero() {
   const { display } = useTypingText()
+  const [workshopOpen, setWorkshopOpen] = useState(false)
+  const workshopRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!workshopOpen) return
+    function close(e: MouseEvent) {
+      if (workshopRef.current && !workshopRef.current.contains(e.target as Node))
+        setWorkshopOpen(false)
+    }
+    document.addEventListener("click", close)
+    return () => document.removeEventListener("click", close)
+  }, [workshopOpen])
+
   return (
     <section className="hero" id="top">
       <div className="hero-layout">
         <div className="hero-inner">
-          <a
-            href={BLOG_POST_URL}
-            className="hero-badge"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className="hero-badge-new">NEW</span>
-            Read our blog post →
-          </a>
-          <WorkshopBadge />
           <h1>
             Evaluating agents with <strong>confidence.</strong>
           </h1>
@@ -820,12 +784,39 @@ function Hero() {
             {display}
             <span className="hero-cursor" />
           </p>
-          <div className="hero-actions" data-reveal>
+          <div className="hero-actions">
             <a href="#get-started" className="pill pill-primary">
               Get started <Arrow />
             </a>
-            <a href={GITHUB_URL} className="pill pill-outline">
-              <Github /> View on GitHub
+            <div className="workshop-btn-wrap" ref={workshopRef}>
+              <button
+                className="pill pill-workshop"
+                onClick={() => setWorkshopOpen((v) => !v)}
+                type="button"
+              >
+                Join our Workshop <Arrow />
+              </button>
+              {workshopOpen && (
+                <div className="workshop-dropdown">
+                  <p className="workshop-heading">Choose your track</p>
+                  <a href={WORKSHOP_GOV_URL} className="workshop-option">
+                    <span>Singapore Government</span>
+                    <span className="workshop-soon">Coming soon — Jan 2027</span>
+                  </a>
+                  <a href={WORKSHOP_INDUSTRY_URL} className="workshop-option">
+                    <span>Industry</span>
+                    <span className="workshop-soon">Coming soon — Jan 2027</span>
+                  </a>
+                </div>
+              )}
+            </div>
+            <a
+              href={BLOG_POST_URL}
+              className="pill pill-blog"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Read our Blogpost <Arrow />
             </a>
           </div>
         </div>
