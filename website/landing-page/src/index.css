@@ -117,7 +117,7 @@ section[id] { scroll-margin-top: 72px }
 .header-brand strong { font-size: 1.125rem; font-weight: 800; letter-spacing: 0.04em; color: var(--ink) }
 .header-nav { display: flex; align-items: center; gap: 4px }
 .header-nav a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 0.9375rem; font-weight: 500; color: var(--muted); transition: color 0.2s }
-.header-nav a:hover { color: var(--ink) }
+.header-nav a:not(.pill):hover { color: var(--ink) }
 .header-nav .pill { min-height: 40px; padding: 0 18px; font-size: 0.8125rem; background: var(--ink); color: var(--paper); border: 1.5px solid var(--line) }
 .header-nav .pill:hover { opacity: 0.88 }
 
