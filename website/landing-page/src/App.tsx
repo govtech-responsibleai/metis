@@ -827,7 +827,7 @@ function Hero() {
 }
 
 const STATEMENT_TEXT =
-  "Most evaluation tools score an agent's final answer. METIS evaluates the full trajectory: every decision, every tool call, every recovery."
+  "Existing tools require you to start from mature production traces or define your own metrics, but deciding what to evaluate is not easy. This is where METIS comes in with our spec-driven approach."
 
 function Statement() {
   return (
@@ -1603,14 +1603,9 @@ function useScrollEngine() {
     if (statement) {
       const raw = statement.textContent!.split(" ")
       const html: string[] = []
-      let inGroup = false
       for (const w of raw) {
-        if (w.toLowerCase() === "full" && !inGroup) {
-          inGroup = true
-          html.push(`<span class="w-ul-group"><span class="w w-ul">${w}</span>`)
-        } else if (inGroup && w.toLowerCase().startsWith("trajectory")) {
-          html.push(`<span class="w w-ul">${w}</span></span>`)
-          inGroup = false
+        if (w.toLowerCase() === "spec-driven") {
+          html.push(`<span class="w-ul-group"><span class="w w-ul">${w}</span></span>`)
         } else {
           html.push(`<span class="w">${w}</span>`)
         }
