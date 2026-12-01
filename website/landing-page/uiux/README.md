@@ -8,7 +8,9 @@ consistent definition of what good UI/UX looks like.
 
 Everything except `CONTEXT.md` is frozen — universal rules that don't change
 between projects. `CONTEXT.md` is the only file you customise. It holds your
-project's palette, fonts, motion archetype, tone, and any overrides.
+project's palette, fonts, motion archetype, tone, and any overrides. Documenting
+these choices before coding prevents the same design decisions from being
+re-argued in every commit.
 
 ```
 uiux/
@@ -23,7 +25,8 @@ uiux/
 │       ├── anti-slop.md         ← 68 AI slop detection rules
 │       ├── typography.md        ← type scale, weights, line height
 │       ├── spacing-layout.md    ← 4-point spacing, grid, layout principles
-│       └── craft-rules.md       ← implementation polish
+│       ├── craft-rules.md       ← implementation polish
+│       └── ship-checklist.md    ← pre-ship verification for marketing pages
 └── motion-design/
     ├── SKILL.md                 ← animation principles (frozen)
     └── references/

@@ -207,3 +207,28 @@ motion can begin. This breathing room:
 
 If two animations need to happen in rapid succession, the second should feel
 like a continuation (overlapping resolution/setup) rather than a separate event.
+
+---
+
+## Layer interaction testing
+
+When a page uses multiple independent animation systems — scroll-triggered
+reveals, word-by-word text effects, horizontal snap-scroll, counter animations —
+test the layers together after every change. Adding or modifying one layer can
+silently break another: a scroll-reveal refactor can remove a beat-caption
+animation that was defined in the same ScrollTrigger callback, or two layers can
+fight for the same scroll range or z-index when combined.
+
+Layers that work perfectly in isolation may conflict when composed. The most
+common failures:
+
+| Failure | Cause |
+|---|---|
+| A layer stops firing after a code change | The refactored layer's ScrollTrigger replaced or removed a shared callback |
+| Two animations stutter at the same scroll position | Overlapping scroll ranges with competing `scrub` values |
+| Elements appear above or below the wrong layer | z-index conflicts between pinned and unpinned sections |
+| Mobile animations break while desktop works | A layer assumed viewport dimensions that change at mobile widths |
+
+**Pre-merge check:** after any animation change, replay the full scroll from
+top to bottom on both desktop and mobile. Verify that every layer fires, in
+order, without stalling or skipping.

@@ -58,6 +58,7 @@ When an animation feels wrong, check these in order:
 | 8 | Is there follow-through? | Offset child elements 50–150ms behind parent |
 | 9 | Does every motion have a purpose? | Remove decorative animation that communicates nothing |
 | 10 | Is it tolerable on the 100th viewing? | If it annoys you after 5 replays, simplify it |
+| 11 | Were all animation layers tested together after the last change? | Replay the full scroll top-to-bottom; a change to one layer can silently break another |
 
 **The "100th viewing" test.** An animation is seen hundreds of times by regular
 users. What feels delightful on first view becomes irritating by the tenth if it

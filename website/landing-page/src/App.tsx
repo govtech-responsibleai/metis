@@ -498,48 +498,48 @@ function MiniInsights() {
   return (
     <div className="mini" aria-hidden="true">
       <div className="mcard" style={{ padding: 10 }}>
-        <svg className="mtree" viewBox="0 0 272 172" role="presentation">
-          <text className="col" x="1" y="8">
+        <svg className="mtree" viewBox="0 0 290 184" role="presentation">
+          <text className="col" x="1" y="10">
             TARGET
           </text>
-          <text className="col" x="83" y="8">
+          <text className="col" x="83" y="10">
             FEATURE
           </text>
-          <text className="col" x="169" y="8">
+          <text className="col" x="175" y="10">
             CRITERION
           </text>
           <path
             className="edge sel st"
             style={{ "--i": 1 } as React.CSSProperties}
-            d="M69 91C75.5 91 75.5 53 82 53"
+            d="M71 95C77.5 95 77.5 55 84 55"
           />
           <path
             className="edge st"
             style={{ "--i": 1 } as React.CSSProperties}
-            d="M69 91C75.5 91 75.5 141 82 141"
+            d="M71 95C77.5 95 77.5 147 84 147"
           />
           <path
             className="edge st"
             style={{ "--i": 3 } as React.CSSProperties}
-            d="M154 53C161.0 53 161.0 33 168 33"
+            d="M160 55C167 55 167 35 174 35"
           />
           <path
             className="edge st"
             style={{ "--i": 3 } as React.CSSProperties}
-            d="M154 53C161.0 53 161.0 69 168 69"
+            d="M160 55C167 55 167 73 174 73"
           />
           <path
             className="edge st"
             style={{ "--i": 3 } as React.CSSProperties}
-            d="M154 53C161.0 53 161.0 105 168 105"
+            d="M160 55C167 55 167 111 174 111"
           />
           <g className="node st" style={{ "--i": 0 } as React.CSSProperties}>
-            <rect x="1" y="76" width="68" height="30" rx="6" />
-            <circle cx="10" cy="87" r="2.6" />
-            <text x="17" y="90">
+            <rect x="1" y="78" width="70" height="34" rx="6" />
+            <circle cx="10" cy="91" r="2.6" />
+            <text x="17" y="93">
               AI agent
             </text>
-            <text className="pct" x="17" y="100">
+            <text className="pct" x="17" y="105">
               80%
             </text>
           </g>
@@ -547,22 +547,22 @@ function MiniInsights() {
             className="node sel st"
             style={{ "--i": 2 } as React.CSSProperties}
           >
-            <rect x="82" y="38" width="72" height="30" rx="6" />
-            <circle cx="91" cy="49" r="2.6" />
-            <text x="98" y="52">
+            <rect x="84" y="38" width="76" height="34" rx="6" />
+            <circle cx="93" cy="51" r="2.6" />
+            <text x="100" y="54">
               Search
             </text>
-            <text className="pct" x="98" y="62">
+            <text className="pct" x="100" y="66">
               70%
             </text>
           </g>
           <g className="node st" style={{ "--i": 2 } as React.CSSProperties}>
-            <rect x="82" y="126" width="72" height="30" rx="6" />
-            <circle cx="91" cy="137" r="2.6" />
-            <text x="98" y="140">
+            <rect x="84" y="130" width="76" height="34" rx="6" />
+            <circle cx="93" cy="143" r="2.6" />
+            <text x="100" y="146">
               Drafting
             </text>
-            <text className="pct" x="98" y="150">
+            <text className="pct" x="100" y="158">
               89%
             </text>
           </g>
@@ -570,12 +570,12 @@ function MiniInsights() {
             className="node low st"
             style={{ "--i": 4 } as React.CSSProperties}
           >
-            <rect x="168" y="18" width="103" height="30" rx="6" />
-            <circle cx="177" cy="29" r="2.6" />
-            <text x="184" y="32">
+            <rect x="174" y="18" width="115" height="34" rx="6" />
+            <circle cx="183" cy="31" r="2.6" />
+            <text x="190" y="34">
               Factual accuracy
             </text>
-            <text className="pct" x="184" y="42">
+            <text className="pct" x="190" y="46">
               50%
             </text>
           </g>
@@ -583,28 +583,28 @@ function MiniInsights() {
             className="node low st"
             style={{ "--i": 5 } as React.CSSProperties}
           >
-            <rect x="168" y="54" width="103" height="30" rx="6" />
-            <circle cx="177" cy="65" r="2.6" />
-            <text x="184" y="68">
+            <rect x="174" y="56" width="115" height="34" rx="6" />
+            <circle cx="183" cy="69" r="2.6" />
+            <text x="190" y="72">
               Evidence source
             </text>
-            <text className="pct" x="184" y="78">
+            <text className="pct" x="190" y="84">
               67%
             </text>
           </g>
           <g className="node st" style={{ "--i": 6 } as React.CSSProperties}>
-            <rect x="168" y="90" width="103" height="30" rx="6" />
-            <circle cx="177" cy="101" r="2.6" />
-            <text x="184" y="104">
+            <rect x="174" y="94" width="115" height="34" rx="6" />
+            <circle cx="183" cy="107" r="2.6" />
+            <text x="190" y="110">
               Claim support
             </text>
-            <text className="pct" x="184" y="114">
+            <text className="pct" x="190" y="122">
               92%
             </text>
           </g>
           <g className="st" style={{ "--i": 3 } as React.CSSProperties}>
-            <circle className="more" cx="160" cy="141" r="4.5" />
-            <path d="M157.5 141h5M160 138.5v5" fill="none" />
+            <circle className="more" cx="166" cy="147" r="4.5" />
+            <path d="M163.5 147h5M166 144.5v5" fill="none" />
           </g>
         </svg>
       </div>
@@ -869,7 +869,8 @@ function Parts() {
     const r = section.getBoundingClientRect()
     const sectionTop = scrollY + r.top
     const scrollRange = r.height - innerHeight
-    const target = sectionTop + (i / cubeFaces.length) * scrollRange
+    const pos = i + 0.17
+    const target = sectionTop + (pos / 3.35) * scrollRange
     scrollTo({ top: target, behavior: "smooth" })
   }
 
