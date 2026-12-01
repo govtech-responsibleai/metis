@@ -755,7 +755,7 @@ function HeroBust() {
 }
 
 const WORKSHOP_GOV_URL = "#"
-const WORKSHOP_INDUSTRY_URL = "#"
+const WORKSHOP_INDUSTRY_URL = "https://luma.com/event/manage/evt-NZsOHbTSYk6Fz3D"
 
 
 function Hero() {
@@ -803,9 +803,8 @@ function Hero() {
                     <span>Singapore Government</span>
                     <span className="workshop-soon">Coming soon — Jan 2027</span>
                   </a>
-                  <a href={WORKSHOP_INDUSTRY_URL} className="workshop-option">
+                  <a href={WORKSHOP_INDUSTRY_URL} className="workshop-option" target="_blank" rel="noopener noreferrer">
                     <span>Industry</span>
-                    <span className="workshop-soon">Coming soon — Jan 2027</span>
                   </a>
                 </div>
               )}
