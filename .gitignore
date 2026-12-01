@@ -43,6 +43,9 @@ docs/superpowers/
 .deepeval
 .impeccable/
 
+# UIUX design kit (local Claude Code tooling, not shipped)
+website/landing-page/uiux/
+
 # OpenSpec (personal tooling — not team-adopted yet)
 openspec/
 
