@@ -45,10 +45,11 @@
     --error: #f08a93; --error-tint: #3b1c22;
     --card: #0d2738; --text-2: #c6ced3;
     --strong-bg: #f5f1e6; --strong-fg: #021220; --screen-dark: #010b14;
-    --h-wizard: #A3ABE0; --h-wizard-t: #1A1F3D; --h-wizard-w: #0E1128;
-    --h-engine: #7EB3D1; --h-engine-t: #0F2538; --h-engine-w: #071420;
-    --h-library: #DBA56C; --h-library-t: #3A2A14; --h-library-w: #1A1509;
-    --h-insights: #D78898; --h-insights-t: #3B1C22; --h-insights-w: #1E0E13;
+    --h-wizard: #7B8AE8; --h-wizard-t: #141935; --h-wizard-w: #0D1028;
+    --h-engine: #4DA0D0; --h-engine-t: #0B1E30; --h-engine-w: #071420;
+    --h-library: #E5B44C; --h-library-t: #191508; --h-library-w: #110E06;
+    --h-insights: #E06B82; --h-insights-t: #28131C; --h-insights-w: #1C0D14;
+    --btn-workshop: #5B6AE0; --btn-blog: #D85A74;
   }
 }
 
@@ -62,10 +63,11 @@
   --error: #f08a93; --error-tint: #3b1c22;
   --card: #0d2738; --text-2: #c6ced3;
   --strong-bg: #f5f1e6; --strong-fg: #021220; --screen-dark: #010b14;
-  --h-wizard: #A3ABE0; --h-wizard-t: #1A1F3D; --h-wizard-w: #0E1128;
-  --h-engine: #7EB3D1; --h-engine-t: #0F2538; --h-engine-w: #071420;
-  --h-library: #DBA56C; --h-library-t: #3A2A14; --h-library-w: #1A1509;
-  --h-insights: #D78898; --h-insights-t: #3B1C22; --h-insights-w: #1E0E13;
+  --h-wizard: #7B8AE8; --h-wizard-t: #141935; --h-wizard-w: #0D1028;
+  --h-engine: #4DA0D0; --h-engine-t: #0B1E30; --h-engine-w: #071420;
+  --h-library: #E5B44C; --h-library-t: #191508; --h-library-w: #110E06;
+  --h-insights: #E06B82; --h-insights-t: #28131C; --h-insights-w: #1C0D14;
+  --btn-workshop: #5B6AE0; --btn-blog: #D85A74;
 }
 
 @layer base {
@@ -95,9 +97,9 @@ section[id] { scroll-margin-top: 72px }
 .pill-primary:hover { opacity: 0.88 }
 .pill-outline { background: transparent; border: 1.5px solid var(--line); color: var(--text) }
 .pill-outline:hover { border-color: var(--gold); color: var(--gold) }
-.pill-workshop { background: var(--h-wizard); color: #fff; border: 1.5px solid var(--h-wizard) }
+.pill-workshop { background: var(--btn-workshop, var(--h-wizard)); color: #fff; border: 1.5px solid var(--btn-workshop, var(--h-wizard)) }
 .pill-workshop:hover { opacity: 0.88 }
-.pill-blog { background: var(--h-insights); color: #fff; border: 1.5px solid var(--h-insights) }
+.pill-blog { background: var(--btn-blog, var(--h-insights)); color: #fff; border: 1.5px solid var(--btn-blog, var(--h-insights)) }
 .pill-blog:hover { opacity: 0.88 }
 .pill-dark { background: var(--ink); color: var(--paper) }
 .pill-dark:hover { opacity: 0.88 }
