@@ -171,6 +171,7 @@ section[id] { scroll-margin-top: 72px }
 /* ── Statement ── */
 .statement { max-width: 940px; margin: 0 auto; padding: 0 var(--gutter); text-align: center; height: 300vh }
 .statement .container { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; height: 100svh }
+.statement-text { display: flex; flex-direction: column; gap: 1.25em }
 .statement p { font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance }
 .statement .w { display: inline-block; transition: opacity 0.4s, filter 0.4s, font-weight 0.3s }
 .js .statement .w:not(.on) { opacity: 0; filter: blur(8px) }
@@ -178,6 +179,7 @@ section[id] { scroll-margin-top: 72px }
 .statement .w-ul-group::after { content: ""; position: absolute; left: 0; bottom: -2px; width: 100%; height: 3px; background: var(--gold); border-radius: 2px; transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1) }
 .js .statement .w-ul-group:has(.w-ul:last-child.on)::after { transform: scaleX(1) }
 .js .statement .w-ul.on { font-weight: 700 }
+.js .statement .w-bold.on { font-weight: 700 }
 
 /* ── Parts: card grid by default, 3D cube when scrolly ── */
 .parts { max-width: 1120px; margin: 0 auto; padding: 120px var(--gutter) 0 }
@@ -463,8 +465,10 @@ footer { border-top: 1px solid var(--line) }
 .footer-brand img { width: 40px; height: 40px; object-fit: contain }
 .footer-brand strong { font-size: 1.125rem; font-weight: 800; letter-spacing: 0.08em }
 .footer-brand small { display: block; font-size: 0.8125rem; color: var(--muted); margin-top: 2px; font-weight: 400 }
-.footer-links { display: flex; gap: 24px; flex-wrap: wrap }
-.footer-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.9375rem; font-weight: 500; color: var(--ink); transition: color 0.2s }
+.footer-links { display: flex; gap: 40px; flex-wrap: wrap }
+.footer-group { display: flex; flex-direction: column; gap: 4px }
+.footer-group-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 4px }
+.footer-links a { display: inline-flex; align-items: center; min-height: 36px; font-size: 0.9375rem; font-weight: 500; color: var(--ink); transition: color 0.2s }
 .footer-links a:hover { color: var(--gold) }
 .footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--muted) }
 .footer-attr { font-weight: 600 }
@@ -515,6 +519,7 @@ footer { border-top: 1px solid var(--line) }
   .closing { padding: 20px 16px; border-radius: 16px }
   .header-brand strong { font-size: 1rem }
   .footer-top { flex-direction: column; gap: 16px; text-align: center }
-  .footer-links { justify-content: center }
+  .footer-links { justify-content: center; gap: 32px }
+  .footer-group { align-items: center }
   .footer-bottom { flex-direction: column; gap: 8px; text-align: center }
 }
