@@ -258,7 +258,10 @@ def test_the_final_arc_catalogue_and_metadata_are_validated(
                 (
                     "agent_delegation",
                     "Agent Delegation",
-                    "Assigns work to other agents and coordinates their work.",
+                    (
+                        "Assigns work to other agents and coordinates their work,"
+                        " including fixed hand-offs and agents that other parties run."
+                    ),
                 ),
                 (
                     "tool_use",
@@ -298,7 +301,10 @@ def test_the_final_arc_catalogue_and_metadata_are_validated(
                 (
                     "other_programmatic_interfaces",
                     "Other Programmatic Interfaces",
-                    "Uses APIs, SDKs, backend services, and other non-graphical interfaces.",
+                    (
+                        "Uses APIs, SDKs, backend services, and other non-graphical interfaces,"
+                        " including email and chat sent or received through an API."
+                    ),
                 ),
             ],
         ),
@@ -336,7 +342,7 @@ def test_the_final_arc_catalogue_and_metadata_are_validated(
         "Operational",
     ]
     assert loaded.capability_source == (
-        "https://github.com/govtech-responsibleai/agentic-risk-capability-framework"
+        "https://github.com/govtech-responsibleai/agentic-risk-capability-framework/tree/v1.3.0"
     )
     assert loaded.capability_attribution == (
         "GovTech Singapore, Agentic Risk & Capability Framework"
