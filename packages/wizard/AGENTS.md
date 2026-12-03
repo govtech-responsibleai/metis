@@ -2,8 +2,6 @@
 
 See root [AGENTS.md](../../AGENTS.md) for monorepo-wide instructions.
 
-IMPORTANT: Always talk in ASD-STE100 Simplified Technical English.
-
 ## Package Purpose
 
 Interactive wizard that turns a prose description of a target into a runnable `specification.yaml`.
@@ -12,8 +10,6 @@ Depends on metis-core and metis-library.
 The design record lives in these files:
 - Root `GLOSSARY.md` — the vocabulary authority. Use its terms in code, tests, prompts, and UI.
 - `docs/architecture.md` — the normative architecture specification.
-- `openspec/changes/` — the active and archived proposals, designs, and delta specs. This is the
-  living design record for each wizard change.
 
 The user guide starts at `docs/guide/wizard.md`. Interface-specific instructions live in
 `docs/guide/wizard/cli.md`, `docs/guide/wizard/web.md`, and `docs/guide/wizard/api.md`.
@@ -133,8 +129,8 @@ that produced them:
 - Exact copy deserves a direct assertion only when the wording is a normative part of the user
   contract. Constants deserve direct tests only when their identity or location is an architectural
   constraint; otherwise test their observable behaviour.
-- Multiple OpenSpec scenarios can be covered by one table-driven test. Implementation tasks do not
-  each require their own test.
+- One table-driven test can cover several scenarios. Implementation tasks do not each require
+  their own test.
 
 Keep prompt tests lean so wording can change quickly:
 
@@ -214,9 +210,7 @@ of the library.
   `StepPermissions` decides the operations that it allows.
 - **Strict drafts own the boundary.** Provider JSON is parsed into strict, model-only draft
   models (`extra="forbid"`) before any persisted specification object exists. The application
-  materializer then assigns ids, authorship, defaults and references. The old recursive value
-  filter was only a compatibility guard for hand-built runtime patches; it never protected the
-  real typed provider path.
+  materializer then assigns ids, authorship, defaults and references.
 
 ## Model results
 
@@ -258,8 +252,8 @@ takes the resolved settings and never writes them to `os.environ`. `init` and `r
 one `.env` that core finds and check the role before the first model call. After the files are written, the CLI lists the roles that the run
 needs, with model and status. See [the model guide](../../docs/guide/models.md).
 
-The grader catalogue now reads from **metis-library** (`metis.library.graders.*`), so
-`application/matching/library_catalogue.py` is back on the DAG. It enumerates the classes
+The grader catalogue reads from **metis-library** (`metis.library.graders.*`).
+`application/matching/library_catalogue.py` enumerates the classes
 re-exported flat from `metis.library.graders.__init__` and emits canonical FQNs
 `metis.library.graders.<Class>`; the `GraderSpec`/`GraderParam` types it returns live in
 `contracts/grader_spec.py`.
