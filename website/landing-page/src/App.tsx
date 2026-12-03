@@ -16,6 +16,27 @@ const INSTALL_CMD =
   "git clone https://github.com/govtech-responsibleai/metis.git && cd metis && make install"
 const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`
 
+function smoothScrollTo(selector: string, duration = 1500) {
+  const el = document.querySelector(selector)
+  if (!el) return
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.scrollIntoView()
+    return
+  }
+  const targetY = el.getBoundingClientRect().top + window.scrollY
+  const startY = window.scrollY
+  const diff = targetY - startY
+  let start: number | null = null
+  function step(ts: number) {
+    if (!start) start = ts
+    const p = Math.min((ts - start) / duration, 1)
+    const ease = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2
+    window.scrollTo(0, startY + diff * ease)
+    if (p < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+
 /* ── Icons ── */
 const Arrow = () => (
   <svg viewBox="0 0 20 20" aria-hidden="true">
@@ -498,48 +519,48 @@ function MiniInsights() {
   return (
     <div className="mini" aria-hidden="true">
       <div className="mcard" style={{ padding: 10 }}>
-        <svg className="mtree" viewBox="0 0 272 172" role="presentation">
-          <text className="col" x="1" y="8">
+        <svg className="mtree" viewBox="0 0 290 184" role="presentation">
+          <text className="col" x="1" y="10">
             TARGET
           </text>
-          <text className="col" x="83" y="8">
+          <text className="col" x="83" y="10">
             FEATURE
           </text>
-          <text className="col" x="169" y="8">
+          <text className="col" x="175" y="10">
             CRITERION
           </text>
           <path
             className="edge sel st"
             style={{ "--i": 1 } as React.CSSProperties}
-            d="M69 91C75.5 91 75.5 53 82 53"
+            d="M71 95C77.5 95 77.5 55 84 55"
           />
           <path
             className="edge st"
             style={{ "--i": 1 } as React.CSSProperties}
-            d="M69 91C75.5 91 75.5 141 82 141"
+            d="M71 95C77.5 95 77.5 147 84 147"
           />
           <path
             className="edge st"
             style={{ "--i": 3 } as React.CSSProperties}
-            d="M154 53C161.0 53 161.0 33 168 33"
+            d="M160 55C167 55 167 35 174 35"
           />
           <path
             className="edge st"
             style={{ "--i": 3 } as React.CSSProperties}
-            d="M154 53C161.0 53 161.0 69 168 69"
+            d="M160 55C167 55 167 73 174 73"
           />
           <path
             className="edge st"
             style={{ "--i": 3 } as React.CSSProperties}
-            d="M154 53C161.0 53 161.0 105 168 105"
+            d="M160 55C167 55 167 111 174 111"
           />
           <g className="node st" style={{ "--i": 0 } as React.CSSProperties}>
-            <rect x="1" y="76" width="68" height="30" rx="6" />
-            <circle cx="10" cy="87" r="2.6" />
-            <text x="17" y="90">
+            <rect x="1" y="78" width="70" height="34" rx="6" />
+            <circle cx="10" cy="91" r="2.6" />
+            <text x="17" y="93">
               AI agent
             </text>
-            <text className="pct" x="17" y="100">
+            <text className="pct" x="17" y="105">
               80%
             </text>
           </g>
@@ -547,22 +568,22 @@ function MiniInsights() {
             className="node sel st"
             style={{ "--i": 2 } as React.CSSProperties}
           >
-            <rect x="82" y="38" width="72" height="30" rx="6" />
-            <circle cx="91" cy="49" r="2.6" />
-            <text x="98" y="52">
+            <rect x="84" y="38" width="76" height="34" rx="6" />
+            <circle cx="93" cy="51" r="2.6" />
+            <text x="100" y="54">
               Search
             </text>
-            <text className="pct" x="98" y="62">
+            <text className="pct" x="100" y="66">
               70%
             </text>
           </g>
           <g className="node st" style={{ "--i": 2 } as React.CSSProperties}>
-            <rect x="82" y="126" width="72" height="30" rx="6" />
-            <circle cx="91" cy="137" r="2.6" />
-            <text x="98" y="140">
+            <rect x="84" y="130" width="76" height="34" rx="6" />
+            <circle cx="93" cy="143" r="2.6" />
+            <text x="100" y="146">
               Drafting
             </text>
-            <text className="pct" x="98" y="150">
+            <text className="pct" x="100" y="158">
               89%
             </text>
           </g>
@@ -570,12 +591,12 @@ function MiniInsights() {
             className="node low st"
             style={{ "--i": 4 } as React.CSSProperties}
           >
-            <rect x="168" y="18" width="103" height="30" rx="6" />
-            <circle cx="177" cy="29" r="2.6" />
-            <text x="184" y="32">
+            <rect x="174" y="18" width="115" height="34" rx="6" />
+            <circle cx="183" cy="31" r="2.6" />
+            <text x="190" y="34">
               Factual accuracy
             </text>
-            <text className="pct" x="184" y="42">
+            <text className="pct" x="190" y="46">
               50%
             </text>
           </g>
@@ -583,28 +604,28 @@ function MiniInsights() {
             className="node low st"
             style={{ "--i": 5 } as React.CSSProperties}
           >
-            <rect x="168" y="54" width="103" height="30" rx="6" />
-            <circle cx="177" cy="65" r="2.6" />
-            <text x="184" y="68">
+            <rect x="174" y="56" width="115" height="34" rx="6" />
+            <circle cx="183" cy="69" r="2.6" />
+            <text x="190" y="72">
               Evidence source
             </text>
-            <text className="pct" x="184" y="78">
+            <text className="pct" x="190" y="84">
               67%
             </text>
           </g>
           <g className="node st" style={{ "--i": 6 } as React.CSSProperties}>
-            <rect x="168" y="90" width="103" height="30" rx="6" />
-            <circle cx="177" cy="101" r="2.6" />
-            <text x="184" y="104">
+            <rect x="174" y="94" width="115" height="34" rx="6" />
+            <circle cx="183" cy="107" r="2.6" />
+            <text x="190" y="110">
               Claim support
             </text>
-            <text className="pct" x="184" y="114">
+            <text className="pct" x="190" y="122">
               92%
             </text>
           </g>
           <g className="st" style={{ "--i": 3 } as React.CSSProperties}>
-            <circle className="more" cx="160" cy="141" r="4.5" />
-            <path d="M157.5 141h5M160 138.5v5" fill="none" />
+            <circle className="more" cx="166" cy="147" r="4.5" />
+            <path d="M163.5 147h5M166 144.5v5" fill="none" />
           </g>
         </svg>
       </div>
@@ -697,7 +718,7 @@ function Header({ theme, onToggle }: { theme: string; onToggle: () => void }) {
           >
             {theme === "dark" ? <Sun /> : <Moon />}
           </button>
-          <a href="#get-started" className="pill pill-primary" onClick={() => setMenuOpen(false)}>
+          <a href="#get-started" className="pill pill-primary" onClick={(e) => { e.preventDefault(); setMenuOpen(false); smoothScrollTo("#get-started") }}>
             Get started
           </a>
         </nav>
@@ -754,7 +775,7 @@ function HeroBust() {
   )
 }
 
-const WORKSHOP_URL = "https://luma.com/event/manage/evt-NZsOHbTSYk6Fz3D"
+const WORKSHOP_URL = "https://go.gov.sg/metis-workshop-29jan"
 
 
 function Hero() {
@@ -772,7 +793,7 @@ function Hero() {
             <span className="hero-cursor" />
           </p>
           <div className="hero-actions">
-            <a href="#get-started" className="pill pill-primary">
+            <a href="#get-started" className="pill pill-primary" onClick={(e) => { e.preventDefault(); smoothScrollTo("#get-started") }}>
               Get started <Arrow />
             </a>
             <a href={WORKSHOP_URL} className="pill pill-workshop" target="_blank" rel="noopener noreferrer">
@@ -794,14 +815,19 @@ function Hero() {
   )
 }
 
-const STATEMENT_TEXT =
-  "Existing tools require you to start from mature production traces or define your own metrics, but deciding what to evaluate is not easy. This is where METIS comes in with our spec-driven approach."
+const STATEMENT_LINE_1 =
+  "Existing tools require you to start from mature production traces or define your own metrics, but deciding what to evaluate is not easy."
+const STATEMENT_LINE_2 =
+  "This is where METIS comes in with our spec-driven approach."
 
 function Statement() {
   return (
     <section className="statement">
       <div className="container">
-        <p id="statement">{STATEMENT_TEXT}</p>
+        <div className="statement-text">
+          <p id="statement-1">{STATEMENT_LINE_1}</p>
+          <p id="statement-2">{STATEMENT_LINE_2}</p>
+        </div>
         <img
           src={asset("metis-no-bg.png")}
           alt="Metis bust"
@@ -869,7 +895,8 @@ function Parts() {
     const r = section.getBoundingClientRect()
     const sectionTop = scrollY + r.top
     const scrollRange = r.height - innerHeight
-    const target = sectionTop + (i / cubeFaces.length) * scrollRange
+    const pos = i + 0.17
+    const target = sectionTop + (pos / 3.35) * scrollRange
     scrollTo({ top: target, behavior: "smooth" })
   }
 
@@ -1505,14 +1532,22 @@ function Footer() {
             </div>
           </div>
           <div className="footer-links">
-            <a href={GITHUB_URL}>GitHub</a>
-            <a href="https://blog.ai.gov.sg">Blog</a>
-            <a href="https://huggingface.co/govtech">Hugging Face</a>
-            <a href={DOCS_URL}>Docs</a>
-            <a href="https://playbooks.aip.gov.sg/responsibleai/">
-              RAI Playbook
-            </a>
-            <a href={PLAYBOOK_URL}>Eval Playbook</a>
+            <div className="footer-group">
+              <span className="footer-group-title">METIS</span>
+              <a href={GITHUB_URL}>GitHub</a>
+              <a href={DOCS_URL}>Docs</a>
+            </div>
+            <div className="footer-group">
+              <span className="footer-group-title">Responsible AI</span>
+              <a href="https://github.com/govtech-responsibleai">GitHub</a>
+              <a href="https://playbooks.aip.gov.sg/responsibleai/">RAI Playbook</a>
+            </div>
+            <div className="footer-group">
+              <span className="footer-group-title">AI Practice</span>
+              <a href="https://huggingface.co/govtech">Hugging Face</a>
+              <a href="https://blog.ai.gov.sg">Blogpost</a>
+              <a href={PLAYBOOK_URL}>Eval Playbook</a>
+            </div>
           </div>
         </div>
         <div className="footer-bottom">
@@ -1566,20 +1601,34 @@ function useScrollEngine() {
       return Math.min(b, Math.max(a, v))
     }
 
-    const statement = document.getElementById("statement")
+    const stmtEl1 = document.getElementById("statement-1")
+    const stmtEl2 = document.getElementById("statement-2")
     let words: HTMLSpanElement[] = []
-    if (statement) {
-      const raw = statement.textContent!.split(" ")
+    let splitIdx = 0
+
+    function wrapWords(el: HTMLElement) {
+      const raw = el.textContent!.split(" ")
       const html: string[] = []
       for (const w of raw) {
         if (w.toLowerCase() === "spec-driven") {
           html.push(`<span class="w-ul-group"><span class="w w-ul">${w}</span></span>`)
+        } else if (w === "METIS") {
+          html.push(`<span class="w w-bold">${w}</span>`)
         } else {
           html.push(`<span class="w">${w}</span>`)
         }
       }
-      statement.innerHTML = html.join(" ")
-      words = Array.from(statement.querySelectorAll<HTMLSpanElement>(".w"))
+      el.innerHTML = html.join(" ")
+      return Array.from(el.querySelectorAll<HTMLSpanElement>(".w"))
+    }
+
+    if (stmtEl1) {
+      const w1 = wrapWords(stmtEl1)
+      splitIdx = w1.length
+      words = w1
+    }
+    if (stmtEl2) {
+      words = words.concat(wrapWords(stmtEl2))
     }
 
     const partsSec = document.getElementById("how")
@@ -1724,15 +1773,20 @@ function useScrollEngine() {
       ticking = false
       const vh = innerHeight
 
-      if (statement) {
-        const section = statement.closest(".statement")!
-        const sr = section.getBoundingClientRect()
+    const stmtSection = stmtEl1?.closest(".statement")
+    if (stmtSection) {
+        const sr = stmtSection.getBoundingClientRect()
         const sp = clamp(-sr.top / (sr.height - vh), 0, 1)
-        const lit = Math.round(sp * (words.length + 2))
-        words.forEach((w, i) => w.classList.toggle("on", i < lit))
+        const pauseGap = 6
+        const totalVirtual = words.length + pauseGap + 10
+        const lit = Math.round(sp * totalVirtual)
+        words.forEach((w, i) => {
+          const threshold = i < splitIdx ? i : i + pauseGap
+          w.classList.toggle("on", threshold < lit)
+        })
         const metisWord = words.find(w => w.textContent === "METIS")
         if (metisWord) {
-          statement.parentElement?.querySelector(".statement-bust")
+          stmtSection.querySelector(".statement-bust")
             ?.classList.toggle("revealed", metisWord.classList.contains("on"))
         }
       }

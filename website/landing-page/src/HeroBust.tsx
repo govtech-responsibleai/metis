@@ -89,6 +89,7 @@ export default function HeroBustCanvas() {
       gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.1 }}
       style={{ pointerEvents: "none", width: "100%", height: "100%" }}
     >
+      {/* Scene lighting — WebGL uniforms, not UI tokens */}
       <ambientLight intensity={0.5} color="#FFF8F0" />
       <directionalLight
         position={[4, 6, 5]}
