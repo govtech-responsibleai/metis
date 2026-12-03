@@ -96,11 +96,11 @@ See [the schema guide](packages/core/schemas/README.md).
 - **metis-wizard:** Interactive CLI for generating evaluation config YAML. CLI: `metis wizard init`.
 - **metis-insights:** Report generation from evaluation results — the terminal summary, `report.json`, and `report.html`. CLI: `metis insights report --results-file <path>`.
 - **apps/web:** React browser client. It calls `apps/api` over HTTP and saves Interview records and
-  the display transcript through the `apps/api` store routes. It does not import Python packages or use the
-  wizard's retired server/static-web path. It gives the user two ways to author an experiment: the
-  guided Interview, and a manual form for a user who already knows the graders to run. The manual
-  form is flat — it never shows Feature, Behaviour, or Criterion — and it builds its own
-  `Specification` in the browser, which it sends to the existing package route.
+  the display transcript through the `apps/api` store routes. It does not import Python packages.
+  It gives the user two ways to author an experiment: the guided Interview, and a manual form for
+  a user who already knows the graders to run. The manual form is flat — it never shows Feature,
+  Behaviour, or Criterion — and it builds its own `Specification` in the browser, which it sends
+  to the existing package route.
 
 ## Contributing
 
@@ -125,19 +125,17 @@ temporary fields, abandoned approaches, and the sequence of feedback.
 - Release workflow: develop on `release/<package>/v<semver>` branch → merge to `main` → tag the merge commit (`<package>/v<semver>`)
 - Every release merge to `main` MUST be tagged with a version bump for the affected package(s).
   Documentation-only merges to `main` need no tag and no version bump.
-- Beta branching: while v1 is in beta, documentation for released behaviour under `website/`
-  goes to `main`, because the site is published from `main`. All other work goes to
-  `next`. Merge `main` into `next` with a merge commit after any pull request lands on `main`.
 - Beta exception: while v1 is in beta, all packages share one version (`1.0.0bN`) and each beta gets
   one suite tag `v1.0.0bN`; see "Beta releases" in [CONTRIBUTING.md](CONTRIBUTING.md)
 - Beta branching: while v1 is in beta, branch feature and fix work off `next` and open PRs against
-  `next`. A beta has no release branch: the version bump is an ordinary PR into `next`, `main`
-  receives `next` through a merge commit, and the suite tag goes on that merge commit. After
-  v1.0.0, the default is `main` and per-package `release/` branches again.
-- Commit messages MUST use a Conventional Commit type and the package scope in parentheses:
-  `feat(wizard): split prompt configuration ownership`. Use the affected package name as the
-  scope (`core`, `library`, `engine`, `wizard`, or `insights`), not the `metis-` distribution
-  prefix. Common types are `feat`, `fix`, `refactor`, `test`, `docs`, and `chore`.
+  `next`. The exception is documentation for released behaviour under `website/`, which goes to
+  `main` because the site is published from `main`. Merge `main` into `next` with a merge commit
+  after any pull request lands on `main`. A beta has no release branch: the version bump is an
+  ordinary PR into `next`, `main` receives `next` through a merge commit, and the suite tag goes
+  on that merge commit. After v1.0.0, the default is `main` and per-package `release/` branches
+  again.
+- Commit messages and PR titles follow "Commit Messages" in [CONTRIBUTING.md](CONTRIBUTING.md),
+  for example `feat(wizard): split prompt configuration ownership`.
 
 ## Per-Package Guides
 

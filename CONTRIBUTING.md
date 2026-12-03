@@ -156,8 +156,8 @@ We follow a convention for commit messages [borrowed from Deis/CoreOS/AngularJS]
 **Rules:**
 
 - `{type}` is one of: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
-- `{scope}` is the affected package or app name (e.g., `core`, `engine`, `wizard`, `api`), or
-  `release` for a release step that touches every package (see "Merging")
+- `{scope}` is the affected area: `core`, `library`, `engine`, `wizard`, `insights`, `api`, `web`,
+  `docs`, or `website`, or `release` for a release step that touches every package (see "Merging")
 - `{subject}` uses imperative present tense ("change", not "changed"), no capital first letter, no trailing dot
 - Subject line limited to **50 characters**; body lines limited to **72 characters**
 - `{body}` explains the motivation and contrasts with previous behavior
@@ -276,7 +276,7 @@ issue by hand, with a link to the pull request, when its pull request merges int
 PRs require at least one approval. CI must pass.
 
 Squash-merge every feature, fix, and documentation PR, so each one lands as a single commit whose
-title is the PR title. Write the PR title as a Conventional Commit with a package scope, because
+title is the PR title. Write the PR title as a Conventional Commit with a scope, because
 that title becomes the commit on the target branch.
 
 The exception is a PR that carries one long-lived branch into another. While v1 is in beta, the

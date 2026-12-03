@@ -599,18 +599,18 @@ Every merge to `main` that modifies source code under `packages/` or `apps/` MUS
 
 ### 9.7. Commit Message Convention
 
-All commits on `main` MUST be prefixed with the affected scope:
+All commits on `main` MUST use a Conventional Commit type and the affected scope:
 
 ```text
-engine: fix trace parsing for nested spans
-core: add Span.duration computed field
-wizard: update prompt templates for v2 schema
-docs: update architecture spec versioning section
-ci: add tag enforcement check
-infra: update Docker base image
+fix(engine): fix trace parsing for nested spans
+feat(core): add Span.duration computed field
+feat(wizard): update prompt templates for v2 schema
+docs(docs): update architecture spec versioning section
+docs(website): add run settings screenshot to beginner walkthrough
+chore(release): bump the version to 1.0.0bN
 ```
 
-Package scopes (`core`, `library`, `engine`, `wizard`, `insights`, `api`, `web`) correspond to versioned artifacts and require a tag. Cross-cutting scopes (`docs`, `ci`, `infra`) do not.
+Package scopes (`core`, `library`, `engine`, `wizard`, `insights`, `api`, `web`) correspond to versioned artifacts and require a tag. The `docs` and `website` scopes do not. The `release` scope is for a release step that touches every package. See "Commit Messages" in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ### 9.8. CLI Version Reporting
 

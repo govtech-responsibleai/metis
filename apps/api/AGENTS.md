@@ -2,8 +2,6 @@
 
 See root [AGENTS.md](../../AGENTS.md) for monorepo-wide instructions.
 
-IMPORTANT: Always talk in ASD-STE100 Simplified Technical English.
-
 ## Package Purpose
 
 A thin HTTP door over the wizard's public Interview interface, plus a store of Targets,
