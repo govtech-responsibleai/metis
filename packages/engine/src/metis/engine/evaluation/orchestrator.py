@@ -13,9 +13,11 @@ Three separate limits are easy to confuse, so each is named by what it counts:
 * ``grade_session`` runs the criteria of one session together. It has no limit of its own.
 * The judge client's connection pool counts LLM calls in flight, across all sessions.
 
-The grader scores; this module decides the outcome. Each scored ``GraderResult`` becomes
-``passed`` when ``score >= threshold`` and ``failed`` otherwise, using the criterion's
-``threshold``. Skipped and errored results pass through. Two rules make every grader run leave a
+The grader scores; this module decides the outcome. For binary and scalar judgment forms, each
+scored ``GraderResult`` becomes ``passed`` when ``score >= threshold`` and ``failed`` otherwise.
+For ordinal judgment, the five fixed scores map directly to five outcome labels (``passed``,
+``borderline_passed``, ``unsure``, ``borderline_failed``, ``failed``). Skipped and errored
+results pass through. Two rules make every grader run leave a
 visible record: an empty ``GradingOutput`` and a ``grade()`` that raises are each recorded as one
 errored result, so a broken grader can never vanish from a report or drag a pass rate down.
 """
@@ -30,12 +32,13 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import ValidationError
 
-from metis.core.grading import GraderResult, GradingOutput, RecordedResult
+from metis.core.grading import GraderResult, GradingOutput, Outcome, RecordedResult
 from metis.core.logging import get_logger
 from metis.core.reporting import GraderRecord
 from metis.engine.evaluation.judge import resolve_grader_args
 from metis.engine.tracing import traced
 from metis.library.grader import Grader
+from metis.library.taxonomy import JudgmentForm
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -138,7 +141,20 @@ def build_grader(
         raise GraderSetupError(f"Criterion '{criterion.id}': {exc}") from exc
 
 
-def record_results(output: GradingOutput, threshold: float) -> list[RecordedResult]:
+_ORDINAL_SCORE_TO_OUTCOME: dict[float, Outcome] = {
+    1.0: "passed",
+    0.75: "borderline_passed",
+    0.5: "unsure",
+    0.25: "borderline_failed",
+    0.0: "failed",
+}
+
+
+def record_results(
+    output: GradingOutput,
+    threshold: float,
+    judgment_form: JudgmentForm | None = None,
+) -> list[RecordedResult]:
     """Apply the threshold rule to one grader run's output.
 
     An empty output breaks the "never return ``[]``" rule and becomes one errored result.
@@ -151,13 +167,23 @@ def record_results(output: GradingOutput, threshold: float) -> list[RecordedResu
                 "session must return an errored result with the reason.",
             )
         ]
-    return [_record(result, threshold) for result in output.results]
+    return [_record(result, threshold, judgment_form) for result in output.results]
 
 
-def _record(result: GraderResult, threshold: float) -> RecordedResult:
+def _record(
+    result: GraderResult,
+    threshold: float,
+    judgment_form: JudgmentForm | None = None,
+) -> RecordedResult:
     if result.status == "scored":
         assert result.score is not None  # guaranteed by GraderResult's validator
-        outcome = "passed" if result.score >= threshold else "failed"
+        if (
+            judgment_form == JudgmentForm.ORDINAL
+            and result.score in _ORDINAL_SCORE_TO_OUTCOME
+        ):
+            outcome: Outcome = _ORDINAL_SCORE_TO_OUTCOME[result.score]
+        else:
+            outcome = "passed" if result.score >= threshold else "failed"
         return RecordedResult(
             outcome=outcome,
             score=result.score,
@@ -181,6 +207,12 @@ def _trace_output(output: object) -> object:
         result.model_dump(include={"status", "score", "reason"})
         for result in output.results
     ]
+
+
+def _judgment_form(grader: Grader[Any]) -> JudgmentForm | None:
+    if getattr(grader, "taxonomy", None) is None:
+        return None
+    return grader.judgment_form
 
 
 async def _grade_criterion(
@@ -221,7 +253,7 @@ async def _grade_criterion(
             raise TypeError(
                 f"grade() returned {type(output).__name__}, not GradingOutput"
             )
-        results = record_results(output, grader.args.threshold)
+        results = record_results(output, grader.args.threshold, _judgment_form(grader))
     except Exception as exc:  # a grader bug must not take down the other grader runs
         logger.exception(
             "[evaluation] grader %s raised on criterion %s, session %s",

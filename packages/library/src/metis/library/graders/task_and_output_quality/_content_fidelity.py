@@ -67,7 +67,7 @@ class ContentFidelityGrader(Grader[ContentFidelityArgs]):
         scopes=(Scope.TRACE, Scope.ARTIFACT),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
-        judgment_forms=(JudgmentForm.BINARY,),
+        judgment_forms=(JudgmentForm.ORDINAL, JudgmentForm.BINARY),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

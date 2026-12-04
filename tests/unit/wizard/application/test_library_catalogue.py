@@ -33,7 +33,7 @@ def test_a_grader_lists_the_base_settings_then_its_own_settings() -> None:
     )
     assert settings["scope"]["kind"] == GraderSettingKind.CHOICE
     assert settings["scope"]["choices"] == ["trace", "artifact"]
-    assert settings["judgment_form"]["choices"] == ["binary"]
+    assert settings["judgment_form"]["choices"] == ["ordinal", "binary"]
 
 
 def test_no_grader_lists_a_setting_that_the_engine_fills() -> None:

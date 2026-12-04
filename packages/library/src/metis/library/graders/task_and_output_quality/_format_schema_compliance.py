@@ -136,7 +136,7 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
         scopes=(Scope.TRACE, Scope.ARTIFACT),
         grader_types=(GraderType.LLM, GraderType.DETERMINISTIC),
         reference_types=(ReferenceType.RUBRIC_BASED,),
-        judgment_forms=(JudgmentForm.BINARY,),
+        judgment_forms=(JudgmentForm.ORDINAL, JudgmentForm.BINARY),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

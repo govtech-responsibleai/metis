@@ -38,6 +38,9 @@ PASS_RATE_TARGET = 70
 
 _OUTCOME_LABELS = {
     "passed": "pass",
+    "borderline_passed": "borderline pass",
+    "unsure": "unsure",
+    "borderline_failed": "borderline fail",
     "failed": "fail",
     "skipped": "skip",
     "errored": "error",
@@ -304,6 +307,12 @@ def _rounded(rate: float | None) -> int | None:
 def _state(counts: OutcomeCounts) -> str | None:
     if counts.failed:
         return "fail"
+    if counts.borderline_failed:
+        return "borderline_fail"
+    if counts.unsure:
+        return "unsure"
+    if counts.borderline_passed:
+        return "borderline_pass"
     if counts.passed:
         return "pass"
     if counts.errored:

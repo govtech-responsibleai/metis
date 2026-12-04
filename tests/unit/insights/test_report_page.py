@@ -177,8 +177,16 @@ def test_criterion_panel_counts_graded_results_and_explains_the_squares(
     assert "1 errored" not in html
     legend = html.split('<div class="legend">', 1)[1].split("</div>", 1)[0]
     assert legend == "".join(
-        f'<span><i class="q {outcome.lower()}"></i>{outcome}</span>'
-        for outcome in ("Passed", "Failed", "Errored", "Skipped")
+        f'<span><i class="q {css}"></i>{label}</span>'
+        for css, label in (
+            ("passed", "Passed"),
+            ("borderline_passed", "Borderline passed"),
+            ("unsure", "Unsure"),
+            ("borderline_failed", "Borderline failed"),
+            ("failed", "Failed"),
+            ("errored", "Errored"),
+            ("skipped", "Skipped"),
+        )
     )
 
 

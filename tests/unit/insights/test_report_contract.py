@@ -267,8 +267,8 @@ def test_terminal_last_row_is_mean_of_criteria() -> None:
     )
     last = summary.splitlines()[-1].split()
     assert last[:3] == ["MEAN", "OF", "CRITERIA"]
-    assert last[3:7] == ["4", "1", "1", "1"]
-    assert last[7] == "50.0%"
+    assert last[3:10] == ["4", "0", "0", "0", "1", "1", "1"]
+    assert last[10] == "50.0%"
 
 
 def test_empty_run_has_unavailable_rates(experiment: Path) -> None:

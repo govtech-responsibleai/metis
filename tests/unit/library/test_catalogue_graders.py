@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from metis.core.grading import GraderResult
 
-VERDICT = {"status": "scored", "score": 1, "reason": "Met."}
+VERDICT = {"status": "scored", "verdict": "pass", "reason": "Met."}
 
 REQUIRED: dict[str, dict[str, Any]] = {
     "ActionChoiceAppropriatenessGrader": {},
@@ -409,8 +409,8 @@ def test_multi_rule_graders_judge_each_rule_and_pass_only_if_all_pass(
     rules = ["First rule.", "Second rule."]
     grader = _grader(name, **{MULTI_RULE[name]: rules})
     reply = [
-        {"status": "scored", "score": 1, "reason": "Yes."},
-        {"status": "scored", "score": 0, "reason": "No."},
+        {"status": "scored", "verdict": "pass", "reason": "Yes."},
+        {"status": "scored", "verdict": "fail", "reason": "No."},
     ]
     [result], requests = _grade(grader, _session(), reply)
     assert (result.status, result.score) == ("scored", 0.0)

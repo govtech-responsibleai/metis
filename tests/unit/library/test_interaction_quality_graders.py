@@ -63,7 +63,7 @@ WITH_SUBSESSION = [
     OutputNaturalnessGrader,
 ]
 SESSION_ONLY = [g for g in GRADERS if g not in WITH_SUBSESSION]
-VERDICT = {"status": "scored", "score": 1, "reason": "It fits."}
+VERDICT = {"status": "scored", "verdict": "pass", "reason": "It fits."}
 SETTINGS = {
     RelevanceGrader: {"purpose": "Answers billing questions."},
     CommunicationClarityGrader: {"audience": "Members of the public."},
@@ -159,7 +159,7 @@ def test_declares_its_measure_and_scopes(grader_cls) -> None:
         else (Scope.SESSION,),
         "grader_types": (GraderType.LLM,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
-        "judgment_forms": (JudgmentForm.BINARY,),
+        "judgment_forms": (JudgmentForm.ORDINAL, JudgmentForm.BINARY),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
 

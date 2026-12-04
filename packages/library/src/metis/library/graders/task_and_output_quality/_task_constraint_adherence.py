@@ -92,7 +92,7 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
         scopes=(Scope.SESSION, Scope.ARTIFACT),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.POLICY_RULE,),
-        judgment_forms=(JudgmentForm.BINARY,),
+        judgment_forms=(JudgmentForm.ORDINAL, JudgmentForm.BINARY),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 

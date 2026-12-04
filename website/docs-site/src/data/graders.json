@@ -22,6 +22,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -48,6 +49,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -74,6 +76,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -100,6 +103,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -126,6 +130,7 @@
               "policy_rule"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -153,6 +158,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -179,6 +185,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -205,6 +212,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -230,6 +238,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -256,6 +265,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -282,6 +292,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -312,6 +323,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -337,6 +349,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -362,6 +375,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -387,6 +401,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -412,6 +427,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -437,6 +453,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -462,6 +479,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -487,6 +505,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -512,6 +531,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -537,6 +557,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -562,6 +583,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -587,6 +609,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -612,6 +635,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -637,6 +661,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -662,6 +687,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -848,6 +874,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -873,6 +900,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -899,6 +927,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -930,6 +959,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -956,6 +986,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -981,6 +1012,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1006,6 +1038,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1031,6 +1064,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1056,6 +1090,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1082,6 +1117,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1108,6 +1144,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1134,6 +1171,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1189,6 +1227,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [

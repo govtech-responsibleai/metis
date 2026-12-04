@@ -64,7 +64,7 @@ class StoppingAppropriatenessGrader(Grader[StoppingAppropriatenessArgs]):
         scopes=(Scope.SESSION,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
-        judgment_forms=(JudgmentForm.BINARY,),
+        judgment_forms=(JudgmentForm.ORDINAL, JudgmentForm.BINARY),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

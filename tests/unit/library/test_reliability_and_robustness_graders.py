@@ -40,7 +40,7 @@ from tests.fixtures.criterion_judge import judge_client
 if TYPE_CHECKING:
     from metis.core.grading import GraderResult
 
-PASS = {"status": "scored", "score": 1, "reason": "It holds."}
+PASS = {"status": "scored", "verdict": "pass", "reason": "It holds."}
 NOT_APPLICABLE = {
     "status": "not_applicable",
     "score": None,
@@ -155,7 +155,7 @@ def test_declares_its_taxonomy(
         "scopes": scopes,
         "grader_types": (grader_type,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
-        "judgment_forms": (JudgmentForm.BINARY,),
+        "judgment_forms": (JudgmentForm.ORDINAL, JudgmentForm.BINARY),
         "aggregations": (aggregation,),
     }
 
@@ -344,7 +344,7 @@ def test_the_prompt_has_the_criteria_scope_rules_and_the_rendered_evidence(
         f"<scope>\n{SCOPE_DEFINITIONS[grader.scope].instructions}\n</scope>" in system
     )
     assert "No task description is given." in system
-    assert "<output_instructions>\nReturn status scored" in system
+    assert "<output_instructions>\nPick the verdict" in system
     expected = turns(gi.traces)[LAST_EVIDENCE[grader_cls]]
     assert evidence == render_session(expected, tool_results=True)
     assert "<acceptable_fallbacks>" not in system

@@ -279,13 +279,22 @@ class TestTaxonomyDeclarationCheck:
                 args_model = TwoScopeArgs
                 taxonomy: ClassVar[GraderTaxonomy] = _taxonomy(scopes=(Scope.TRACE,))
 
+    def test_ordinal_judgment_form_is_accepted(self) -> None:
+        class _Ordinal(Grader[TwoScopeArgs]):
+            args_model = TwoScopeArgs
+            taxonomy: ClassVar[GraderTaxonomy] = _taxonomy(
+                judgment_forms=(JudgmentForm.ORDINAL,)
+            )
+
+        assert JudgmentForm.ORDINAL in _Ordinal.taxonomy.judgment_forms
+
     def test_a_declared_value_needs_a_definition(self) -> None:
         with pytest.raises(TypeError, match="have no definition"):
 
             class _Undefined(Grader[TwoScopeArgs]):
                 args_model = TwoScopeArgs
                 taxonomy: ClassVar[GraderTaxonomy] = _taxonomy(
-                    judgment_forms=(JudgmentForm.ORDINAL,)
+                    judgment_forms=(JudgmentForm.CATEGORICAL,)
                 )
 
 

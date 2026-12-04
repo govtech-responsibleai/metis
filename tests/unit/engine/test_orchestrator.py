@@ -316,6 +316,45 @@ class TestThresholdRule:
         assert recorded.outcome == "errored"
         assert "returned no results" in recorded.reason
 
+    @pytest.mark.parametrize(
+        ("score", "expected_outcome"),
+        [
+            (1.0, "passed"),
+            (0.75, "borderline_passed"),
+            (0.5, "unsure"),
+            (0.25, "borderline_failed"),
+            (0.0, "failed"),
+        ],
+    )
+    def test_ordinal_score_maps_to_outcome(
+        self, score: float, expected_outcome: str
+    ) -> None:
+        output = GradingOutput(
+            results=[GraderResult(status="scored", score=score, reason="r")]
+        )
+        (recorded,) = record_results(output, 0.8, JudgmentForm.ORDINAL)
+        assert recorded.outcome == expected_outcome
+        assert recorded.score == score
+
+    def test_ordinal_not_applicable_passes_through(self) -> None:
+        output = GradingOutput(results=[GraderResult(status="skipped", reason="n/a")])
+        (recorded,) = record_results(output, 0.8, JudgmentForm.ORDINAL)
+        assert recorded.outcome == "skipped"
+
+    def test_binary_ignores_ordinal_mapping(self) -> None:
+        output = GradingOutput(
+            results=[GraderResult(status="scored", score=0.75, reason="r")]
+        )
+        (recorded,) = record_results(output, 0.8, JudgmentForm.BINARY)
+        assert recorded.outcome == "failed"
+
+    def test_none_judgment_form_uses_threshold(self) -> None:
+        output = GradingOutput(
+            results=[GraderResult(status="scored", score=0.75, reason="r")]
+        )
+        (recorded,) = record_results(output, 0.5)
+        assert recorded.outcome == "passed"
+
     @pytest.mark.parametrize("status", ["scored", "skipped", "errored"])
     def test_measurements_are_recorded(self, status: str) -> None:
         """A grader that reaches no verdict keeps the numbers it measured."""
