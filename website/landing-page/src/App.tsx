@@ -1,815 +1,1977 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { startTraceArt } from './traceArt';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react"
+import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+
+const HeroBustCanvas = lazy(() => import("./HeroBust"))
+
+gsap.registerPlugin(ScrollTrigger)
+
+const GITHUB_URL = "https://github.com/govtech-responsibleai/metis"
+const DOCS_URL = "https://govtech-responsibleai.github.io/metis/docs/"
+const PLAYBOOK_URL = "https://playbooks.aip.gov.sg/evaluation-playbook/"
+const BLOG_POST_URL = "https://go.gov.sg/metis-blog"
+const FULL_NAME =
+  "Measurement and Evaluation of Trustworthy Intelligent Systems"
+const INSTALL_CMD =
+  "git clone https://github.com/govtech-responsibleai/metis.git && cd metis && make install"
+const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`
+
+function smoothScrollTo(selector: string, duration = 1500) {
+  const el = document.querySelector(selector)
+  if (!el) return
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    el.scrollIntoView()
+    return
+  }
+  const targetY = el.getBoundingClientRect().top + window.scrollY
+  const startY = window.scrollY
+  const diff = targetY - startY
+  let start: number | null = null
+  function step(ts: number) {
+    if (!start) start = ts
+    const p = Math.min((ts - start) / duration, 1)
+    const ease = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2
+    window.scrollTo(0, startY + diff * ease)
+    if (p < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
 
 /* ── Icons ── */
-const Arrow = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>;
-const Check = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7" /></svg>;
-const Github = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 0 1.6 1 1.6 1 .9 1.6 2.4 1.1 2.9.9.1-.7.4-1.1.7-1.3-2.2-.3-4.6-1.1-4.6-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.6 0 3.7-2.3 4.5-4.6 4.7.4.3.7 1 .7 1.9v2.8c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.7Z" /></svg>;
-const FileDoc = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6" /><path d="M8 13h8M8 17h5" /></svg>;
-const TraceNodes = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="12" cy="20" r="2" /><path d="M12 6v4M12 14v4" /></svg>;
-const Verdict = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4" /><circle cx="12" cy="12" r="10" /></svg>;
-const Xmark = () => <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8" /></svg>;
-const Spinner = () => <svg className="wt-spin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 1 10 10" /></svg>;
-
-const GITHUB_URL = 'https://github.com/govtech-responsibleai/metis';
-const DOCS_URL = 'https://govtech-responsibleai.github.io/metis/docs/';
-const asset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
-const FULL_NAME = 'Measurement and Evaluation of Trustworthy Intelligent Systems';
-const INSTALL_CMD = 'git clone https://github.com/govtech-responsibleai/metis.git && cd metis && make install';
-const IC_WIZARD = 'https://img.icons8.com/?size=100&id=36868&format=png&color=9B7520';
-const IC_USER = 'https://img.icons8.com/?size=100&id=23264&format=png&color=5C6569';
-const IC_BOT_ROSE = 'https://img.icons8.com/?size=100&id=lUk2otclIHsF&format=png&color=AB596A';
-const IC_BOT_BLUE = 'https://img.icons8.com/?size=100&id=lUk2otclIHsF&format=png&color=3C468B';
-
-const RestartIcon = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 2v6h-6" /><path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
-    <path d="M3 22v-6h6" /><path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+const Arrow = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M4 10h11M11 6l4 4-4 4" />
   </svg>
-);
+)
+const Check = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m5 10 3 3 7-7" />
+  </svg>
+)
+const Xmark = () => (
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <path d="m6 6 8 8M14 6l-8 8" />
+  </svg>
+)
+const Github = () => (
+  <svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    style={{ fill: "currentColor", stroke: "none" }}
+  >
+    <path d="M12 2.7a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.9c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 0 1.6 1 1.6 1 .9 1.6 2.4 1.1 2.9.9.1-.7.4-1.1.7-1.3-2.2-.3-4.6-1.1-4.6-4.7 0-1 .4-1.9 1-2.6-.1-.3-.4-1.3.1-2.6 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.3.1 2.6.6.7 1 1.6 1 2.6 0 3.7-2.3 4.5-4.6 4.7.4.3.7 1 .7 1.9v2.8c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.7Z" />
+  </svg>
+)
+const Sun = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="5" />
+    <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+  </svg>
+)
+const Moon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+  </svg>
+)
+
+/* ── Typing animation ── */
+
+const TYPING_LINES = [
+  "How do I evaluate my AI agents?",
+  "What does good evaluation look like?",
+  "Am I testing more than the final answer?",
+  "Can I trace every decision my agent makes?",
+  "What happens when my agent gets it wrong?",
+  "How do I measure what actually matters?",
+  "Do I know which failures to fix first?",
+  "Are my test scenarios realistic enough?",
+  "Is my evaluation repeatable and consistent?",
+  "What should my agents actually do?",
+]
+
+function useTypingText() {
+  const [display, setDisplay] = useState("")
+
+  useEffect(() => {
+    let timeout: number
+    let lineIndex = 0
+    let charIndex = 0
+    let deleting = false
+
+    function typeDelay(char: string, next: string) {
+      const base = 45 + Math.random() * 50
+      if (char === " ") return base + Math.random() * 80
+      if (",.?!".includes(next)) return base + Math.random() * 40
+      if (Math.random() < 0.08) return base + 120 + Math.random() * 100
+      return base
+    }
+
+    const tick = () => {
+      const line = TYPING_LINES[lineIndex]
+
+      if (!deleting) {
+        charIndex++
+        setDisplay(line.slice(0, charIndex))
+        if (charIndex < line.length) {
+          const delay = typeDelay(line[charIndex - 1], line[charIndex] || "")
+          timeout = window.setTimeout(tick, delay)
+        } else {
+          timeout = window.setTimeout(() => {
+            deleting = true
+            tick()
+          }, 2800)
+        }
+      } else {
+        charIndex--
+        setDisplay(line.slice(0, charIndex))
+        if (charIndex > 0) {
+          timeout = window.setTimeout(tick, 20 + Math.random() * 20)
+        } else {
+          deleting = false
+          lineIndex = (lineIndex + 1) % TYPING_LINES.length
+          timeout = window.setTimeout(tick, 400 + Math.random() * 300)
+        }
+      }
+    }
+
+    timeout = window.setTimeout(tick, 800)
+    return () => clearTimeout(timeout)
+  }, [])
+
+  return { display }
+}
 
 /* ── Data ── */
-const steps = [
-  { number: '01', label: 'DEFINE', product: 'Wizard', title: 'Start with what good looks like.', text: 'The Wizard interviews your team and turns a description of your agent into a Specification of features, behaviours, and measurable criteria.' },
-  { number: '02', label: 'DESIGN', product: 'Wizard · Library', title: 'Turn expected behaviours into realistic tests.', text: 'Generate personas, everyday and edge-case scenarios, and repeated trials. Each criterion is matched to the grader that measures it.' },
-  { number: '03', label: 'EXECUTE', product: 'Engine', title: 'Test the full trajectory.', text: 'The Engine runs adaptive, multi-turn conversations through your API or a real browser, scoring every step, tool call, and recovery.' },
-  { number: '04', label: 'IMPROVE', product: 'Insights', title: 'Know exactly what to fix.', text: 'Insights rolls scores up through your specification, so you see how behaviours perform across personas, scenarios, and trials.' },
-];
 
-type WizMsg = { role: 'wizard' | 'user'; text: string; files?: string[]; specLines?: number };
-const wizMsgs: WizMsg[] = [
-  { role: 'wizard', text: "Tell me about your target: what it does and who it's for." },
-  { role: 'user', text: "We've built an AI agent for staff. It searches knowledge bases, drafts replies, and manages documents.", files: ['PRD.pdf', 'User Research.docx', 'Policies.pdf'], specLines: 2 },
-  { role: 'wizard', text: "I've read your documents. The assistant handles enterprise search, email drafting, and document management. What should happen when a user asks for information from a restricted source?", specLines: 6 },
-  { role: 'user', text: "It should only search authorised sources and tell the user if it can't access something." },
-  { role: 'wizard', text: "I'll set that as acceptance criteria: Factual Accuracy, Evidence Source Suitability, and Claim Support by Evidence.", specLines: 11 },
-  { role: 'user', text: "What about the drafting side — how do we know the replies are correct?" },
-  { role: 'wizard', text: "I'll add a second behaviour for drafting with Output Correctness, Input Interpretation Accuracy, and Capability Limits Handling. Now let me generate test cases.", specLines: 16 },
-  { role: 'wizard', text: "I've created three personas and two scenarios. Each test case pairs a persona with a scenario and runs multiple trials.", specLines: 24 },
-];
+const cubeFaces = [
+  {
+    id: "wizard",
+    name: "Wizard",
+    desc: "Interviews you and writes down what to test.",
+    input: "your requirements",
+    output: "specification.yaml",
+  },
+  {
+    id: "engine",
+    name: "Engine",
+    desc: "Simulated users talk to your agent. Every conversation is recorded.",
+    input: "specification.yaml",
+    output: "trials/",
+  },
+  {
+    id: "library",
+    name: "Library",
+    desc: "Graders score each recording against your criteria.",
+    input: "trials/",
+    output: "results.json",
+  },
+  {
+    id: "insights",
+    name: "Insights",
+    desc: "Rolls the scores up into one report.",
+    input: "results.json",
+    output: "report.html",
+  },
+]
 
-const specLines = [
-  'target:', '  name: Target AI Agent', '',
-  'features:', '  - name: Enterprise Search and Knowledge Retrieval',
-  '    behaviours:',
-  '      - name: Find and use enterprise information',
-  '        criteria:', '          - Factual Accuracy', '          - Evidence Source Suitability',
-  '          - Claim Support by Evidence',
-  '      - name: Draft and verify responses',
-  '        criteria:', '          - Output Correctness', '          - Input Interpretation Accuracy',
-  '          - Capability Limits Handling', '',
-  'personas:', '  - collaborative knowledge worker',
-  '  - focused questioner', '  - policy seeker',
-  'scenarios:', '  - Draft a reply using a past event record',
-  '  - Retrieve policy details across sources',
-];
+const wizMsgs = [
+  {
+    role: "wizard" as const,
+    text: "Tell me about your target: what it does and who it's for.",
+  },
+  {
+    role: "user" as const,
+    text: "We've built an AI agent for staff. It searches knowledge bases, drafts replies, and manages documents.",
+    files: ["PRD.pdf", "User Research.docx", "Policies.pdf"],
+  },
+  {
+    role: "wizard" as const,
+    text: "I've read your documents. What should happen when a user asks for information from a restricted source?",
+  },
+  {
+    role: "user" as const,
+    text: "It should only search authorised sources and tell the user if it can't access something.",
+  },
+  {
+    role: "wizard" as const,
+    text: "I'll set that as acceptance criteria: Factual Accuracy, Evidence Source Suitability, and Claim Support by Evidence.",
+  },
+  {
+    role: "user" as const,
+    text: "What about the drafting side — how do we know the replies are correct?",
+  },
+  {
+    role: "wizard" as const,
+    text: "I'll add a second behaviour for drafting with Output Correctness, Input Interpretation Accuracy, and Capability Limits Handling. Now let me generate test cases.",
+  },
+  {
+    role: "wizard" as const,
+    text: "I've created three personas and two scenarios. Each test case pairs a persona with a scenario and runs multiple trials.",
+  },
+]
+
+const specYaml = `target:
+  name: Target AI Agent
+
+features:
+  - name: Enterprise Search and Knowledge Retrieval
+    behaviours:
+      - name: Find and use enterprise information
+        criteria:
+          - Factual Accuracy
+          - Evidence Source Suitability
+          - Claim Support by Evidence
+      - name: Draft and verify responses
+        criteria:
+          - Output Correctness
+          - Input Interpretation Accuracy
+          - Capability Limits Handling
+
+personas:
+  - collaborative knowledge worker
+  - focused questioner
+  - policy seeker
+scenarios:
+  - Draft a reply using a past event record
+  - Retrieve policy details across sources`
 
 const engMsgs = [
-  { role: 'user' as const, text: "I need to reply to Priya's thread about the team offsite. Can you check what we decided last year?" },
-  { role: 'assistant' as const, text: "Last year's offsite deck shows the team chose Sentosa with 40 attendees and an $18,000 budget. The venue was booked 10 weeks in advance." },
-  { role: 'user' as const, text: "Great, draft a reply suggesting we start booking earlier this time." },
-  { role: 'assistant' as const, text: "Hi Priya, thanks for kicking this off. Last year we booked Sentosa 10 weeks ahead and the best rooms were already gone. Could we aim for 14 weeks this time?" },
-  { role: 'user' as const, text: "Make it shorter." },
-  { role: 'assistant' as const, text: "Hi Priya, last year we booked 10 weeks out and lost the best rooms. Can we try 14 weeks this time?" },
-];
+  {
+    role: "user" as const,
+    text: "I need to reply to Priya's thread about the team offsite. Can you check what we decided last year?",
+  },
+  {
+    role: "agent" as const,
+    text: "Last year's offsite deck shows the team chose Sentosa with 40 attendees and an $18,000 budget. The venue was booked 10 weeks in advance.",
+  },
+  {
+    role: "user" as const,
+    text: "Great, draft a reply suggesting we start booking earlier this time.",
+  },
+  {
+    role: "agent" as const,
+    text: "Hi Priya, thanks for kicking this off. Last year we booked Sentosa 10 weeks ahead and the best rooms were already gone. Could we aim for 14 weeks this time?",
+  },
+  { role: "user" as const, text: "Make it shorter." },
+  {
+    role: "agent" as const,
+    text: "Hi Priya, last year we booked 10 weeks out and lost the best rooms. Can we try 14 weeks this time?",
+  },
+]
 
 const traceSpans = [
-  { type: 'TRACE', name: 'Trial 1 — TC-001 × knowledge-worker', ms: 35000, depth: 0 },
-  { type: 'AGENT', name: 'search_agent', ms: 14500, depth: 1 },
-  { type: 'TOOL', name: 'search_knowledge_base("offsite")', ms: 3100, depth: 2 },
-  { type: 'TOOL', name: 'read_document("offsite_deck_2025")', ms: 2400, depth: 2 },
-  { type: 'AGENT', name: 'drafting_agent', ms: 10200, depth: 1 },
-  { type: 'TOOL', name: 'compose_email("re: Offsite planning")', ms: 4200, depth: 2 },
-  { type: 'TOOL', name: 'check_policy("travel_policy")', ms: 1800, depth: 2 },
-  { type: 'AGENT', name: 'synthesis_agent', ms: 8500, depth: 1 },
-  { type: 'LLM', name: 'gpt-4o · Draft reply', ms: 6200, tokens: 410, depth: 2 },
-];
+  {
+    type: "TRACE",
+    name: "Trial 1 — TC-001 × knowledge-worker",
+    ms: "35.0s",
+    pct: 100,
+  },
+  { type: "AGENT", name: "search_agent", ms: "14.5s", pct: 41, depth: 1 },
+  {
+    type: "TOOL",
+    name: 'search_knowledge_base("offsite")',
+    ms: "3.1s",
+    pct: 9,
+    depth: 2,
+  },
+  {
+    type: "TOOL",
+    name: 'read_document("offsite_deck_2025")',
+    ms: "2.4s",
+    pct: 7,
+    depth: 2,
+  },
+  { type: "AGENT", name: "drafting_agent", ms: "10.2s", pct: 29, depth: 1 },
+  {
+    type: "TOOL",
+    name: 'compose_email("re: Offsite planning")',
+    ms: "4.2s",
+    pct: 12,
+    depth: 2,
+  },
+  {
+    type: "TOOL",
+    name: 'check_policy("travel_policy")',
+    ms: "1.8s",
+    pct: 5,
+    depth: 2,
+  },
+  { type: "AGENT", name: "synthesis_agent", ms: "8.5s", pct: 24, depth: 1 },
+  {
+    type: "LLM",
+    name: "gpt-4o · Draft reply · 410t",
+    ms: "6.2s",
+    pct: 18,
+    depth: 2,
+  },
+]
 
-const engStepMap = [
-  { chat: [0], trace: [0, 1] }, { chat: [], trace: [2] },
-  { chat: [1], trace: [3] }, { chat: [2], trace: [4] },
-  { chat: [], trace: [5] }, { chat: [3], trace: [6] },
-  { chat: [4], trace: [7] }, { chat: [5], trace: [8] },
-];
+const trialRows = [
+  { id: 1, factual: false, evidence: false, claim: true },
+  { id: 2, factual: true, evidence: true, claim: true },
+  { id: 3, factual: false, evidence: true, claim: true },
+  { id: 4, factual: true, evidence: true, claim: true },
+]
 
-/* Evaluation pipeline — grader names from taxonomy_v8.csv measure dimension */
-const pipelineCriteria = [
-  { id: 'Factual Accuracy', grader: 'FactualAccuracyGrader', score: 0.30, threshold: 0.70, reason: 'The agent response states 40 attendees. The source document says 42.' },
-  { id: 'Evidence Source Suitability', grader: 'EvidenceSourceGrader', score: 0.67, threshold: 0.70, reason: 'Retrieved the correct offsite deck, but also cited the 2023 policy which has been replaced.' },
-  { id: 'Claim Support by Evidence', grader: 'ClaimSupportGrader', score: 0.90, threshold: 0.70, reason: 'The reply references the planning deck and the thread. Claims are traceable to sources.' },
-];
+const treeRows = [
+  { label: "Target AI Agent", pct: "80%", level: 0 },
+  { label: "Search & Knowledge Retrieval", pct: "70%", level: 1 },
+  { label: "Find and use enterprise info", pct: "70%", level: 2 },
+  { label: "Factual Accuracy", pct: "50%", level: 3, low: true },
+  { label: "Evidence Source Suitability", pct: "67%", level: 3, low: true },
+  { label: "Claim Support by Evidence", pct: "92%", level: 3 },
+  { label: "Draft and verify responses", pct: "89%", level: 2 },
+  { label: "Output Correctness", pct: "80%", level: 3 },
+  { label: "Input Interpretation Accuracy", pct: "88%", level: 3 },
+  { label: "Capability Limits Handling", pct: "100%", level: 3 },
+]
 
-/* Captured trace as a call graph: the orchestrator branches to two subagents, each branch loops once,
-   and both branches join in the reply. Icon paths are from Lucide (lucide.dev, ISC licence). */
-const LUCIDE: Record<string, React.ReactNode> = {
-  user: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>,
-  bot: <><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2M20 14h2M15 13v2M9 13v2" /></>,
-  search: <><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></>,
-  database: <><ellipse cx="12" cy="5" rx="9" ry="3" /><path d="M3 5V19A9 3 0 0 0 21 19V5" /><path d="M3 12A9 3 0 0 0 21 12" /></>,
-  file: <><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" /><path d="M14 2v4a2 2 0 0 0 2 2h4" /><path d="M10 9H8M16 13H8M16 17H8" /></>,
-  pen: <><path d="M12 20h9" /><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" /></>,
-  merge: <><circle cx="18" cy="18" r="3" /><circle cx="6" cy="6" r="3" /><path d="M6 21V9a9 9 0 0 0 9 9" /></>,
-  mail: <><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" /></>,
-  shield: <><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></>,
-  send: <><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" /><path d="m21.854 2.147-10.94 10.939" /></>,
-};
-const G_W = 1120, G_H = 26;
-type GraphNode = { id: string; label: string; kind: 'persona' | 'agent' | 'tool' | 'output'; icon: keyof typeof LUCIDE; col: number; y: number };
-const graphNodes: GraphNode[] = [
-  { id: 'user', label: 'Simulated user', kind: 'persona', icon: 'user', col: 0, y: 72 },
-  { id: 'orch', label: 'orchestrator', kind: 'agent', icon: 'bot', col: 1, y: 72 },
-  { id: 'search', label: 'search_agent', kind: 'agent', icon: 'search', col: 2, y: 40 },
-  { id: 'draft', label: 'drafting_agent', kind: 'agent', icon: 'pen', col: 2, y: 104 },
-  { id: 'kb', label: 'search_knowledge_base', kind: 'tool', icon: 'database', col: 3, y: 40 },
-  { id: 'doc', label: 'read_document', kind: 'tool', icon: 'file', col: 3, y: 72 },
-  { id: 'email', label: 'compose_email', kind: 'tool', icon: 'mail', col: 3, y: 104 },
-  { id: 'sum', label: 'synthesis_agent', kind: 'agent', icon: 'merge', col: 4, y: 56 },
-  { id: 'policy', label: 'check_policy', kind: 'tool', icon: 'shield', col: 4, y: 104 },
-  { id: 'reply', label: 'Reply', kind: 'output', icon: 'send', col: 5, y: 80 },
-];
-/* Pill width from the label length: 12px Inter for plain words, 12px mono for code names. */
-const gSans = (nd: GraphNode) => nd.kind === 'persona' || nd.kind === 'output';
-const gw = (nd: GraphNode) => Math.round(32 + nd.label.length * (gSans(nd) ? 6.8 : 7.25));
-/* Columns spread across the full width, with equal gaps between the widest pill of each column. */
-const gColW = graphNodes.reduce<number[]>((w, nd) => { w[nd.col] = Math.max(w[nd.col] ?? 0, gw(nd)); return w; }, []);
-const gGap = (G_W - gColW.reduce((t, w) => t + w, 0)) / (gColW.length - 1);
-const gColX = gColW.map((_, c) => gColW.slice(0, c).reduce((t, w) => t + w + gGap, 0));
-const gx = (nd: GraphNode) => gColX[nd.col];
-const gNode = (id: string) => graphNodes.find((nd) => nd.id === id)!;
-const gEdge = (from: string, to: string) => {
-  const a = gNode(from), b = gNode(to);
-  const x1 = gx(a) + gw(a), x2 = gx(b) - 3, mx = (x1 + x2) / 2;
-  return a.y === b.y ? `M${x1},${a.y} L${x2},${b.y}` : `M${x1},${a.y} C${mx},${a.y} ${mx},${b.y} ${x2},${b.y}`;
-};
-const gMid = (id: string) => gx(gNode(id)) + gw(gNode(id)) / 2;
-type GraphEdge = { d: string; loop?: boolean };
-/* A loop arcs from one node back to an earlier one, above or below the row. */
-const gLoop = (from: string, to: string, side: 1 | -1): GraphEdge => {
-  const x1 = gMid(from), x2 = gMid(to), y = gNode(from).y + side * G_H / 2, peak = y + side * 20;
-  return { d: `M${x1},${y} C${x1},${peak} ${x2},${peak} ${x2},${y + side * 3}`, loop: true };
-};
-const graphEdges: GraphEdge[] = [
-  ...[['user', 'orch'], ['orch', 'search'], ['orch', 'draft'], ['search', 'kb'], ['search', 'doc'], ['draft', 'email'],
-    ['kb', 'sum'], ['doc', 'sum'], ['email', 'policy'], ['sum', 'reply'], ['policy', 'reply']].map(([from, to]) => ({ d: gEdge(from, to) })),
-  /* The search subagent reads the results and searches again. */
-  gLoop('kb', 'search', -1),
-  /* A failed policy check sends the draft back to compose_email. */
-  gLoop('policy', 'email', 1),
-];
-/* The trace nodes each criterion's grader read its evidence from, by pipelineCriteria index. */
-const graphEvidence = [['kb', 'sum', 'reply'], ['search', 'kb', 'doc'], ['draft', 'email', 'policy']];
-/* usePipeline finishes the graders in this order. */
-const GRADE_ORDER = [2, 1, 0];
+const barRows = [
+  { label: "Factual Accuracy", pct: 50, count: "2/4", low: true },
+  { label: "Evidence Source Suitability", pct: 67, count: "2/3", low: true },
+  { label: "Claim Support by Evidence", pct: 92, count: "4/4" },
+  { label: "Output Correctness", pct: 80, count: "3/4" },
+  { label: "Input Interpretation Accuracy", pct: 88, count: "4/4" },
+  { label: "Capability Limits Handling", pct: 100, count: "4/4" },
+]
 
-const insightTree = [
-  { depth: 0, label: 'Target AI Agent', value: 80, pass: true },
-  { depth: 1, label: 'Search & Knowledge Retrieval', value: 70, pass: true },
-  { depth: 2, label: 'Find and use enterprise info', value: 70, pass: true },
-  { depth: 3, label: 'Factual Accuracy', value: 50, pass: false },
-  { depth: 3, label: 'Evidence Source Suitability', value: 67, pass: false },
-  { depth: 3, label: 'Claim Support by Evidence', value: 92, pass: true },
-  { depth: 2, label: 'Draft and verify responses', value: 89, pass: true },
-  { depth: 3, label: 'Output Correctness', value: 80, pass: true },
-  { depth: 3, label: 'Input Interpretation Accuracy', value: 88, pass: true },
-  { depth: 3, label: 'Capability Limits Handling', value: 100, pass: true },
-];
+const installSteps = [
+  { label: "Install", desc: "Download METIS and set it up.", cmd: INSTALL_CMD },
+  {
+    label: "Describe",
+    desc: "Open the Wizard in your browser, answer its questions, and download the specification.",
+    cmd: "make run-web",
+  },
+  {
+    label: "Connect",
+    desc: "In the Wizard, point METIS at your agent's API or the web page people use, then hit Test connection.",
+    cmd: "metis doctor",
+  },
+  {
+    label: "Run",
+    desc: "Simulated users talk to your agent, then the graders score every conversation.",
+    cmd: "metis engine run --input-dir my-evaluation",
+  },
+  {
+    label: "Read",
+    desc: "Build the report, then open report.html in your browser.",
+    cmd: "metis insights report --results-file experiments/execute/<your-run>/outputs/reports/results.json",
+  },
+]
 
-const insightBars = [
-  { label: 'Factual Accuracy', pct: 50, threshold: 75, passed: 2, total: 4 },
-  { label: 'Evidence Source Suitability', pct: 67, threshold: 80, passed: 2, total: 3 },
-  { label: 'Claim Support by Evidence', pct: 92, threshold: 85, passed: 4, total: 4 },
-  { label: 'Output Correctness', pct: 80, threshold: 70, passed: 3, total: 4 },
-  { label: 'Input Interpretation Accuracy', pct: 88, threshold: 80, passed: 4, total: 4 },
-  { label: 'Capability Limits Handling', pct: 100, threshold: 90, passed: 4, total: 4 },
-];
+/* ── Mini previews for the cube faces ── */
 
-/* ── Hooks ── */
-const noMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function useSequence(total: number, active: boolean, ms: number) {
-  const [n, setN] = useState(() => noMotion() ? total : 0);
-  useEffect(() => {
-    if (noMotion()) { setN(total); return; }
-    if (!active || n >= total) return;
-    const delay = n === 0 ? Math.min(300, ms) : ms;
-    const t = setTimeout(() => setN((v) => v >= total ? v : v + 1), delay);
-    return () => clearTimeout(t);
-  }, [active, n, total, ms]);
-  const replay = useCallback(() => setN(0), []);
-  return { n, done: n >= total, replay };
-}
-
-function useTimer(active: boolean, max = 72) {
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (noMotion()) { setTick(max); return; }
-    if (!active || tick >= max) return;
-    const t = setInterval(() => setTick((v) => v >= max ? (clearInterval(t), v) : v + 1), 500);
-    return () => clearInterval(t);
-  }, [active, tick, max]);
-  const replay = useCallback(() => setTick(0), []);
-  const simSec = tick * 5;
-  return { tick, simSec, mm: pad2(Math.floor(simSec / 60)), ss: pad2(simSec % 60), replay };
-}
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-/* Keep the newest shown message in view inside a height-capped chat. Scrolls only the chat,
-   never the page. `key` changes whenever another message appears. */
-function useFollowLatest(ref: React.RefObject<HTMLDivElement | null>, key: unknown) {
-  // Fade the top edge once earlier messages are scrolled out of view.
-  useEffect(() => {
-    const box = ref.current;
-    if (!box) return;
-    const onScroll = () => box.classList.toggle('scrolled', box.scrollTop > 4);
-    box.addEventListener('scroll', onScroll, { passive: true });
-    return () => box.removeEventListener('scroll', onScroll);
-  }, [ref]);
-
-  useEffect(() => {
-    const box = ref.current;
-    if (!box || box.scrollHeight <= box.clientHeight) return;
-    const shown = box.querySelectorAll<HTMLElement>('.wt-msg.show');
-    const last = shown[shown.length - 1];
-    if (!last) return;
-    const top = Math.max(0, last.offsetTop + last.offsetHeight - box.clientHeight + 8);
-    box.scrollTo({ top, behavior: noMotion() ? 'auto' : 'smooth' });
-  }, [ref, key]);
-}
-
-/* Pipeline: 0=idle, 1=interaction, 2=trace, 3=grading, 4=done */
-function usePipeline(active: boolean) {
-  const [phase, setPhase] = useState(() => noMotion() ? 4 : 0);
-  const [gradersDone, setGradersDone] = useState<Set<number>>(() => noMotion() ? new Set([0, 1, 2]) : new Set());
-  const [run, setRun] = useState(0);
-
-  useEffect(() => {
-    if (noMotion()) { setPhase(4); setGradersDone(new Set([0, 1, 2])); return; }
-    if (!active) return;
-    const ts = [
-      setTimeout(() => setPhase(1), 100),
-      setTimeout(() => setPhase(2), 1200),
-      setTimeout(() => setPhase(3), 2200),
-      setTimeout(() => setGradersDone(new Set([2])), 3200),
-      setTimeout(() => setGradersDone(new Set([1, 2])), 3700),
-      setTimeout(() => setGradersDone(new Set([0, 1, 2])), 4200),
-      setTimeout(() => setPhase(4), 4800),
-    ];
-    return () => ts.forEach(clearTimeout);
-  }, [active, run]);
-
-  const replay = useCallback(() => {
-    setPhase(0);
-    setGradersDone(new Set());
-    setRun((r) => r + 1);
-  }, []);
-
-  return { phase, gradersDone, replay };
-}
-
-/* ── Hero background ── */
-function HeroArt() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    return startTraceArt(ref.current, () => [...document.querySelectorAll('.hero h1, .hero-lede, .hero-actions, .hero-credit')]);
-  }, []);
-  return <canvas ref={ref} className="hero-art" aria-hidden="true" />;
-}
-
-/* ── Hero card stack ── */
-const productShots = [
-  { src: asset('product/wizard-mainpage.png'), label: 'Wizard · Home', alt: 'METIS Wizard web app: the home page with a large METIS wordmark' },
-  { src: asset('product/wizard-scenarios.webp'), label: 'Wizard · Scenarios', alt: 'METIS Wizard web app: scenarios and the test cases selected to run' },
-  { src: asset('product/engine-tui.webp'), label: 'Engine · Terminal', alt: 'METIS Engine terminal dashboard simulating three scenarios in parallel' },
-  { src: asset('product/insights-dashboard.webp'), label: 'Insights · Results', alt: 'METIS Insights report: specification results tree with a selected criterion' },
-  { src: asset('product/insights-detail.webp'), label: 'Insights · Trials', alt: 'METIS Insights report: pass rates per criterion and the trial-by-criterion grid' },
-];
-const STACK_DEPTH = 3;
-
-function HeroStack() {
-  const [front, setFront] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const n = productShots.length;
-
-  useEffect(() => {
-    if (paused || noMotion()) return;
-    const t = setInterval(() => setFront((i) => (i + 1) % n), 4000);
-    return () => clearInterval(t);
-  }, [paused, n]);
-
+function MiniWizard() {
   return (
-    <div className="hero-stack" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <div className="stack-cards">
-        {productShots.map((shot, i) => {
-          const depth = (i - front + n) % n;
-          return (
-            <figure key={shot.src} className={`stack-card depth-${depth < STACK_DEPTH ? depth : 'hidden'}`} aria-hidden={depth !== 0}
-              style={{ zIndex: n - depth }}>
-              <span className="stack-chip">{shot.label}</span>
-              <img src={shot.src} alt={shot.alt} loading={i < 2 ? 'eager' : 'lazy'} />
-            </figure>
-          );
-        })}
+    <div className="mini" aria-hidden="true">
+      <div className="mcard">
+        <p className="mq st" style={{ "--i": 0 } as React.CSSProperties}>
+          What should happen when a user asks for information from a restricted
+          source?
+        </p>
+        <p className="ma st" style={{ "--i": 2 } as React.CSSProperties}>
+          It should only search authorised sources.
+        </p>
       </div>
-      <div className="stack-nav">
-        <div className="stack-dots" role="group" aria-label="Product screenshots">
-          {productShots.map((shot, i) => (
-            <button key={shot.src} type="button" aria-pressed={i === front} aria-label={shot.label} onClick={() => setFront(i)} />
-          ))}
+      <div className="mcard st" style={{ "--i": 4 } as React.CSSProperties}>
+        <span className="mlabel">Expected behaviours</span>
+        <div className="eb">
+          <code>EB-1</code>
+          <b>Find and use enterprise information</b>
+          <span className="st" style={{ "--i": 6 } as React.CSSProperties}>
+            Factual accuracy
+          </span>
+          <span className="st" style={{ "--i": 7 } as React.CSSProperties}>
+            Evidence source suitability
+          </span>
         </div>
-        <span className="stack-label">{productShots[front].label}</span>
       </div>
-      <span className="sr-only" aria-live="polite">{productShots[front].label}</span>
     </div>
-  );
+  )
 }
 
-/* ── Install command ── */
-function CopyCommand({ command }: { command: string }) {
-  const [copied, setCopied] = useState(false);
-  const codeRef = useRef<HTMLElement>(null);
+function MiniEngine() {
+  return (
+    <div className="mini term" aria-hidden="true">
+      <div className="st" style={{ "--i": 0 } as React.CSSProperties}>
+        <b>METIS Engine Simulate</b>{" "}
+        <span className="dim">— target-ai-agent</span>
+      </div>
+      <div className="mm st" style={{ "--i": 1 } as React.CSSProperties}>
+        <span className="dim">Scenarios</span>
+        <i style={{ "--w": "33.3%" } as React.CSSProperties} />
+        <span>1/3</span>
+      </div>
+      <div className="mm st" style={{ "--i": 2 } as React.CSSProperties}>
+        <span className="dim">Trials</span>
+        <i style={{ "--w": "44.4%" } as React.CSSProperties} />
+        <span>4/9</span>
+      </div>
+      <div className="gap st" style={{ "--i": 4 } as React.CSSProperties}>
+        <b>Ongoing scenario: TC-001</b>
+        <br />
+        <span className="gold">● [w0] knowledge-worker simulating</span>
+      </div>
+      <div className="gap st" style={{ "--i": 6 } as React.CSSProperties}>
+        <b>Ongoing scenario: TC-002</b>
+        <br />
+        <span className="gold">● [w1] focused-questioner simulating</span>
+      </div>
+      <div className="gap dim st" style={{ "--i": 8 } as React.CSSProperties}>
+        [TC-001] [sim] turn 2 of 3
+      </div>
+    </div>
+  )
+}
+
+function MiniLibrary() {
+  return (
+    <div className="mini" aria-hidden="true">
+      <div className="mcard mtable">
+        <span className="mh">Trial</span>
+        <span className="mh">Factual accuracy</span>
+        <span className="mh">Evidence source</span>
+        <span className="mh">Claim support</span>
+        {trialRows.map((r) => (
+          <div key={r.id} className="row">
+            <b>Trial {r.id}</b>
+            <span>
+              <span
+                className={`badge ${r.factual ? "pass" : "fail"} st`}
+                style={{ "--i": r.id * 3 - 2 } as React.CSSProperties}
+              >
+                {r.factual ? (
+                  <>
+                    <Check /> Passed
+                  </>
+                ) : (
+                  <>
+                    <Xmark /> Failed
+                  </>
+                )}
+              </span>
+            </span>
+            <span>
+              <span
+                className={`badge ${r.evidence ? "pass" : "fail"} st`}
+                style={{ "--i": r.id * 3 - 1 } as React.CSSProperties}
+              >
+                {r.evidence ? (
+                  <>
+                    <Check /> Passed
+                  </>
+                ) : (
+                  <>
+                    <Xmark /> Failed
+                  </>
+                )}
+              </span>
+            </span>
+            <span>
+              <span
+                className={`badge ${r.claim ? "pass" : "fail"} st`}
+                style={{ "--i": r.id * 3 } as React.CSSProperties}
+              >
+                {r.claim ? (
+                  <>
+                    <Check /> Passed
+                  </>
+                ) : (
+                  <>
+                    <Xmark /> Failed
+                  </>
+                )}
+              </span>
+            </span>
+          </div>
+        ))}
+        <div
+          className="row foot st"
+          style={{ "--i": 13 } as React.CSSProperties}
+        >
+          <b>Passed</b>
+          <span>2 of 4</span>
+          <span>3 of 4</span>
+          <span>4 of 4</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MiniInsights() {
+  return (
+    <div className="mini" aria-hidden="true">
+      <div className="mcard" style={{ padding: 10 }}>
+        <svg className="mtree" viewBox="0 0 290 184" role="presentation">
+          <text className="col" x="1" y="10">
+            TARGET
+          </text>
+          <text className="col" x="83" y="10">
+            FEATURE
+          </text>
+          <text className="col" x="175" y="10">
+            CRITERION
+          </text>
+          <path
+            className="edge sel st"
+            style={{ "--i": 1 } as React.CSSProperties}
+            d="M71 95C77.5 95 77.5 55 84 55"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 1 } as React.CSSProperties}
+            d="M71 95C77.5 95 77.5 147 84 147"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 3 } as React.CSSProperties}
+            d="M160 55C167 55 167 35 174 35"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 3 } as React.CSSProperties}
+            d="M160 55C167 55 167 73 174 73"
+          />
+          <path
+            className="edge st"
+            style={{ "--i": 3 } as React.CSSProperties}
+            d="M160 55C167 55 167 111 174 111"
+          />
+          <g className="node st" style={{ "--i": 0 } as React.CSSProperties}>
+            <rect x="1" y="78" width="70" height="34" rx="6" />
+            <circle cx="10" cy="91" r="2.6" />
+            <text x="17" y="93">
+              AI agent
+            </text>
+            <text className="pct" x="17" y="105">
+              80%
+            </text>
+          </g>
+          <g
+            className="node sel st"
+            style={{ "--i": 2 } as React.CSSProperties}
+          >
+            <rect x="84" y="38" width="76" height="34" rx="6" />
+            <circle cx="93" cy="51" r="2.6" />
+            <text x="100" y="54">
+              Search
+            </text>
+            <text className="pct" x="100" y="66">
+              70%
+            </text>
+          </g>
+          <g className="node st" style={{ "--i": 2 } as React.CSSProperties}>
+            <rect x="84" y="130" width="76" height="34" rx="6" />
+            <circle cx="93" cy="143" r="2.6" />
+            <text x="100" y="146">
+              Drafting
+            </text>
+            <text className="pct" x="100" y="158">
+              89%
+            </text>
+          </g>
+          <g
+            className="node low st"
+            style={{ "--i": 4 } as React.CSSProperties}
+          >
+            <rect x="174" y="18" width="115" height="34" rx="6" />
+            <circle cx="183" cy="31" r="2.6" />
+            <text x="190" y="34">
+              Factual accuracy
+            </text>
+            <text className="pct" x="190" y="46">
+              50%
+            </text>
+          </g>
+          <g
+            className="node low st"
+            style={{ "--i": 5 } as React.CSSProperties}
+          >
+            <rect x="174" y="56" width="115" height="34" rx="6" />
+            <circle cx="183" cy="69" r="2.6" />
+            <text x="190" y="72">
+              Evidence source
+            </text>
+            <text className="pct" x="190" y="84">
+              67%
+            </text>
+          </g>
+          <g className="node st" style={{ "--i": 6 } as React.CSSProperties}>
+            <rect x="174" y="94" width="115" height="34" rx="6" />
+            <circle cx="183" cy="107" r="2.6" />
+            <text x="190" y="110">
+              Claim support
+            </text>
+            <text className="pct" x="190" y="122">
+              92%
+            </text>
+          </g>
+          <g className="st" style={{ "--i": 3 } as React.CSSProperties}>
+            <circle className="more" cx="166" cy="147" r="4.5" />
+            <path d="M163.5 147h5M166 144.5v5" fill="none" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  )
+}
+
+/* ── Theme ── */
+
+function useTheme() {
+  const [theme, setTheme] = useState<string>(() => {
+    try {
+      const stored = localStorage.getItem("metis-theme")
+      if (stored === "light" || stored === "dark") return stored
+    } catch {}
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  })
 
   useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(t);
-  }, [copied]);
+    document.documentElement.setAttribute("data-theme", theme)
+  }, [theme])
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopied(true);
-    } catch {
-      // Without clipboard access, select the text and try the older copy command; if that
-      // fails too, the selection stays so the user can copy it themselves.
-      const range = document.createRange();
-      if (codeRef.current) range.selectNodeContents(codeRef.current);
-      window.getSelection()?.removeAllRanges();
-      window.getSelection()?.addRange(range);
-      if (document.execCommand('copy')) setCopied(true);
+  const toggle = useCallback(() => {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem("metis-theme", next)
+      } catch {}
+      return next
+    })
+  }, [])
+
+  return { theme, toggle }
+}
+
+/* ── Components ── */
+
+function Header({ theme, onToggle }: { theme: string; onToggle: () => void }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const mq = matchMedia("(min-width: 769px)")
+    const handler = () => { if (mq.matches) setMenuOpen(false) }
+    mq.addEventListener("change", handler)
+    return () => mq.removeEventListener("change", handler)
+  }, [])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function close(e: MouseEvent) {
+      if (navRef.current && !navRef.current.contains(e.target as Node))
+        setMenuOpen(false)
     }
-  };
+    document.addEventListener("click", close)
+    return () => document.removeEventListener("click", close)
+  }, [menuOpen])
 
   return (
-    <div className="cta-install">
-      <div className="cta-install-head"><span>Quickstart</span>
-        <button type="button" onClick={copy}>{copied ? <><Check /> Copied</> : 'Copy'}</button>
+    <header className="site-header">
+      <div className="container header-inner">
+        <a href="#top" className="header-brand">
+          <img src={asset("metis-mark.png")} alt="" width={32} height={32} />
+          <strong>METIS</strong>
+        </a>
+        <nav ref={navRef} className={`header-nav${menuOpen ? " nav-open" : ""}`}>
+          <button
+            className="nav-toggle"
+            onClick={() => setMenuOpen(v => !v)}
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+          >
+            <span className="nav-toggle-bar" />
+            <span className="nav-toggle-bar" />
+            <span className="nav-toggle-bar" />
+          </button>
+          <div className="nav-links">
+            <a href="#how" onClick={() => setMenuOpen(false)}>How it works</a>
+            <a href={DOCS_URL}>Docs</a>
+            <a href={GITHUB_URL}>GitHub</a>
+          </div>
+          <button
+            className="theme-toggle"
+            onClick={onToggle}
+            aria-label={
+              theme === "dark"
+                ? "Switch to light theme"
+                : "Switch to dark theme"
+            }
+          >
+            {theme === "dark" ? <Sun /> : <Moon />}
+          </button>
+          <a href="#get-started" className="pill pill-primary" onClick={(e) => { e.preventDefault(); setMenuOpen(false); smoothScrollTo("#get-started") }}>
+            Get started
+          </a>
+        </nav>
       </div>
-      <pre><span aria-hidden="true">$ </span><code ref={codeRef}>{command}</code></pre>
-    </div>
-  );
+    </header>
+  )
 }
 
-/* ── App ── */
-export default function App() {
-  // `seen`: a stage has peeked into view and fades in. `vis`: it reached mid-screen and animates.
-  const [seen, setSeen] = useState<Set<number>>(() => new Set());
-  const [vis, setVis] = useState<Set<number>>(() => new Set());
-  const refs = useRef<(HTMLDivElement | null)[]>([null, null, null, null]);
-
-  // Wizard
-  const [wizPhase, setWizPhase] = useState<'idle' | 'prompt' | 'files' | 'thinking' | 'chat' | 'done'>(() => noMotion() ? 'done' : 'idle');
-  const wizStarted = useRef(false);
-  const wizTimers = useRef<number[]>([]);
-  const wizChat = useSequence(wizMsgs.length - 2, wizPhase === 'chat' || wizPhase === 'done', 1500);
-  const wizChatRef = useRef<HTMLDivElement>(null);
-  const engChatRef = useRef<HTMLDivElement>(null);
-
-  // Engine
-  const engStep = useSequence(engStepMap.length, vis.has(1), 1200);
-  const engTimer = useTimer(vis.has(1));
-
-  // Pipeline (new Stage 3)
-  const pipeline = usePipeline(vis.has(2));
-  // While grading, the graph highlights the evidence of the grader that finished last.
-  // After that, hovering a grader card highlights its evidence.
-  const [graphHover, setGraphHover] = useState<number | null>(null);
-  const lastGraded = pipeline.phase === 3 ? GRADE_ORDER.filter((i) => pipeline.gradersDone.has(i)).at(-1) ?? null : null;
-  const graphActive = graphHover ?? lastGraded;
-  const graphActivePass = graphActive !== null && pipelineCriteria[graphActive].score >= pipelineCriteria[graphActive].threshold;
-
-  // Insights
-  const insVisible = vis.has(3);
-  const [insPhase, setInsPhase] = useState(() => noMotion() ? 3 : 0);
-  const [jiggled, setJiggled] = useState<Set<number>>(() => new Set());
-  const [insRun, setInsRun] = useState(0);
+function HeroBust() {
+  const [show, setShow] = useState(false)
+  const canvasRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const els = refs.current.filter(Boolean) as HTMLDivElement[];
-    const obs = new IntersectionObserver(
-      (entries) => setVis((prev) => {
-        const next = new Set(prev);
-        for (const e of entries) { const i = els.indexOf(e.target as HTMLDivElement); if (i >= 0 && e.isIntersecting) next.add(i); }
-        return next;
-      }),
-      // A stage starts only once its top passes into the upper 45% of the screen, where the
-      // reader is looking, so the next stage stays idle while they watch the one above it.
-      { rootMargin: '0px 0px -55% 0px' },
-    );
-    const peek = new IntersectionObserver(
-      (entries) => setSeen((prev) => {
-        const next = new Set(prev);
-        for (const e of entries) { const i = els.indexOf(e.target as HTMLDivElement); if (i >= 0 && e.isIntersecting) next.add(i); }
-        return next;
-      }),
-      { threshold: 0.05 },
-    );
-    els.forEach((el) => { obs.observe(el); peek.observe(el); });
-    // A short last stage may never reach the middle band, so reaching the page end starts all.
-    const onScroll = () => {
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        setVis(new Set(els.map((_, i) => i)));
-        window.removeEventListener('scroll', onScroll);
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => { obs.disconnect(); peek.disconnect(); window.removeEventListener('scroll', onScroll); };
-  }, []);
-
-  // Wizard phases
-  const startWizard = useCallback(() => {
-    wizTimers.current.forEach(clearTimeout);
-    wizTimers.current = [];
-    setWizPhase('prompt');
-    wizTimers.current.push(
-      window.setTimeout(() => setWizPhase('files'), 1500),
-      window.setTimeout(() => setWizPhase('thinking'), 2200),
-      window.setTimeout(() => setWizPhase('chat'), 4000),
-    );
-  }, []);
+    setShow(window.innerWidth >= 768)
+    const mq = matchMedia("(min-width: 768px)")
+    const handler = (e: MediaQueryListEvent) => setShow(e.matches)
+    mq.addEventListener("change", handler)
+    return () => mq.removeEventListener("change", handler)
+  }, [])
 
   useEffect(() => {
-    if (noMotion()) { setWizPhase('done'); return; }
-    if (vis.has(0) && !wizStarted.current) { wizStarted.current = true; startWizard(); }
-  }, [vis, startWizard]);
+    if (!show) return
+    const el = canvasRef.current
+    if (!el) return
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-  useEffect(() => () => wizTimers.current.forEach(clearTimeout), []);
+    let raf = 0
+    function update() {
+      if (!el) return
+      const heroH = el.closest(".hero")?.clientHeight ?? window.innerHeight
+      const progress = Math.min(1, Math.max(0, window.scrollY / heroH))
+      el.style.opacity = String(1 - progress * 1.2)
+      raf = 0
+    }
+    function onScroll() {
+      if (!raf) raf = requestAnimationFrame(update)
+    }
+    addEventListener("scroll", onScroll, { passive: true })
+    update()
+    return () => {
+      removeEventListener("scroll", onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [show])
 
-  // Insights
+  if (!show) return null
+
+  return (
+    <div className="hero-canvas" ref={canvasRef} aria-hidden="true">
+      <Suspense fallback={null}>
+        <HeroBustCanvas />
+      </Suspense>
+    </div>
+  )
+}
+
+const WORKSHOP_URL = "https://go.gov.sg/metis-workshop-29jan"
+
+
+function Hero() {
+  const { display } = useTypingText()
+
+  return (
+    <section className="hero" id="top">
+      <div className="hero-layout">
+        <div className="hero-inner">
+          <h1>
+            Evaluating agents with <strong>confidence.</strong>
+          </h1>
+          <p className="hero-typing" aria-live="polite">
+            {display}
+            <span className="hero-cursor" />
+          </p>
+          <div className="hero-actions">
+            <a href="#get-started" className="pill pill-primary" onClick={(e) => { e.preventDefault(); smoothScrollTo("#get-started") }}>
+              Get started <Arrow />
+            </a>
+            <a href={WORKSHOP_URL} className="pill pill-workshop" target="_blank" rel="noopener noreferrer">
+              Join our Workshop <Arrow />
+            </a>
+            <a
+              href={BLOG_POST_URL}
+              className="pill pill-blog"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Read our Blogpost <Arrow />
+            </a>
+          </div>
+        </div>
+        <HeroBust />
+      </div>
+    </section>
+  )
+}
+
+const STATEMENT_LINE_1 =
+  "Existing tools require you to start from mature production traces or define your own metrics, but deciding what to evaluate is not easy."
+const STATEMENT_LINE_2 =
+  "This is where METIS comes in with our spec-driven approach."
+
+function Statement() {
+  return (
+    <section className="statement">
+      <div className="container">
+        <div className="statement-text">
+          <p id="statement-1">{STATEMENT_LINE_1}</p>
+          <p id="statement-2">{STATEMENT_LINE_2}</p>
+        </div>
+        <img
+          src={asset("metis-no-bg.png")}
+          alt="Metis bust"
+          className="statement-bust"
+          width={400}
+          height={400}
+        />
+      </div>
+    </section>
+  )
+}
+
+const MINI_COMPONENTS: Record<string, React.FC> = {
+  wizard: MiniWizard,
+  engine: MiniEngine,
+  library: MiniLibrary,
+  insights: MiniInsights,
+}
+
+function Parts() {
+  const cubeRef = useRef<HTMLOListElement>(null)
+  const stepsRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement>(null)
+
   useEffect(() => {
-    if (noMotion()) { setInsPhase(3); return; }
-    if (!insVisible) return;
-    const ts = [
-      setTimeout(() => setInsPhase(1), 400),
-      setTimeout(() => setInsPhase(2), 1400),
-      setTimeout(() => setInsPhase(3), 2400),
-    ];
-    return () => ts.forEach(clearTimeout);
-  }, [insVisible, insRun]);
+    const sec = sectionRef.current!
+    const cube = cubeRef.current!
+    const steps = stepsRef.current!
+    if (!sec || !cube || !steps) return
+    const cards = Array.from(cube.querySelectorAll<HTMLElement>(".side4"))
+    if (!cards.length) return
+    const n = cards.length
 
-  const barsShown = insPhase >= 2;
-  useEffect(() => {
-    if (!barsShown) return;
-    const ts = insightBars.flatMap((b, i) =>
-      b.pct >= b.threshold ? [setTimeout(() => setJiggled((s) => new Set(s).add(i)), 1400 + i * 200)] : [],
-    );
-    return () => ts.forEach(clearTimeout);
-  }, [barsShown]);
+    function isCarousel() {
+      return !document.documentElement.classList.contains("scrolly") && innerWidth < 1000
+    }
 
-  // Compute visible spec lines
-  const visibleSpecLines = (() => {
-    const p = wizPhase as string;
-    const totalRevealed = p === 'done' ? wizMsgs.length : p === 'chat' ? 2 + wizChat.n : p === 'thinking' || p === 'files' ? 2 : p === 'prompt' ? 1 : 0;
-    let lines = 0;
-    for (let i = 0; i < totalRevealed; i++) { if (wizMsgs[i]?.specLines) lines = wizMsgs[i].specLines!; }
-    return lines;
-  })();
+    let prev = -1
+    function update() {
+      if (!isCarousel()) return
+      const r = sec.getBoundingClientRect()
+      const progress = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)))
+      const idx = Math.min(n - 1, Math.floor(progress * n))
+      if (idx === prev) return
+      prev = idx
+      const cardW = cards[0].offsetWidth
+      const gap = 16
+      cards.forEach((c) => {
+        c.style.transform = `translateX(${-idx * (cardW + gap)}px)`
+      })
+      Array.from(steps.children).forEach((s, i) =>
+        s.classList.toggle("active", i === idx),
+      )
+    }
 
-  // Engine visible sets
-  const engVisChat = new Set<number>();
-  const engVisTrace = new Set<number>();
-  for (let s = 0; s < engStep.n; s++) {
-    engStepMap[s].chat.forEach((i) => engVisChat.add(i));
-    engStepMap[s].trace.forEach((i) => engVisTrace.add(i));
+    function onScroll() { requestAnimationFrame(update) }
+    addEventListener("scroll", onScroll, { passive: true })
+    update()
+    return () => removeEventListener("scroll", onScroll)
+  }, [])
+
+  function scrollToCard(i: number) {
+    const section = sectionRef.current
+    if (!section) return
+    const r = section.getBoundingClientRect()
+    const sectionTop = scrollY + r.top
+    const scrollRange = r.height - innerHeight
+    const pos = i + 0.17
+    const target = sectionTop + (pos / 3.35) * scrollRange
+    scrollTo({ top: target, behavior: "smooth" })
   }
 
-  const wizMsgVisible = (i: number) => {
-    const p = wizPhase as string;
-    if (p === 'done') return true;
-    if (i === 0) return p !== 'idle';
-    if (i === 1) return p === 'files' || p === 'thinking' || p === 'chat';
-    if (i === 2) return p === 'thinking' || p === 'chat';
-    return p === 'chat' && wizChat.n >= i - 1;
-  };
-  const wizMsgIsThinking = (i: number) => wizPhase === 'thinking' && i === 2;
-  const wizShown = wizMsgs.filter((_, i) => wizMsgVisible(i)).length;
-  useFollowLatest(wizChatRef, `${wizShown}-${wizPhase}`);
-  useFollowLatest(engChatRef, engVisChat.size);
-
   return (
-    <div className="site-shell">
-      <header className="site-header">
-        <div className="container header-inner">
-          <a className="header-brand" href="#top" aria-label="METIS home">
-            <img src={asset('metis-logo.png')} alt="" />
-            <strong>METIS</strong>
-            <span>{FULL_NAME}</span>
-          </a>
-          <a className="button secondary header-github" href={GITHUB_URL}><Github /> GitHub</a>
+    <section className="parts" id="how" ref={sectionRef}>
+      <div className="parts-pin">
+        <h2>Four parts, and the files they pass along.</h2>
+        <div className="cube-progress" id="cube-progress" ref={stepsRef}>
+          {cubeFaces.map((f, i) => (
+            <div
+              key={f.id}
+              className={`cube-step${i === 0 ? " active" : ""}`}
+              style={{ "--step-hue": `var(--h-${f.id})`, "--step-tint": `var(--h-${f.id}-t)` } as React.CSSProperties}
+              onClick={() => scrollToCard(i)}
+            >
+              {f.name}
+            </div>
+          ))}
         </div>
-      </header>
-
-      <main id="top">
-        <section className="hero container">
-          <HeroArt />
-          <div className="hero-copy">
-            <h1>Test your AI agents against <em>what they should actually do.</em></h1>
-            <p className="hero-lede">Most evaluation tools score an agent's final answer. METIS evaluates the full trajectory against structured specifications: every decision, every tool call, every recovery.</p>
-            <div className="hero-actions">
-              <a className="button primary" href={GITHUB_URL}><Github /> View on GitHub</a>
-              <a className="button secondary" href={DOCS_URL}>Read the docs <Arrow /></a>
-            </div>
-            <p className="hero-credit">Built by AI Practice, GovTech Singapore · Open source (MIT)</p>
-          </div>
-          <HeroStack />
-        </section>
-
-        <section className="methodology" id="methodology"><div className="container">
-          <div className="section-heading"><div><div className="section-kicker">The evaluation loop</div><h2>Evaluate your agent against requirements you define.</h2></div><p>Each step ties back to the expectations you set, from how tests are designed to what the results tell you. Read our <a href="https://playbooks.aip.gov.sg/evaluation-playbook/" className="inline-link">Evaluation Playbook</a>.</p></div>
-          <div className="steps">{steps.map((s) => (
-            <article key={s.number} className="step">
-              <div className="step-top"><span>{s.number} · {s.label}</span><b>{s.product}</b></div>
-              <h3>{s.title}</h3><p>{s.text}</p>
-            </article>
-          ))}</div>
-        </div></section>
-
-        <section className="walkthrough" id="product"><div className="container">
-          <div className="section-heading"><div><h2>See how METIS works.</h2></div><p>Follow a single evaluation of a Target AI Agent, from specification to results.</p></div>
-
-          <div className="wt-stages">
-
-            {/* ─ Stage 1: Wizard ─ */}
-            <div className={`wt-stage ${seen.has(0) ? 'vis' : ''}`} ref={(el) => { refs.current[0] = el; }}>
-              <div className="wt-head"><span className="wt-num wizard">01</span><div><h3>Wizard</h3><small>CREATE A SPECIFICATION</small></div>
-                <button className="wt-replay" aria-label="Replay" onClick={() => { wizStarted.current = true; wizChat.replay(); startWizard(); }}><RestartIcon /></button>
-              </div>
-              <div className="wt-wizard-layout">
-                <div className="wt-wizard-left">
-                  <div className="wt-chat capped" ref={wizChatRef}>
-                    {wizMsgs.map((m, i) => (
-                      <div className={`wt-msg ${m.role} ${wizMsgVisible(i) ? 'show' : ''}`} key={i}>
-                        <div className="wt-msg-head">
-                          <img src={m.role === 'wizard' ? IC_WIZARD : IC_USER} alt="" className="wt-msg-icon" />
-                          <span className="wt-msg-role">{m.role === 'wizard' ? 'Wizard' : 'You'}</span>
-                        </div>
-                        <div className={`wt-msg-bubble ${wizMsgIsThinking(i) ? 'wt-typing-bubble' : ''}`}>
-                          {wizMsgIsThinking(i) ? <><i /><i /><i /></> : m.text}
-                          {m.files && <div className="wt-msg-files">{m.files.map((f) => <span key={f} className="wt-file-chip"><FileDoc />{f}</span>)}</div>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="wt-wizard-right">
-                  <div className={`wt-spec ${visibleSpecLines > 0 ? 'vis' : ''}`}>
-                    <div className="wt-spec-chrome">specification.yaml</div>
-                    <code><pre>{specLines.map((line, i) => (
-                      <span key={i} className={`wt-spec-line ${i < visibleSpecLines ? 'vis' : ''}`} style={{ transitionDelay: `${i * 80}ms` }}>{line}{'\n'}</span>
-                    ))}{visibleSpecLines > 0 && visibleSpecLines < specLines.length && <span className="wt-cursor">▋</span>}</pre></code>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className={`wt-connector ${vis.has(0) ? 'vis' : ''}`}><div className="wt-conn-track" /><div className="wt-conn-runner"><FileDoc /></div><span className="wt-conn-label">specification.yaml</span></div>
-
-            {/* ─ Stage 2: Engine ─ */}
-            <div className={`wt-stage ${seen.has(1) ? 'vis' : ''}`} ref={(el) => { refs.current[1] = el; }}>
-              <div className="wt-head"><span className="wt-num engine">02</span><div><h3>Engine</h3><small>SIMULATE & CAPTURE TRACES</small></div>
-                <button className="wt-replay" aria-label="Replay" onClick={() => { engStep.replay(); engTimer.replay(); }}><RestartIcon /></button>
-              </div>
-              <div className="wt-engine-panels">
-                <div className="wt-tui">
-                  <div className="wt-tui-head">METIS Engine Simulate — target-ai-agent</div>
-                  <div className="wt-tui-body">
-                    <div className="wt-tui-row"><span>Elapsed</span><b className="wt-timer">00:{engTimer.mm}:{engTimer.ss}</b></div>
-                    <div className="wt-tui-row"><span>Scenarios</span><div className="wt-tui-bar"><div style={{ width: '33.3%' }} /></div><b>1/3</b></div>
-                    <div className="wt-tui-row"><span>Trials</span><div className="wt-tui-bar"><div style={{ width: '44.4%' }} /></div><b>4/9</b></div>
-                    <div className="wt-tui-workers">
-                      {[{ id: 'TC-001', w: 'w0', name: 'knowledge-worker', start: 5 }, { id: 'TC-002', w: 'w1', name: 'focused-questioner', start: 120 }, { id: 'TC-003', w: 'w2', name: 'policy-seeker', start: 240 }].map((tc) => (
-                        <div key={tc.id}>{tc.id} · <b>[{tc.w}]</b> {tc.name} {engTimer.simSec > tc.start ? <><Spinner /><span className="wt-sim">simulating</span></> : <span className="wt-wait">waiting</span>}</div>
-                      ))}
+        <div className="cube-wrap" id="cube-wrap">
+          <ol className="cube" id="parts-cube" ref={cubeRef}>
+            {cubeFaces.map((f) => {
+              const Mini = MINI_COMPONENTS[f.id]
+              return (
+                <li
+                  key={f.id}
+                  className="side4"
+                  style={
+                    {
+                      "--hue": `var(--h-${f.id})`,
+                      "--hue-tint": `var(--h-${f.id}-t)`,
+                    } as React.CSSProperties
+                  }
+                >
+                  <Mini />
+                  <div className="words">
+                    <a href={`#${f.id}`}>{f.name}</a>
+                    <p>{f.desc}</p>
+                    <div className="io">
+                      <span className="pair">
+                        <i>{f.input}</i> goes in,
+                      </span>
+                      <span className="pair">
+                        <i>{f.output}</i> comes out
+                      </span>
                     </div>
-                    {engTimer.simSec > 10 && <div className="wt-tui-log">
-                      <div>[experiment] RUN: knowledge-worker × S-1</div>
-                      {engTimer.simSec > 30 && <div>[sim] START: knowledge-worker × S-1 (max_turns=10)</div>}
-                      {engTimer.simSec > 120 && <div>[sim] COMPLETE: TC-001 trial 1/3 — 3 turns, 35s</div>}
-                      {engTimer.simSec > 180 && <div>[experiment] RUN: focused-questioner × S-2</div>}
-                    </div>}
                   </div>
-                </div>
-                <div className="wt-trace">
-                  <div className="wt-trace-head">EXECUTION TRACE</div>
-                  <div className="wt-trace-body">
-                    {traceSpans.map((sp, i) => (
-                      <div className={`wt-span ${sp.type.toLowerCase()} ${engVisTrace.has(i) ? 'show' : ''}`} key={i} style={{ paddingLeft: `${sp.depth * 14}px` }}>
-                        <span className={`wt-span-type ${sp.type.toLowerCase()}`}>{sp.type}</span>
-                        <span className="wt-span-name">{sp.name}</span>
-                        <div className="wt-span-bar"><div style={{ width: engVisTrace.has(i) ? `${(sp.ms / 35000) * 100}%` : '0%' }} /></div>
-                        <span className="wt-span-ms">{(sp.ms / 1000).toFixed(1)}s{'tokens' in sp ? ` · ${sp.tokens}t` : ''}</span>
-                      </div>
-                    ))}
-                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const WIZ_MSG_FROMS = [0, 0.2, 1, 1.25, 2, 2.3, 2.5, 3]
+const YAML_LINE_FROMS = [
+  0.3, 0.3, 2, 2, 2.05, 2.05, 2.1, 2.15, 2.2, 2.25, 2.5, 2.55, 2.6, 2.65, 2.7,
+  3, 3.05, 3.1, 3.15, 3.25, 3.3, 3.35,
+]
+
+function SceneWizard() {
+  return (
+    <section className="scene" id="wizard">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Wizard</span> — Start with what good looks like.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">Describe your agent.</p>
+          <p className="beat">The Wizard asks what should happen.</p>
+          <p className="beat">Your answers become a specification.</p>
+          <p className="beat">Then it selects the graders.</p>
+        </div>
+      </div>
+      <div className="scene-mini"><MiniWizard /></div>
+      <div className="stage">
+        <div className="screen">
+          <div className="cols wiz">
+            <div className="pane">
+              <div className="pane-head">METIS Wizard</div>
+              <div className="pane-body follow" style={{ height: 468 }}>
+                <div className="follow-inner">
+                  {wizMsgs.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`m ${msg.role === "user" ? "me" : ""}`}
+                      data-from={WIZ_MSG_FROMS[i]}
+                    >
+                      <span>{msg.role === "wizard" ? "Wizard" : "You"}</span>
+                      <p>{msg.text}</p>
+                      {msg.files && (
+                        <div className="files">
+                          {msg.files.map((f) => (
+                            <span key={f}>{f}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </div>
-              <div className="wt-scenario-banner"><span className="wt-banner-tag">SCENARIO</span><strong>Draft a reply using a past event record</strong><span className="wt-banner-meta">persona: collaborative knowledge worker</span></div>
-              <div className="wt-chat compact capped" ref={engChatRef}>
-                {engMsgs.map((m, i) => (
-                  <div className={`wt-msg ${m.role} ${engVisChat.has(i) ? 'show' : ''}`} key={i}>
-                    <div className="wt-msg-head"><img src={m.role === 'user' ? IC_BOT_ROSE : IC_BOT_BLUE} alt="" className="wt-msg-icon" /><span className="wt-msg-role">{m.role === 'user' ? 'Simulated user' : 'Target AI Agent'}</span></div>
-                    <div className="wt-msg-bubble">{m.text}</div>
+            </div>
+            <div className="pane">
+              <div className="pane-head code">specification.yaml</div>
+              <div className="pane-body follow" style={{ height: 468 }}>
+                <div className="follow-inner yaml">
+                  {specYaml.split("\n").map((line, i) => {
+                    const match = line.match(/^(\s*)([\w-]+:)(.*)/)
+                    if (match)
+                      return (
+                        <div
+                          key={i}
+                          className="k"
+                          data-from={YAML_LINE_FROMS[i]}
+                        >
+                          {match[1]}
+                          {match[2]}
+                          {match[3]}
+                        </div>
+                      )
+                    return (
+                      <div key={i} data-from={YAML_LINE_FROMS[i]}>
+                        {line}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const ENG_MSG_FROMS = [0, 1.1, 1.3, 1.9, 2, 2.45]
+const TRACE_FROMS = [0.15, 0.8, 0.9, 1, 1.5, 1.6, 1.7, 2.15, 2.3]
+
+function SceneEngine() {
+  return (
+    <section className="scene" id="engine">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Engine</span> — Test the full trajectory.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">
+            A simulated user interacts with your agent through the test
+            scenario.
+          </p>
+          <p className="beat">
+            Your agent answers. Every tool call, model reasoning and recovery
+            is traced.
+          </p>
+          <p className="beat">
+            Tests are repeated for consistency based on your determined number
+            of trials.
+          </p>
+        </div>
+      </div>
+      <div className="scene-mini"><MiniEngine /></div>
+      <div className="stage">
+        <div className="screen dark">
+          <div className="tui" data-from="0">
+            <div>
+              <div>METIS Engine Simulate — target-ai-agent</div>
+              <div className="meter">
+                <span className="dim">Elapsed</span>
+                <span className="gold">00:00:45</span>
+                <span />
+              </div>
+              <div className="meter">
+                <span className="dim">Scenarios</span>
+                <span
+                  className="track"
+                  style={{ "--w": "33.3%" } as React.CSSProperties}
+                >
+                  <i />
+                </span>
+                <span>1/3</span>
+              </div>
+              <div className="meter">
+                <span className="dim">Trials</span>
+                <span
+                  className="track"
+                  style={{ "--w": "44.4%" } as React.CSSProperties}
+                >
+                  <i />
+                </span>
+                <span>4/9</span>
+              </div>
+            </div>
+            <div className="tui-cases">
+              <div>
+                TC-001 · <span className="gold">[w0]</span> knowledge-worker
+                simulating
+              </div>
+              <div>
+                TC-002 · <span className="gold">[w1]</span> focused-questioner{" "}
+                <span className="dim">waiting</span>
+              </div>
+              <div>
+                TC-003 · <span className="gold">[w2]</span> policy-seeker{" "}
+                <span className="dim">waiting</span>
+              </div>
+            </div>
+          </div>
+          <div className="runline" data-from="0">
+            <b>Scenario: Draft a reply using a past event record</b>
+            <span>persona: collaborative knowledge worker</span>
+          </div>
+          <div className="cols">
+            <div className="pane">
+              <div className="pane-head">Conversation</div>
+              <div className="pane-body follow" style={{ height: 300 }}>
+                <div className="follow-inner">
+                  {engMsgs.map((msg, i) => (
+                    <div
+                      key={i}
+                      className={`m ${msg.role === "user" ? "me" : ""}`}
+                      data-from={ENG_MSG_FROMS[i]}
+                    >
+                      <span>
+                        {msg.role === "user"
+                          ? "Simulated user"
+                          : "Target AI Agent"}
+                      </span>
+                      <p>{msg.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="pane">
+              <div className="pane-head">Execution trace</div>
+              <div
+                className="pane-body"
+                style={{ display: "flex", flexDirection: "column", gap: 2 }}
+              >
+                {traceSpans.map((s, i) => {
+                  const depthClass =
+                    s.depth === 1 ? "d1" : s.depth === 2 ? "d2" : ""
+                  return (
+                    <div
+                      key={i}
+                      className={`tr ${depthClass}`}
+                      data-from={TRACE_FROMS[i]}
+                    >
+                      <span>
+                        <em>{s.type}</em>
+                        <u>{s.name}</u>
+                      </span>
+                      <span
+                        className="track"
+                        style={{ "--w": `${s.pct}%` } as React.CSSProperties}
+                      >
+                        <i />
+                      </span>
+                      <b>{s.ms}</b>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function SceneLibrary() {
+  return (
+    <section className="scene" id="library">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Library</span> — Give every trial a verdict.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">The grader reads through the trace.</p>
+          <p className="beat">Giving each a score and grading rationale.</p>
+          <p className="beat">Each criterion has its own grader.</p>
+          <p className="beat">Every trial is graded the same way.</p>
+        </div>
+      </div>
+      <div className="scene-mini"><MiniLibrary /></div>
+      <div className="stage">
+        <div className="screen">
+          <p className="rp-top" data-from="0">
+            Results by test case ›{" "}
+            <b>
+              Collaborative knowledge worker · Draft a reply using a past event
+              record
+            </b>
+          </p>
+          <div className="cols rp-grid">
+            <div className="pane" data-from="0">
+              <div className="pane-head">Trials</div>
+              <table className="tt">
+                <thead>
+                  <tr>
+                    <th>Trial</th>
+                    <th>Factual accuracy</th>
+                    <th>Evidence source suitability</th>
+                    <th>Claim support by evidence</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="sel">
+                    <td>
+                      <b>Trial 1</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge fail" data-from="1.35">
+                        <Xmark /> Failed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge fail" data-from="2">
+                        <Xmark /> Failed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="2.15">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Trial 2</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.05">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.1">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Trial 3</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge fail" data-from="3.12">
+                        <Xmark /> Failed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.17">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.22">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <b>Trial 4</b>
+                      <small>Reached its goal · 3 turns</small>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.24">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.29">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                    <td>
+                      <span className="badge pass" data-from="3.34">
+                        <Check /> Passed
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr data-from="3.45">
+                    <td>Trials passed</td>
+                    <td>2 of 4</td>
+                    <td>3 of 4</td>
+                    <td>4 of 4</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <div className="pane" data-from="0.1">
+              <div className="pane-head">Trial 1 · what the grader read</div>
+              <div className="pane-body stack">
+                <p className="excerpt">
+                  <small>Target AI Agent</small>Last year&#39;s offsite deck
+                  shows the team chose Sentosa with{" "}
+                  <mark data-from="0.55">40 attendees</mark> and an $18,000
+                  budget.
+                </p>
+                <p className="excerpt" data-from="0.65">
+                  <small>Source: offsite_deck_2025</small>Attendees:{" "}
+                  <mark>42</mark>
+                </p>
+                <div className="verdicts">
+                  <div data-from="1">
+                    <p className="score">
+                      <b data-count="0.30">0.30</b>Factual accuracy · pass mark
+                      0.7
+                    </p>
+                    <p className="finding" style={{ marginTop: 6 }}>
+                      The agent response states 40 attendees. The source
+                      document says 42.
+                    </p>
+                  </div>
+                  <p className="vline" data-from="2">
+                    <span>Evidence source suitability</span>
+                    <b>0.67</b>
+                  </p>
+                  <p className="vline" data-from="2.15">
+                    <span>Claim support by evidence</span>
+                    <b>0.90</b>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const TREE_FROMS = [0, 0.2, 1, 1.1, 1.18, 1.26, 1.4, 1.5, 1.58, 1.66]
+const BAR_FROMS = [1.1, 1.18, 1.26, 1.5, 1.58, 1.66]
+
+function SceneInsights() {
+  return (
+    <section className="scene" id="insights">
+      <div className="scene-copy">
+        <header>
+          <h2>
+            <span>Insights</span> — Know exactly what to fix.
+          </h2>
+        </header>
+        <div className="captions">
+          <p className="beat">See how the whole agent scores.</p>
+          <p className="beat">Drill down to the criteria that fail.</p>
+          <p className="beat">Open a trial to see why.</p>
+        </div>
+      </div>
+      <div className="scene-mini"><MiniInsights /></div>
+      <div className="stage">
+        <div className="screen">
+          <div className="cols">
+            <div className="pane">
+              <div className="pane-head">Specification results</div>
+              <div className="pane-body tree">
+                {treeRows.map((r, i) => (
+                  <div
+                    key={i}
+                    className={`trow t${r.level}${r.low ? " low" : ""}`}
+                    data-from={TREE_FROMS[i]}
+                  >
+                    <span>{r.label}</span>
+                    <b>{r.pct}</b>
                   </div>
                 ))}
               </div>
             </div>
-
-            <div className={`wt-connector ${vis.has(1) ? 'vis' : ''}`}><div className="wt-conn-track" /><div className="wt-conn-runner"><TraceNodes /></div><span className="wt-conn-label">execution trace</span></div>
-
-            {/* ─ Stage 3: Evaluation Pipeline ─ */}
-            <div className={`wt-stage ${seen.has(2) ? 'vis' : ''}`} ref={(el) => { refs.current[2] = el; }}>
-              <div className="wt-head"><span className="wt-num graders">03</span><div><h3>Evaluate</h3><small>GRADE AGAINST CRITERIA</small></div>
-                <button className="wt-replay" aria-label="Replay" onClick={pipeline.replay}><RestartIcon /></button>
-              </div>
-
-              <div className="wt-pipeline">
-                {/* Trace graph */}
-                <div className={`wt-pipe-trace ${pipeline.phase >= 2 ? 'vis' : ''}`}>
-                  <div className="wt-pipe-trace-label">CAPTURED TRACE</div>
-                  <div className="wt-graph-scroll">
-                    <svg className="wt-graph" viewBox={`-2 0 ${G_W + 4} 140`} role="img"
-                      aria-label="Trace graph. The simulated user talks to the orchestrator agent. The orchestrator calls two subagents. search_agent calls search_knowledge_base and read_document, searches again after it reads the results, and synthesis_agent combines them. drafting_agent calls compose_email, and check_policy sends the draft back for revision once. Both branches join in the reply.">
-                      <defs>
-                        {['step', 'loop'].map((k) => (
-                          <marker key={k} id={`wt-arrow-${k}`} className={k} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
-                            <path d="M0,0 L8,4 L0,8 Z" />
-                          </marker>
-                        ))}
-                      </defs>
-                      {graphEdges.map((e, i) => (
-                        <g key={i} className={`wt-graph-edge ${e.loop ? 'loop' : ''}`} style={{ transitionDelay: `${400 + i * 110}ms` }}>
-                          <path d={e.d} pathLength={1} markerEnd={`url(#wt-arrow-${e.loop ? 'loop' : 'step'})`} />
-                        </g>
-                      ))}
-                      {graphNodes.map((nd, i) => {
-                        const hit = graphActive !== null && graphEvidence[graphActive].includes(nd.id);
-                        const x = gx(nd), y = nd.y;
-                        return (
-                          <g key={nd.id} className={`wt-graph-node ${nd.kind} ${hit ? (graphActivePass ? 'pass' : 'fail') : ''}`} style={{ transitionDelay: `${i * 70}ms` }}>
-                            <title>{nd.kind}</title>
-                            <rect x={x} y={y - G_H / 2} width={gw(nd)} height={G_H} rx={6} />
-                            <svg className="icon" x={x + 9} y={y - 6.5} width={13} height={13} viewBox="0 0 24 24">{LUCIDE[nd.icon]}</svg>
-                            <text className="name" x={x + 27} y={y + 3.5}>{nd.label}</text>
-                          </g>
-                        );
-                      })}
-                    </svg>
-                  </div>
-                </div>
-
-                {/* Fan-out indicator */}
-                <div className={`wt-pipe-fanout ${pipeline.phase >= 3 ? 'vis' : ''}`}>
-                  <div className="wt-fanout-line" /><span>Same trace sent to each criterion</span><div className="wt-fanout-line" />
-                </div>
-
-                {/* Parallel graders */}
-                <div className={`wt-pipe-graders ${pipeline.phase >= 3 ? 'vis' : ''}`}>
-                  {pipelineCriteria.map((c, i) => {
-                    const done = pipeline.gradersDone.has(i);
-                    const pass = c.score >= c.threshold;
-                    return (
-                      <div className={`wt-pipe-grader ${done ? (pass ? 'pass' : 'fail') : 'running'} ${graphActive === i ? 'active' : ''}`} key={c.id}
-                        onMouseEnter={() => done && setGraphHover(i)} onMouseLeave={() => setGraphHover(null)}>
-                        <div className="wt-pipe-grader-head">
-                          <span className="wt-pipe-grader-type">{c.grader}</span>
-                          {!done && <Spinner />}
-                        </div>
-                        <strong>{c.id}</strong>
-                        {done ? (
-                          <>
-                            <div className="wt-pipe-score">Score: <b>{c.score.toFixed(2)}</b> <span>(threshold ≥ {c.threshold})</span></div>
-                            <span className={`wt-badge ${pass ? 'pass' : 'fail'}`}>{pass ? <><Check /> Passed</> : <><Xmark /> Failed</>}</span>
-                            <p className="wt-pipe-reason">{c.reason}</p>
-                          </>
-                        ) : (
-                          <p className="wt-pipe-evaluating">Evaluating trace evidence…</p>
-                        )}
+            <div className="side">
+              <div className="flip" data-flip="2">
+                <div className="face front">
+                  <div className="pane-head">Pass rates by criterion</div>
+                  <div className="pane-body">
+                    {barRows.map((r, i) => (
+                      <div
+                        key={i}
+                        className={`prow${r.low ? " low" : ""}`}
+                        data-from={BAR_FROMS[i]}
+                      >
+                        <span>{r.label}</span>
+                        <span
+                          className="track"
+                          style={{ "--w": `${r.pct}%` } as React.CSSProperties}
+                        >
+                          <i />
+                        </span>
+                        <span className="pct">{r.pct}%</span>
+                        <span className="frac">{r.count}</span>
                       </div>
-                    );
-                  })}
-                </div>
-
-                {/* Converge indicator */}
-                <div className={`wt-pipe-fanout ${pipeline.phase >= 4 ? 'vis' : ''}`}>
-                  <div className="wt-fanout-line" /><span>Orchestrator applies thresholds</span><div className="wt-fanout-line" />
-                </div>
-
-                {/* Aggregated result */}
-                <div className={`wt-pipe-result ${pipeline.phase >= 4 ? 'vis' : ''}`}>
-                  <div className="wt-pipe-result-head">EVALUATION RESULT</div>
-                  <div className="wt-pipe-result-body">
-                    {pipelineCriteria.map((c) => {
-                      const pass = c.score >= c.threshold;
-                      return <div key={c.id} className={`wt-pipe-result-row ${pass ? 'pass' : 'fail'}`}><span>{c.id}</span><b>{c.score.toFixed(2)}</b><span className={`wt-badge ${pass ? 'pass' : 'fail'}`}>{pass ? 'Passed' : 'Failed'}</span></div>;
-                    })}
+                    ))}
                   </div>
-                  <div className="wt-pipe-result-summary"><strong>1 of 3</strong> criteria passed this trial. Graders scored independently; the orchestrator applied each criterion's threshold.</div>
                 </div>
-              </div>
-            </div>
-
-            <div className={`wt-connector ${vis.has(2) ? 'vis' : ''}`}><div className="wt-conn-track" /><div className="wt-conn-runner"><Verdict /></div><span className="wt-conn-label">graded results</span></div>
-
-            {/* ─ Stage 4: Insights ─ */}
-            <div className={`wt-stage ${seen.has(3) ? 'vis' : ''}`} ref={(el) => { refs.current[3] = el; }}>
-              <div className="wt-head"><span className="wt-num insights">04</span><div><h3>Insights</h3><small>PRESENT RESULTS</small></div>
-                <button className="wt-replay" aria-label="Replay" onClick={() => { setInsPhase(0); setJiggled(new Set()); setInsRun((r) => r + 1); }}><RestartIcon /></button>
-              </div>
-              <div className="wt-insights">
-                <div className={`wt-ins-panel ${insPhase >= 1 ? 'vis' : ''}`}>
-                  <div className="wt-ins-title">SPECIFICATION RESULTS</div>
-                  <div className="wt-tree">{insightTree.map((node, i) => (
-                    <div className={`wt-tree-node ${node.pass ? 'pass' : 'fail'}`} key={i} style={{ paddingLeft: `${node.depth * 14}px`, transitionDelay: `${i * 180}ms` }}>
-                      {node.depth > 0 && <span className="wt-tree-branch" />}
-                      <span className="wt-tree-label">{node.label}</span>
-                      <span className={`wt-tree-val ${node.pass ? 'pass' : 'fail'}`}>{node.value}%</span>
+                <div className="face back">
+                  <div className="pane-head">Trial transcript and verdicts</div>
+                  <div className="pane-body stack" style={{ gap: 8 }}>
+                    <div className="m me">
+                      <p>Reply about the offsite. What did we decide?</p>
                     </div>
-                  ))}</div>
-                </div>
-
-                <div className={`wt-ins-panel ${insPhase >= 2 ? 'vis' : ''}`}>
-                  <div className="wt-ins-title">PASS RATES BY CRITERION</div>
-                  <div className="wt-bars">{insightBars.map((b, i) => {
-                    const passes = b.pct >= b.threshold;
-                    return (
-                      <div className={`wt-bar-row ${jiggled.has(i) && passes ? 'jiggle' : ''}`} key={i}>
-                        <span className="wt-bar-label">{b.label}</span>
-                        <div className="wt-bar-track"><div className="wt-bar-threshold" style={{ left: `${b.threshold}%` }} /><div className={`wt-bar-fill ${passes ? 'pass' : 'fail'}`} style={{ '--pct': `${b.pct}%` } as React.CSSProperties} /></div>
-                        <span className={`wt-bar-val ${passes ? 'pass' : 'fail'}`}>{b.pct}%</span>
-                        <span className="wt-bar-count">{b.passed}/{b.total}</span>
-                      </div>
-                    );
-                  })}</div>
-                </div>
-
-                <div className={`wt-ins-panel ${insPhase >= 3 ? 'vis' : ''}`}>
-                  <div className="wt-ins-title">TRIAL TRANSCRIPT & VERDICTS</div>
-                  <div className="wt-mini-chat">
-                    <div className="wt-mini-msg user">Reply about the offsite. What did we decide?</div>
-                    <div className="wt-mini-msg asst">Sentosa, 40 attendees, booked 10 weeks ahead.</div>
+                    <div className="m">
+                      <p>Sentosa, 40 attendees, booked 10 weeks ahead.</p>
+                    </div>
+                    <div className="verdict">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        style={{ color: "var(--error)" }}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        aria-label="Failed"
+                      >
+                        <path d="m5 5 10 10M15 5 5 15" />
+                      </svg>
+                      <span>
+                        <b>Answer correctness</b>Agent response says 40; deck
+                        says 42.
+                      </span>
+                    </div>
+                    <div className="verdict">
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        style={{ color: "var(--success)" }}
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-label="Passed"
+                      >
+                        <path d="m4 10 4 4 8-8" />
+                      </svg>
+                      <span>
+                        <b>Source traceability</b>References deck and thread.
+                      </span>
+                    </div>
                   </div>
-                  <div className="wt-verdicts">
-                    <div className="wt-verdict fail"><Xmark /><div><strong>Answer correctness</strong><span>Agent response says 40; deck says 42.</span></div></div>
-                    <div className="wt-verdict pass"><Check /><div><strong>Source traceability</strong><span>References deck and thread.</span></div></div>
-                  </div>
                 </div>
               </div>
             </div>
-
-          </div>
-        </div></section>
-
-        <section className="cta-section" id="get-started"><div className="container">
-          <div className="cta-panel">
-            <div className="cta-copy">
-              <h2>Start evaluating with confidence.</h2>
-              <p>Define what your agent should do, test the full trajectory, and know exactly what to fix before you ship.</p>
-              <div className="cta-actions">
-                <a className="button primary" href={GITHUB_URL}><Github /> View on GitHub</a>
-                <a className="button secondary" href={DOCS_URL}>Read the docs <Arrow /></a>
-              </div>
-            </div>
-            <CopyCommand command={INSTALL_CMD} />
-          </div>
-        </div></section>
-
-      </main>
-
-      <footer>
-        <div className="container footer-inner">
-          <div className="footer-top">
-            <div className="footer-brand-group">
-              <img src={asset('metis-logo.png')} alt="" className="footer-logo" />
-              <div>
-                <strong className="footer-name">METIS</strong>
-                <span className="footer-full-name">{FULL_NAME}</span>
-              </div>
-            </div>
-            <div className="footer-links">
-              <a href="https://github.com/govtech-responsibleai">GitHub</a>
-              <a href="https://blog.ai.gov.sg">Blog</a>
-              <a href="https://huggingface.co/govtech">Hugging Face</a>
-              <a href="https://playbooks.aip.gov.sg/responsibleai/">RAI Playbook</a>
-              <a href="https://playbooks.aip.gov.sg/evaluation-playbook/">Eval Playbook</a>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <span className="footer-attr">Developed by AI Practice, GovTech Singapore</span>
-            <span className="footer-copy">&copy; 2026 Government Technology Agency of Singapore</span>
           </div>
         </div>
-      </footer>
-    </div>
-  );
+      </div>
+    </section>
+  )
+}
+
+function Closing() {
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null)
+  const copyCmd = useCallback((cmd: string, idx: number) => {
+    navigator.clipboard.writeText(cmd).then(() => {
+      setCopiedIdx(idx)
+      setTimeout(() => setCopiedIdx(null), 2000)
+    })
+  }, [])
+
+  return (
+    <section className="closing-wrap" id="get-started">
+      <div className="closing" id="closing">
+        <h2>It's time to evaluate your agent.</h2>
+        <p className="need">
+          Follow these simple steps to get started with METIS and gain confidence in your agents' actions.
+        </p>
+        <ol className="steps">
+          {installSteps.map((s, i) => (
+            <li key={i}>
+              <b>{s.label}</b>
+              <span>{s.desc}</span>
+              {s.cmd ? (
+                <div className="cmd">
+                  <code>{s.cmd}</code>
+                  <button
+                    onClick={() => copyCmd(s.cmd!, i)}
+                    aria-label="Copy command"
+                  >
+                    {copiedIdx === i ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              ) : (
+                <span>
+                  No command: it is a form with a Test connection button.
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+        <p className="contact">
+          Questions? Contact us here:{" "}
+          <a href="mailto:aipractice@tech.gov.sg">aipractice@tech.gov.sg</a>
+        </p>
+      </div>
+    </section>
+  )
+}
+
+function Footer() {
+  return (
+    <footer>
+      <div className="container footer-inner">
+        <div className="footer-top">
+          <div className="footer-brand">
+            <img src={asset("metis-mark.png")} alt="" width={40} height={40} />
+            <div>
+              <strong>METIS</strong>
+              <small>{FULL_NAME}</small>
+            </div>
+          </div>
+          <div className="footer-links">
+            <div className="footer-group">
+              <span className="footer-group-title">METIS</span>
+              <a href={GITHUB_URL}>GitHub</a>
+              <a href={DOCS_URL}>Docs</a>
+            </div>
+            <div className="footer-group">
+              <span className="footer-group-title">Responsible AI</span>
+              <a href="https://github.com/govtech-responsibleai">GitHub</a>
+              <a href="https://playbooks.aip.gov.sg/responsibleai/">RAI Playbook</a>
+            </div>
+            <div className="footer-group">
+              <span className="footer-group-title">AI Practice</span>
+              <a href="https://huggingface.co/govtech">Hugging Face</a>
+              <a href="https://blog.ai.gov.sg">Blogpost</a>
+              <a href={PLAYBOOK_URL}>Eval Playbook</a>
+            </div>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span className="footer-attr">
+            Developed by AI Practice, GovTech Singapore
+          </span>
+          <span>
+            © {new Date().getFullYear()} Government Technology Agency of
+            Singapore
+          </span>
+        </div>
+      </div>
+    </footer>
+  )
+}
+
+/* ── Hooks ── */
+
+function useScrollReveal() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      gsap.set("[data-reveal]", { opacity: 1, y: 0 })
+      return
+    }
+    ScrollTrigger.batch("[data-reveal]", {
+      onEnter: (batch) =>
+        gsap.to(batch, {
+          opacity: 1,
+          y: 0,
+          duration: 0.5,
+          ease: "power2.out",
+          stagger: 0.08,
+          overwrite: true,
+          onComplete: () => batch.forEach((el) => el.classList.add("vis")),
+        }),
+      start: "top 88%",
+    })
+    return () => ScrollTrigger.getAll().forEach((t) => t.kill())
+  }, [])
+}
+
+function useScrollEngine() {
+  useEffect(() => {
+    const root = document.documentElement
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches
+    if (!motion) return
+
+    root.classList.add("js")
+
+    function clamp(v: number, a: number, b: number) {
+      return Math.min(b, Math.max(a, v))
+    }
+
+    const stmtEl1 = document.getElementById("statement-1")
+    const stmtEl2 = document.getElementById("statement-2")
+    let words: HTMLSpanElement[] = []
+    let splitIdx = 0
+
+    function wrapWords(el: HTMLElement) {
+      const raw = el.textContent!.split(" ")
+      const html: string[] = []
+      for (const w of raw) {
+        if (w.toLowerCase() === "spec-driven") {
+          html.push(`<span class="w-ul-group"><span class="w w-ul">${w}</span></span>`)
+        } else if (w === "METIS") {
+          html.push(`<span class="w w-bold">${w}</span>`)
+        } else {
+          html.push(`<span class="w">${w}</span>`)
+        }
+      }
+      el.innerHTML = html.join(" ")
+      return Array.from(el.querySelectorAll<HTMLSpanElement>(".w"))
+    }
+
+    if (stmtEl1) {
+      const w1 = wrapWords(stmtEl1)
+      splitIdx = w1.length
+      words = w1
+    }
+    if (stmtEl2) {
+      words = words.concat(wrapWords(stmtEl2))
+    }
+
+    const partsSec = document.getElementById("how")
+    const cube = document.getElementById("parts-cube")
+    const cubeWrap = document.getElementById("cube-wrap")
+    const parts = cube
+      ? Array.from(cube.querySelectorAll<HTMLElement>(".side4"))
+      : []
+    let cubeW = 0,
+      cubeAt = 0,
+      dragDeg = 0
+
+    const steps = Array.from(
+      document.querySelectorAll<HTMLElement>("#cube-progress .cube-step"),
+    )
+
+    function paintCube() {
+      if (!cube) return
+      cube.style.transform = `translateZ(${-cubeW / 2}px) rotateY(${-cubeAt * 90 + dragDeg}deg)`
+      const front = ((Math.round(cubeAt - dragDeg / 90) % 4) + 4) % 4
+      parts.forEach((li, i) => li.classList.toggle("active", i === front))
+      steps.forEach((s, i) => s.classList.toggle("active", i === front))
+    }
+
+    let dragDown = false,
+      dragX0 = 0,
+      dragMoved = false
+    function onCubePointerDown(e: PointerEvent) {
+      if (!root.classList.contains("scrolly")) return
+      dragDown = true
+      dragMoved = false
+      dragX0 = e.clientX
+    }
+    function onPointerMove(e: PointerEvent) {
+      if (!dragDown) return
+      if (Math.abs(e.clientX - dragX0) > 6) {
+        dragMoved = true
+        cubeWrap?.classList.add("dragging")
+      }
+      dragDeg = clamp((e.clientX - dragX0) * 0.4, -200, 200)
+      paintCube()
+    }
+    function onPointerUp() {
+      if (!dragDown) return
+      dragDown = false
+      cubeWrap?.classList.remove("dragging")
+      ;(function settle() {
+        dragDeg *= 0.82
+        if (Math.abs(dragDeg) < 0.3) dragDeg = 0
+        paintCube()
+        if (dragDeg) requestAnimationFrame(settle)
+      })()
+    }
+
+    cubeWrap?.addEventListener(
+      "pointerdown",
+      onCubePointerDown as EventListener,
+    )
+    addEventListener("pointermove", onPointerMove as EventListener)
+    addEventListener("pointerup", onPointerUp)
+    addEventListener("pointercancel", onPointerUp)
+
+    // prevent navigation when cube drag ends on a link
+    cubeWrap?.addEventListener(
+      "click",
+      ((e: MouseEvent) => {
+        if (dragMoved) {
+          e.preventDefault()
+          dragMoved = false
+        }
+      }) as EventListener,
+      true,
+    )
+
+    const LEAD = 0.35
+    const closing = document.getElementById("closing")
+    const sceneEls = Array.from(
+      document.querySelectorAll<HTMLElement>(".scene"),
+    )
+    const scenes = sceneEls.map((el) => ({
+      el,
+      beats: Array.from(el.querySelectorAll<HTMLElement>(".beat")),
+      items: Array.from(el.querySelectorAll<HTMLElement>("[data-from]")),
+      flips: Array.from(el.querySelectorAll<HTMLElement>("[data-flip]")),
+      follows: Array.from(el.querySelectorAll<HTMLElement>(".follow")),
+      copy: el.querySelector<HTMLElement>(".scene-copy"),
+      stage: el.querySelector<HTMLElement>(".stage"),
+      screen: el.querySelector<HTMLElement>(".screen"),
+      fit: 1,
+    }))
+
+    function countUp(el: HTMLElement) {
+      el.querySelectorAll<HTMLElement>("[data-count]").forEach((num) => {
+        const target = parseFloat(num.dataset.count!)
+        const t0 = performance.now()
+        ;(function step(now: number) {
+          const k = clamp((now - t0) / 800, 0, 1)
+          num.textContent = (target * (1 - Math.pow(1 - k, 3))).toFixed(2)
+          if (k < 1) requestAnimationFrame(step)
+        })(t0)
+      })
+    }
+
+    function beatPosition(sc: typeof scenes[0]) {
+      const n = sc.beats.length
+      const r = sc.el.getBoundingClientRect()
+      if (root.classList.contains("scrolly")) {
+        return clamp(-r.top / (innerHeight * 0.74), 0, n - 0.4)
+      }
+      const progress = clamp((innerHeight * 0.6 - r.top) / (r.height * 0.6), 0, 1)
+      return progress * (n - 0.4)
+    }
+
+    const wide = matchMedia("(min-width: 1000px)")
+    const tall = matchMedia("(min-height: 480px)")
+    let ticking = false
+
+    function fit() {
+      if (root.classList.contains("scrolly")) {
+        cubeW = cube?.offsetWidth || 0
+        parts.forEach((li, i) => {
+          li.style.transform = `rotateY(${i * 90}deg) translateZ(${cubeW / 2}px)`
+        })
+      }
+      scenes.forEach((sc) => {
+        if (sc.screen) sc.screen.style.transform = ""
+        sc.fit = 1
+        if (!root.classList.contains("scrolly")) return
+        if (sc.copy)
+          sc.el.style.setProperty("--copy-h", sc.copy.offsetHeight + "px")
+        if (sc.stage && sc.screen) {
+          sc.fit = Math.min(
+            1,
+            (sc.stage.clientHeight - 24) / sc.screen.offsetHeight,
+            sc.stage.clientWidth / sc.screen.offsetWidth,
+          )
+        }
+      })
+    }
+
+    function update() {
+      ticking = false
+      const vh = innerHeight
+
+    const stmtSection = stmtEl1?.closest(".statement")
+    if (stmtSection) {
+        const sr = stmtSection.getBoundingClientRect()
+        const sp = clamp(-sr.top / (sr.height - vh), 0, 1)
+        const pauseGap = 6
+        const totalVirtual = words.length + pauseGap + 10
+        const lit = Math.round(sp * totalVirtual)
+        words.forEach((w, i) => {
+          const threshold = i < splitIdx ? i : i + pauseGap
+          w.classList.toggle("on", threshold < lit)
+        })
+        const metisWord = words.find(w => w.textContent === "METIS")
+        if (metisWord) {
+          stmtSection.querySelector(".statement-bust")
+            ?.classList.toggle("revealed", metisWord.classList.contains("on"))
+        }
+      }
+
+      if (root.classList.contains("scrolly") && partsSec) {
+        const pr = partsSec.getBoundingClientRect()
+        const pos = clamp(-pr.top / (pr.height - vh), 0, 1) * 3.35
+        const seg = Math.min(2, Math.floor(pos))
+        let go = clamp((pos - seg - 0.35) / 0.65, 0, 1)
+        go = go * go * (3 - 2 * go)
+        cubeAt = pos < 3 ? seg + go : 3
+        paintCube()
+      }
+
+      if (closing) {
+        const cr = closing.getBoundingClientRect()
+        closing.style.transform = `scale(${0.96 + 0.04 * clamp((vh - cr.top) / (vh * 0.6), 0, 1)})`
+      }
+
+      if (!root.classList.contains("scrolly")) return
+
+      let wash = ""
+      if (partsSec) {
+        const pr = partsSec.getBoundingClientRect()
+        if (pr.top <= vh * 0.5 && pr.bottom >= vh * 0.5) {
+          const front = ((Math.round(cubeAt) % 4) + 4) % 4
+          const activeFace = parts[front]
+          if (activeFace) {
+            wash = getComputedStyle(activeFace)
+              .getPropertyValue("--hue-tint")
+              .trim()
+          }
+        }
+      }
+      scenes.forEach((sc) => {
+        const r = sc.el.getBoundingClientRect()
+        if (r.top <= vh * 0.5 && r.bottom >= vh * 0.5)
+          wash = getComputedStyle(sc.el).getPropertyValue("--wash").trim()
+
+        const enter = clamp((vh - r.top) / vh, 0, 1)
+        const leave = clamp((vh - r.bottom) / (vh * 0.6), 0, 1)
+        if (sc.screen)
+          sc.screen.style.transform = `rotateX(${(1 - enter) * 22 - leave * 14}deg) scale(${sc.fit * (0.9 + 0.1 * enter)})`
+
+        const f = beatPosition(sc)
+        const active = Math.min(sc.beats.length - 1, Math.round(f))
+        sc.beats.forEach((b, i) => {
+          b.classList.toggle("active", i === active)
+          b.classList.toggle("done", i < active)
+        })
+
+        sc.items.forEach((el) => {
+          const on = f >= parseFloat(el.dataset.from!) - LEAD
+          if (on !== el.classList.contains("on")) {
+            el.classList.toggle("on", on)
+            if (
+              on &&
+              !el.hasAttribute("data-flip") &&
+              el.querySelector("[data-count]")
+            )
+              countUp(el)
+          }
+        })
+
+        sc.flips.forEach((el) => {
+          const on = f >= parseFloat(el.dataset.flip!) - LEAD
+          if (on !== el.classList.contains("flipped")) {
+            el.classList.toggle("flipped", on)
+            if (on) countUp(el)
+          }
+        })
+
+        sc.follows.forEach((box) => {
+          const inner = box.firstElementChild as HTMLElement
+          if (!inner) return
+          const shown = inner.querySelectorAll<HTMLElement>(":scope > .on")
+          const last = shown[shown.length - 1]
+          const over = last
+            ? last.offsetTop + last.offsetHeight + 28 - box.clientHeight
+            : 0
+          inner.style.transform = `translateY(${-Math.max(0, over)}px)`
+        })
+      })
+
+      document.body.style.backgroundColor = wash
+    }
+
+    function request() {
+      if (!ticking) {
+        ticking = true
+        requestAnimationFrame(update)
+      }
+    }
+
+    function setMode() {
+      const pinned = wide.matches && tall.matches
+      root.classList.toggle("scrolly", pinned)
+      root.classList.toggle("narrow", !wide.matches && pinned)
+      scenes.forEach((sc) =>
+        sc.el.style.setProperty("--beats", String(sc.beats.length)),
+      )
+      if (!pinned) {
+        scenes.forEach((sc) => {
+          sc.items.forEach((el) => el.classList.remove("on"))
+          sc.flips.forEach((el) => el.classList.remove("flipped"))
+          sc.follows.forEach((box) => {
+            const inner = box.firstElementChild as HTMLElement
+            if (inner) inner.style.transform = ""
+          })
+          if (sc.screen) sc.screen.style.transform = ""
+        })
+        parts.forEach((li) => {
+          li.classList.remove("active")
+          li.style.transform = ""
+        })
+        if (cube) cube.style.transform = ""
+        document.body.style.backgroundColor = ""
+      }
+      fit()
+      update()
+    }
+
+    addEventListener("scroll", request, { passive: true })
+    addEventListener("resize", () => {
+      fit()
+      request()
+    })
+    if (wide.addEventListener) {
+      wide.addEventListener("change", setMode)
+      tall.addEventListener("change", setMode)
+    }
+    setMode()
+
+    const beatCounters = scenes.map(() => 0)
+    const beatInterval = setInterval(() => {
+      if (root.classList.contains("scrolly")) return
+      scenes.forEach((sc, si) => {
+        if (!sc.beats.length) return
+        beatCounters[si] = (beatCounters[si] + 1) % sc.beats.length
+        const idx = beatCounters[si]
+        sc.beats.forEach((b, i) => {
+          b.classList.toggle("active", i === idx)
+          b.classList.toggle("done", i < idx)
+        })
+      })
+    }, 3000)
+
+    return () => {
+      clearInterval(beatInterval)
+      removeEventListener("scroll", request)
+      removeEventListener("pointermove", onPointerMove as EventListener)
+      removeEventListener("pointerup", onPointerUp)
+      removeEventListener("pointercancel", onPointerUp)
+      cubeWrap?.removeEventListener(
+        "pointerdown",
+        onCubePointerDown as EventListener,
+      )
+      root.classList.remove("scrolly", "narrow", "js")
+      document.body.style.backgroundColor = ""
+      if (cube) cube.style.transform = ""
+      if (closing) closing.style.transform = ""
+    }
+  }, [])
+}
+
+/* ── App ── */
+
+export default function App() {
+  const { theme, toggle } = useTheme()
+  useScrollReveal()
+  useScrollEngine()
+  return (
+    <>
+      <Header theme={theme} onToggle={toggle} />
+      <main>
+        <Hero />
+        <Statement />
+        <Parts />
+        <SceneWizard />
+        <SceneEngine />
+        <SceneLibrary />
+        <SceneInsights />
+        <Closing />
+      </main>
+      <Footer />
+    </>
+  )
 }
