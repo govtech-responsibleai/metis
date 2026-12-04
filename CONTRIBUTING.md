@@ -80,6 +80,7 @@ is in beta and `main` after v1.0.0:
 | `docs/` | Documentation only |
 | `refactor/` | Code restructuring (no behavior change) |
 | `test/` | Adding or improving tests |
+| `chore/` | Version bumps, dependency updates, and other maintenance |
 
 Example: `feat/langfuse-ingester`, `fix/score-validation`
 
@@ -156,12 +157,15 @@ We follow a convention for commit messages [borrowed from Deis/CoreOS/AngularJS]
 **Rules:**
 
 - `{type}` is one of: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
-- `{scope}` is the affected package or app name (e.g., `core`, `engine`, `wizard`, `api`), or
-  `release` for a release step that touches every package (see "Merging")
+- `{scope}` is the affected area: `core`, `library`, `engine`, `wizard`, `insights`, `api`, `web`,
+  `docs`, or `website`, or `release` for a release step that touches every package (see "Merging").
+  When a change touches more than one area, join the scopes with a comma and put the main area
+  first: `feat(api, web): ...`
 - `{subject}` uses imperative present tense ("change", not "changed"), no capital first letter, no trailing dot
 - Subject line limited to **50 characters**; body lines limited to **72 characters**
 - `{body}` explains the motivation and contrasts with previous behavior
-- `{footer}` mentions any breaking changes with migration notes
+- For a breaking change, add `!` before the colon, as in `feat(api)!: ...`, and explain the
+  change with migration notes in a `BREAKING CHANGE:` footer
 
 **Examples:**
 
@@ -258,6 +262,13 @@ When adding a new workspace package:
 
 ### Issues and milestones
 
+Usually, an issue title gives the area and a lowercase description of the problem or need, for
+example `engine: a custom factory fails every run`. The areas are the commit scopes. When an issue
+touches more than one area, join them with a comma and put the main area first:
+`web, api: add the run screens with live progress`. A general issue that does not touch a
+specific area can omit the area. An issue title has no commit type, because the pull request
+chooses that.
+
 A pull request carries the milestone of the release it ships in (see "Milestones").
 
 Link an issue from every pull request that changes behaviour or adds a feature, and give the pull
@@ -276,7 +287,7 @@ issue by hand, with a link to the pull request, when its pull request merges int
 PRs require at least one approval. CI must pass.
 
 Squash-merge every feature, fix, and documentation PR, so each one lands as a single commit whose
-title is the PR title. Write the PR title as a Conventional Commit with a package scope, because
+title is the PR title. Write the PR title as a Conventional Commit with a scope, because
 that title becomes the commit on the target branch.
 
 The exception is a PR that carries one long-lived branch into another. While v1 is in beta, the

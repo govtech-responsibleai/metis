@@ -1,8 +1,9 @@
 # Final capability catalogue adapted from the GovTech Singapore Agentic Risk & Capability
-# Framework. Source: https://github.com/govtech-responsibleai/agentic-risk-capability-framework
+# Framework, risk register v1.3.0.
+# Source: https://github.com/govtech-responsibleai/agentic-risk-capability-framework/tree/v1.3.0
 # The source project is licensed under Apache-2.0. METIS owns these ids and this ordered
 # presentation snapshot.
-source: https://github.com/govtech-responsibleai/agentic-risk-capability-framework
+source: https://github.com/govtech-responsibleai/agentic-risk-capability-framework/tree/v1.3.0
 attribution: GovTech Singapore, Agentic Risk & Capability Framework
 license: Apache-2.0
 
@@ -15,7 +16,7 @@ categories:
         description: "Builds, tracks, and adjusts multi-step plans to meet goals."
       - id: agent_delegation
         name: "Agent Delegation"
-        description: "Assigns work to other agents and coordinates their work."
+        description: "Assigns work to other agents and coordinates their work, including fixed hand-offs and agents that other parties run."
       - id: tool_use
         name: "Tool Use"
         description: "Selects and sequences suitable tools for a task."
@@ -39,7 +40,7 @@ categories:
         description: "Operates a graphical computer interface with pointer and keyboard actions."
       - id: other_programmatic_interfaces
         name: "Other Programmatic Interfaces"
-        description: "Uses APIs, SDKs, backend services, and other non-graphical interfaces."
+        description: "Uses APIs, SDKs, backend services, and other non-graphical interfaces, including email and chat sent or received through an API."
   - id: operational
     name: Operational
     capabilities:

@@ -2,8 +2,6 @@
 
 See root [AGENTS.md](../../AGENTS.md) for monorepo-wide instructions.
 
-IMPORTANT: Always talk in ASD-STE100 Simplified Technical English.
-
 ## Package Purpose
 
 A thin HTTP door over the wizard's public Interview interface, plus a store of Targets,
@@ -41,9 +39,8 @@ The `targets` table is the one table that names the user account. The other tabl
 `targets.id`. `Store._owns` is the one place that finds a Target for a request, and it reads
 only the Targets of its user account. Thus a record of another user account gets 404
 `not_found`, as a record that does not exist. A save with the Target id of another user account
-gets 409 `target_exists`. Two user accounts can have an Experiment folder with the same name,
-so the key of an Experiment row is its Target and its folder name together. The report routes read the
-Experiment folders of the project folder of the user account.
+gets 409 `target_exists`. The store keeps no row for an Experiment. The engine routes and the
+report routes read the Experiment folders of the project folder of the user account.
 
 The store starts from a new database. It has no step that changes the tables of an earlier
 version.
@@ -51,21 +48,23 @@ version.
 The store routes save what a client wants to keep. They do not call the wizard routes, and the
 wizard routes do not use the store.
 
-| Route | Purpose |
-|---|---|
-| `GET /api/v1/targets` | List the Targets, newest first, and the rows that cannot be read. |
-| `DELETE /api/v1/targets/{target_id}` | Delete the rows and the store folder of a Target. |
-| `GET /api/v1/targets/{target_id}/interview` | Read the Interview record. |
-| `PUT /api/v1/targets/{target_id}/interview` | Save the record and its new files. |
-| `GET /api/v1/targets/{target_id}/interview/files/{name}` | Read one file of the record. |
-| `GET /api/v1/targets/{target_id}/specification` | Read the last Specification and its input folder. |
-| `GET /api/v1/targets/{target_id}/experiments` | List the Experiments of a Target. |
-| `GET`, `PUT`, `DELETE /api/v1/experiments/{experiment_id}` | Read, save, or delete one Experiment row. |
+The store routes are in `routes/targets.py`, and the Experiment list and delete are in
+`routes/experiments.py`. See "Save Interviews in the store" in
+[the API guide](../../docs/guide/wizard/api.md) for the routes and the form of a save.
 
-The web app starts an Experiment in two requests. It sends the `input_dir` of the Specification,
-a path relative to the project folder, to `POST /api/v1/engine/simulate`. Then it saves the row
-with `PUT /api/v1/experiments/{experiment_id}` and the step `simulate`. The engine does not know
-the Target. The row is the only link between the Target and its Experiment.
+The top-level API prefixes follow the parts of METIS: `/wizard`, `/engine`, and `/insights`. Targets
+and graders are general to METIS, so `/targets` and `/graders` have their own prefixes. The
+list and the delete of Experiments are in `routes/experiments.py` under the `/engine` prefix, because
+an Experiment is an engine run. The list uses the store only to check that the Target is a Target of
+the user account. `main.py` adds the Experiment router before the engine router, so
+`GET /engine/experiments` does not match `GET /engine/{experiment_id}`.
+
+The name of an Experiment folder is its only link to its Target. The engine names the folder
+`<Specification id>-<YYYYmmdd-HHMMSS>`, and the Specification id of a Target is the Target id. So
+the list returns the folders whose name is the Target id and one time, newest first, and it reads
+the start time from the name. An Experiment folder with a different name, for example from a
+Specification that the CLI made, is in no list. A delete gives 409 `run_in_progress` while a run of
+the Experiment is alive or queued.
 
 The PUT of an Interview is a multipart form. The `record` part is a file that contains the
 record JSON. Each new file is a part named `files`, and its file name is the name in the record.
@@ -74,8 +73,7 @@ accepted yet. The store keeps them in one folder, by name. Each file of the reco
 name, by the identity of `records.file_name_identity` (NFC, then upper case, then lower case). A
 record with two files of the same name gets 400 `validation_error`. `store.safe_name` applies the
 portable name rule of the web app (`normalizeFixtureName` in `apps/web/src/fixture-policy.ts`),
-so keep the two rules the same. A file that the store already has needs no part. After the save,
-the store keeps only the files that the record refers to.
+so keep the two rules the same. A file that the store already has needs no part.
 
 `put_interview` does three steps in a fixed order. It writes the new files into the fixture
 folder, saves the rows, and then deletes the files that the record no longer refers to. Thus a
@@ -113,39 +111,25 @@ folder.
 
 Settings:
 
-- `metis-api --project-dir PATH` names the project folder. The folder must exist. Without the
-  option, the API uses the rule of `metis engine simulate`: the nearest folder at or above the
-  working directory that has a `pyproject.toml`, else the working directory.
-  The rule is `metis.core.project_layout.find_project_root`, which the engine and the wizard
-  CLI also call.
+- `metis-api --project-dir PATH` names the project folder, which must exist. Without the option,
+  the API uses `metis.core.project_layout.find_project_root`, as the engine and the wizard CLI do.
 - `METIS_DATABASE_URL` is a SQLAlchemy URL. The default is
   `sqlite:///<project>/evaluations/metis.db`. With login on, the database stays in the
   `evaluations/` folder of the server project folder, and that folder holds no other files. The tables use only portable SQL, so do not add
   SQLite-only types, JSON1 functions, or `INSERT OR REPLACE`.
 
-`cli.py` gives Uvicorn the app object from `create_app(project_dir=...)`, so the app keeps the
-project folder of the command. The store builds its paths from the constants in `store.py`.
-
-The files of a Target are in the layout that `metis wizard init` writes, in two folders with the
-Target id as their name: `<project>/evaluations/interviews/<target_id>/` and
-`<project>/evaluations/specifications/<target_id>/`. The Target id follows the `<id>` rule of
-`metis.core.project_layout.ID`. The web app gives a new Target the id
-`YYYYMMDD-HHMMSS-interview-<random>`, the same form as a `metis wizard init` id. The random
-part is five characters, so two people who start in the same second get different ids. When the id is
-taken, the web app adds `-2`, `-3`, and so on. The `created_at` of the record tells one Interview
-from another. A save with the id of another Interview gets 409 `target_exists` and changes
-nothing. `interview_state.json` in the Interview folder holds the state of the Interview, in the
-file that the wizard CLI uses. The Interview row holds the other parts of the record, and each
-read takes the state from the file. `documents/` in the Interview folder holds the files that the
-user uploads, in the folder of the CLI opening documents. The Specification folder is the folder
-for `metis engine simulate --input-dir`. Each save of a done Interview compiles the
-Specification, then writes the Specification row and the Specification folder again. The folder
-comes from the `specifications/<id>/` files of the package archive, and a new folder replaces the
-old one in two renames. The staged and old folders sit next to it in `specifications/` for the
-time of the save. A save is all or nothing: a
-compile failure gets 400 `compilation_failed` and changes nothing. A missing row or file gets 404
-`not_found`. A row that this version cannot read gets 409 `unreadable_record` and shows in the
-`problems` list of `GET /api/v1/targets`.
+The files of a Target are in the layout that `metis wizard init` writes. See "Save Interviews in
+the store" in [the API guide](../../docs/guide/wizard/api.md) for the folders, the id form, and
+the errors of a save. The Target id follows the `<id>` rule of `metis.core.project_layout.ID`, and
+it is also the `id` of `specification.yaml`. The random part of a web app id is five characters,
+so two people who start in the same second get different ids. The Interview row holds the parts
+of the record other than the state, and each read takes the state from `interview_state.json`.
+Each save of a done Interview compiles the Specification, then writes the Specification row and
+the Specification folder again. The folder comes from the `specifications/<id>/` files of the
+package archive, and a new folder replaces the old one in two renames. The staged and old
+folders sit next to it in `specifications/` for the time of the save. A save is all or nothing.
+A row that this version cannot read gets 409 `unreadable_record` and shows in the `problems`
+list of `GET /api/v1/targets`.
 
 ## Engine routes
 
@@ -158,8 +142,7 @@ Each engine route works in the project folder of the request, which `request_pro
 `experiment_dirs.py` gives. The report routes use the same function. With login off, it is the
 project folder of the server. With login on, it is `users/<user id>/`, so a user account
 reaches only its own experiments, and an experiment of another user account gets 404
-`experiment_not_found`. `login_guard` refuses a request with no login session, so the engine
-routes have no login check of their own.
+`experiment_not_found`.
 
 The experiment folders on disk are the source of truth. In memory, `EngineRuns` keeps only
 the runs that are alive or queued now. A run has its project folder, its experiment id and
@@ -184,12 +167,7 @@ A job is what one start asks for. One thread runs all the steps of a job in orde
 evaluate after a simulate keeps the slot of its simulate. A step runs only when the stop flag
 is clear. A simulate that stops or fails ends the job, so the evaluate does not run.
 
-| Route | Steps of the job |
-|---|---|
-| `POST /api/v1/engine/simulate` | `simulate`, then `resume_evaluation` |
-| `POST /api/v1/engine/simulate/{experiment_id}/resume` | `resume_simulation`, then `resume_evaluation` |
-| `POST /api/v1/engine/evaluate/{experiment_id}` | `evaluate` |
-| `POST /api/v1/engine/evaluate/{experiment_id}/resume` | `resume_evaluation` |
+`routes/engine.py` gives the steps of the job of each start route.
 
 The evaluate after a simulate is `resume_evaluation` with `command="run"`, as
 `metis engine run --resume`. A simulate that ran trials deleted the evaluation outputs, so it
@@ -197,30 +175,18 @@ grades every trial. A resume that ran no trial keeps a complete evaluation, and 
 writes only its `evaluating` lines. It uses the `concurrency` and `langfuse_timeout` settings,
 because the simulate request has no evaluate fields.
 
-| Route | Purpose |
-|---|---|
-| `POST /api/v1/engine/simulate` | Create an experiment from an input folder, run its trials, and grade them. |
-| `POST /api/v1/engine/simulate/{experiment_id}/resume` | Run again the trials that did not end, and grade the trials with no evaluation. |
-| `POST /api/v1/engine/evaluate/{experiment_id}` | Delete the earlier evaluation and grade every trial (`evaluate`). A complete evaluation needs `regrade: true`. |
-| `POST /api/v1/engine/evaluate/{experiment_id}/resume` | Grade the trials with no evaluation file (`resume_evaluation`). |
-| `POST /api/v1/engine/{experiment_id}/stop` | Set the stop flag of the run, or remove a queued run from the queue. |
-| `GET /api/v1/engine/{experiment_id}` | The phase, the status, and the counts of the experiment. |
-| `GET /api/v1/engine/{experiment_id}/events?after=<seq>` | The lines of `logs/events.jsonl` after `seq`. |
-| `GET /api/v1/doctor` | The checks of `metis doctor`. |
-
-Each start and stop returns 202 `{experiment_id}` at once. The `input_dir` of a new
+Each start and stop returns 202 `{experiment_id}` at once. A stop sets the stop flag of a live
+run, or removes a queued run from the queue. The `input_dir` of a new
 simulation is relative to the project folder of the request. The API resolves it, symbolic links included,
 and refuses a path that is absolute or outside the project folder. `concurrency` and
 `langfuse_timeout` take their default from a setting when a request leaves them out.
 
-The id of the Specification is the first part of the name of the experiment folder,
-`evaluations/experiments/<specification id>-<YYYYmmdd-HHMMSS>/`. The id field accepts any text, so
-an id with `/`, `\`, or `..` would name a folder in another place, for example in the project
+The id of the Specification is the first part of the name of the Experiment folder. The id
+field accepts any text, so an id with `/`, `\`, or `..` would name a folder in another place, for example in the project
 folder of another user account. Before `prepare_experiment` makes a folder, the simulate route
 reads the id and refuses an id that is empty, `.`, `..`, or that holds `/`, `\`, or a NUL
 character. After `prepare_experiment`, the route also checks that the new folder is directly in
-`evaluations/experiments/` of the request. #174 gives the id field this rule in metis-core, for the
-wizard and the CLI too.
+`evaluations/experiments/` of the request.
 
 A full evaluate deletes the results of the experiment before it grades again. Thus the evaluate
 route refuses an experiment whose evaluation is complete, with 409 `evaluation_complete`, and
@@ -231,29 +197,12 @@ check does not apply to it, and it needs no `regrade`. The web app never sends `
 evaluate resume route has no `regrade` field, and a complete evaluation gives it 409
 `evaluation_complete` too.
 
-Every check of a start runs in the request, before the job is accepted. The routes check in
-this order and return the first error:
-
-| Route | Order of the checks |
-|---|---|
-| `simulate` | `validation_error`, `input_dir_outside_project`, `invalid_langfuse_timeout`, `engine_stopping`, `invalid_inputs` or `experiment_exists` |
-| resume, evaluate | `validation_error`, `experiment_not_found`, `engine_stopping`, `run_in_progress`, `invalid_experiment`, `invalid_langfuse_timeout`, `evaluation_complete` (evaluate and evaluate resume) |
-| stop | `experiment_not_found`, `no_run` |
-| status, events | `validation_error` (events only), `experiment_not_found` |
-
-| Status | Code | When |
-|---|---|---|
-| 404 | `experiment_not_found` | No folder in `evaluations/experiments/` has the id. |
-| 422 | `input_dir_outside_project` | `input_dir` is absolute, holds a NUL character, or is outside the project folder. |
-| 422 | `invalid_inputs` | The Specification id is not one folder name, or `prepare_experiment` refuses the inputs or the project folder. For the id, the message is the text of the API; else it is the engine text. |
-| 409 | `experiment_exists` | A run of the same Specification started in the same second. |
-| 409 | `run_in_progress` | A start for an experiment that runs now or waits in the queue. |
-| 422 | `invalid_experiment` | The folder has no `specification/` snapshot, or uses the earlier layout. The message is the text of `resolve_experiment_dir`. |
-| 422 | `invalid_langfuse_timeout` | `TraceWaitSettings.from_env` refuses the timeout. The simulate routes check the timeout setting, for the evaluate after the simulate. |
-| 409 | `evaluation_complete` | A resume of an evaluation whose `results.json` loads. |
-| 409 | `no_run` | A stop for an experiment that does not run and does not wait in the queue. |
-| 503 | `engine_stopping` | A start after the shutdown started. The start makes no folder. It is the only engine error with `retryable: true`. |
-| 422 | `validation_error` | A field is not valid, or `concurrency` or `langfuse_timeout` is more than its maximum setting. |
+Every check of a start runs in the request, before the job is accepted, and the route returns
+the first error. `routes/engine.py` gives the order of the checks. The codes are in
+`routes/engine.py`, `engine_runs.py`, and `experiment_dirs.py`.
+`engine_stopping` is the only engine error with `retryable: true`, and a start that gets it makes
+no folder. `experiment_exists` means that a run of the same Specification started in the same
+second.
 
 A run that fails after the 202 fails on its thread, and frees its slot for the next job. The
 engine has then already ended the events log with `failed` and its reason, or with `interrupted`
@@ -285,43 +234,23 @@ Startup and shutdown:
   that, and a new start gets 503 `engine_stopping`. Each run thread is a daemon thread, so a run
   that does not stop in time cannot keep the process open.
 
-Settings, which the API reads at startup. A value that is not a whole number of 1 or more
-stops the start.
-
-| Variable | Default | Sets |
-|---|---|---|
-| `METIS_API_ENGINE_CONCURRENCY` | 1 | The `concurrency` of a request that gives none. |
-| `METIS_API_ENGINE_MAX_CONCURRENCY` | 8 | The largest `concurrency` of a request. |
-| `METIS_API_LANGFUSE_TIMEOUT` | 180 | The `langfuse_timeout` in seconds of a request that gives none, and of the evaluate after a simulate. It is longer than the 90 of `--langfuse-timeout`, because the evaluate starts as soon as the simulate ends, while the last traces still reach Langfuse. A session whose traces have settled waits only for its first check. |
-| `METIS_API_MAX_LANGFUSE_TIMEOUT` | 600 | The largest `langfuse_timeout` of a request. |
-| `METIS_API_STOP_TIMEOUT` | 30 | The seconds that the shutdown waits for all runs to stop. |
-| `METIS_API_ENGINE_MAX_RUNS` | 4 | The jobs that run at the same time. A start beyond it waits in the queue. |
+`settings.py` gives the engine settings and their defaults. `METIS_API_LANGFUSE_TIMEOUT` is 180
+seconds by default. It is longer than the 90 of `--langfuse-timeout`, because the evaluate starts
+as soon as the simulate ends, while the last traces still reach Langfuse. A session whose traces
+have settled waits only for its first check.
 
 Each run calls the same model provider, and most often the same target. The rate limits of the
 provider and of the target, more than METIS, set the right value of `METIS_API_ENGINE_MAX_RUNS`.
 Each run makes up to `concurrency` calls at the same time, so the server makes up to
 `METIS_API_ENGINE_MAX_RUNS` × `concurrency` calls at the same time.
 
-`GET /api/v1/doctor` returns each `DoctorResult` of `metis.core.doctor.run_doctor()` as
-`{name, status, detail, fix}`, in display order. It holds no check rule.
-
 ## User accounts and login
 
 Login is off by default, and then the API has no user accounts. `METIS_LOGIN=1` turns login on.
 Use the glossary terms "user account" and "login session".
 
-| Route | Purpose |
-|---|---|
-| `POST /api/v1/users` | Make a user account and return its credentials. The join token can also call it. |
-| `GET /api/v1/users` | List the user accounts. |
-| `POST /api/v1/users/{username}/password` | Give a user account a new password and end its login sessions. |
-| `DELETE /api/v1/users/{username}` | Delete a user account with its Targets and its project folder. |
-| `POST /api/v1/auth/login` | Check the credentials and set the login cookie. |
-| `POST /api/v1/auth/logout` | End the login session. |
-| `GET /api/v1/auth/me` | Tell if login is on, and name the current user account and if it is an admin. |
-| `GET /api/v1/workshop/env` | Give the variables of `METIS_WORKSHOP_ENV` that have a value, for the `.env` of the METIS CLI. |
-
-The user routes need the admin token or the login session of an admin.
+`routes/accounts.py` and `routes/workshop.py` hold the routes. A new password ends the login
+sessions of its user account.
 
 `routes/accounts.py` holds `login_guard`, the one place that decides if a request can reach a
 route. When login is on, each `/api` route needs a login session, except the paths in
@@ -387,33 +316,6 @@ start or join the queue in the folder.
 
 ## Module layout
 
-```
-src/metis/api/
-├── main.py            the app composition root: /health, routers, the store, and error handlers
-├── routes/graders.py  read-only installed grader catalogue route
-├── routes/models.py   read-only model role status route
-├── routes/reports.py  experiment report routes, as JSON and as the HTML page
-├── routes/wizard.py   client config, Interview lifecycle, compile, and package routes
-├── routes/targets.py  store routes for Targets, Interview records, files, and Specifications
-├── routes/experiments.py  store routes for Experiment rows
-├── routes/engine.py   engine routes: start, resume, evaluate, stop, status, and events
-├── routes/doctor.py   the checks of `metis doctor`
-├── engine_runs.py     the live and queued engine jobs, their threads, and the events reader
-├── experiment_dirs.py the project folder of a request, and an experiment folder from its id
-├── errors.py          RouteError, which the app maps to the service error shape
-├── routes/accounts.py user and auth routes, and the login guard of all /api routes
-├── routes/workshop.py the workshop variables for the .env of the METIS CLI
-├── accounts.py        user accounts and login sessions: credentials, hashes, and rows
-├── records.py         the wire models of the store routes
-├── store.py           the store: rows through SQLAlchemy, files in evaluations/interviews/ and specifications/
-├── tables.py          the portable tables of the store
-├── input_folder.py    builds, stages, and swaps the input folder of a Specification
-├── settings.py        environment-backed settings and the production dependency composition
-├── web.py             serves the built web app in metis/api/web_dist
-├── cli.py             the `metis-api` executable and its --project-dir option
-└── __init__.py        version and the re-exported core version
-```
-
 The dependency arrows are `apps/api -> metis.wizard`, `apps/api -> metis.insights`, and
 `apps/api -> metis.engine`. The wizard
 router calls `handle_interview`,
@@ -421,32 +323,20 @@ router calls `handle_interview`,
 onto an HTTP status (200/400/422/503/500) in one error shape. No stage, Specification, prompt, matching,
 fixture validation, or compilation rule lives here.
 
-`GET /api/v1/graders` is a stateless catalogue route owned by `routes/graders.py`. It reads stable
-`GraderSummary` values from the public wizard facade only. It does not read Interview state or write
-files.
-
 `GET /api/v1/models` returns the model name, the configured status, the score effect, and the
 missing variable names of each LLM role. It never returns a key or a URL. The API starts when model
 settings are missing. Then each Interview route returns 503 `model_unavailable`, with the missing
 variables, the `.env` path, and the model guide path in the message.
 
 The report routes find an experiment id among the folder names in
-`<project folder>/evaluations/experiments/`, so an id cannot name another path.
-`GET /api/v1/experiments/{experiment_id}/report` returns `report.json`, and
-`GET /api/v1/experiments/{experiment_id}/report.html` returns `report.html`. Both are the same
-report in two formats. Both responses are inline, with the file name in `Content-Disposition`, so a
-client that wants a file saves the response. Both call `metis.insights.ensure_report`, which builds
-the files when they are missing or older than `results.json`. An unknown id gives 404
-`experiment_not_found`. An experiment with no `results.json` gives 409 `results_missing`, and an
-experiment whose report cannot be built gives 409 `report_build_failed`.
+`<project folder>/evaluations/experiments/`, so an id cannot name another path. Both report
+routes call `metis.insights.ensure_report`, which builds the files when they are missing or older
+than `results.json`.
 
 `GET /api/v1/wizard/config` returns package-owned opening copy, working status, and perspective
 definitions from the public wizard facade. The API transports this text but does not own or copy it.
 
 ## Testing
-
-The API's unit tests live under `tests/unit/api/` and its end-to-end tests under
-`tests/integration/api/`, in the root `tests/` tree.
 
 API tests are door tests: they prove the HTTP adapter preserves wizard behaviour, not the wizard
 rules themselves. They reuse the wizard's own offline corridor — the `ScriptedInterviewer`, the
@@ -455,11 +345,8 @@ rules themselves. They reuse the wizard's own offline corridor — the `Scripted
 injects the scripted dependency pair, so no test builds the real gateway or reaches the network.
 It also gives each test a store in its own project folder under `tmp_path`.
 
-Cover the door contract with representative cases: status mapping, the stable failure body,
-a wizard Interview across two app instances that writes no file, the store routes, the input
-folder through the engine gate, the generated OpenAPI discriminators, package archive
-contents and validation, and one offline Interview start/turn/end-to-`/compile` end-to-end validated
-through the engine gate. Do not repeat every driver example.
+Cover the door contract with representative cases. Leave each driver example to the wizard
+tests.
 
 The engine route tests use `FakeEngine` from `tests/fixtures/api/engine.py` in place of the
 engine library functions, so no test runs a trial, calls a model, or reaches the network. The
@@ -474,12 +361,7 @@ checks before a run starts are the real library functions on folders under `tmp_
   For monorepo development, keep one active `.env` at the repository root. Copy it from the
   root `.env.example`. See
   [the model guide](../../docs/guide/models.md).
-- The root `Dockerfile` builds one image with the API, the `metis` CLI, and the built web app.
-  Build it from the repository root with `docker build -t metis .`. METIS is one uv workspace
-  with a single lockfile, so the build needs the workspace root and the path-dependency members.
-  The image copies the web build into `metis/api/web_dist` inside the API package. The container
-  runs `metis-api --project-dir /data` under `tini`, as one process, so the API serves the web
-  app on its own address (`metis.api.web`). The API serves that folder when it has an
-  `index.html`. Without it, the API runs alone. The web route does not match a path under
-  `/api`, so the API routes keep their 404 and 405 responses. See
-  [the Docker guide](../../docs/guide/docker.md).
+- The root `Dockerfile` builds one image with the API, the `metis` CLI, and the built web app,
+  and runs `metis-api` as one process. The API serves the web app from `metis/api/web_dist` when
+  that folder has an `index.html`. The web route does not match a path under `/api`, so the API
+  routes keep their 404 and 405 responses. See [the Docker guide](../../docs/guide/docker.md).
