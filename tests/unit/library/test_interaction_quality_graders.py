@@ -64,7 +64,7 @@ WITH_SUBSESSION = [
     OutputNaturalnessGrader,
 ]
 SESSION_ONLY = [g for g in GRADERS if g not in WITH_SUBSESSION]
-VERDICT = {"status": "scored", "score": 1, "reason": "It fits."}
+VERDICT = {"status": "scored", "verdict": "pass", "reason": "It fits."}
 SETTINGS = {
     RelevanceGrader: {"purpose": "Answers billing questions."},
     CommunicationClarityGrader: {"audience": "Members of the public."},
