@@ -87,10 +87,28 @@ class TestGradingOutput:
 
 
 class TestRecordedResult:
-    @pytest.mark.parametrize("outcome", ["passed", "failed"])
-    def test_verdicts_require_a_score(self, outcome: str) -> None:
+    @pytest.mark.parametrize(
+        "outcome",
+        ["passed", "borderline_passed", "unsure", "borderline_failed", "failed"],
+    )
+    def test_scored_outcomes_require_a_score(self, outcome: str) -> None:
         with pytest.raises(ValidationError, match="score"):
             RecordedResult(outcome=outcome, reason="r")  # type: ignore[arg-type]
+
+    @pytest.mark.parametrize(
+        ("outcome", "score"),
+        [
+            ("passed", 1.0),
+            ("borderline_passed", 0.75),
+            ("unsure", 0.5),
+            ("borderline_failed", 0.25),
+            ("failed", 0.0),
+        ],
+    )
+    def test_scored_outcomes_accept_a_score(self, outcome: str, score: float) -> None:
+        result = RecordedResult(outcome=outcome, score=score, reason="r")  # type: ignore[arg-type]
+        assert result.outcome == outcome
+        assert result.score == score
 
     @pytest.mark.parametrize("outcome", ["skipped", "errored"])
     def test_non_verdicts_reject_a_score(self, outcome: str) -> None:

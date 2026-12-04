@@ -30,8 +30,8 @@ if TYPE_CHECKING:
     from metis.core.grading import GradingOutput
     from metis.library.grader import Grader
 
-MET = {"status": "scored", "score": 1, "reason": "Helpful."}
-UNMET = {"status": "scored", "score": 0, "reason": "No answer."}
+MET = {"status": "scored", "verdict": "pass", "reason": "Helpful."}
+UNMET = {"status": "scored", "verdict": "fail", "reason": "No answer."}
 
 
 def _run(
@@ -116,7 +116,7 @@ def test_an_off_menu_judge_reply_is_errored() -> None:
     for reply in (
         "looks good",
         '{"reason": "x"}',
-        '{"status": "scored", "score": 0.7, "reason": "x"}',
+        '{"status": "scored", "verdict": "excellent", "reason": "x"}',
     ):
         out, _ = _run(COMPLETION, load_session(), reply)
         (result,) = out.results

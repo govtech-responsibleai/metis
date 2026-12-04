@@ -44,7 +44,7 @@ def format_terminal_summary(results: EvaluationResults) -> str:
     groups = aggregate_graders(results.records)
     lines = [
         f"EVAL RUN: {results.run_id}",
-        "Criterion / grader                   Pass  Fail  Skip  Error   Rate  Mean",
+        "Criterion / grader                   Pass BPass Unsre BFail  Fail  Skip  Error   Rate  Mean",
     ]
     total = OutcomeCounts()
     for (criterion, grader), bucket in sorted(groups.items()):
@@ -56,8 +56,9 @@ def format_terminal_summary(results: EvaluationResults) -> str:
             f"{bucket.average_score:.2f}" if bucket.average_score is not None else "N/A"
         )
         lines.append(
-            f"{label:<36} {bucket.passed:>4}  {bucket.failed:>4}  "
-            f"{bucket.skipped:>4}  {bucket.errored:>5}  {rate:>5}  {mean:>4}"
+            f"{label:<36} {bucket.passed:>4} {bucket.borderline_passed:>5}"
+            f" {bucket.unsure:>5} {bucket.borderline_failed:>5}  {bucket.failed:>4}"
+            f"  {bucket.skipped:>4}  {bucket.errored:>5}  {rate:>5}  {mean:>4}"
         )
         total.merge(bucket)
     total_rate = mean_of(bucket.pass_rate for bucket in groups.values())
@@ -65,8 +66,9 @@ def format_terminal_summary(results: EvaluationResults) -> str:
     rate = f"{total_rate * 100:.1f}%" if total_rate is not None else "N/A"
     mean = f"{total_mean:.2f}" if total_mean is not None else "N/A"
     lines.append(
-        f"{'MEAN OF CRITERIA':<36} {total.passed:>4}  {total.failed:>4}  "
-        f"{total.skipped:>4}  {total.errored:>5}  {rate:>5}  {mean:>4}"
+        f"{'MEAN OF CRITERIA':<36} {total.passed:>4} {total.borderline_passed:>5}"
+        f" {total.unsure:>5} {total.borderline_failed:>5}  {total.failed:>4}"
+        f"  {total.skipped:>4}  {total.errored:>5}  {rate:>5}  {mean:>4}"
     )
     return "\n".join(lines)
 
