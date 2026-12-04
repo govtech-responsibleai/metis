@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from metis.core.grading import Outcome
 from metis.core.reporting import GraderRecord
 
 _REPORT_VERSION = 1
@@ -52,6 +53,9 @@ class TrialsSummary(BaseModel):
 
 class GraderPassRate(BaseModel):
     fail: int = 0
+    borderline_fail: int = 0
+    unsure: int = 0
+    borderline_pass: int = 0
     rate: int | None = None
     mean_score: float | None = None
     pass_: int = Field(0, alias="pass")
@@ -95,6 +99,9 @@ class AxisRow(BaseModel):
     id: str
     rate: int | None = None
     pass_: int = Field(0, alias="pass")
+    borderline_pass: int = 0
+    unsure: int = 0
+    borderline_fail: int = 0
     fail: int = 0
     ran: int = 0
     skip: int = 0
@@ -112,6 +119,9 @@ class CriterionBreakdownCell(BaseModel):
     rate: int | None
     n: int
     pass_: int = Field(alias="pass")
+    borderline_pass: int = 0
+    unsure: int = 0
+    borderline_fail: int = 0
     fail: int
     skip: int
     error: int = 0
@@ -135,9 +145,9 @@ class EvidenceItem(BaseModel):
     session: str
     run_score: float | None = None
     run_threshold: float | None = None
-    run_outcome: Literal["passed", "failed", "skipped", "errored"]
+    run_outcome: Outcome
     result_number: int
-    outcome: Literal["passed", "failed", "skipped", "errored"]
+    outcome: Outcome
     score: float | None = None
     measurements: dict[str, float] | None = None
     """The numbers the grader recorded for this result, from ``RecordedResult.measurements``."""
@@ -153,6 +163,9 @@ class ReportCriterion(BaseModel):
     grader_fqn: str | None = None
     judge_models: list[str] = Field(default_factory=list)
     pass_: int = Field(0, alias="pass")
+    borderline_pass: int = 0
+    unsure: int = 0
+    borderline_fail: int = 0
     fail: int = 0
     skip: int = 0
     error: int = 0
@@ -169,6 +182,9 @@ class ReportCriterion(BaseModel):
 
 class ReportBehaviour(BaseModel):
     pass_: int = Field(0, alias="pass")
+    borderline_pass: int = 0
+    unsure: int = 0
+    borderline_fail: int = 0
     fail: int = 0
     skip: int = 0
     error: int = 0
@@ -187,6 +203,9 @@ class ReportBehaviour(BaseModel):
 
 class ReportFeature(BaseModel):
     pass_: int = Field(0, alias="pass")
+    borderline_pass: int = 0
+    unsure: int = 0
+    borderline_fail: int = 0
     fail: int = 0
     skip: int = 0
     error: int = 0

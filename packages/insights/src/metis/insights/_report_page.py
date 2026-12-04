@@ -33,7 +33,7 @@ const tip=text=>`<span class="ibtn" tabindex="0" aria-label="About this">i<span 
 const ERRORED_TITLE="The grader could not score these runs. This says nothing about the target.";
 const COUNTED="Skipped and errored runs are in no score. A warning icon beside a score means that some grader runs behind it errored. The grader could not score those runs. A criterion with no score because its runs errored shows Not graded.";
 // A grader run completed (passed, failed or skipped) or errored.
-const runsOf=k=>(k.pass||0)+(k.fail||0)+(k.skip||0)+(k.error||0);
+const runsOf=k=>(k.pass||0)+(k.borderline_pass||0)+(k.unsure||0)+(k.borderline_fail||0)+(k.fail||0)+(k.skip||0)+(k.error||0);
 const erroredText=k=>`${k.error} of ${runsOf(k)} grader runs errored`;
 const WARN_PATHS='<path d="M9 2.5 16 15H2Z"/><path d="M9 7.2v3.6"/><circle cx="9" cy="12.9" r=".5" fill="currentColor"/>';
 const warnSvg=(attrs,title="")=>`<svg ${attrs} viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${title}${WARN_PATHS}</svg>`;
@@ -118,12 +118,12 @@ function renderTree(V,S){
  const labels=["Target","Feature","Behaviour","Criterion"].map((l,k)=>`<text x="${X[k]+4}" y="16" font-size="12" font-weight="700" letter-spacing=".05em" fill="${C.muted}">${l.toUpperCase()}</text>`).join("");
  return `<svg width="${X[3]+BW+16}" height="${y}" font-family="Lato,Helvetica Neue,Arial,sans-serif" aria-label="Specification tree">${labels}${links.map(path).join("")}${nodes.map(box).join("")}</svg>`;
 }
-const WORDS={pass:"Passed",fail:"Failed",skip:"Skipped",error:"Errored"};
-const outcomeOf=r=>!r?null:r.pass?"passed":r.fail?"failed":r.error?"errored":r.skip?"skipped":null;
-const countsLine=k=>{const graded=(k.pass||0)+(k.fail||0);
+const WORDS={pass:"Passed",borderline_pass:"Borderline passed",unsure:"Unsure",borderline_fail:"Borderline failed",fail:"Failed",skip:"Skipped",error:"Errored"};
+const outcomeOf=r=>!r?null:r.fail?"failed":r.borderline_fail?"borderline_failed":r.unsure?"unsure":r.borderline_pass?"borderline_passed":r.pass?"passed":r.error?"errored":r.skip?"skipped":null;
+const countsLine=k=>{const graded=(k.pass||0)+(k.borderline_pass||0)+(k.unsure||0)+(k.borderline_fail||0)+(k.fail||0);
  return `${k.pass||0} of ${graded} graded results passed${k.skip?` · ${k.skip} skipped`:""}`};
 // The squares of the test case rows, with the same classes, so the colours always match.
-const SQUARE_LEGEND=[["passed","Passed"],["failed","Failed"],["errored","Errored"],["skipped","Skipped"]].map(([o,word])=>`<span><i class="q ${o}"></i>${word}</span>`).join("");
+const SQUARE_LEGEND=[["passed","Passed"],["borderline_passed","Borderline passed"],["unsure","Unsure"],["borderline_failed","Borderline failed"],["failed","Failed"],["errored","Errored"],["skipped","Skipped"]].map(([o,word])=>`<span><i class="q ${o}"></i>${word}</span>`).join("");
 const meanText=m=>m===null||m===undefined?"—":Number(m).toFixed(2);
 const featureOf=(V,bid)=>(V.features||[]).find(f=>f.behaviours.includes(bid));
 const behaviourOf=(V,cid)=>Object.entries(V.behaviours||{}).find(([,b])=>b.criteria.includes(cid));
@@ -134,7 +134,7 @@ function renderPanel(V,S){
  if(c){const [bid,beh]=behaviourOf(V,sel)||[null,null],f=bid?featureOf(V,bid):null;
   const mark=c.grader_args&&typeof c.grader_args.threshold==="number"?`Score ≥ ${c.grader_args.threshold.toFixed(2)}`:"—";
   const rows=(V.resultTable.rows||[]).map(row=>{const r=row.results[sel];if(!r)return "";
-   const squares=(row.trials||[]).map(t=>{const o=outcomeOf(t.results[sel]);return o?`<i class="q ${o}" title="Trial ${t.trial_index}: ${WORDS[{passed:"pass",failed:"fail",skipped:"skip",errored:"error"}[o]]}"></i>`:""}).join("");
+   const squares=(row.trials||[]).map(t=>{const o=outcomeOf(t.results[sel]);return o?`<i class="q ${o}" title="Trial ${t.trial_index}: ${WORDS[{passed:"pass",borderline_passed:"borderline_pass",unsure:"unsure",borderline_failed:"borderline_fail",failed:"fail",skipped:"skip",errored:"error"}[o]]}"></i>`:""}).join("");
    return `<button type="button" class="tc" data-goto-case="${esc(row.task_id)}" data-goto-criterion="${esc(sel)}" title="Open this test case in the results"><span><b>${esc(row.task_id)}</b><span class="n" style="display:block">${caseName(V,row)}</span></span><span class="sq">${squares}</span><span class="score-val${lowClass(V,r.rate)}">${pct(r.rate)}</span><span class="arrow">→</span></button>`}).join("");
   const parent=beh?`<div class="parent"><div class="n">${esc(f?f.name:"")} › Behaviour</div><div class="parent-row"><b>${esc(beh.label)}</b><span class="score-val${lowClass(V,beh.rate)}">${pct(beh.rate)}</span></div><p class="n">${esc(beh.statement)}</p></div>`:"";
   return `${parent}<div class="n">Criterion</div><h3>${esc(c.name)}</h3>
@@ -182,7 +182,7 @@ const STATUS_SVG={ok:`<circle cx="9" cy="9" r="7.5" fill="none" stroke="${C.gree
 const statusIcon=category=>{const [key,label]=STATUS[category]||["stop",category||"Unknown"];return `<svg class="st" viewBox="0 0 18 18" width="18" height="18" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title>${STATUS_SVG[key]}</svg>`};
 const turnCount=t=>{const n=(t.conversation||[]).length;return n?` · ${n} turn${n===1?"":"s"}`:""};
 const endingLine=t=>t.category==="succeeded"?`Reached its goal${turnCount(t)}`:`${ENDING[t.category]||t.category}: ${t.message||t.stopReason}${t.attempt>1?` · retried, attempt ${t.attempt}`:""}`;
-const TAB_ORDER=[["failed","Failed"],["passed","Passed"],["errored","Errored"],["skipped","Skipped"]];
+const TAB_ORDER=[["failed","Failed"],["borderline_failed","Borderline failed"],["unsure","Unsure"],["borderline_passed","Borderline passed"],["passed","Passed"],["errored","Errored"],["skipped","Skipped"]];
 const rawResult=r=>{const shown={outcome:r.outcome};if(r.score!==null&&r.score!==undefined)shown.score=r.score;if(r.reason)shown.reason=r.reason;return JSON.stringify(shown,null,1)};
 const MEASURE_WORDS={applicable:"Applicable",satisfied:"Satisfied"};
 const measureName=key=>MEASURE_WORDS[key]||key.replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
@@ -222,7 +222,7 @@ function renderTrialDetail(V,S,row,trial){
  const key=`${row.task_id}:${trial.trial_index}`,marked=items.find(x=>x.cid===S.markCol);
  const pick=(S.verdictTab||{})[key]||(marked&&present.some(([o])=>o===marked.outcome)?marked.outcome:(present[0]||[])[0]);
  const tabs=present.map(([o,label])=>`<button type="button" class="vtab ${o}${o===pick?" on":""}" data-verdict-tab="${esc(key)}|${o}">${label}</button>`).join("");
- const lead={failed:"These criteria failed in this trial. Under each one is what its grader returned.",errored:"The grader could not score these criteria. This says nothing about the target.",skipped:"These criteria did not apply in this trial. Under each one is what its grader returned.",passed:"These criteria passed in this trial. Under each one is what its grader returned."}[pick]||"";
+ const lead={failed:"These criteria failed in this trial. Under each one is what its grader returned.",borderline_failed:"These criteria were borderline failures in this trial. Under each one is what its grader returned.",unsure:"The grader was unsure about these criteria. Under each one is what its grader returned.",borderline_passed:"These criteria were borderline passes in this trial. Under each one is what its grader returned.",errored:"The grader could not score these criteria. This says nothing about the target.",skipped:"These criteria did not apply in this trial. Under each one is what its grader returned.",passed:"These criteria passed in this trial. Under each one is what its grader returned."}[pick]||"";
  const list=items.filter(x=>x.outcome===pick);
  const rows=list.map(x=>`<div class="why-row${x.cid===S.markCol?" mark":""}"><div class="why-head"><b>${esc(criterionName(V,x.cid))}</b></div>${graderOutput(x)}</div>`).join("");
  const verdicts=present.length?`<div class="verdicts"><h4>What the graders returned</h4><div class="vtabs" role="tablist">${tabs}</div><p class="n vlead">${lead}</p>${rows}</div>`:'<p class="n">No grader result was recorded for this trial.</p>';
@@ -234,7 +234,7 @@ function renderDrawer(V,S){
  const P=V.names.P||{},SN=V.names.S||{},persona=P[row.persona]||row.persona,scenario=SN[row.scenario]||row.scenario;
  const trials=row.trials||[],index=S.trialByCase[row.task_id]||(trials[0]||{}).trial_index,trial=trials.find(t=>t.trial_index===index)||trials[0];
  const cols=(V.resultTable.features||[]).flatMap(f=>f.columns.map(c=>c.criterion)).filter(cid=>row.results[cid]);
- const word={passed:"Passed",failed:"Failed",skipped:"Skipped",errored:"Errored"};
+ const word={passed:"Passed",borderline_passed:"Borderline passed",unsure:"Unsure",borderline_failed:"Borderline failed",failed:"Failed",skipped:"Skipped",errored:"Errored"};
  const head=`<tr><th class="st-col"></th><th class="sum-col">Trial</th>${cols.map(cid=>`<th class="cc${cid===S.markCol?" mark":""}" title="${esc(criterionName(V,cid))}"><span>${esc(criterionName(V,cid))}</span></th>`).join("")}</tr>`;
  const body=trials.map(t=>{const first=((t.conversation||[])[0]||{}).user||"No conversation was recorded.";
   return `<tr class="trow${t===trial?" on":""}" data-trial="${esc(row.task_id)}:${t.trial_index}" tabindex="0" role="button" aria-pressed="${t===trial}" aria-label="Show trial ${t.trial_index}"><td class="st-col">${statusIcon(t.category)}</td><td class="sum-col"><b>Trial ${t.trial_index}</b><span class="first" title="${esc(first)}">${esc(first)}</span><span class="n end">${esc(endingLine(t))}</span></td>${cols.map(cid=>{const o=outcomeOf((t.results||{})[cid]);return `<td class="pc${cid===S.markCol?" mark":""}">${o?`<span class="pill ${o}">${word[o]}</span>`:""}</td>`}).join("")}</tr>`}).join("");
@@ -257,7 +257,7 @@ function renderDrawer(V,S){
 }
 function renderUnmapped(V){
  const groups=V.unmapped||[];if(!groups.length)return "";
- const word={passed:"Passed",failed:"Failed",skipped:"Skipped",errored:"Errored"};
+ const word={passed:"Passed",borderline_passed:"Borderline passed",unsure:"Unsure",borderline_failed:"Borderline failed",failed:"Failed",skipped:"Skipped",errored:"Errored"};
  return `<h2 id="unmapped-title">Results without a matching criterion</h2><p class="n">These results match no Task and Criterion in the specification. They are not part of any score.</p>`+groups.map(g=>`<div class="um"><b>${esc(g.criterion_id)} / ${esc(g.grader_fqn)}</b><p class="n">${esc(g.why)}</p>${(g.records||[]).flatMap(r=>r.results.map((x,i)=>`<div class="um-item"><span class="pill ${esc(x.outcome)}">${word[x.outcome]||esc(x.outcome)}</span> ${esc(r.task_id)} trial ${r.trial_index}${r.results.length>1?` · result ${i+1}`:""}<div>${esc(x.reason)}</div><details><summary class="n">Recorded grader settings ▸</summary><pre>${esc(JSON.stringify({grader_fqn:r.grader_fqn,grader_args:r.grader_args},null,1))}</pre></details></div>`)).join("")}</div>`).join("");
 }
 function renderRunDetails(V){

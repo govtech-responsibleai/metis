@@ -21,6 +21,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -46,6 +47,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -71,6 +73,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -96,6 +99,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -121,6 +125,7 @@
               "policy_rule"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -147,6 +152,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -172,6 +178,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -197,10 +204,37 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
               "pass_if_all"
+            ]
+          }
+        },
+        {
+          "name": "SpeechRecognitionAccuracyGrader",
+          "fqn": "metis.library.graders.SpeechRecognitionAccuracyGrader",
+          "slug": "speech-recognition-accuracy",
+          "source_file": "packages/library/src/metis/library/graders/task_and_output_quality/_speech_recognition_accuracy.py",
+          "adapted_from": "[DeepEval Transcription Accuracy](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/transcription_accuracy/templates/generate_verdicts.txt)",
+          "taxonomy": {
+            "measure": "speech_recognition_accuracy",
+            "scopes": [
+              "trace"
+            ],
+            "grader_types": [
+              "llm"
+            ],
+            "reference_types": [
+              "expected_output"
+            ],
+            "judgment_forms": [
+              "ordinal",
+              "binary"
+            ],
+            "aggregations": [
+              "none_single_score"
             ]
           }
         },
@@ -222,6 +256,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -247,6 +282,7 @@
               "expected_output"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -277,6 +313,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -302,6 +339,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -327,6 +365,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -352,6 +391,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -377,6 +417,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -402,6 +443,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -427,6 +469,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -452,6 +495,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -477,6 +521,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -502,6 +547,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -527,6 +573,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -552,6 +599,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -577,6 +625,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -602,6 +651,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -627,6 +677,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -813,6 +864,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -838,6 +890,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -864,6 +917,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -895,6 +949,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -921,6 +976,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -946,6 +1002,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -971,6 +1028,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -996,6 +1054,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1021,6 +1080,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1047,6 +1107,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1073,6 +1134,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1099,6 +1161,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [
@@ -1154,6 +1217,7 @@
               "rubric_based"
             ],
             "judgment_forms": [
+              "ordinal",
               "binary"
             ],
             "aggregations": [

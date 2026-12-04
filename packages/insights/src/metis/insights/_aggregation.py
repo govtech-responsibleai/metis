@@ -3,14 +3,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from math import fsum, isfinite, sqrt
 from statistics import NormalDist
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from metis.core.report import WilsonConfidenceInterval
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from metis.core.grading import RecordedResult
+    from metis.core.grading import Outcome, RecordedResult
     from metis.core.reporting import GraderRecord
 
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 class GraderRunSummary:
     score: float | None
     threshold: float | None
-    outcome: Literal["passed", "failed", "skipped", "errored"]
+    outcome: Outcome
 
 
 def summarize_run(record: GraderRecord) -> GraderRunSummary:
@@ -53,25 +53,38 @@ def summarize_run(record: GraderRecord) -> GraderRunSummary:
 @dataclass
 class OutcomeCounts:
     passed: int = 0
+    borderline_passed: int = 0
+    unsure: int = 0
+    borderline_failed: int = 0
     failed: int = 0
     skipped: int = 0
     errored: int = 0
     score_sum: float = 0.0
 
     def add(self, result: RecordedResult | GraderRunSummary) -> None:
-        if result.outcome == "passed":
-            self.passed += 1
-        elif result.outcome == "failed":
-            self.failed += 1
-        elif result.outcome == "skipped":
-            self.skipped += 1
-        else:
-            self.errored += 1
+        match result.outcome:
+            case "passed":
+                self.passed += 1
+            case "borderline_passed":
+                self.borderline_passed += 1
+            case "unsure":
+                self.unsure += 1
+            case "borderline_failed":
+                self.borderline_failed += 1
+            case "failed":
+                self.failed += 1
+            case "skipped":
+                self.skipped += 1
+            case _:
+                self.errored += 1
         if result.score is not None:
             self.score_sum += result.score
 
     def merge(self, other: OutcomeCounts) -> None:
         self.passed += other.passed
+        self.borderline_passed += other.borderline_passed
+        self.unsure += other.unsure
+        self.borderline_failed += other.borderline_failed
         self.failed += other.failed
         self.skipped += other.skipped
         self.errored += other.errored
@@ -79,7 +92,13 @@ class OutcomeCounts:
 
     @property
     def evaluated(self) -> int:
-        return self.passed + self.failed
+        return (
+            self.passed
+            + self.borderline_passed
+            + self.unsure
+            + self.borderline_failed
+            + self.failed
+        )
 
     @property
     def total(self) -> int:
@@ -96,6 +115,9 @@ class OutcomeCounts:
     def as_dict(self) -> dict[str, int]:
         return {
             "pass": self.passed,
+            "borderline_pass": self.borderline_passed,
+            "unsure": self.unsure,
+            "borderline_fail": self.borderline_failed,
             "fail": self.failed,
             "skip": self.skipped,
             "error": self.errored,
