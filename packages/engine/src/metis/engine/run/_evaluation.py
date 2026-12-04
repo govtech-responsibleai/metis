@@ -982,7 +982,7 @@ def _write_results(experiment_dir: Path, evaluations: list[TrialEvaluation]) -> 
     seconds = round(grading_seconds(evaluations), 1)
     path = experiment_dir / execution_layout.RESULTS
     EvaluationResults(
-        run_id="report",
+        run_id=experiment_dir.name,
         records=[record for evaluation in evaluations for record in evaluation.records],
         timings={"evaluation_seconds": seconds},
         latency_seconds=seconds or None,

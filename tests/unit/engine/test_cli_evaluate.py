@@ -293,7 +293,7 @@ def test_evaluation_writes_results_file_and_prints_report_command(
     assert second.exit_code == 0
     results_file = output.resolve() / "outputs" / "reports" / "results.json"
     results = EvaluationResults.load_file(results_file)
-    assert results.run_id == "report"
+    assert results.run_id == output.name
     assert results.schema_version == 1
     (record,) = results.records
     assert (record.session_id, record.task_id, record.criterion_id) == (
