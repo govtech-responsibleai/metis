@@ -48,6 +48,9 @@ The arguments decide which checks run:
   `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_BASE_URL` are set, and never show
   their values. Without them, say that the trace check needs them, and point to
   `website/docs-site/docs/install.md`.
+- *The clone's `.venv`:* the trace check runs `check_traces.py` with `.venv/bin/python`.
+  Without it, say that the trace check needs `make install` in the clone first, and run the
+  code check alone.
 - *`--session <ID>`:* check that one session instead of sending test conversations, for
   example to check again after a fix.
 
@@ -157,9 +160,12 @@ give the evidence (the file and line, or the trace and observation) and the sugg
 Say how the messages were sent, and which sessions were checked. A recommendation that is not
 set is a suggestion, never a failure.
 
-The toyapp (govtech-responsibleai/agentic-eval-toyapp) fails T9 until
-govtech-responsibleai/agentic-eval-toyapp#104 is fixed. When checking it, report that as the
-known failure it is.
+The toyapp (govtech-responsibleai/agentic-eval-toyapp) has two known failures. When checking
+it, report them as known:
+
+- *T9,* until govtech-responsibleai/agentic-eval-toyapp#104 is fixed.
+- *T10 on its coordinator path,* in the code check, until
+  govtech-responsibleai/agentic-eval-toyapp#107 is fixed.
 
 ## 6. Offer to fix
 

@@ -289,8 +289,8 @@ def _where(trace: Trace, observation: Observation | None = None) -> str:
 
 
 def _target_rows(trace: Trace) -> list[Observation]:
-    # EVALUATOR rows are scores METIS or another evaluator attached to the trace. They are
-    # not the target's steps, so no check counts them.
+    # An EVALUATOR row is a check the app ran on its own work, such as the toyapp's
+    # citation check. METIS does not count it as a step, so no check here counts it.
     return [o for o in trace.observations if o.type != "EVALUATOR"]
 
 

@@ -55,8 +55,12 @@ sent in it.
 
 A *loud* trace check reports the `Problem`s or errors that METIS's own readers return. A
 *direct* trace check tests the observations itself, because the contract marks the break as
-silent and no reader reports it. No check counts the `EVALUATOR` observations that a
-Langfuse evaluator attaches to a trace, because they are not steps the target took.
+silent and no reader reports it.
+
+No check counts `EVALUATOR` observations. An app records one for a check it runs on its own
+work, such as the toyapp's `validate_answer` step, which checks an answer's citations. METIS
+does not count it as a step, for example in `execution_step_count()`, so no check here counts
+it either.
 
 The script `check_traces.py` beside this file runs every trace check and prints the results as
 JSON. The skill reads its JSON and adds the code check.
@@ -223,6 +227,14 @@ JSON. The skill reads its JSON and adds the code check.
 - *Code check:* an integration records usage. A generation the code opens itself must pass
   `usage_details` with `input` and `output` on every path. A streamed OpenAI call needs
   `stream_options={"include_usage": True}`, or it returns no usage.
+
+  Check the name the counts are passed under against the SDK version in the lock file. The
+  Python v4 SDK takes `usage_details=`, and drops any other keyword without an error, so
+  `update(usage=...)` sends no counts. The toyapp's coordinator path does exactly that.
+- *Why a code failure decides:* Langfuse can estimate token counts itself, from the
+  recorded input and output, when an app sends none. The trace then has counts that look
+  sent, and the trace check passes. So when the code check finds no counts sent, T10 fails,
+  whatever the trace check says.
 - *Trace check (loud and direct):*
   - *Loud:* `usage_of(turns(traces))` returning a `Problem` fails.
   - *Direct:* count the `GENERATION`s whose `usageDetails` lacks a number for `input` or for
