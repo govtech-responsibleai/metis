@@ -121,6 +121,29 @@ def _now() -> str:
 # ---------------------------------------------------------------------------
 
 
+def runner_action(message: str) -> str:
+    """The action that asks a runner to send ``message`` word for word.
+
+    A runner submits only text between its quote marks, so that the record can show the
+    words reached the target unchanged. An action without them sends nothing.
+    """
+    from metis.engine.simulation.runners.spans import CLOSE, OPEN
+
+    return f"Send this message: {OPEN}{message}{CLOSE}"
+
+
+def send_problem(observation: Any) -> str | None:
+    """Why a runner's turn sent nothing, or ``None`` if it sent the message.
+
+    ``act`` returns normally even when the runner refused to submit, so its result has
+    to be read. A notice alone is not a failure: the runner may have retried and sent
+    the message, and the trace check shows whether it arrived.
+    """
+    if observation.sent_nothing:
+        return "the runner sent nothing"
+    return None
+
+
 async def send(specification_path: Path, plan_path: Path, out: Path) -> Sent:
     """Hold each test conversation through a new runner, as a trial does."""
     from metis.core.trials import TrialConfig
@@ -161,13 +184,12 @@ async def send(specification_path: Path, plan_path: Path, out: Path) -> Sent:
             try:
                 for message in messages:
                     try:
-                        await runner.act(
-                            "Send exactly this message, with nothing added, removed or "
-                            f"changed: {message}",
-                            [],
-                        )
+                        observation = await runner.act(runner_action(message), [])
                     except Exception as exc:  # noqa: BLE001 - each failure goes in the report
                         conversation.send_errors.append(f"{message[:40]}: {exc}")
+                        continue
+                    if (problem := send_problem(observation)) is not None:
+                        conversation.send_errors.append(f"{message[:40]}: {problem}")
                 conversation.runner_session_id = runner.session_id
             finally:
                 await runner.teardown()

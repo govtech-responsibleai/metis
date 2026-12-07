@@ -13,6 +13,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -299,3 +300,29 @@ def test_a_marked_root_with_no_session_id_fails_t1(label: str) -> None:
     found[label] = [root.model_copy(update={"session_id": None})]
 
     assert _sent_results(_sent(), found, sessions)["T1"] == "fail"
+
+
+def test_the_runner_action_quotes_the_message_word_for_word() -> None:
+    from metis.engine.simulation.runners.spans import Spans
+
+    message = f"{TOKEN} A1: How many days of leave can I carry over?"
+
+    assert Spans.of(ct.runner_action(message)).texts == [message]
+
+
+@pytest.mark.parametrize(
+    ("sent_nothing", "notice", "is_problem"),
+    [
+        (True, None, True),
+        # The runner may have retried after the problem it notes, so a notice
+        # alone does not mean the message failed.
+        (False, "Your message got an error response (status 422).", False),
+        (False, None, False),
+    ],
+)
+def test_a_turn_the_runner_did_not_send_is_a_send_error(
+    sent_nothing: bool, notice: str | None, is_problem: bool
+) -> None:
+    observation = SimpleNamespace(sent_nothing=sent_nothing, notice=notice)
+
+    assert (ct.send_problem(observation) is not None) == is_problem
