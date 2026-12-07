@@ -401,9 +401,11 @@ def check_sent(
     if shared:
         t2_failures.append(f"conversations A and B share session {sorted(shared)}")
 
+    # A message that was not found could be in any session, so it leaves T2
+    # undecided as well as T1 and T3.
     return [
         _requirement("T1", t1_failures, unsure),
-        _requirement("T2", t2_failures, sorted(set(t2_unsure))),
+        _requirement("T2", t2_failures, [*sorted(set(t2_unsure)), *unsure]),
         _requirement("T3", t3_failures, unsure),
     ]
 

@@ -274,6 +274,16 @@ def test_a_message_not_found_is_cant_tell_not_a_failure() -> None:
     assert results["T1"] == "can't tell"
 
 
+def test_no_message_found_leaves_t1_to_t3_undecided() -> None:
+    # The traces went to a Langfuse project that the keys cannot read, so
+    # nothing is found. T2 must not pass just because nothing contradicts it.
+    found = {label: [] for label in ("A1", "A2", "A3", "B1")}
+
+    results = _sent_results(_sent(), found, {})
+
+    assert results == {"T1": "can't tell", "T2": "can't tell", "T3": "can't tell"}
+
+
 def test_a_given_session_leaves_t2_and_t3_undecided() -> None:
     _, sessions = _conversations()
 
