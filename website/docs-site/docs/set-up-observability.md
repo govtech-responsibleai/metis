@@ -5,8 +5,8 @@ title: Set up observability
 METIS does not read your application's answers from the simulation itself. It reads the traces
 that your application sends to Langfuse, so if a trace is missing, or is recorded in an old
 format, the graders have nothing to grade. Four things have to be right: the Langfuse Server
-that stores the traces, the Langfuse Client SDK that sends them, the way you instrument your
-code, and the model prices in your Langfuse project.
+that stores the traces, the Langfuse Client SDK that sends them, the model prices in your
+Langfuse project, and the way you instrument your code.
 
 The rules your traces must follow are in the
 [trace contract](https://github.com/govtech-responsibleai/metis/blob/main/docs/trace-contract.md), where each rule has an ID such as T5. This page explains them and cites
@@ -31,6 +31,35 @@ needs.
 
 To check, run `pip show langfuse` (Python) or `npm ls @langfuse/tracing` (JS/TS) in your
 application's environment, and upgrade if the version is lower.
+
+### Model prices in your Langfuse project (T12) {#price-model-calls}
+
+This step happens in your Langfuse project, not in your code, and needs someone with access to
+the project.
+
+METIS reads the cost of each model call from Langfuse, and Langfuse usually works it out for
+you. When a `generation` records its token usage and its `model`, Langfuse looks for a model
+definition whose pattern matches that model name, and multiplies its prices by the usage. It
+ships definitions for popular OpenAI, Anthropic and Google models. A model it has no definition
+for, such as one served under its own name through a gateway, gets no cost. METIS then cannot
+tell what the session cost, and the monetary-cost grader reports an error (T12).
+
+To check, once your application sends traces, open one `generation` from a test
+conversation in the Langfuse web page, and look for
+a cost next to its token usage. If there is none, fix it in one of two ways:
+
+- *Add a model definition* in your Langfuse project, under Project Settings, then Models. Its
+  match pattern must match the `model` name your application records, and it must price each
+  usage key your application sends, such as `input` and `output`. A usage key the definition
+  does not price adds nothing to the cost, so the cost is too low and nothing warns you. This is
+  done in Langfuse, not in your code. See Langfuse's
+  [token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking).
+- *Send the cost from your application,* as `cost_details` on each `generation`. A cost you send
+  takes priority over the one Langfuse would work out, but your code then has to know your prices.
+
+Do this before you run trials. Langfuse prices a model call only when it stores it, so a model
+definition added afterwards does not price the calls already recorded, and those trials must be
+run again.
 
 ## Record what METIS reads {#record-what-metis-reads}
 
@@ -150,7 +179,7 @@ around a whole agent loop (T8). In each generation:
 The Langfuse OpenAI integration records all three for you. If your code opens generations
 itself, it must pass them. The contract gives the exact rules and what METIS does when one is
 broken. Langfuse also needs a price for each model, which you set in your Langfuse project, not
-in your code. See [Let Langfuse price your model calls](#price-model-calls).
+in your code. See [Model prices in your Langfuse project](#price-model-calls).
 
 ### Tool calls and sub-agents (T13 to T17) {#tool-calls}
 
@@ -172,34 +201,6 @@ Langfuse also recommends these, and they improve what a judge sees:
 You may filter out noisy HTTP, database and framework spans, as Langfuse suggests. Keep the root
 observation, every `generation`, `tool` and `agent` observation, and any span that has one of
 those beneath it (T21).
-
-## Let Langfuse price your model calls (T12) {#price-model-calls}
-
-This step happens in your Langfuse project, not in your code, and needs someone with access to
-the project.
-
-METIS reads the cost of each model call from Langfuse, and Langfuse usually works it out for
-you. When a `generation` records its token usage and its `model`, Langfuse looks for a model
-definition whose pattern matches that model name, and multiplies its prices by the usage. It
-ships definitions for popular OpenAI, Anthropic and Google models. A model it has no definition
-for, such as one served under its own name through a gateway, gets no cost. METIS then cannot
-tell what the session cost, and the monetary-cost grader reports an error (T12).
-
-To check, open one `generation` from a test conversation in the Langfuse web page, and look for
-a cost next to its token usage. If there is none, fix it in one of two ways:
-
-- *Add a model definition* in your Langfuse project, under Project Settings, then Models. Its
-  match pattern must match the `model` name your application records, and it must price each
-  usage key your application sends, such as `input` and `output`. A usage key the definition
-  does not price adds nothing to the cost, so the cost is too low and nothing warns you. This is
-  done in Langfuse, not in your code. See Langfuse's
-  [token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking).
-- *Send the cost from your application,* as `cost_details` on each `generation`. A cost you send
-  takes priority over the one Langfuse would work out, but your code then has to know your prices.
-
-Do this before you run trials. Langfuse prices a model call only when it stores it, so a model
-definition added afterwards does not price the calls already recorded, and those trials must be
-run again.
 
 ## What METIS cannot read yet {#limitations}
 

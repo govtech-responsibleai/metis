@@ -146,8 +146,8 @@ Notes under a table add detail that does not fit in a cell.
   definition added later does not price generations already stored. Unlike the
   other clauses, the inferred cost depends on the Langfuse project's settings
   rather than on the application's code. Set up observability explains how to
-  check it and add a model definition, in "Make sure Langfuse can price your
-  model calls".
+  check it and add a model definition, in "Model prices in your Langfuse
+  project".
 
 ### 3.4 Recommendations
 
