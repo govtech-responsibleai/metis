@@ -891,7 +891,12 @@ async def check(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from metis.core.logging import configure_logging
     from metis.core.model_settings import load_env
+
+    # The skill reads this script's stdout as JSON, so the engine's logs must go to
+    # stderr. Without this call, structlog prints them to stdout.
+    configure_logging()
 
     parser = argparse.ArgumentParser(
         description="Check a target's Langfuse traces for the check-eval-ready-observability skill."
