@@ -1,6 +1,7 @@
 """Tests for the trace check of the check-eval-ready-observability skill.
 
-The baseline is real toyapp sessions saved by `metis engine evaluate`. They pass every
+The baseline is real toyapp sessions saved by `metis engine evaluate`, in
+`tests/fixtures/traces/toyapp/`. They pass every
 requirement except T9, which the toyapp fails until govtech-responsibleai/agentic-eval-toyapp#104
 is fixed. Each other test breaks one row of a saved session, the way a silent break would.
 """
@@ -21,11 +22,7 @@ from metis.core.traces import Observation, SessionTraces, Trace
 
 REPO = Path(__file__).resolve().parents[3]
 SCRIPT = REPO / ".agents/skills/check-eval-ready-observability/check_traces.py"
-SAVED = (
-    REPO
-    / "apps/api/src/metis/api/demo_target/evaluations/experiments"
-    / "demo-toyapp-workshop-lite-20261119-173824/outputs/traces"
-)
+SAVED = REPO / "tests/fixtures/traces/toyapp"
 SESSIONS = (
     "44db0e4b-0582-4dd8-b5b3-90221914aafc",
     "949090b5-5cbe-4d7d-a8e8-9263d163a5a3",
