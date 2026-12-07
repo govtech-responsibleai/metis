@@ -146,7 +146,8 @@ Combine the two checks into one result per item:
   leave undecided stays can't tell, with both reasons.
 - *T12:* the trace check decides, because the price is set in the Langfuse project, not in
   the code.
-- *The SDK version and T20:* the code check decides, because the trace records neither.
+- *The SDK version, T20 and T23:* the code check decides, because the trace cannot show
+  them.
 - *T13 with no tool step in the sessions:* the trace check reports can't tell. If the code
   check found tools, say that the test messages called none, or that the app recorded them as
   something else, and suggest running again with a question that needs a tool.

@@ -495,6 +495,24 @@ def check_t4(traces: list[Trace]) -> Item:
     return _requirement("T4", failures)
 
 
+# An event records one moment, so Langfuse can store it with no end time. The engine's
+# trace wait makes the same exception when it lists the steps that never ended.
+_POINT_IN_TIME_TYPES = frozenset({"EVENT"})
+
+
+def check_t22(traces: list[Trace]) -> Item:
+    """Every step records an end time, so the elapsed time covers the whole session."""
+    return _requirement(
+        "T22",
+        [
+            f"{_where(trace, o)}: no end time"
+            for trace in traces
+            for o in _target_rows(trace)
+            if o.end_time is None and o.type not in _POINT_IN_TIME_TYPES
+        ],
+    )
+
+
 def check_t5(all_turns: list[Turn]) -> Item:
     failures: list[str] = []
     unsure: list[str] = []
@@ -790,6 +808,7 @@ def check_traces(
         t9,
         *check_usage(all_turns),
         check_t13(all_turns, tool_names),
+        check_t22(traces),
         *check_recommendations(all_turns),
     ]
 

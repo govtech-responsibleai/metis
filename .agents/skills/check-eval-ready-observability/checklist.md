@@ -133,7 +133,15 @@ JSON. The skill reads its JSON and adds the code check.
 - *Code check:* look for traces made outside a user's message while the session ID is set,
   such as background jobs, warm-up calls or a summary written after the reply. Look also for
   paths that handle a message without opening a root observation, such as an early return or
-  an error handler before the `with` block.
+  an error handler before the `with` block. Two SDK settings also drop traces, and each one
+  fails T3:
+  - *Sampling.* A `sample_rate` below 1, passed to `Langfuse(...)` or set as
+    `LANGFUSE_SAMPLE_RATE` in the app's environment or deployment files. The SDK then sends
+    only that share of the traces.
+  - *No flush where the process can stop between requests.* On a serverless platform, or any
+    host that can freeze or kill the process after a reply, a request that ends without
+    `flush()` loses the traces the SDK has not sent yet. A long-running server needs no
+    `flush()`.
 - *Trace check (direct):* conversation A's session holds exactly three traces, in the order
   A1, A2, A3, and conversation B's holds one. Each of these fails:
   - A trace in the session whose root `input` holds no token. It is an extra trace, such as
@@ -296,6 +304,19 @@ JSON. The skill reads its JSON and adds the code check.
     question that needs a tool.
 - *Fix:* [Tool calls and sub-agents](../../../website/docs-site/docs/set-up-observability.md#tool-calls).
 
+### T22
+
+- *Clause:* T22.
+- *Record:* pass, fail or can't tell.
+- *Code check:* a step opened with a `with` block or `@observe()` ends on its own, and
+  passes. A step started by hand, for example with `start_observation()`, fails where some
+  path never calls `.end()` on it, such as an early return or an exception. When a framework
+  records the traces, report can't tell.
+- *Trace check (direct):* every observation except an `EVALUATOR` has an end time. An `EVENT`
+  is the exception, because it records one moment. METIS prints a warning for each step that
+  never ended, but the check tests it directly, because the contract makes it a requirement.
+- *Fix:* [One trace for each turn](../../../website/docs-site/docs/set-up-observability.md#root-observation).
+
 ## Recommendations
 
 ### T7
@@ -370,3 +391,17 @@ JSON. The skill reads its JSON and adds the code check.
 - *Trace check:* none. Observations API v2 returns no `tags` field, so the code check
   decides.
 - *Fix:* [Session ID and attributes](../../../website/docs-site/docs/set-up-observability.md#session-id).
+
+### T23
+
+- *Clause:* T23.
+- *Record:* set or not set. Unlike the other recommendations, *set* here means the graded
+  text is left alone: either the app passes no `mask`, or its `mask` leaves alone the user
+  message, the reply, the model messages, and the tool inputs and results. *Not set* means a
+  `mask` hides some of that text, so the judge grades what the mask left.
+- *Code check:* look for `mask=` passed to `Langfuse(...)`, and read what the function
+  replaces. A mask that replaces only a narrow pattern, such as an ID number, is set. Say
+  what the mask hides either way, because a mask can be needed for privacy.
+- *Trace check:* none. Masked text looks like any other text in the trace, so the code check
+  decides.
+- *Fix:* [Langfuse Client SDK](../../../website/docs-site/docs/set-up-observability.md#langfuse-client-sdk).

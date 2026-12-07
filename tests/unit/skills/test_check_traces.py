@@ -28,7 +28,7 @@ SESSIONS = (
     "44db0e4b-0582-4dd8-b5b3-90221914aafc",
     "949090b5-5cbe-4d7d-a8e8-9263d163a5a3",
 )
-TRACE_REQUIREMENTS = ("T4", "T5", "T6", "T8", "T10", "T11", "T12", "T13")
+TRACE_REQUIREMENTS = ("T4", "T5", "T6", "T8", "T10", "T11", "T12", "T13", "T22")
 
 
 def _load_script() -> Any:
@@ -79,6 +79,27 @@ def test_toyapp_fails_only_t9() -> None:
         TRACE_REQUIREMENTS, "pass"
     )
     assert results["T9"].result == "fail"
+
+
+def test_a_step_with_no_end_time_fails_t22() -> None:
+    saved = _saved()
+    span = _rows(saved, "SPAN")[0]
+    del span["endTime"]
+
+    result = _results(saved)["T22"]
+
+    assert result.result == "fail"
+    assert span["id"] in result.findings[0]
+
+
+def test_an_event_with_no_end_time_passes_t22() -> None:
+    # An event records one moment, so Langfuse can store it with no end time.
+    saved = _saved()
+    span = _rows(saved, "SPAN")[0]
+    span["type"] = "EVENT"
+    del span["endTime"]
+
+    assert _results(saved)["T22"].result == "pass"
 
 
 def test_usage_on_only_some_generations_fails_t10() -> None:
