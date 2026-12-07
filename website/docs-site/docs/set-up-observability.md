@@ -198,9 +198,11 @@ Langfuse also recommends these, and they improve what a judge sees:
 
 ### Filtering noisy spans (T21) {#noisy-spans}
 
-You may filter out noisy HTTP, database and framework spans, as Langfuse suggests. Keep the root
-observation, every `generation`, `tool` and `agent` observation, and any span that has one of
-those beneath it (T21).
+You may filter out noisy HTTP, database and framework spans, as Langfuse suggests (T21). Keep the
+root observation, every `generation`, `tool` and `agent` observation, and any span that has one
+of those beneath it. A filter that drops one of them breaks T4, T8 or T13. For example, dropping
+an HTTP span that a model call started inside leaves the model call attached to a step that does
+not exist.
 
 ## What METIS cannot read yet {#limitations}
 

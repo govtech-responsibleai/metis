@@ -156,7 +156,14 @@ Notes under a table add detail that does not fit in a cell.
 | T18 | SHOULD | Follow [Langfuse's best practices](https://langfuse.com/docs/observability/best-practices). Where they and this contract differ, this contract wins, and section 5 lists each known difference. | | |
 | T19 | SHOULD | Each trace carries a `userId`, set with `propagate_attributes()`. | None yet. The session fetch filters only on `sessionId`. | |
 | T20 | SHOULD | Each trace carries `tags`, set with `propagate_attributes()`. | None yet. | |
-| T21 | MAY, MUST NOT | A target MAY filter out HTTP, database and framework-internal spans, as Langfuse suggests. It MUST NOT filter out the root observation, any generation, tool or agent observation, or any span with one of those beneath it. | None for plain spans. The transcript shows no `span` unless it recorded an error, and the step count leaves spans out. | A filtered parent leaves the steps beneath it attached to an observation that does not exist, which can break T4. |
+| T21 | MAY | A target filters out HTTP, database and framework-internal spans, as Langfuse suggests. | None for plain spans. The transcript shows no `span` unless it recorded an error, and the step count leaves spans out. | |
+
+- *T21:* a filter MUST NOT break T4, T8 or T13, so it keeps the root
+  observation, every generation, tool and agent observation, and any span with
+  one of those beneath it. A filtered parent leaves the steps beneath it
+  attached to an observation that does not exist, which breaks T4. The
+  checks for T4, T8 and T13 therefore catch a filter that drops too much, and
+  T21 needs no check of its own.
 
 ## 4. Supported payloads
 
