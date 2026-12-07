@@ -24,6 +24,21 @@ Read these first:
 Use the files in `.agents/skills/`, not a copy in `.claude/skills/`, because a copy can be
 older than the clone.
 
+## Why there are two checks
+
+Each check sees something the other cannot:
+
+- *The code check* shows what the app means to record. It decides an item when the app opens
+  its own observations, for example a tool function without `as_type="tool"` fails T13 at
+  that line. It cannot tell when a framework records the traces for the app, because the
+  framework then chooses each step's type.
+- *The trace check* shows what actually reached Langfuse, so it decides an item for an app
+  whose framework records the traces. It cannot see what Langfuse does not return, such as
+  `tags` (T20), and it sometimes needs a fact that only the code holds. For T13, it needs the
+  names of the app's tools.
+
+So report can't tell from the code check rather than guess, and let the trace check decide.
+
 ## 1. Work out what to check
 
 The arguments decide which checks run:
@@ -49,7 +64,11 @@ with the file and line that decided it.
 
 Note three more things, which the next steps use:
 
-- *The tools the app's models can call,* by the names the app gives them.
+- *The tools the app's models can call,* by the names the app gives them, even when a
+  framework records the traces. The trace check needs these names for T13. Some models ask
+  for a tool in a format of their own, such as the toyapp's `{"kind": "search"}` for its
+  `search_knowledge_base` tool, so a tool recorded as a span leaves nothing in the trace that
+  names it as a tool.
 - *Whether the app has sub-agents,* and how a request reaches each one.
 - *Whether the app gives its models a system prompt.*
 
@@ -125,6 +144,9 @@ Combine the two checks into one result per item:
 - *T12:* the trace check decides, because the price is set in the Langfuse project, not in
   the code.
 - *The SDK version and T20:* the code check decides, because the trace records neither.
+- *T13 with no tool step in the sessions:* the trace check reports can't tell. If the code
+  check found tools, say that the test messages called none, or that the app recorded them as
+  something else, and suggest running again with a question that needs a tool.
 
 Show a table with one row for each item: the item, the result, a reason of a few words and
 the fix link. Turn each fix link into the published page,

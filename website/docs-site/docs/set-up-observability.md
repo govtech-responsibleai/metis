@@ -368,6 +368,13 @@ The skill then:
   explains the fix. Recommendations are reported as set or not set.
 - *Offers to fix* what failed, one change at a time. It changes nothing without your yes.
 
+The two checks fill each other's gaps. Your code shows what your application means to record,
+so a tool function without `as_type="tool"` fails at that line. The traces show what actually
+reached Langfuse, which is the only way to check an application whose agent framework records
+the traces for it. A rule fails if either check fails it. When the code cannot settle a rule,
+the traces decide, and the skill uses what it learned from the code, such as the names of
+your tools, to read them.
+
 Run the skill again after you connect your target, so that it can also check that your
 application returns the session ID that it records (T2). To check one session again after a fix,
 run `/check-eval-ready-observability --session <session ID>`.

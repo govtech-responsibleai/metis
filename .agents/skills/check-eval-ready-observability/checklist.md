@@ -259,20 +259,29 @@ JSON. The skill reads its JSON and adds the code check.
 
 - *Clause:* T13.
 - *Record:* pass, fail or can't tell.
-- *Code check:* each tool runs inside an observation of type `tool`, with the arguments as a
-  dict `input` and the result as `output`. `@observe()` without `as_type` on a tool function
-  fails, because it records a span.
-- *Trace check (loud and direct):*
+- *Code check:* when the app opens its own observations, this decides T13. Each tool must
+  run inside an observation of type `tool`, with the arguments as a dict `input` and the
+  result as `output`. `@observe()` without `as_type` on a tool function fails, because it
+  records a span. When a framework records the traces, report can't tell, because the
+  framework chooses the type. In both cases, note the name of every tool, because the trace
+  check needs them.
+- *Trace check (loud and direct):* this decides T13 when the code check cannot, and confirms
+  it when it can.
   - *Loud:* for each `TOOL` observation, a `Problem` from `tool_arguments()` or
     `tool_result()` fails.
-  - *Direct:* collect tool names from three places: the tools the code check found, passed
-    to the script with `--tool-name`; the `tool_calls` of the messages that `messages_of()`
-    reads from each generation's `output`; and `tools_offered()`. A `SPAN` with one of those
-    names fails. A tool the model asked for with no `TOOL` observation also fails. The names
-    from the code check matter most, because a model that asks for tools in a JSON format of
-    its own, as the toyapp's does, leaves no tool name in the trace.
-  - *No tool observation at all* is can't tell. Compare it with the code check: an app with
-    tools whose test messages called none should be asked a question that needs a tool.
+  - *Direct:* a `SPAN` that carries a tool's name fails, because it is a tool call recorded
+    as a span. The script takes tool names from three places: the tools the code check
+    found, passed with `--tool-name`; the `tool_calls` of the messages that `messages_of()`
+    reads from each generation's `output`; and `tools_offered()`. A tool that the model
+    asked for with no `TOOL` observation also fails.
+  - *Why the names from the code matter most:* a model that asks for a tool in a format of
+    its own leaves no tool name in the trace. The toyapp's model writes
+    `{"kind": "search"}`, and only the app's code turns that into a call to
+    `search_knowledge_base`. Without `--tool-name search_knowledge_base`, a span of that
+    name looks like any other span.
+  - *No tool observation at all* is can't tell. If the code check found tools, the test
+    messages called none, or the app recorded them as something else. Run again with a
+    question that needs a tool.
 - *Fix:* [Tool calls and sub-agents](../../../website/docs-site/docs/set-up-observability.md#tool-calls).
 
 ## Recommendations
