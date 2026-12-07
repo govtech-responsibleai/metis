@@ -220,6 +220,13 @@ These are limits of METIS today, not rules for a target to follow:
   tool result, the judge sees an `[unreadable: …]` marker in its place. A
   message whose `content` holds only image or file blocks is also unsupported.
   Support is #316.
+- *Observation types.* The judge is shown only `generation`, `tool` and
+  `agent` observations. It is not shown `retriever`, `guardrail`, `chain`,
+  `embedding`, `event` or `span` observations, except as an error line when
+  their level is `ERROR` or `WARNING`. Langfuse's LangChain integration records
+  each retrieval step as a `retriever`, so the documents it found never reach the
+  judge. Graders that check a reply against what the agent retrieved then grade
+  it as unsupported, and no `Problem` is reported. Support is #321.
 - *Tracing that records generations only*, with no root observation per turn,
   fails T4 to T6 by design. Support is #289.
 - *Framework payloads.* Which payloads that agent frameworks record METIS can
@@ -240,6 +247,8 @@ silent breaks are:
 - *T11*, a generation with no model name, whose usage is grouped under no model.
 - *T12*, a model definition that prices only some of the usage keys sent.
 - *T13*, a tool call recorded as a span.
+
+The limitation on observation types above is silent too.
 
 The
 observability checklist (#287) checks a target against each requirement, and

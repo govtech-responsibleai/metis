@@ -213,6 +213,12 @@ These are limits of METIS today, not mistakes in your instrumentation. The contr
   reference token. METIS does not fetch the media yet, so a turn whose reply holds a token cannot
   be graded, and a user message or tool result that holds one is graded without the media.
   Support is tracked in [#316](https://github.com/govtech-responsibleai/metis/issues/316).
+- *Retrieval steps and guardrails.* METIS shows the judge only `generation`, `tool` and `agent`
+  observations. Steps recorded as `retriever`, `guardrail`, `chain`, `embedding` or `event` are
+  left out. LangChain records each retrieval step as a `retriever`, so graders that check a reply
+  against the documents your application found can't see them, and they grade the reply as
+  unsupported without a warning. Support is tracked in
+  [#321](https://github.com/govtech-responsibleai/metis/issues/321).
 - *Tracing that records only model calls,* with no root observation for each turn. This breaks
   T4 to T6, so METIS cannot read the conversation. Support is tracked in
   [#289](https://github.com/govtech-responsibleai/metis/issues/289).
