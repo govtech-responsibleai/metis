@@ -196,7 +196,9 @@ around a whole agent loop (T8). In each generation:
   prompt, and nothing warns you.
 - *Record the token usage,* with its `input` and `output` counts, on every generation (T10).
   When only some generations record it, the session's token total is too low, and nothing warns
-  you.
+  you. Send the counts the model returned. When you send none, Langfuse estimates them from what
+  you recorded as the call's input and output, and an estimate does not meet T10. It is wrong
+  whenever that input is not the full prompt, and nothing warns you then either.
 - *Record the model name* (T11), which Langfuse also needs to work out the cost.
 
 The Langfuse OpenAI integration (`from langfuse.openai import OpenAI`) records all three for
