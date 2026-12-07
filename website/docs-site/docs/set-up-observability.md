@@ -4,11 +4,17 @@ title: Set up observability
 
 METIS does not read your application's answers from the simulation itself. It reads the traces
 that your application sends to Langfuse, so if a trace is missing, or is recorded in an old
-format, the graders have nothing to grade. Three things have to be right: the Langfuse Server
-that stores the traces, the Langfuse Client SDK that sends them, and the way you instrument your
-code.
+format, the graders have nothing to grade. Four things have to be right: the Langfuse Server
+that stores the traces, the Langfuse Client SDK that sends them, the way you instrument your
+code, and the model prices in your Langfuse project.
 
-## Langfuse Server
+The rules your traces must follow are in the
+[trace contract](https://github.com/govtech-responsibleai/metis/blob/main/docs/trace-contract.md), where each rule has an ID such as T5. This page explains them and cites
+their IDs.
+
+## Set up Langfuse
+
+### Langfuse Server
 
 Use Langfuse v4, self-hosted or Cloud. This is the version of the server, not of the Langfuse Client SDK.
 
@@ -16,7 +22,7 @@ A self-hosted Langfuse v4 server runs in `events_only` mode. In that mode, the s
 legacy ingestion API and the `/api/public/traces`, `/spans`, `/generations` and `/events`
 endpoints. It also no longer builds trace-level input, output and attributes for you.
 
-## Langfuse Client SDK
+### Langfuse Client SDK
 
 The Langfuse Client SDK is the library inside your application that sends its traces to the
 Langfuse server. Use the Python `langfuse` package at 4.7.0 or later, or the JS/TS `@langfuse/*`
@@ -26,25 +32,56 @@ needs.
 To check, run `pip show langfuse` (Python) or `npm ls @langfuse/tracing` (JS/TS) in your
 application's environment, and upgrade if the version is lower.
 
-## Follow instrumentation best practices
+## Record what METIS reads {#record-what-metis-reads}
 
-Langfuse describes how to instrument an application in its
-[best-practices page](https://langfuse.com/docs/observability/best-practices). Three of its
-practices matter most to METIS, because they decide whether the graders can read the
-conversation:
+The [trace contract](https://github.com/govtech-responsibleai/metis/blob/main/docs/trace-contract.md) states what your traces must record for METIS to grade them. This
+section explains each rule in the contract's order, and each heading names the rules it covers:
 
-1. [A root observation for each turn](#1-root-observation).
-2. [Attributes on every step](#2-attributes).
-3. [One session ID for the whole trial](#3-session-id).
+1. [The session ID](#session-id), which METIS finds the trial's traces by.
+2. [One trace for each turn](#root-observation), with a root observation that the graders read
+   the conversation from.
+3. [Model calls](#model-calls).
+4. [Tool calls and sub-agents](#tool-calls).
+5. [Filtering noisy spans](#noisy-spans).
 
-The `propagate_attributes()` call that sets the attributes comes from Langfuse's
+Beyond these rules, follow Langfuse's
+[best practices](https://langfuse.com/docs/observability/best-practices) too (T18). Where they
+differ from the contract, the contract wins. Its section "Differences from Langfuse's advice"
+lists each case.
+
+Every rule in this section is about your application's code, so a coding agent can check and fix
+them once it has read the contract.
+
+### Session ID and attributes (T1, T2, T19, T20) {#session-id}
+
+The runner copies the session ID from your application's response, and METIS fetches every
+trace that carries that ID. So your application must stamp the same ID on every trace of one
+trial, and it must return that ID to the caller (T1 and T2). If each turn gets a new ID, METIS
+finds one turn instead of the conversation.
+
+Propagate `user_id`, `session_id` and `tags` with `propagate_attributes()`, so that every child
+step inherits them. The example in the [next section](#root-observation) does this: `propagate_attributes()` wraps the root
+observation, so the attributes are set before any child step starts. The call comes from Langfuse's
 [instrumentation guide](https://langfuse.com/docs/observability/sdk/instrumentation).
 
-### 1. Root observation
+Of these, METIS needs only the session ID, and only on the root observation of each turn (T1).
+It fetches the rest of each trace by its trace ID, so a child step without the session ID is
+still graded. Langfuse recommends `user_id` and `tags`, so set them anyway, but METIS does not
+read them yet (T19 and T20).
 
-Wrap each turn in one enclosing root observation, of type `agent` or `span`. Put the user message
-in its `input`, and put the final answer in its `output`. Instrument fully and do not trim: any
-grader may read any of it.
+To check, look for the right `sessionId` on the root observation. See
+[Verify your setup yourself](#verify-your-setup).
+
+### One trace for each turn, with a root observation (T3 to T7) {#root-observation}
+
+Each message your application receives must produce exactly one trace, and no other trace may
+carry the trial's session ID (T3). METIS numbers the turns from the traces it finds, so an extra
+trace, such as one from a background job, adds a turn the user never had.
+
+Wrap each turn in one enclosing root observation, of type `agent` or `span` (T4 and T7). Put the
+user message in its `input` and the final answer in its `output` (T5 and T6). Record each as a
+plain string or as a chat message with a `role`. A dict without a role, such as
+`{"message": ...}`, is not read, and the judge sees the turn without the user's message.
 
 To check, search your code for `langfuse.trace(`, `update_trace(` and `set_current_trace_io(`.
 A v4 server no longer supports these calls, and they are how legacy code recorded the input and
@@ -84,11 +121,11 @@ def handle_turn(user_id: str, session_id: str, user_message: str) -> str:
         with langfuse.start_as_current_observation(
             name="support-agent",
             as_type="agent",
-            input={"message": user_message},
+            input=user_message,
         ) as root:
             # Your code. Its steps nest under root.
             final_answer = run_agent(user_message)
-            root.update(output={"answer": final_answer})
+            root.update(output=final_answer)
             return final_answer
 ```
 
@@ -97,21 +134,88 @@ the whole turn, and make sure it records the user message as its input and the a
 output. The examples on this page are Python. For JS/TS, follow the same steps with
 [Langfuse's own guide](https://langfuse.com/docs/observability/sdk/instrumentation).
 
-### 2. Attributes
+### Model calls (T8 to T11) {#model-calls}
 
-Propagate `user_id`, `session_id` and `tags` with `propagate_attributes()`, so that every child
-step inherits them. The example above does this: `propagate_attributes()` wraps the root
-observation, so the attributes are set before any child step starts.
+Record each call to a model as its own `generation`, not as a `span`, and not as one generation
+around a whole agent loop (T8). In each generation:
 
-To check, look for the right `userId` and `sessionId` on the root observation and on its child
-steps. See [Verify your setup yourself](#verify-your-setup).
+- *Record the messages sent to the model* as role-labelled messages, with the system prompt as a
+  message with the role `system` inside the list (T9). Otherwise the judge never sees the system
+  prompt, and nothing warns you.
+- *Record the token usage,* with its `input` and `output` counts, on every generation (T10).
+  When only some generations record it, the session's token total is too low, and nothing warns
+  you.
+- *Record the model name* (T11), which Langfuse also needs to work out the cost.
 
-### 3. Session ID
+The Langfuse OpenAI integration records all three for you. If your code opens generations
+itself, it must pass them. The contract gives the exact rules and what METIS does when one is
+broken. Langfuse also needs a price for each model, which you set in your Langfuse project, not
+in your code. See [Let Langfuse price your model calls](#price-model-calls).
 
-The runner copies the session ID from your application's response, and METIS fetches every
-trace that carries that ID. So your application must stamp the same ID on every trace of one
-trial, and it must return that ID to the caller. If each turn gets a new ID, METIS finds one
-turn instead of the conversation.
+### Tool calls and sub-agents (T13 to T17) {#tool-calls}
+
+Record each tool call as a `tool` observation, with the call's arguments as a JSON object in its
+`input` and the result in its `output` (T13). A tool call recorded as a `span` is not shown to
+the judge and not counted.
+
+Langfuse also recommends these, and they improve what a judge sees:
+
+- *Nest each step under the agent that ran it* (T14), so the transcript says which agent made
+  each call.
+- *Record each sub-agent as an `agent` observation,* with its task as `input` and what it
+  returned as `output` (T15).
+- *Record the tools the model was offered* as a `tools` list in the generation's `input` (T16).
+- *Mark a failed step* with the level `ERROR` and the error text as its status message (T17).
+
+### Filtering noisy spans (T21) {#noisy-spans}
+
+You may filter out noisy HTTP, database and framework spans, as Langfuse suggests. Keep the root
+observation, every `generation`, `tool` and `agent` observation, and any span that has one of
+those beneath it (T21).
+
+## Let Langfuse price your model calls (T12) {#price-model-calls}
+
+This step happens in your Langfuse project, not in your code, and needs someone with access to
+the project.
+
+METIS reads the cost of each model call from Langfuse, and Langfuse usually works it out for
+you. When a `generation` records its token usage and its `model`, Langfuse looks for a model
+definition whose pattern matches that model name, and multiplies its prices by the usage. It
+ships definitions for popular OpenAI, Anthropic and Google models. A model it has no definition
+for, such as one served under its own name through a gateway, gets no cost. METIS then cannot
+tell what the session cost, and the monetary-cost grader reports an error (T12).
+
+To check, open one `generation` from a test conversation in the Langfuse web page, and look for
+a cost next to its token usage. If there is none, fix it in one of two ways:
+
+- *Add a model definition* in your Langfuse project, under Project Settings, then Models. Its
+  match pattern must match the `model` name your application records, and it must price each
+  usage key your application sends, such as `input` and `output`. A usage key the definition
+  does not price adds nothing to the cost, so the cost is too low and nothing warns you. This is
+  done in Langfuse, not in your code. See Langfuse's
+  [token and cost tracking](https://langfuse.com/docs/observability/features/token-and-cost-tracking).
+- *Send the cost from your application,* as `cost_details` on each `generation`. A cost you send
+  takes priority over the one Langfuse would work out, but your code then has to know your prices.
+
+Do this before you run trials. Langfuse prices a model call only when it stores it, so a model
+definition added afterwards does not price the calls already recorded, and those trials must be
+run again.
+
+## What METIS cannot read yet {#limitations}
+
+These are limits of METIS today, not mistakes in your instrumentation. The contract lists them in
+"Limitations and conformance".
+
+- *Images and files.* Langfuse replaces an image or file your application uploads with a
+  reference token. METIS does not fetch the media yet, so a turn whose reply holds a token cannot
+  be graded, and a user message or tool result that holds one is graded without the media.
+  Support is tracked in [#316](https://github.com/govtech-responsibleai/metis/issues/316).
+- *Tracing that records only model calls,* with no root observation for each turn. This breaks
+  T4 to T6, so METIS cannot read the conversation. Support is tracked in
+  [#289](https://github.com/govtech-responsibleai/metis/issues/289).
+- *Agent frameworks.* Which of the payloads that agent frameworks record METIS can read is being
+  researched in [#288](https://github.com/govtech-responsibleai/metis/issues/288). If your
+  framework instruments your application for you, check its traces with the step below.
 
 ## Verify your setup yourself (optional) {#verify-your-setup}
 
@@ -119,8 +223,8 @@ This step is optional, and you do it by hand: METIS never runs it for you. It is
 before your first evaluation, because without it a mistake shows up only after a full simulation,
 when `metis engine evaluate` cannot find the traces.
 
-The check tests all three Langfuse parts at once: the server, the Langfuse Client SDK and the
-instrumentation.
+The check tests the server, the Langfuse Client SDK and the root observation of each turn at
+once. It does not check the steps inside a turn, such as model calls and tool calls.
 
 1. Make sure `.env` holds the keys of the Langfuse project that your application sends its traces
    to. METIS reads the traces with the same keys. See [Installation and Setup](install.md#required-to-grade-a-run).
@@ -137,20 +241,24 @@ The test conversation should appear with:
 
 - `isRootObservation` set to `true`,
 - a populated `input` that holds the user message and a populated `output` that holds the answer,
-- the right `userId` and `sessionId`.
+- the right `sessionId`.
 
 You can also open the trace in the Langfuse web page and check the same three things. If they all
-hold, your application records traces that METIS can read.
+hold, METIS can find your application's turns and read each user message and answer. For the
+steps inside a turn, check your traces against the rules the
+[trace contract](https://github.com/govtech-responsibleai/metis/blob/main/docs/trace-contract.md)
+lists for them.
 
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| The root `input` or `output` is empty | The turn is not wrapped in a root observation, or `output` is never set on it | Wrap the turn as shown above and call `update(output=...)` before the block ends. Replace `update_trace()` and `set_current_trace_io()` |
-| Child steps show up as separate roots | They run outside the root observation, for example in a thread or task that lost the context | Start the work inside the `with` block, or pass the context to the worker |
-| `userId`, `sessionId` or tags are missing | The attributes were set with a removed call, or set after the children started | Use `propagate_attributes()` around the root observation |
+| The root `input` or `output` is empty | The turn is not wrapped in a root observation, or `output` is never set on it | Wrap the turn as shown above and call `update(output=...)` before the block ends. Replace `update_trace()` and `set_current_trace_io()` (T5, T6) |
+| Child steps show up as separate roots | They run outside the root observation, for example in a thread or task that lost the context | Start the work inside the `with` block, or pass the context to the worker (T4) |
+| `userId`, `sessionId` or tags are missing | The attributes were set with a removed call, or set after the children started | Use `propagate_attributes()` around the root observation (T1, T19, T20) |
 | `UnsupportedTraceError`, "recorded before this Langfuse server's v4 upgrade" | The trace was recorded before the server moved to v4 | Run that trial again. METIS still grades your other sessions |
-| The session has fewer traces than turns | A framework overwrote the session ID on some of its spans | Compare the `sessionId` of the root and the child steps in the Langfuse web page. Set the session ID after the framework starts its spans, or turn off the framework's own session handling |
+| The session has fewer traces than turns | A framework overwrote the session ID on the root observation of some turns. A child step with the wrong ID does not matter, because METIS fetches each trace in full | Compare the `sessionId` of each turn's root observation in the Langfuse web page. Set the session ID after the framework starts its spans, or turn off the framework's own session handling (T1, T3) |
+| The judge sees `[unreadable: ...]` in place of the user's message | The root observation's `input` is a dict without a `role`, such as `{"message": ...}` | Record the user message as a plain string or as a chat message with a `role` (T5) |
 | Traces arrive minutes late | An older Langfuse Client SDK | Upgrade the Langfuse Client SDK first. See [Run the graders](run-graders.md#when-traces-are-missing) |
 
 ## Next step

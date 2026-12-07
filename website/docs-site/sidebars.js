@@ -22,7 +22,7 @@ const sidebars = {
         {type: 'doc', id: 'prerequisites', label: 'What you need'},
         {
           type: 'category',
-          label: 'Make your application eval-friendly',
+          label: 'Make your application eval-ready',
           collapsed: false,
           items: [
             {type: 'doc', id: 'expose-an-api-or-web-ui', label: 'Expose an API or web UI'},
