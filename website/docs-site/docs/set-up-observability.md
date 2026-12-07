@@ -32,6 +32,16 @@ needs.
 To check, run `pip show langfuse` (Python) or `npm ls @langfuse/tracing` (JS/TS) in your
 application's environment, and upgrade if the version is lower.
 
+Three SDK settings can hide what your application recorded:
+
+- *Sampling.* Keep `sample_rate` (or `LANGFUSE_SAMPLE_RATE`) at 1. Below 1, the SDK drops a
+  share of the traces, and each dropped turn leaves a gap in the session (T3).
+- *Flushing.* The SDK sends traces in batches and sends the rest when your process exits
+  normally. If the process can be killed or frozen between requests, as on a serverless
+  platform, call `flush()` before each request ends (T3).
+- *Masking.* If you pass a `mask` function, keep it off the user message, the answer, the model
+  messages and the tool inputs and results. The judge grades whatever the mask leaves (T23).
+
 ### Model prices in your Langfuse project (T12) {#price-model-calls}
 
 This step happens in your Langfuse project, not in your code, and needs someone with access to
@@ -101,11 +111,15 @@ read them yet (T19 and T20).
 To check, look for the right `sessionId` on the root observation. See
 [Verify your setup yourself](#verify-your-setup).
 
-### One trace for each turn, with a root observation (T3 to T7) {#root-observation}
+### One trace for each turn, with a root observation (T3 to T7, T22) {#root-observation}
 
 Each message your application receives must produce exactly one trace, and no other trace may
 carry the trial's session ID (T3). METIS numbers the turns from the traces it finds, so an extra
 trace, such as one from a background job, adds a turn the user never had.
+
+Make sure every step ends, so that it records an end time (T22). A `with` block ends its step
+for you. A step you start by hand must be ended with `.end()`, or the elapsed-time grader
+measures the session as shorter than it was.
 
 Wrap each turn in one enclosing root observation, of type `agent` or `span` (T4 and T7). Put the
 user message in its `input` and the final answer in its `output` (T5 and T6). Record each as a

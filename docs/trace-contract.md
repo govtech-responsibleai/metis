@@ -66,7 +66,9 @@ This contract covers what the target emits. It does not cover:
 
 Section 3 states the clauses as tables, one for each level, with these columns:
 
-- *ID* is the clause's name. The observability checklist (#287) cites it.
+- *ID* is the clause's name. The observability checklist (#287) cites it. An
+  ID is never reused or renumbered, so a clause added later can sit out of
+  order in its table.
 - *Kind* is MUST or MUST NOT for a requirement, which METIS needs to grade
   correctly. It is SHOULD or MAY for a recommendation, which Langfuse advises
   or which improves what a judge sees.
@@ -106,9 +108,19 @@ Notes under a table add detail that does not fit in a cell.
 | T6 | MUST | The root observation's `output` holds the answer the application gave the user, whenever it gave one: a plain string, an `assistant` message, or a JSON object or array that is itself the answer (section 4). | `turns()`, into `Turn.reply` and `Turn.target_errors` | An empty `output` is evidence against the target: METIS records "the target returned no reply" and grades the turn as a target failure. An output METIS cannot read makes the turn's trace-scope graders return `errored`. | No |
 | T7 | SHOULD | The root observation is of type `agent` or `span`. | None yet. With an `agent` root, the transcript names that agent on each step beneath it. | | |
 
-- *T3:* METIS orders the traces by the start time of their root observations,
-  so the root's start time MUST reflect when the turn began, as the Langfuse SDK
-  records it.
+- *T3:* what keeps the traces in step with the turns:
+  - *Order.* METIS orders the traces by the start time of their root
+    observations, so the root's start time MUST reflect when the turn began, as
+    the Langfuse SDK records it.
+  - *Sampling.* A `sample_rate` below 1, set in code or with
+    `LANGFUSE_SAMPLE_RATE`, makes the SDK send only that share of the traces and
+    drop the rest. Keep it at 1 for any session that METIS grades.
+  - *Unsent traces.* The SDK sends traces in batches, and sends the rest when
+    the process exits normally. A process that is killed, crashes, or is frozen
+    between requests, as on a serverless platform, loses the traces it has not
+    sent yet. Such an application calls `flush()` before each request ends.
+    Traces that arrive late are fine, because METIS grades a session only once
+    Langfuse has stored nothing new for it for a quiet period.
 - *T5:* when the input holds several messages, METIS reads the last `user`
   message. A dict with no `role`, such as `{"message": "…"}`, is not supported.
 
@@ -126,6 +138,7 @@ Notes under a table add detail that does not fit in a cell.
 | T15 | SHOULD | Each sub-agent run is an `agent` observation nested under its caller, with the task it was given as `input` and what it returned as `output`. | `turns()`, which shows the run as `Handoff to …` and `… returned` lines; and `execution_step_count()` | The judge sees the sub-agent's steps but not the handoff, and the step count leaves out the run itself, though it still counts the steps inside it. | |
 | T16 | SHOULD | A generation records the tools the model was offered, as a `tools` list in its `input`, in OpenAI or Anthropic request format. | `tools_offered()`, which some judges are given as the list of available tools | Those judges know only the tools that were called. | |
 | T17 | SHOULD | A step that failed is recorded with `level` set to `ERROR`, or `WARNING` for a problem the step recovered from, and with the error text as `statusMessage`. A step that did not fail SHOULD NOT have the level `ERROR`. | `turns()`, into `Turn.target_errors` and the transcript's `[error on …]` lines | The judge does not see the failure. METIS treats a recorded error as evidence about the target, so a false one counts against it. | |
+| T22 | MUST | Every observation records when it started and when it ended. The Langfuse SDK records the end time when a step ends, for example when its `with` block exits. | `session_elapsed_seconds()`, which measures from the earliest start time to the latest end time | A step with no end time is left out of the measurement, so when the last step never ended, the elapsed time is too short. | No, a console warning names each step that never ended |
 
 - *T9:* a system prompt held anywhere else is not read. Examples are a
   top-level `system` key beside `messages`, as in Anthropic's request format,
@@ -173,6 +186,7 @@ Notes under a table add detail that does not fit in a cell.
 | T19 | SHOULD | Each trace carries a `userId`, set with `propagate_attributes()`. | None yet. The session fetch filters only on `sessionId`. | |
 | T20 | SHOULD | Each trace carries `tags`, set with `propagate_attributes()`. | None yet. | |
 | T21 | MAY | A target filters out HTTP, database and framework-internal spans, as Langfuse suggests. | None for plain spans. The transcript shows no `span` unless it recorded an error, and the step count leaves spans out. | |
+| T23 | SHOULD | A `mask` function given to the Langfuse SDK leaves alone the text METIS reads: the root observation's `input` and `output`, the messages in a generation's `input` and `output`, and a tool call's `input` and `output`. | `turns()`, which shows the judge that text as the SDK sent it | The judge grades the masked text, such as `***`, in place of what was said, and nothing reports it. |
 
 - *T21:* a filter MUST NOT break T4, T8 or T13, so it keeps the root
   observation, every generation, tool and agent observation, and any span with
@@ -180,6 +194,10 @@ Notes under a table add detail that does not fit in a cell.
   attached to an observation that does not exist, which breaks T4. The
   checks for T4, T8 and T13 therefore catch a filter that drops too much, and
   T21 needs no check of its own.
+- *T23:* a mask can be needed for privacy, which is why this is not a MUST.
+  Mask as narrowly as the policy allows, for example an ID number rather than
+  the whole message. A grader that judges masked text grades what the mask
+  left, not what the user or the target said.
 
 ## 4. Supported payloads
 
@@ -238,7 +256,7 @@ failed fetch, a `Problem` from a reader, or an `errored` grader result. The
 silent breaks are:
 
 - *T2*, a session ID shared by two trials.
-- *T3*, an extra or missing trace.
+- *T3*, an extra or missing trace, for example one dropped by sampling.
 - *T4*, a trace with several roots, which only logs a warning.
 - *T8*, a model call recorded as a span or folded into one generation.
 - *T9*, a system prompt that is not a role-labelled message.
