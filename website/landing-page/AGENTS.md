@@ -42,3 +42,18 @@ The landing page sells the product, so it is the dynamic and colourful METIS sur
 full brand palette from [the design guide](../../docs/design.md): the navy hero, paper sections, gold
 primary buttons, and an Instrument Serif italic accent in the hero. Keep the colours and fonts in
 the `:root` block of `src/index.css`.
+
+### UIUX design kit
+
+When making visual, layout, or animation changes to this page, read the design kit in `uiux/`
+before writing code:
+
+1. **`uiux/CONTEXT.md`** — the project's palette, typography, motion archetype, and layout rules
+2. **`uiux/DESIGN.md`** — universal design principles (colour tokens, spacing, typography, anti-slop)
+3. **`uiux/design-craft/SKILL.md`** — visual quality checklist; run it on every screen you touch
+4. **`uiux/motion-design/SKILL.md`** — animation principles; follow the 8-step checklist before writing animation code
+5. **`uiux/design-craft/references/ship-checklist.md`** — pre-ship verification (runtime assets, dark-mode hues, mobile layout, copy-animation coupling)
+
+The reference files under `uiux/design-craft/references/` and `uiux/motion-design/references/`
+contain the full rules, code patterns, and checklists that the skills above draw from. Consult
+them when you need detail on a specific topic (GSAP patterns, choreography, spacing, anti-slop).

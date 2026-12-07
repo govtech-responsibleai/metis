@@ -27,8 +27,17 @@
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/png" href="/metis-mark.png" />
     <title>METIS · Specifications-driven agent evaluation</title>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-W58BHQVD"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
   </head>
   <body>
+    <script>
+      try{var t=localStorage.getItem('metis-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.setAttribute('data-theme','dark')}catch(e){}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
