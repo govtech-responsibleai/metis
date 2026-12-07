@@ -118,7 +118,7 @@ Notes under a table add detail that does not fit in a cell.
 | --- | --- | --- | --- | --- | --- |
 | T8 | MUST | Each call to a model is its own `generation` observation. A model call is not recorded as a `span`, and a whole agent loop is not wrapped in one generation that records only its final output. | `generation_count()`; `execution_step_count()`; and `turns()`, which reads system prompts and model output only from generations | The judge does not see the call's system prompt or what it wrote, the model-call count and the step count are wrong, and Langfuse cannot infer the call's cost (T12). | Yes |
 | T9 | MUST | A generation's `input` holds the messages sent to the model as role-labelled messages in a supported shape (section 4). A system prompt is a message with the role `system` inside that list. | `messages_of()`, through `turns()`, which `render_session()` shows as `System prompt (agent):` lines | The judge sees no system prompt for that call. | Yes |
-| T10 | MUST | Every generation records `usageDetails` with its `input` and `output` token counts. | `usage_of()` | When no observation records usage, the resource-use graders return `errored`. When only some do, `usage_of()` sums those, so the total is too low. That case is the worse one, because nothing flags it. | Yes, when only some record it |
+| T10 | MUST | Every generation records `usageDetails` with the `input` and `output` token counts that the model's provider returned for the call. | `usage_of()` | When no observation records usage, the resource-use graders return `errored`. When only some do, `usage_of()` sums those, so the total is too low. That case is the worse one, because nothing flags it. | Yes, when only some record it, or when the counts were estimated |
 | T11 | MUST | Every generation records the `model` it called. | `usage_of()`, which groups usage by model, and Langfuse's cost inference (T12) | That call's usage is grouped under no model, and Langfuse cannot infer its cost, which breaks T12. | Yes, for the grouping |
 | T12 | MUST | Every generation that records usage also has a cost, which METIS reads from `totalCost`. The application sends it, or Langfuse infers it. | `usage_of()`, into `Usage.cost` | When any counted call has tokens but no cost, the session's cost is unknown rather than a partial sum, and the monetary-cost grader returns `errored`. When a model definition prices only some of the usage keys sent, Langfuse prices those alone, so the cost is too low. | Yes, for partial pricing |
 | T13 | MUST | Each tool call is a `tool` observation. Its `input` is the call's arguments as a JSON object, and its `output` is the result. | `turns()`, into `Turn.tool_calls`; `tool_arguments()`; `tool_result()`; `tool_call_count()`; and `execution_step_count()` | A tool call recorded as a `span` is not shown to the judge and not counted, and graders that judge tool calls are skipped, as though the target made none. Arguments that are not a JSON object are shown as `[unreadable: …]`. | Yes, for a tool call recorded as a span |
@@ -130,11 +130,27 @@ Notes under a table add detail that does not fit in a cell.
 - *T9:* a system prompt held anywhere else is not read. Examples are a
   top-level `system` key beside `messages`, as in Anthropic's request format,
   and a single string that holds the prompt and the user's text together.
-- *T10:* a `total` MAY be sent; without one, METIS adds `input` and `output`.
-  Other keys, such as `input_cached_tokens`, are summed as sent. When a span
-  records a rolled-up count of the generations beneath it, METIS counts the
-  generations and ignores the span, so usage on a parent span does not make up
-  for generations that lack it.
+- *T10:* how METIS reads the counts:
+  - *Where they come from.* The application sends the counts the provider
+    returned, for example with `usage_details`. When it sends none, any counts
+    in the trace are an estimate, for example from an older Langfuse server or
+    a library that counts the tokens in the generation's recorded `input` and
+    `output`. An estimate does not meet T10, because it counts what the
+    application recorded rather than what it sent: a generation that records a
+    summary of its prompt gets the summary's count. The trace looks the same
+    either way, so METIS cannot tell an estimate from a sent count. Cost is
+    different. T12 accepts a cost that Langfuse infers, because it multiplies
+    the sent counts by the prices of a model definition.
+  - *The total is optional.* A generation that sends `input` 100 and `output`
+    20 with no `total` counts as 120.
+  - *Other keys are kept apart.* A key such as `input_cached_tokens` is summed
+    across generations and reported on its own, not added to the input or the
+    total.
+  - *A parent span's count does not replace its generations' counts.* When an
+    observation records usage and so does something beneath it, METIS counts
+    only the one beneath, so a rolled-up count is never added twice. If a span
+    records 120 tokens for two generations and only one of them records its own
+    60, METIS counts 60.
 - *T12:* the cost can come from either of two places:
   - *Sent by the application,* as `cost_details`. A cost that is sent takes
     priority over an inferred one.
@@ -219,7 +235,8 @@ silent breaks are:
 - *T4*, a trace with several roots, which only logs a warning.
 - *T8*, a model call recorded as a span or folded into one generation.
 - *T9*, a system prompt that is not a role-labelled message.
-- *T10*, usage recorded on only some generations.
+- *T10*, usage recorded on only some generations, or counts that were
+  estimated because the application sent none.
 - *T11*, a generation with no model name, whose usage is grouped under no model.
 - *T12*, a model definition that prices only some of the usage keys sent.
 - *T13*, a tool call recorded as a span.
