@@ -365,6 +365,8 @@ class JudgmentForm(StrEnum):
     ORDINAL = (  # Requires a numeric score mapping.
         "ordinal"
     )
+    TERNARY = "ternary"  # pass / unsure / fail
+    GRADUATED = "graduated"  # pass / borderline_pass / borderline_fail / fail
     PAIRWISE_PREFERENCE = (  # Requires a numeric score mapping.
         "pairwise_preference"
     )

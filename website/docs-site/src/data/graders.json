@@ -376,7 +376,9 @@
             ],
             "judgment_forms": [
               "ordinal",
-              "binary"
+              "binary",
+              "ternary",
+              "graduated"
             ],
             "aggregations": [
               "none_single_score"

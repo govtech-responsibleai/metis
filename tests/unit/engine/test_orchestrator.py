@@ -355,6 +355,51 @@ class TestThresholdRule:
         (recorded,) = record_results(output, 0.5)
         assert recorded.outcome == "passed"
 
+    @pytest.mark.parametrize(
+        ("score", "expected_outcome"),
+        [
+            (1.0, "passed"),
+            (0.5, "unsure"),
+            (0.0, "failed"),
+        ],
+    )
+    def test_ternary_score_maps_to_outcome(
+        self, score: float, expected_outcome: str
+    ) -> None:
+        output = GradingOutput(
+            results=[GraderResult(status="scored", score=score, reason="r")]
+        )
+        (recorded,) = record_results(output, 0.8, JudgmentForm.TERNARY)
+        assert recorded.outcome == expected_outcome
+
+    def test_ternary_not_applicable_passes_through(self) -> None:
+        output = GradingOutput(results=[GraderResult(status="skipped", reason="n/a")])
+        (recorded,) = record_results(output, 0.8, JudgmentForm.TERNARY)
+        assert recorded.outcome == "skipped"
+
+    @pytest.mark.parametrize(
+        ("score", "expected_outcome"),
+        [
+            (1.0, "passed"),
+            (0.75, "borderline_passed"),
+            (0.25, "borderline_failed"),
+            (0.0, "failed"),
+        ],
+    )
+    def test_graduated_score_maps_to_outcome(
+        self, score: float, expected_outcome: str
+    ) -> None:
+        output = GradingOutput(
+            results=[GraderResult(status="scored", score=score, reason="r")]
+        )
+        (recorded,) = record_results(output, 0.8, JudgmentForm.GRADUATED)
+        assert recorded.outcome == expected_outcome
+
+    def test_graduated_not_applicable_passes_through(self) -> None:
+        output = GradingOutput(results=[GraderResult(status="skipped", reason="n/a")])
+        (recorded,) = record_results(output, 0.8, JudgmentForm.GRADUATED)
+        assert recorded.outcome == "skipped"
+
     @pytest.mark.parametrize("status", ["scored", "skipped", "errored"])
     def test_measurements_are_recorded(self, status: str) -> None:
         """A grader that reaches no verdict keeps the numbers it measured."""
