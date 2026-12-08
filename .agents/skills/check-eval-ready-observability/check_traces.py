@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -24,7 +25,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from metis.core.trace_processing import Turn
     from metis.core.traces import Observation, Trace
@@ -114,6 +115,183 @@ def load_plan(path: Path) -> tuple[str, dict[str, list[str]]]:
 def _now() -> str:
     # A minute earlier, so a clock that runs a little ahead of Langfuse's loses no rows.
     return (datetime.now(UTC) - timedelta(minutes=1)).isoformat()
+
+
+# ---------------------------------------------------------------------------
+# preflight
+# ---------------------------------------------------------------------------
+
+LANGFUSE_KEYS = ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_BASE_URL")
+SANDBOX_HINT = (
+    "If the app answers curl from your own terminal, Claude Code's sandbox is blocking "
+    "this command's connection: run it outside the sandbox."
+)
+
+
+@dataclass
+class Preflight:
+    """One prerequisite of the check, with what to do when it is not met."""
+
+    name: str
+    status: str
+    """`ok`, `missing`, `failed` or `can't tell`."""
+    detail: str
+    fix: str = ""
+
+
+def compare_app_keys(
+    app_env: Mapping[str, str | None], metis_env: Mapping[str, str | None]
+) -> Preflight:
+    """Whether the app sends its traces to the project METIS reads. Shows no key."""
+    name = "app_langfuse_keys"
+    fix = "Give the app the same LANGFUSE_PUBLIC_KEY and LANGFUSE_BASE_URL as METIS's .env."
+    if not app_env.get("LANGFUSE_PUBLIC_KEY"):
+        return Preflight(
+            name,
+            "can't tell",
+            "the app's .env sets no LANGFUSE_PUBLIC_KEY; it may come from the app's "
+            "deployment",
+        )
+    differ = [
+        key
+        for key in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_BASE_URL")
+        if (app_env.get(key) or "").rstrip("/")
+        != (metis_env.get(key) or "").rstrip("/")
+    ]
+    if differ:
+        return Preflight(
+            name,
+            "failed",
+            f"the app's {' and '.join(differ)} differ from METIS's, so its traces go to "
+            "a project the check cannot read",
+            fix,
+        )
+    return Preflight(name, "ok", "the app sends its traces to the project METIS reads")
+
+
+def find_specifications(root: Path) -> list[Path]:
+    """The Specifications under ``root`` that name a target binding, so a runner can send."""
+    import yaml
+
+    found: list[Path] = []
+    for path in sorted(root.glob("evaluations/specifications/*/specification.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("target_binding"):
+            found.append(path)
+    return found
+
+
+def _check_keys() -> Preflight:
+    missing = [key for key in LANGFUSE_KEYS if not os.environ.get(key)]
+    if missing:
+        return Preflight(
+            "langfuse_keys",
+            "missing",
+            f"not set in METIS's .env: {', '.join(missing)}",
+            "Set them as website/docs-site/docs/install.md describes.",
+        )
+    return Preflight("langfuse_keys", "ok", "all three are set")
+
+
+async def _check_project() -> Preflight:
+    import httpx
+    from langfuse.api.core.api_error import ApiError
+
+    from metis.engine.extractor import get_langfuse_client
+
+    langfuse = get_langfuse_client()
+    try:
+        projects = await langfuse.async_api.projects.get()
+    except ApiError as exc:
+        return Preflight(
+            "langfuse_project",
+            "failed",
+            f"Langfuse refused the keys (status {exc.status_code})",
+            "Check the LANGFUSE_* keys in METIS's .env.",
+        )
+    except httpx.HTTPError as exc:
+        return Preflight(
+            "langfuse_project",
+            "failed",
+            f"cannot reach {os.environ['LANGFUSE_BASE_URL']}: {exc}",
+            SANDBOX_HINT,
+        )
+    finally:
+        await langfuse.aclose()
+    names = ", ".join(p.name for p in projects.data) or "no name"
+    return Preflight("langfuse_project", "ok", f"the keys open the project {names}")
+
+
+def _check_app_keys(app: Path) -> Preflight:
+    from dotenv import dotenv_values
+
+    env_file = app / ".env"
+    if not env_file.is_file():
+        return Preflight(
+            "app_langfuse_keys",
+            "can't tell",
+            "the app has no .env; its Langfuse keys may come from its deployment",
+            "Check that the app uses the same LANGFUSE_PUBLIC_KEY and LANGFUSE_BASE_URL "
+            "as METIS's .env.",
+        )
+    return compare_app_keys(dotenv_values(env_file), os.environ)
+
+
+def _check_specification(found: list[Path]) -> Preflight:
+    if not found:
+        return Preflight(
+            "connected_target",
+            "missing",
+            "no Specification under evaluations/specifications/ names a target binding",
+            "The runner needs only a Specification and a target binding file. See "
+            "website/docs-site/docs/target-connection.md, or send the messages by hand.",
+        )
+    return Preflight("connected_target", "ok", "; ".join(str(path) for path in found))
+
+
+async def _check_target(specification_path: Path) -> Preflight:
+    import httpx
+    import yaml
+
+    from metis.engine.simulation.binding import load_target_binding
+    from metis.engine.simulation.types import Specification
+
+    specification = Specification.load_file(specification_path)
+    relative = specification.target_binding or ""
+    raw = yaml.safe_load((specification_path.parent / relative).read_text("utf-8"))
+    transport = raw.get("transport", "http") if isinstance(raw, dict) else "http"
+    try:
+        loaded = load_target_binding(specification_path.parent, relative, transport)
+    except Exception as exc:  # noqa: BLE001 - the message names what is wrong
+        return Preflight("target_answers", "failed", str(exc))
+    url = loaded.spec_url if transport == "http" else loaded.start_url
+    if not url or not url.startswith(("http://", "https://")):
+        return Preflight("target_answers", "ok", "the binding reads a local file")
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            response = await client.get(url)
+    except httpx.HTTPError as exc:
+        return Preflight(
+            "target_answers",
+            "failed",
+            f"no answer from {url}: {exc}",
+            f"Start the app. {SANDBOX_HINT}",
+        )
+    return Preflight("target_answers", "ok", f"{url} answered {response.status_code}")
+
+
+async def preflight(app: Path | None) -> list[Preflight]:
+    """Check everything the skill needs, so each gap shows before the check starts."""
+    checks = [_check_keys()]
+    if checks[0].status == "ok":
+        checks.append(await _check_project())
+        if app is not None:
+            checks.append(_check_app_keys(app))
+    found = find_specifications(Path.cwd())
+    checks.append(_check_specification(found))
+    if found:
+        checks.append(await _check_target(found[0]))
+    return checks
 
 
 # ---------------------------------------------------------------------------
@@ -264,17 +442,41 @@ async def _rows_since(langfuse: Any, since: datetime) -> list[Observation]:
 
 async def _find_marked_with_wait(
     langfuse: Any, sent: Sent
-) -> dict[str, list[Observation]]:
-    """Look again every few seconds until every message is found, or the time runs out."""
+) -> tuple[dict[str, list[Observation]], int]:
+    """Look again every few seconds until every message is found, or the time runs out.
+
+    Also returns how many observations the project stored since the messages were sent,
+    which tells a missing app apart from a misplaced message.
+    """
     since = datetime.fromisoformat(sent.started_at)
     deadline = asyncio.get_running_loop().time() + FIND_TIMEOUT_SECONDS
     while True:
-        found = find_marked(
-            await _rows_since(langfuse, since), sent.token, sent.labels()
-        )
+        rows = await _rows_since(langfuse, since)
+        found = find_marked(rows, sent.token, sent.labels())
         if all(found.values()) or asyncio.get_running_loop().time() > deadline:
-            return found
+            return found, len(rows)
         await asyncio.sleep(10)
+
+
+def missing_reason(
+    found: dict[str, list[Observation]], rows_seen: int, started_at: str
+) -> str | None:
+    """Why no test message was found, or ``None`` when at least one was."""
+    if any(found.values()):
+        return None
+    if rows_seen == 0:
+        return (
+            f"Langfuse stored nothing in this project after {started_at}, so the app's "
+            "traces are not reaching it. Check that LANGFUSE_PUBLIC_KEY and "
+            "LANGFUSE_BASE_URL in the app's environment match the ones in METIS's .env, "
+            "and look in the app's log for errors about exporting spans."
+        )
+    return (
+        f"Langfuse stored {rows_seen} observations in this project after {started_at}, "
+        "but no root observation's input holds a test message. The app may record the "
+        "user's message somewhere other than the root's input (T5), or the observations "
+        "came from another app."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -858,8 +1060,10 @@ async def check(
         if server.result != "pass":
             return {"items": [asdict(server)]}
         found: dict[str, list[Observation]] = {}
+        diagnosis: str | None = None
         if sent is not None:
-            found = await _find_marked_with_wait(langfuse, sent)
+            found, rows_seen = await _find_marked_with_wait(langfuse, sent)
+            diagnosis = missing_reason(found, rows_seen, sent.started_at)
             session_ids = sorted(
                 {
                     r.session_id
@@ -899,6 +1103,7 @@ async def check(
     items.extend(check_traces(all_turns, tool_names) if all_turns else [])
     return {
         "way": sent.way if sent else "session",
+        "diagnosis": diagnosis,
         "sessions": session_ids,
         "send_errors": {
             name: c.send_errors
@@ -939,10 +1144,17 @@ def main(argv: list[str] | None = None) -> int:
     check_parser.add_argument(
         "--tool-name", action="append", default=[], help="a tool the code check found"
     )
+    preflight_parser = commands.add_parser(
+        "preflight", help="check everything the skill needs, and print JSON"
+    )
+    preflight_parser.add_argument("--app", type=Path, help="the target app's folder")
     args = parser.parse_args(argv)
 
     load_env()
-    if args.command == "send":
+    if args.command == "preflight":
+        checks = asyncio.run(preflight(args.app))
+        json.dump([asdict(c) for c in checks], sys.stdout, indent=2)
+    elif args.command == "send":
         sent = asyncio.run(send(args.specification, args.plan, args.out))
         json.dump(asdict(sent), sys.stdout, indent=2)
     elif args.command == "mark":

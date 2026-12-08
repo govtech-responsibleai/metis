@@ -347,3 +347,61 @@ def test_a_turn_the_runner_did_not_send_is_a_send_error(
     observation = SimpleNamespace(sent_nothing=sent_nothing, notice=notice)
 
     assert (ct.send_problem(observation) is not None) == is_problem
+
+
+NOTHING_FOUND = {label: [] for label in ("A1", "A2", "A3", "B1")}
+
+
+def test_no_trace_in_the_project_points_at_the_apps_keys() -> None:
+    reason = ct.missing_reason(
+        NOTHING_FOUND, rows_seen=0, started_at="2026-12-07T14:02Z"
+    )
+
+    assert reason is not None
+    assert "LANGFUSE_PUBLIC_KEY" in reason
+
+
+def test_traces_without_the_messages_point_at_the_root_input() -> None:
+    reason = ct.missing_reason(
+        NOTHING_FOUND, rows_seen=12, started_at="2026-12-07T14:02Z"
+    )
+
+    assert reason is not None
+    assert "T5" in reason
+
+
+def test_a_found_message_needs_no_reason() -> None:
+    found, _ = _conversations()
+
+    assert ct.missing_reason(found, rows_seen=4, started_at="2026-12-07T14:02Z") is None
+
+
+METIS_KEYS = {"LANGFUSE_PUBLIC_KEY": "pk-1", "LANGFUSE_BASE_URL": "https://lf.example"}
+
+
+@pytest.mark.parametrize(
+    ("app_env", "status"),
+    [
+        (METIS_KEYS, "ok"),
+        ({**METIS_KEYS, "LANGFUSE_PUBLIC_KEY": "pk-2"}, "failed"),
+        ({**METIS_KEYS, "LANGFUSE_BASE_URL": "https://lf.example/"}, "ok"),
+        ({}, "can't tell"),
+    ],
+)
+def test_the_apps_langfuse_keys_are_compared_with_metiss(
+    app_env: dict[str, str], status: str
+) -> None:
+    check = ct.compare_app_keys(app_env, METIS_KEYS)
+
+    assert check.status == status
+    assert "pk-" not in check.detail
+
+
+def test_only_specifications_with_a_binding_count(tmp_path: Path) -> None:
+    bound = tmp_path / "evaluations/specifications/toyapp"
+    unbound = tmp_path / "evaluations/specifications/draft"
+    for folder, extra in ((bound, "target_binding: toyapp-api.yaml\n"), (unbound, "")):
+        folder.mkdir(parents=True)
+        (folder / "specification.yaml").write_text(f"id: x\n{extra}", encoding="utf-8")
+
+    assert ct.find_specifications(tmp_path) == [bound / "specification.yaml"]

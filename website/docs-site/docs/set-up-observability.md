@@ -344,8 +344,8 @@ that your application sends its traces to. METIS reads the traces with the same 
 The `check-eval-ready-observability` skill checks your application against every rule in the
 trace contract, including the steps inside each turn. To run it:
 
-1. Make the METIS skills available to Claude Code, from your METIS clone. Run this again after a
-   pull that changes a skill:
+1. Make the METIS skills available to Claude Code, from your METIS clone. Run this again after
+   every pull, because Claude Code runs the copy, which does not update itself:
 
    ```bash
    mkdir -p .claude/skills && cp -R .agents/skills/. .claude/skills/
@@ -360,6 +360,9 @@ trace contract, including the steps inside each turn. To run it:
 Claude Code asks before it reads your application's files, because they are outside the clone.
 The skill then:
 
+- *Checks what it needs first:* your Langfuse keys, that your application sends its traces to
+  the same Langfuse project, and whether your target is connected and answering. It lists
+  everything missing at once, with the fix for each.
 - *Reads your code,* and checks each rule it can see there.
 - *Sends two short test conversations.* If you have [connected your target](target-connection.md),
   the skill sends them itself. Otherwise, it shows you four messages to send in your application,
