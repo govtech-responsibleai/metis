@@ -72,16 +72,23 @@ MULTI_RULE = {
 
 
 def _session(*, agent: str | None = "planner", **extra: Any) -> GradingInput:
-    """Two turns. The second calls a search tool, inside an agent when ``agent`` is set, so the
-    session offered the agent ``search``."""
+    """Two turns. The second has an agent root; when ``agent`` is set, that agent is a sub-agent
+    under the root that calls the search tool, so the session has coordination."""
     first = Trace(
         id="t1",
         session_id="s",
         observations=(Observation(id="r1", trace_id="t1", input="hi", output="hello"),),
     )
     tool_parent = "a2" if agent else "r2"
-    observations = [
-        Observation(id="r2", trace_id="t2", input="find x", output="found x"),
+    observations: list[Observation] = [
+        Observation(
+            id="r2",
+            trace_id="t2",
+            type="AGENT",
+            name="coordinator",
+            input="find x",
+            output="found x",
+        ),
         Observation(
             id="tool",
             trace_id="t2",
@@ -257,9 +264,44 @@ def test_without_the_setting_the_tool_list_is_the_tools_the_session_offered(
     assert "<available_tools>\n1. search (planner)\n" in request["input"][0]["content"]
 
 
-def test_coordination_needs_a_recorded_agent() -> None:
+def test_coordination_skips_without_delegation() -> None:
     [result], requests = _grade(
         _grader("CoordinationQualityGrader"), _session(agent=None), VERDICT
+    )
+    assert result.status == "skipped"
+    assert "delegation" in result.reason
+    assert requests == []
+
+
+def test_coordination_skips_with_an_agent_root_but_no_sub_agent() -> None:
+    """An agent root following T7, with tools but no delegation, must skip."""
+    trace = Trace(
+        id="t1",
+        session_id="s",
+        observations=(
+            Observation(
+                id="r",
+                trace_id="t1",
+                type="AGENT",
+                name="assistant",
+                input="find x",
+                output="found x",
+            ),
+            Observation(
+                id="tool",
+                trace_id="t1",
+                type="TOOL",
+                name="search",
+                input={"q": "x"},
+                output={"hits": 1},
+                parent_observation_id="r",
+            ),
+        ),
+    )
+    [result], requests = _grade(
+        _grader("CoordinationQualityGrader"),
+        GradingInput(traces=(trace,)),
+        VERDICT,
     )
     assert result.status == "skipped"
     assert "delegation" in result.reason
