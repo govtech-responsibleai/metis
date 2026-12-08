@@ -53,21 +53,11 @@ never the target's fault, so a grader records it as ``errored`` with the detail,
 score. What the target itself reported as an error is a ``TargetError`` on the turn, which is
 evidence to grade.
 
-**Supported payloads.** The readers in section 4 support these shapes. Anything else is an
-``unsupported`` problem. Adding a shape means one row here and one reader change.
-
-=====================================================  ============================================
-Shape                                                  Read by
-=====================================================  ============================================
-plain string                                           ``text_of`` (for any role), ``tool_result``
-``{"role", "content"}``, a list of these, or           ``messages_of``; ``text_of`` takes the last
-``{"messages": [...]}`` of these (OpenAI-style;        message with the requested role. ``content``
-``content`` a string or a list of text blocks)         blocks of type ``text`` are joined
-``{"role", "parts": [...]}`` or a list of these        ``messages_of``; ``text_of`` joins the text
-(OpenTelemetry GenAI ``gen_ai.*.messages``)            parts
-a dict                                                 ``tool_arguments``, ``tool_result``
-a list (for example JSON-array search hits)            ``tool_result``
-=====================================================  ============================================
+**Supported payloads.** The payload shapes the readers in section 4 accept are listed in
+"Supported payloads" in ``docs/trace-contract.md``, the contract for a target's traces. Anything
+else is an ``unsupported`` problem. Adding a shape means one row in that table and one reader
+change here, so change both together. A clause there that names a function in this module
+depends on it, so check those clauses when you change the function.
 
 A reply that is a JSON object or array, and not a chat message, is the target's answer in a
 structured format, so ``Turn.reply`` holds it as JSON text. A JSON reply, tool argument or tool
