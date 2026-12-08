@@ -1122,6 +1122,7 @@ If you want evaluation, instrument your target with the Langfuse SDK:
 4. Return that `session_id` from your runner's `session_id` property
 
 The [website](https://govtech-responsibleai.github.io/metis/docs/set-up-observability) has the before-and-after example, the verification query and the troubleshooting table.
+The full rules for what a trace must hold are in [the trace contract](../trace-contract.md).
 
 The engine then fetches traces using:
 - `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_BASE_URL` from your `.env`

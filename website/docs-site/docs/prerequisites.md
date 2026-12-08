@@ -5,9 +5,9 @@ title: What you need
 Prepare your application and Langfuse before you run an evaluation.
 You can build a specification before this setup is complete.
 
-## Make your application eval-friendly
+## Make your application eval-ready
 
-An application that METIS can evaluate is **eval-friendly**. METIS needs two things from it: a
+An application that METIS can evaluate is **eval-ready**. METIS needs two things from it: a
 way to talk to it, and traces that it can read.
 
 | Part | Requirement |
