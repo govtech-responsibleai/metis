@@ -141,13 +141,19 @@ def build_grader(
         raise GraderSetupError(f"Criterion '{criterion.id}': {exc}") from exc
 
 
-_ORDINAL_SCORE_TO_OUTCOME: dict[float, Outcome] = {
+_LABEL_SCHEME_SCORE_TO_OUTCOME: dict[float, Outcome] = {
     1.0: "passed",
     0.75: "borderline_passed",
     0.5: "unsure",
     0.25: "borderline_failed",
     0.0: "failed",
 }
+
+_LABEL_SCHEME_FORMS = frozenset({
+    JudgmentForm.ORDINAL,
+    JudgmentForm.TERNARY,
+    JudgmentForm.GRADUATED,
+})
 
 
 def record_results(
@@ -178,10 +184,10 @@ def _record(
     if result.status == "scored":
         assert result.score is not None  # guaranteed by GraderResult's validator
         if (
-            judgment_form == JudgmentForm.ORDINAL
-            and result.score in _ORDINAL_SCORE_TO_OUTCOME
+            judgment_form in _LABEL_SCHEME_FORMS
+            and result.score in _LABEL_SCHEME_SCORE_TO_OUTCOME
         ):
-            outcome: Outcome = _ORDINAL_SCORE_TO_OUTCOME[result.score]
+            outcome: Outcome = _LABEL_SCHEME_SCORE_TO_OUTCOME[result.score]
         else:
             outcome = "passed" if result.score >= threshold else "failed"
         return RecordedResult(

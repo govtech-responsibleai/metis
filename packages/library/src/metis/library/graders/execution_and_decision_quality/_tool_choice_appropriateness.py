@@ -171,7 +171,7 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
             "- The tool name is on the menu of the call that chose it, when that menu is "
             "recorded.\n"
             "- The agent selected the correct number of tools for the task.\n\n"
-            "Score 0 (incorrect) if ANY of the following are true:\n"
+            "The tool selection is incorrect if ANY of the following are true:\n"
             "- The agent used a hallucinated or nonexistent tool.\n"
             "- The agent selected a tool when none was needed.\n"
             "- The agent did not use a tool when one was required.\n"
