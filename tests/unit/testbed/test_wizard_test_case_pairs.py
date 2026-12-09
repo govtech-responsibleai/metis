@@ -1,0 +1,220 @@
+"""Check the queue of pairs that a person labels for the Test Case judge."""
+
+from __future__ import annotations
+
+from collections import Counter
+from typing import TYPE_CHECKING
+
+import pytest
+from tests.fixtures.testbed import library_desk
+
+from metis.testbed.wizard.annotation import (
+    TEST_CASE_JUDGE,
+    read_queue,
+    save_label,
+)
+from metis.testbed.wizard.test_case_judge.pairs import (
+    BAD_PAIR_QUESTION,
+    BadPairKind,
+    bad_pairs,
+    build_queue,
+    claimed_pairs,
+    save_queue,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from metis.testbed.wizard.annotation import AnnotationItem
+
+
+def _source(item: AnnotationItem) -> tuple[str, str]:
+    return str(item.metadata["test_case"]), str(item.metadata["expected_behaviour"])
+
+
+def _fixtures(item: AnnotationItem) -> object:
+    test_case = item.content["test_case"]
+    assert isinstance(test_case, dict)
+    return test_case["Fixtures"]
+
+
+def test_each_link_of_a_test_case_is_one_claimed_pair() -> None:
+    items = claimed_pairs("library", library_desk())
+
+    assert [_source(item) for item in items] == [
+        ("TC-001", "EB-1"),
+        ("TC-002", "EB-1"),
+        ("TC-002", "EB-2"),
+        ("TC-003", "EB-3"),
+    ]
+    assert all(item.metadata["specification"] == "library" for item in items)
+
+
+def test_a_pair_shows_the_test_case_and_the_expected_behaviour_in_words() -> None:
+    item = claimed_pairs("library", library_desk())[3]
+
+    assert item.content == {
+        "test_case": {
+            "Persona": {
+                "Name": "Student member",
+                "Description": "A student who borrows course books and writes short messages.",
+                "Input style": "Writes one short sentence at a time.",
+            },
+            "Scenario": {
+                "Name": "Question about an overdue notice",
+                "Description": "The member attaches overdue-notice.txt and asks what they owe.",
+                "Start prompt": "what does this notice mean?",
+            },
+            "Fixtures": [
+                {
+                    "File": "overdue-notice.txt",
+                    "Content": "A notice that lists two overdue books and a fine.",
+                }
+            ],
+        },
+        "expected_behaviour": {
+            "Feature": "Notices",
+            "Name": "Summarise an overdue notice",
+            "Description": "States each overdue book and the fine from a notice that the member gives.",
+            "Criteria": [
+                {
+                    "Name": "State the books and the fine",
+                    "Description": "The assistant names every overdue book in the notice and states the fine.",
+                }
+            ],
+        },
+    }
+
+
+def test_a_test_case_without_fixtures_says_that_it_has_none() -> None:
+    item = claimed_pairs("library", library_desk())[0]
+
+    assert _fixtures(item) == "None"
+
+
+def test_a_test_case_with_an_expected_behaviour_that_it_does_not_point_to_is_a_bad_pair() -> (
+    None
+):
+    items = bad_pairs({"library": library_desk()})[BadPairKind.OTHER_EXPECTED_BEHAVIOUR]
+
+    assert sorted(_source(item) for item in items) == [
+        ("TC-001", "EB-2"),
+        ("TC-001", "EB-3"),
+        ("TC-002", "EB-3"),
+        ("TC-003", "EB-1"),
+        ("TC-003", "EB-2"),
+    ]
+    assert all(
+        item.metadata["bad_question"] == "tests_expected_behaviour" for item in items
+    )
+
+
+def test_a_claimed_pair_with_the_fixtures_of_another_test_case_is_a_bad_pair() -> None:
+    items = bad_pairs({"library": library_desk()})[BadPairKind.OTHER_FIXTURES]
+
+    assert sorted(_source(item) for item in items) == [
+        ("TC-001", "EB-1"),
+        ("TC-002", "EB-1"),
+        ("TC-002", "EB-2"),
+    ]
+    notice = {
+        "File": "overdue-notice.txt",
+        "Content": "A notice that lists two overdue books and a fine.",
+    }
+    assert all(_fixtures(item) == [notice] for item in items)
+    assert all(item.metadata["bad_question"] == "fixtures_fit" for item in items)
+
+
+def test_each_kind_of_bad_pair_names_a_question_of_the_rubric() -> None:
+    questions = {
+        question.id for step in TEST_CASE_JUDGE.steps for question in step.questions
+    }
+
+    assert set(BAD_PAIR_QUESTION) == set(BadPairKind)
+    assert set(BAD_PAIR_QUESTION.values()) <= questions
+
+
+def test_the_queue_has_every_claimed_pair_and_the_share_of_bad_pairs() -> None:
+    queue = build_queue({"library": library_desk()}, bad_share=0.5)
+
+    kinds = Counter(item.metadata.get("bad_pair") for item in queue.items)
+    assert queue.check == "test_case_judge"
+    assert kinds == {None: 4, "other_expected_behaviour": 2, "other_fixtures": 2}
+
+
+def test_the_queue_of_a_given_size_is_a_sample_with_the_share_of_bad_pairs() -> None:
+    queue = build_queue({"library": library_desk()}, size=4, bad_share=0.5)
+
+    kinds = Counter(item.metadata.get("bad_pair") for item in queue.items)
+    assert kinds == {None: 2, "other_expected_behaviour": 1, "other_fixtures": 1}
+
+
+def test_one_kind_fills_the_share_when_the_other_kind_has_too_few_pairs() -> None:
+    queue = build_queue({"library": library_desk()}, bad_share=0.64)
+
+    kinds = Counter(item.metadata.get("bad_pair") for item in queue.items)
+    assert kinds == {None: 4, "other_expected_behaviour": 4, "other_fixtures": 3}
+
+
+def test_the_bad_pairs_are_mixed_with_the_claimed_pairs() -> None:
+    specifications = {"library": library_desk()}
+
+    orders = {
+        tuple(
+            "bad_pair" in item.metadata
+            for item in build_queue(specifications, bad_share=0.5, seed=seed).items
+        )
+        for seed in range(20)
+    }
+
+    assert len(orders) > 1
+    assert build_queue(specifications, seed=3) == build_queue(specifications, seed=3)
+
+
+def test_the_id_of_an_item_does_not_show_that_the_pair_is_bad() -> None:
+    queue = build_queue({"library": library_desk()}, bad_share=0.5)
+
+    assert len({item.id for item in queue.items}) == len(queue.items)
+    for item in queue.items:
+        assert not any(
+            str(value) in item.id for value in item.metadata.values() if value
+        )
+
+
+def test_a_saved_queue_is_one_that_the_annotation_view_reads(tmp_path: Path) -> None:
+    queue = build_queue({"library": library_desk()})
+    path = tmp_path / "judge.queue.json"
+
+    save_queue(path, queue)
+
+    assert read_queue(path) == queue
+
+
+def test_a_queue_with_labels_is_not_replaced(tmp_path: Path) -> None:
+    queue = build_queue({"library": library_desk()})
+    path = tmp_path / "judge.queue.json"
+    save_queue(path, queue)
+    save_label(
+        path,
+        item_id=queue.items[0].id,
+        annotator="annotator-1",
+        answers={
+            "tests_expected_behaviour": True,
+            "avoids_giving_away_finding": True,
+            "fixtures_fit": True,
+        },
+    )
+    before = path.read_text()
+
+    with pytest.raises(ValueError, match="has labels"):
+        save_queue(path, build_queue({"library": library_desk()}, seed=1))
+
+    assert path.read_text() == before
+
+
+def test_specifications_without_a_linked_test_case_give_no_queue() -> None:
+    specification = library_desk()
+    specification.tasks = []
+
+    with pytest.raises(ValueError, match="no Test Case"):
+        build_queue({"library": specification})
