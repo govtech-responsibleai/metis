@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Annotation view for METIS</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="annotation.css">
+  </head>
+  <body>
+    <a class="skip" href="#check-title">Skip to item</a>
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="sidebar-brand">METIS-testbed</div>
+        <label class="annotator" for="annotator">Your name</label>
+        <input id="annotator" autocomplete="off">
+        <div class="sidebar-heading"><h1>Annotation</h1></div>
+        <div id="tab-list" role="tablist" aria-orientation="vertical" aria-label="Human checks"></div>
+      </aside>
+      <main>
+        <p id="message" class="empty" role="status"></p>
+        <div id="tab-panel" role="tabpanel" hidden>
+          <section class="case-header">
+            <div class="case-heading"><h2 id="check-title" tabindex="-1"></h2><span id="position"></span></div>
+            <div class="case-navigation"><button id="previous" aria-label="Previous item" title="Previous item"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button id="next" aria-label="Next item" title="Next item"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div>
+          </section>
+          <div id="parts" class="comparison"></div>
+          <div id="questions" class="questions"></div>
+          <p id="save-status" role="status"></p>
+        </div>
+      </main>
+    </div>
+    <script src="annotation.js"></script>
+  </body>
+</html>
