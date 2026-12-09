@@ -32,10 +32,16 @@ from metis.testbed.wizard.contracts import (
     InteractionMode,
     LevelScore,
     Similarity,
+    SimilarityThreshold,
     VersionComparison,
     WizardInput,
     WizardState,
     WizardTarget,
+)
+from metis.testbed.wizard.profile_match import (
+    applicable_threshold,
+    apply_threshold,
+    render_profile_match,
 )
 from metis.testbed.wizard.scoring import compare_specifications
 from metis.testbed.wizard.use_cases import (
@@ -334,6 +340,7 @@ def _render_report(record: EvaluationRecord) -> str:
             "",
         ]
     )
+    lines.extend(render_profile_match(record, value))
     lines.extend(
         [
             "## Behaviour overlap (experimental)",
@@ -443,6 +450,7 @@ def run_evaluation(
     target: WizardTarget,
     interaction: InteractionDriver,
     similarity: Similarity | None = None,
+    threshold: SimilarityThreshold | None = None,
     clock: Callable[[], datetime] | None = None,
     on_progress: Callable[[EvaluationProgress], None] | None = None,
 ) -> tuple[EvaluationRecord, Path]:
@@ -459,6 +467,7 @@ def run_evaluation(
     output.mkdir(parents=True, exist_ok=False)
     results: list[CaseResult] = []
     generated: dict[str, Specification] = {}
+    embedding_models: set[str] = set()
     total = len(config.cases)
 
     def report(case_id: str, completed: int, phase: str) -> None:
@@ -506,6 +515,7 @@ def run_evaluation(
                     generated_path, reference=reference_path, report_directory=case_root
                 )
                 scores = calculation.scores
+                embedding_models.add(calculation.embedding_model)
                 behaviour_nn = {
                     version.value: BehaviourNNSummary(
                         reference_count=len(analysis.reference.ids),
@@ -580,6 +590,7 @@ def run_evaluation(
             )
         results.append(result)
         report(case_id, index + 1, result.status.value.replace("_", " "))
+    applied = applicable_threshold(threshold, embedding_models)
     record = EvaluationRecord(
         id=run_id,
         created_at=now,
@@ -590,6 +601,8 @@ def run_evaluation(
         config_version=config.version,
         cases=results,
         aggregate=_aggregate(results),
+        similarity_threshold=applied,
+        profile_match=apply_threshold(results, applied),
     )
     return record, _save(request, record, generated)
 
