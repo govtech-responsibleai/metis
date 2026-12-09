@@ -44,6 +44,7 @@ from metis.wizard.contracts.conversation import (
 from metis.wizard.domain.nodes import dependants, locate
 from metis.wizard.domain.patch import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain.permissions import TRIALS_MAX, TRIALS_MIN, InterviewStep
+from metis.wizard.domain.recommended_test_cases import recommended_test_cases
 
 if TYPE_CHECKING:
     from metis.wizard.domain.specification import (
@@ -319,6 +320,22 @@ def _behaviour_warnings(specification: Specification) -> list[Warning]:
     return []
 
 
+def _ratings_line(behaviour: Behaviour) -> list[CardText]:
+    """The ratings of a Behaviour and the Test Case count that they recommend, as one line."""
+    ratings = behaviour.ratings
+    if ratings is None:
+        return []
+    return [
+        CardText(
+            text=(
+                f"Importance: {ratings.importance.capitalize()}. "
+                f"Complexity: {ratings.complexity.capitalize()}. "
+                f"Recommended Test Cases: {recommended_test_cases(ratings)}."
+            )
+        )
+    ]
+
+
 def behaviours_screen(specification: Specification, message: str) -> ChoiceRequest:
     """Review and measurement selection in one screen.
 
@@ -368,7 +385,10 @@ def behaviours_screen(specification: Specification, message: str) -> ChoiceReque
                     section_id=feature.id,
                     title=behaviour.name,
                     selected=behaviour.measured,
-                    components=[CardText(text=behaviour.description)],
+                    components=[
+                        CardText(text=behaviour.description),
+                        *_ratings_line(behaviour),
+                    ],
                     options=[
                         Option(
                             id=OptionId(action="tick", target=behaviour.id),

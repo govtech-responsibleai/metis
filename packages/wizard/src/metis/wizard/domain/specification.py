@@ -13,9 +13,11 @@ from metis.core.experiment import Persona as Persona
 from metis.core.experiment import Scenario as Scenario
 from metis.core.experiment import Task as Task
 from metis.core.profile import Behaviour as Behaviour
+from metis.core.profile import BehaviourRatings as BehaviourRatings
 from metis.core.profile import Criterion as Criterion
 from metis.core.profile import Feature as Feature
 from metis.core.profile import NamedNode as NamedNode
+from metis.core.profile import Rating as Rating
 from metis.core.profile import Target as Target
 from metis.core.specification import Specification as CoreSpecification
 from metis.core.specification import (
