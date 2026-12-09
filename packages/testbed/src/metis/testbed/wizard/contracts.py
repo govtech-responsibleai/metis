@@ -133,6 +133,31 @@ class ItemMatch(BaseModel):
     details: dict[str, float | None] = Field(default_factory=dict)
 
 
+class SimilarityThreshold(BaseModel):
+    """The similarity threshold that a person confirmed from the labels of a queue."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    value: float = Field(ge=0.0, le=1.0)
+    embedding_model: str
+    queue: str
+    labelled_pairings: int = Field(ge=1)
+    false_matches: int = Field(ge=0)
+    missed_matches: int = Field(ge=0)
+    error_rate: float = Field(ge=0.0, le=1.0)
+    confirmed_at: datetime
+
+
+class ProfileMatch(BaseModel):
+    """Profile recall and Profile precision of one level at the similarity threshold."""
+
+    matched: int = Field(ge=0)
+    reference_count: int = Field(ge=0)
+    generated_count: int = Field(ge=0)
+    recall: float | None = Field(default=None, ge=0.0, le=1.0)
+    precision: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
 class LevelScore(BaseModel):
     """Similarity and structural differences for one curation level."""
 
@@ -176,6 +201,7 @@ class CaseResult(BaseModel):
     error: str | None = None
     scores: SpecificationScores | None = None
     behaviour_nn: dict[str, BehaviourNNSummary] = Field(default_factory=dict)
+    profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
     generated_specification: str | None = None
     score_report: str | None = None
     events: list[InteractionEvent] = Field(default_factory=list)
@@ -210,6 +236,9 @@ class EvaluationRecord(BaseModel):
     config_version: int
     cases: list[CaseResult]
     aggregate: AggregateScores
+    # The threshold that the run applied. Without it, the run has no Profile match.
+    similarity_threshold: SimilarityThreshold | None = None
+    profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
 
 
 class EvaluationRequest(BaseModel):
@@ -248,7 +277,9 @@ __all__ = [
     "InteractionMode",
     "ItemMatch",
     "LevelScore",
+    "ProfileMatch",
     "Similarity",
+    "SimilarityThreshold",
     "SpecificationScores",
     "VersionComparison",
     "WizardInput",

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from metis.testbed.wizard.contracts import (
     ItemMatch,
     LevelScore,
+    ProfileMatch,
     Similarity,
     SpecificationScores,
 )
@@ -433,6 +434,37 @@ def compare_specifications(
     )
 
 
+PROFILE_LEVELS = ("features", "behaviours", "criteria")
+
+
+def profile_match(level: LevelScore, threshold: float) -> ProfileMatch:
+    """Count the pairings of one level that are a match at the threshold."""
+    matched = sum(match.similarity >= threshold for match in level.matches)
+    return pooled_profile_match(
+        [
+            ProfileMatch(
+                matched=matched,
+                reference_count=level.reference_count,
+                generated_count=level.generated_count,
+            )
+        ]
+    )
+
+
+def pooled_profile_match(parts: list[ProfileMatch]) -> ProfileMatch:
+    """Add the counts of several Specifications and divide one time."""
+    matched = sum(part.matched for part in parts)
+    reference_count = sum(part.reference_count for part in parts)
+    generated_count = sum(part.generated_count for part in parts)
+    return ProfileMatch(
+        matched=matched,
+        reference_count=reference_count,
+        generated_count=generated_count,
+        recall=matched / reference_count if reference_count else None,
+        precision=matched / generated_count if generated_count else None,
+    )
+
+
 def grader_identity(criterion: Criterion) -> str:
     """Return the stable text used when a report shows one Grader."""
     return json.dumps(
@@ -441,4 +473,10 @@ def grader_identity(criterion: Criterion) -> str:
     )
 
 
-__all__ = ["compare_specifications", "grader_identity"]
+__all__ = [
+    "PROFILE_LEVELS",
+    "compare_specifications",
+    "grader_identity",
+    "pooled_profile_match",
+    "profile_match",
+]
