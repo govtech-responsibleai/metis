@@ -10,19 +10,19 @@ import pytest
 import yaml
 
 from metis.core.specification import Specification
-from metis.testbed.contracts import (
+from metis.testbed.wizard.contracts import (
     CaseStatus,
     EvaluationProgress,
     EvaluationRequest,
     WizardInput,
     WizardState,
 )
-from metis.testbed.evaluation import (
+from metis.testbed.wizard.evaluation import (
     OneShotInteraction,
     compare_versions,
     run_evaluation,
 )
-from metis.testbed.scoring import compare_specifications
+from metis.testbed.wizard.scoring import compare_specifications
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 EVALS = REPOSITORY / "packages/testbed/wizard/cases"
@@ -279,7 +279,7 @@ def test_structured_failure_is_saved_with_diagnostic_specification(
 ) -> None:
     from tests.fixtures.wizard.context import interview_context
 
-    from metis.testbed.evaluation import MetisWizardTarget
+    from metis.testbed.wizard.evaluation import MetisWizardTarget
     from metis.wizard import InterviewFailure
     from metis.wizard.contracts.interview_state import InterviewState
     from metis.wizard.contracts.turn import (

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from metis.testbed.contracts import CaseConfig
+from metis.testbed.wizard.contracts import CaseConfig
 
 
 def load_case(evals_root: Path, relative: str) -> tuple[CaseConfig, Path]:

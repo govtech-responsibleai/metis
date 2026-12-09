@@ -8,23 +8,23 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from metis.testbed.contracts import SpecificationScores
-from metis.testbed.embeddings import (
+from metis.testbed.wizard.contracts import SpecificationScores
+from metis.testbed.wizard.embeddings import (
     BehaviourText,
     CachedSimilarity,
     behaviour_texts,
     ensure_embeddings,
     text_hash,
 )
-from metis.testbed.scoring import compare_specifications
+from metis.testbed.wizard.scoring import compare_specifications
 
 if TYPE_CHECKING:
     from metis.core.specification import Specification
-    from metis.testbed.contracts import ItemMatch
-    from metis.testbed.embeddings import TextEmbedder
+    from metis.testbed.wizard.contracts import ItemMatch
+    from metis.testbed.wizard.embeddings import TextEmbedder
 
 
-TESTBED_ROOT = Path(__file__).resolve().parents[3]
+TESTBED_ROOT = Path(__file__).resolve().parents[4]
 RESULTS_ROOT = TESTBED_ROOT / "results"
 
 
