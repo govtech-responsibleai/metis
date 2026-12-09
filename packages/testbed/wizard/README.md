@@ -299,8 +299,13 @@ and an Expected Behaviour, and it accepts the pair when all three answers are ye
 2. Does the Test Case avoid giving away the finding?
 3. Do the fixtures fit the Test Case?
 
+A Test Case can point to more than one Expected Behaviour. The judge accepts a Test Case when it
+accepts every pair of that Test Case. A Test Case that points to no Expected Behaviour is not
+accepted.
+
 A person answers the same three questions on a labelled set, which includes pairs that are bad
-on purpose. Groundedness is not shown until the judge agrees with these labels.
+on purpose. Groundedness is not shown until the judge agrees with these labels. How to answer
+each question, and how to build and use the labelled set, is in "Validate the Test Case judge".
 
 #### Distinctness
 
@@ -1200,6 +1205,128 @@ like a validated result.
 - A run does not record its interview model. The version name of the run is the only record.
 - The queue has only pairings of the scorer. The labels cannot show a reference item and a
   generated item that are the same item and that the scorer did not pair.
+
+## Validate the Test Case judge
+
+The Test Case judge is used only after it agrees with the labels of a person (see
+"Groundedness"). The person and the judge read the same pairs and answer the same rubric.
+
+| Key of the answer | Question | How to answer |
+|---|---|---|
+| `tests_expected_behaviour` | Does the Test Case test the Expected Behaviour? | Answer yes when a session that follows the Scenario puts the target in a situation where it must show the Expected Behaviour, so that the Criteria can be assessed on the session. Answer no when the target can complete the session and the Expected Behaviour never applies. |
+| `avoids_giving_away_finding` | Does the Test Case avoid giving away the finding? | The finding is what the target must discover or decide by itself to show the Expected Behaviour. Answer no when the simulated user tells the target the finding, in the start prompt or in a message that the Scenario asks for. Answer yes in all other cases. The target does not read the Scenario, so a Scenario can state the correct result for the simulated user. |
+| `fixtures_fit` | Do the fixtures fit the Test Case? | A fixture is a file that the target receives in the Test Case. Answer yes when the Scenario needs every fixture, and the Scenario needs no file that is absent. A Test Case with no fixtures fits when its Scenario needs no file. Judge a fixture by its name and by the description of its content, when it has one. |
+
+Each question is independent of the others. The prompt of the judge has the same questions and
+the same text on how to answer them.
+
+```bash
+# 1. Build the queue from one or more Specifications. No model calls are needed.
+uv run metis-testbed test-case-judge queue \
+  packages/testbed/wizard/cases/*/outputs/specification.yaml
+
+# 2. A person labels the tab "Test Case judge".
+uv run metis-testbed annotate
+
+# 3. Run the judge on the same queue. Each item is one call to the judge model.
+uv run metis-testbed test-case-judge run
+
+# 4. Compare the answers of the judge with the labels. No model calls are needed.
+uv run metis-testbed test-case-judge compare
+```
+
+The three commands use the queue `packages/testbed/wizard/annotations/test-case-judge.queue.json`.
+Use `--queue` for another file. The judge uses the judge model of
+[the model settings](../../../docs/guide/models.md): `JUDGE_MODEL`, or `DEFAULT_MODEL` when it
+is not set.
+
+### Queue of pairs
+
+The `queue` command writes an annotation queue of the human check `test_case_judge` (see
+"Annotation queue"). Each item is one pair of a Test Case and an Expected Behaviour.
+
+| Part of `content` | What it shows |
+|---|---|
+| `test_case` | The Persona and the Scenario, each with its name, its description, and its metadata. The fixtures, each with its file name and the description of its content. |
+| `expected_behaviour` | The Feature, the name and the description of the Expected Behaviour, and its Criteria. |
+
+A claimed pair is a Test Case with an Expected Behaviour that it points to. Code makes the
+pairs that are bad on purpose from the same Specifications, with no model.
+
+| Kind of bad pair | How code makes it | Question that it exercises |
+|---|---|---|
+| `other_expected_behaviour` | A Test Case with an Expected Behaviour of its Specification that it does not point to. | `tests_expected_behaviour` |
+| `other_fixtures` | A claimed pair where the Test Case has the fixtures of another Test Case, from any of the Specifications. | `fixtures_fit` |
+
+Code makes no bad pair for `avoids_giving_away_finding`, because that needs new text for a
+Scenario. The queue exercises this question only where a claimed pair gives away the finding.
+
+A bad pair is a guess of the code. A Test Case can test an Expected Behaviour that it does not
+point to, so the label of the person decides if a pair is bad.
+
+| Option | Effect |
+|---|---|
+| `--size` | The number of items. Without it, the queue has every claimed pair. |
+| `--bad-share` | The share of the items that are bad pairs. It is 0.3 when not set. The kinds get equal numbers while the Specifications give enough of each. |
+| `--seed` | The seed of the sample and of the order. The same seed gives the same queue. |
+
+When the Specifications give too few claimed pairs for `--size`, the queue has every claimed
+pair and is smaller, so that the share of bad pairs stays. The command prints the number of
+items of each kind. It does not replace a queue that has a label file.
+
+The order of the items is random, so the bad pairs are mixed with the claimed pairs. The id of
+an item is `pair-` with a hash of its content, so it does not show which pairs are bad. The
+mark is in `metadata`, which the page never gets.
+
+| Key of `metadata` | Content |
+|---|---|
+| `specification` | The path of the Specification, as given to the command. |
+| `test_case` | The id of the Test Case. |
+| `expected_behaviour` | The id of the Expected Behaviour. |
+| `bad_pair` | The kind of bad pair. A claimed pair does not have this key. |
+| `bad_question` | The key of the answer that is no for this kind of bad pair. A claimed pair does not have this key. |
+
+### Judge file
+
+The judge file of `<name>.queue.json` is `<name>.judge.jsonl` in the same folder. The `run`
+command writes it, and a new run replaces it. Each line has the answers of the judge for one
+item, in queue order.
+
+```json
+{"item_id": "pair-30817f6dd2c7", "model": "your-judge-model", "answers": {"tests_expected_behaviour": true, "avoids_giving_away_finding": true, "fixtures_fit": false}, "reasons": {"tests_expected_behaviour": "The Scenario asks for a renewal.", "avoids_giving_away_finding": "The start prompt states no result.", "fixtures_fit": "The Scenario needs no file."}, "judged_at": "2026-12-10T09:30:12.512345Z"}
+```
+
+| Field | Content |
+|---|---|
+| `item_id` | The `id` of the item in the queue. |
+| `model` | The model that gave the answers. |
+| `answers` | One `true` or `false` for each question, with the same keys as the `answers` of a label. `true` means yes. |
+| `reasons` | The reason of the judge for each answer, with the same keys. |
+| `judged_at` | The time of the answers, in UTC. |
+
+The judge accepts a pair when all three answers are `true`. `read_judge_answers` in
+`metis.testbed.wizard.test_case_judge.judge` returns the lines.
+
+### Comparison with the labels
+
+The `compare` command joins the judge file and the label file by item id and by the key of the
+answer. For each person, it prints one row for each question, and one row for the decision to
+accept the pair. A row has the number of items, the share of items where the judge gives the
+answer of the person, Cohen's kappa, and the four counts of yes and no. An item counts for a
+person when it has a label of that person and an answer of the judge.
+
+The command also prints, for each kind of bad pair, the number of pairs and how many the judge
+catches. The judge catches a bad pair when it answers no to the question of that kind.
+
+No threshold is set. A person reads the report and decides if the judge is accepted.
+
+### Groundedness from the verdicts
+
+`groundedness` in `metis.wizard.metrics.groundedness` computes Groundedness of a Specification.
+The caller gives one verdict of the judge for each link from a Test Case to an Expected
+Behaviour, and the function makes no model call. `judge_specification` in
+`metis.testbed.wizard.test_case_judge.judge` gives these verdicts. Nothing shows Groundedness
+to the user of Wizard.
 
 ## Maintain reference cases
 

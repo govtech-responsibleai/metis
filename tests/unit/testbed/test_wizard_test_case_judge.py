@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -10,6 +11,8 @@ from tests.fixtures.testbed import library_desk
 
 from metis.testbed.wizard.annotation import TEST_CASE_JUDGE, AnnotationQueue
 from metis.testbed.wizard.test_case_judge.judge import (
+    GUIDANCE,
+    QUESTIONS,
     judge_item,
     judge_path,
     judge_queue,
@@ -22,7 +25,6 @@ from metis.wizard.metrics.groundedness import groundedness
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
 QUESTION_IDS = [
     "tests_expected_behaviour",
@@ -112,6 +114,16 @@ def test_the_judge_reads_the_questions_and_the_content_that_the_person_sees() ->
     assert "Criteria" in user
     assert "other_fixtures" not in system + user
     assert str(item.metadata["test_case"]) not in system + user
+
+
+def test_the_readme_gives_the_person_the_rubric_of_the_judge() -> None:
+    readme = Path(__file__).parents[3] / "packages/testbed/wizard/README.md"
+    rows = readme.read_text(encoding="utf-8").splitlines()
+
+    for question in QUESTIONS:
+        assert (
+            f"| `{question.id}` | {question.text} | {GUIDANCE[question.id]} |" in rows
+        )
 
 
 def test_a_reply_without_an_answer_to_a_question_is_an_error() -> None:
