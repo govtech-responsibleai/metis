@@ -133,6 +133,11 @@ in the evaluation, and its `tick` option changes that. The selection is in
 `InterviewState.excluded_tasks`. Readiness, the totals, and `/package` use only the selected
 Test Cases. A Scenario that no selected Test Case uses is left out of the package.
 
+A Behaviour form has an `importance` field and a `complexity` field. Each one is required and
+takes `low`, `medium`, or `high`. `InterviewState.first_ratings` holds the first ratings that the
+Wizard gave, by Behaviour ID. The Specification holds the current ratings. See
+[Rate the Behaviours](../wizard.md#rate-the-behaviours).
+
 Back is accepted while a Form request is pending at any step after Clarify. Send
 `{"type": "choice", "selected": ["back"]}` with the form's request ID. The form closes with no
 change, and the step before opens. A completed Interview has no pending request. Send the same

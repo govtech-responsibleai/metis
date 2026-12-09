@@ -175,6 +175,31 @@ name thus give Experiment folders whose names start the same way.
 See the [Engine guide](engine.md) for the evaluation run and the [Report guide](report.md) for the
 results.
 
+## Rate the Behaviours
+
+Each Behaviour has two ratings. Each rating is Low, Medium, or High.
+
+- **Importance** is how much it matters that the target does this correctly.
+- **Complexity** is how many different situations the target must handle to do this.
+
+The Wizard gives the first ratings when it drafts a Behaviour. To correct a rating, select the
+pencil (**Edit <Behaviour name>**) and choose another value. For a Behaviour that you add, you
+choose both ratings in the form.
+
+The two ratings give the recommended number of Test Cases for the Behaviour. The Behaviour card
+shows it, and the Wizard uses it when it drafts the Test Cases.
+
+| | Low complexity | Medium complexity | High complexity |
+|---|---|---|---|
+| **Low importance** | 1 | 2 | 3 |
+| **Medium importance** | 2 | 3 | 4 |
+| **High importance** | 3 | 4 | 5 |
+
+These numbers are placeholders. No study has validated them, and they can change.
+
+`specification.yaml` holds the current ratings of each Behaviour. The Interview state holds the
+first ratings that the Wizard gave, so a saved Interview shows which ratings the user changed.
+
 ## Review and edit Criteria
 
 The Criteria under a Behaviour show how well that Behaviour performs. The report scores a
@@ -202,6 +227,7 @@ The chat cannot change these items:
   rewords the Criterion and then selects the grader again.
 - The judge model, provider, and input limit of a grader.
 - The files of a Test Case. Use the Test Case form.
+- The importance and the complexity of a Behaviour. Use the Behaviour form.
 
 A chat on one card changes only that item.
 

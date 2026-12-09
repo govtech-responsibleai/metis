@@ -197,6 +197,43 @@ the number of Test Cases. A pair of Persona and Scenario that repeats is reporte
 
 Distinctness needs no human check, because code computes it.
 
+### Ratings and recommended Test Cases
+
+Each Expected Behaviour has an importance and a complexity. Each one is Low, Medium, or High.
+Wizard gives the first ratings, and the user can correct them. The two ratings give the
+recommended number of Test Cases.
+
+| | Low complexity | Medium complexity | High complexity |
+|---|---|---|---|
+| **Low importance** | 1 | 2 | 3 |
+| **Medium importance** | 2 | 3 | 4 |
+| **High importance** | 3 | 4 | 5 |
+
+The numbers are placeholders. No study has validated the ratings or the numbers. In the code,
+the grid is in one place: `metis.wizard.domain.recommended_test_cases`.
+
+`specification.yaml` holds the current ratings of a Behaviour in the optional key `ratings`. The
+values are `low`, `medium`, and `high`. The file does not hold the recommended number, because
+the grid gives it.
+
+```yaml
+behaviours:
+  - id: EB-1
+    name: Source citations
+    description: Cites a source for every claim.
+    measured: true
+    ratings:
+      importance: high
+      complexity: medium
+```
+
+A Behaviour without `ratings` has no recommended number. The reference Specifications of the
+cases have no ratings.
+
+The saved Interview state holds the first ratings that Wizard gave, in `first_ratings`, by
+Behaviour id. A first rating that differs from the current rating in the Specification is a
+rating that the user changed. `InterviewState.changed_first_ratings()` lists these Behaviours.
+
 ### Code structure
 
 ```text
