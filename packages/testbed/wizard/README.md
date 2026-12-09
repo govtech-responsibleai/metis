@@ -197,6 +197,44 @@ the number of Test Cases. A pair of Persona and Scenario that repeats is reporte
 
 Distinctness needs no human check, because code computes it.
 
+#### How the Vendi scores are computed
+
+The code is in `packages/wizard/src/metis/wizard/metrics/`. It takes a loaded Specification and
+the embeddings of its texts. It has no embedding model and makes no model calls. The caller
+embeds the texts and passes a mapping from each text to its vector.
+
+| Module | Function | Result |
+|---|---|---|
+| `distinctness.py` | `distinctness(specification, embeddings)` | Distinctness: the three Vendi scores and the repeated pairs. |
+| `distinctness.py` | `distinctness_texts(specification)` | The texts that the caller embeds for Distinctness. |
+| `behaviour_vendi.py` | `behaviour_vendi(specification, embeddings)` | The Vendi score on the Expected Behaviours and the most similar pairs. |
+| `behaviour_vendi.py` | `behaviour_texts(specification)` | The texts that the caller embeds for the Expected Behaviours. |
+| `vendi.py` | `vendi_score(similarities)` | The Vendi score of a similarity matrix. |
+
+**The embedded text.** The text of a Persona, a Scenario, or an Expected Behaviour is its name,
+a line break, and its description. This is the text that the similarity scorer of the testbed
+already embeds, so one embedding serves both. The metadata is not part of the text. A type in
+the metadata is a label that many items share, and it would make those items look more similar.
+The text for the Persona and the Scenario together is `Persona: `, the text of the Persona, a
+line break, `Scenario: `, and the text of the Scenario. It gets its own embedding.
+
+**The score.** The similarity of two texts is the cosine of their embeddings. For a set of n
+items, the similarity matrix is divided by n. The Vendi score is the exponential of the Shannon
+entropy of the eigenvalues of that matrix. It is 1 when all the items are the same, and n when
+no two items are similar. Each score has three fields: `count` is n, `effective_number` is the
+Vendi score, and `ratio` is `effective_number` divided by `count`.
+
+**Distinctness.** Each of the three scores has one item for each Test Case, so `count` is the
+number of Test Cases. A Persona that four Test Cases use is four items. A pair of Persona and
+Scenario repeats when more than one Test Case refers to the same Persona id and the same
+Scenario id. Each repeated pair is reported with the ids of its Test Cases.
+
+**Expected Behaviours.** The score has one item for each Expected Behaviour of the Profile,
+measured or not. The result also lists the pairs of Expected Behaviours with the highest
+similarity, the most similar pair first. It lists 5 pairs unless the caller asks for another
+number. No similarity threshold decides which pair is a near duplicate, because no threshold
+is validated yet.
+
 ### Ratings and recommended Test Cases
 
 Each Expected Behaviour has an importance and a complexity. Each one is Low, Medium, or High.
