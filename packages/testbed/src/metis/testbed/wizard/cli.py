@@ -28,6 +28,10 @@ from metis.testbed.wizard.evaluation import (
     detect_target_version,
     run_evaluation,
 )
+from metis.testbed.wizard.similarity_threshold import (
+    queue_command,
+    threshold_command,
+)
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
 
@@ -43,6 +47,8 @@ DEFAULT_ANNOTATIONS = TESTBED_ROOT / "wizard/annotations"
 app = typer.Typer(help="Run and compare shared METIS evaluations.")
 app.command("embed")(embed_folder)
 app.command("score")(score_folder)
+app.command("similarity-queue")(queue_command)
+app.command("similarity-threshold")(threshold_command)
 
 
 def _score(value: float | None) -> str:
