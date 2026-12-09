@@ -77,8 +77,9 @@ Profile recall and Profile precision are reported for Features, Expected Behavio
 Criteria.
 
 A generated item matches a reference item when the similarity scorer pairs them and their
-similarity is at or above a threshold. The scorer pairs items one to one, so it counts a
-reference item as missed when Wizard splits it into two items.
+similarity is at or above a threshold. The scorer pairs items one to one. When Wizard splits
+a reference item into two items, the reference item pairs with the closer of the two. The
+other generated item has no pair, so it lowers Profile precision.
 
 This experiment needs three human checks.
 
@@ -709,7 +710,11 @@ Each metric compares this information:
 Each level score is the sum of matched similarities divided by the larger item
 count. Missing or extra items lower the score. Higher scores mean closer agreement
 with the reference. Grader scores show `—` when the reference has no selected
-Graders. Reports also show coverage and precision.
+Graders. The score report of each case also shows the share of the reference items
+that the scorer paired and the share of the generated items that it paired. These
+two shares count every pairing, with no similarity threshold. Profile recall and
+Profile precision count only the pairings at or above the similarity threshold
+(see "Set the similarity threshold").
 
 **Case average** gives each scored case equal weight. **Item weighted** gives
 larger Specifications more influence. Version comparison shows changes in the
@@ -735,12 +740,15 @@ Embeddings are cached beside each Specification YAML and reused while the text,
 model, and endpoint remain unchanged. Score reports are saved under `results/` as
 Markdown for review and JSON for program use.
 
-There is no similarity pass threshold. Success means completion and scoring for
+A run has no pass mark for similarity. Success means completion and scoring for
 all four cases. Low similarity scores are findings for prompt and reference review.
+The similarity threshold decides only which pairings are matches.
 
 ### Example output
 
-The CLI shows two tables. This example includes two cases:
+The CLI shows two tables. Between them, it shows Profile recall and Profile
+precision, or one sentence when no confirmed similarity threshold applies to the
+run. This example includes two cases:
 
 ```text
                           Wizard evaluation · feat/testbed/wizard-evaluation
@@ -891,6 +899,165 @@ them. A question can have a `detail` that says when to answer yes and when to an
 page shows it only when the person asks for it. Each part has a heading and the name of a Lucide icon from the table `ICONS` in
 `static/annotation.js`. The page shows a step only after the person has answered every question of the step before it, and
 those earlier answers are then locked. The page, the layout, and the style stay the same.
+
+## Set the similarity threshold
+
+Profile recall and Profile precision count a pairing of the scorer as a match only when the
+similarity of its two item texts is at or above the similarity threshold. A person sets the
+threshold from labels. Until then, a run reports no Profile recall and no Profile precision.
+
+```bash
+# Write a queue of about 50 pairings from one or more saved runs.
+uv run metis-testbed similarity-queue packages/testbed/results/metis-wizard/<version>/<run>
+
+# Label the queue in the tab "Similarity pairs".
+uv run metis-testbed annotate
+
+# Show the proposed threshold and the error rate of the matching. This saves nothing.
+uv run metis-testbed similarity-threshold
+
+# Save the proposed threshold. Add --value to save another value.
+uv run metis-testbed similarity-threshold --confirm
+```
+
+The two `similarity` commands use the folder `packages/testbed/wizard/annotations/`. Use
+`--annotations` for another folder.
+
+### Queue of pairings
+
+`similarity-queue` writes `similarity-pairs.queue.json`, a queue of the human check
+`similarity_pairs`. It does not replace a queue that exists, because a label refers to its item.
+
+The command reads what each run saved for a case: `generated-specification.scores.json`,
+`generated-specification.yaml`, and the reference Specification that the scores file names. It
+stops when one of the two Specifications changed after the run scored it. It also stops when
+the runs use more than one embedding model. Make a new run in that case.
+
+The sample has `--size` pairings (50 when not set) and depends on `--seed` (0 when not set).
+
+1. A pairing with the same level and the same texts as an earlier pairing is left out, for
+   example when two runs repeat it.
+2. The similarity range of the pairings is cut into five bands of equal width. Each level has
+   one group for each band.
+3. The sample takes one pairing from each group in turn. Inside a group, it takes one pairing
+   from each case in turn.
+4. The sample is shuffled, so that the position of an item says nothing about its similarity.
+
+The id of an item is `<version>.<run>.<case>.<level>.<reference id>.<generated id>`. The
+`content` of an item has these keys for the reference item and for the generated item.
+
+| Level | Keys |
+|---|---|
+| `features` | `Feature`, `Description` |
+| `behaviours` | `Expected Behaviour`, `Description`, `In the Feature` |
+| `criteria` | `Criterion`, `Description`, `In the Expected Behaviour` |
+
+The `metadata` of an item has these fields. The person does not see them.
+
+| Field | Content |
+|---|---|
+| `run` | The version and the id of the run, as `<version>.<run>`. |
+| `case` | The case of the pairing. |
+| `level` | `features`, `behaviours`, or `criteria`. |
+| `reference_id` | The id of the reference item. |
+| `generated_id` | The id of the generated item. |
+| `similarity` | The similarity of the two item texts, from 0 to 1. |
+| `embedding_model` | The embedding model of the run. |
+
+### Threshold file
+
+`similarity-threshold` reads the queue and its label file. A pairing counts as labelled when it
+has at least one label and all its annotators give the same answer. The command also shows
+the number of pairings that the annotators disagree on.
+
+At a threshold, the matching has two kinds of error.
+
+| Error | Meaning |
+|---|---|
+| False match | The similarity is at or above the threshold, and the person said that the two items differ. |
+| Missed match | The similarity is below the threshold, and the person said that they are the same item. |
+
+The error rate of the matching is the false matches plus the missed matches, divided by the
+labelled pairings. The command proposes the threshold with the fewest errors. Its candidates
+are the similarities of the labelled pairings, and 1. When two candidates have the same number
+of errors, it proposes the higher one, because a false match makes a generated Specification
+look better than it is. The command shows the errors for each level and for all levels.
+
+With `--confirm`, the command saves `similarity-pairs.threshold.json` next to the queue. This
+file is the one place that keeps the threshold. `metis-testbed wizard` reads it at the start
+of a run. Use `--similarity-threshold` to give a run another file.
+
+```json
+{
+  "value": 0.62,
+  "embedding_model": "text-embedding-3-large",
+  "queue": "similarity-pairs.queue.json",
+  "labelled_pairings": 50,
+  "false_matches": 2,
+  "missed_matches": 3,
+  "error_rate": 0.1,
+  "confirmed_at": "2026-12-10T09:30:00Z"
+}
+```
+
+| Field | Content |
+|---|---|
+| `value` | The threshold. A pairing is a match when its text similarity is at or above it. |
+| `embedding_model` | The embedding model of the labelled pairings. The threshold applies only to a run that uses this model. |
+| `queue` | The name of the queue file. |
+| `labelled_pairings` | The number of labelled pairings at the time of the confirmation. |
+| `false_matches`, `missed_matches` | The errors of the matching at the threshold, on the labelled pairings. |
+| `error_rate` | The error rate of the matching at the threshold. |
+| `confirmed_at` | The time of the confirmation, in UTC. |
+
+Confirm the threshold again after the labels change. The file keeps the counts of the last
+confirmation.
+
+### What a run reports
+
+`metis-testbed wizard` runs each case with the Interview skipped. When the threshold file
+exists and has the embedding model of the run, the run reports Profile recall and Profile
+precision for Features, Expected Behaviours, and Criteria. It reports them for each case and
+for all cases with their items pooled. The pooled value adds the counts of the cases and
+divides one time. The report also states the threshold, its embedding model, and its error
+rate.
+
+| Place | Content |
+|---|---|
+| The CLI | One table with the counts, the recall, and the precision. |
+| `report.md` | The section "Profile recall and Profile precision". |
+| `run.json` | `similarity_threshold` has the threshold file as the run read it. `profile_match` has the pooled values. |
+| `result.json` of a case | `profile_match` has the values of the case. |
+
+`profile_match` has one entry for each of `features`, `behaviours`, and `criteria`.
+
+| Field | Content |
+|---|---|
+| `matched` | The pairings at or above the threshold. |
+| `reference_count` | The reference items. |
+| `generated_count` | The generated items. |
+| `recall` | `matched` divided by `reference_count`. `null` when the reference has no items. |
+| `precision` | `matched` divided by `generated_count`. `null` when the generated Specification has no items. |
+
+When no threshold applies, `similarity_threshold` is `null` and `profile_match` is empty. The
+CLI and `report.md` then show one sentence in place of the numbers, so that no number looks
+like a validated result.
+
+### Limits
+
+- When Wizard splits one reference item into two generated items, the pairing of the
+  reference item covers only a part of it (see "Experiment 1"). Profile recall counts that
+  pairing as a full match when it is at or above the threshold, and counts the reference
+  item as missed when it is below.
+- The scorer pairs Expected Behaviours only inside paired Features, and Criteria only inside
+  paired Expected Behaviours. The pairing of the parents does not need to be a match. A
+  reference item cannot match a generated item that Wizard put under another parent.
+- One threshold applies to the three levels. The table of the errors for each level shows
+  whether one level has more errors than the others.
+- The error rate is the rate on the labelled sample. The sample takes equal parts from the
+  similarity range, so the rate over all the pairings of a run can differ.
+- The sample has only pairings of the scorer. The labels cannot show a reference item and a
+  generated item that are the same item and that the scorer did not pair.
 
 ## Maintain reference cases
 
