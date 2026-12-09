@@ -789,6 +789,89 @@ The Full and Short switch above the inputs selects `inputs/full/` or `inputs/sho
 | Implicit requirements | The entries of `implicit-requirements.yaml`. Only the short input has them. |
 | Reference Specification | `outputs/reference/specification.yaml`. |
 
+## Label annotation queues
+
+The annotation view is one local page where a person labels samples. It has one tab for each
+annotation queue in a folder.
+
+```bash
+uv run metis-testbed annotate
+```
+
+Open `http://127.0.0.1:8766/` and enter your name. Each answer is saved when you give it. You
+can stop at any time. When you start the view again with the same name, each tab opens at the
+first item that has no label.
+
+The view reads the folder `packages/testbed/wizard/annotations/`. Use `--annotations` for
+another folder, for example the folder of an experiment in its own worktree.
+
+### Annotation queue
+
+A queue is the file `<name>.queue.json`. The code that needs a human check writes it.
+
+```json
+{
+  "check": "similarity_pairs",
+  "items": [
+    {
+      "id": "billing-support.feature.3",
+      "content": {
+        "reference": {"Name": "Refund status", "Description": "States the status of a refund."},
+        "generated": {"Name": "Refund progress", "Description": "Reports how far a refund is."}
+      },
+      "metadata": {"similarity": 0.83}
+    }
+  ]
+}
+```
+
+| Field | Content |
+|---|---|
+| `check` | The human check of the queue. It decides the parts and the questions of the tab. |
+| `items` | The items in the order that the person sees them. A queue has at least one item. |
+| `id` | The stable id of the item. It occurs one time in the queue. Labels and LLM answers refer to it. |
+| `content` | What the person sees. It has exactly one key for each part of the human check. |
+| `metadata` | Optional data that the person must not see, for example a similarity or the answer of an LLM. The view never sends it to the page. |
+
+The value of a part is a text, a list, or a mapping. The page shows a mapping as its keys with
+their values, so write each key as the person must read it. The view does not interpret the
+content.
+
+| Human check | Parts of `content` | Questions, with the key of each answer |
+|---|---|---|
+| `similarity_pairs` | `reference`, `generated` | `same_item`: Are they the same item? |
+| `test_case_judge` | `test_case`, `expected_behaviour` | `tests_expected_behaviour`: Does the Test Case test the Expected Behaviour?<br>`avoids_giving_away_finding`: Does the Test Case avoid giving away the finding?<br>`fixtures_fit`: Do the fixtures fit the Test Case? |
+
+### Label file
+
+The label file of `<name>.queue.json` is `<name>.labels.jsonl` in the same folder. Only the
+view writes it. Each line is one label.
+
+```json
+{"item_id": "billing-support.feature.3", "annotator": "annotator-1", "answers": {"same_item": true}, "labelled_at": "2026-12-09T16:01:56.302199Z"}
+```
+
+| Field | Content |
+|---|---|
+| `item_id` | The `id` of the item in the queue. |
+| `annotator` | The name that the person entered. |
+| `answers` | One `true` or `false` for each question of the human check. `true` means yes. |
+| `labelled_at` | The time of the label, in UTC. |
+
+The view adds a line for each saved label and never changes a line. When a person changes an
+answer, the later line of the same annotator for the same item replaces the earlier line.
+`read_labels` in `metis.testbed.wizard.annotation` applies this rule and returns the current
+labels. `read_queue` returns the items with their metadata.
+
+Do not change a queue after its first label. A label refers to its item only by the id.
+
+### Add a human check
+
+Add a `HumanCheck` to `CHECKS` in `metis.testbed.wizard.annotation.checks`: its id, its title,
+and its steps. A step has the parts that the person sees and the questions about them. The
+page shows a step only after the person has answered every question of the step before it, and
+those earlier answers are then locked. The page, the layout, and the style stay the same.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
