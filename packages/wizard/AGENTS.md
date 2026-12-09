@@ -212,7 +212,8 @@ of the library.
   `complexity` when it drafts a Behaviour, and both are required. After that, no model call can
   change them, in the chat included. The user changes them in the Behaviour form.
   `InterviewState.first_ratings` keeps the values that the model gave. The grid for the
-  recommended number of Test Cases is in `domain/recommended_test_cases.py` only.
+  recommended number of Test Cases and the weight of a Behaviour in Coverage are in
+  `domain/recommended_test_cases.py` only.
 - **Strict drafts own the boundary.** Provider JSON is parsed into strict, model-only draft
   models (`extra="forbid"`) before any persisted specification object exists. The application
   materializer then assigns ids, authorship, defaults and references.
