@@ -3,6 +3,249 @@
 The testbed checks how well Wizard turns product information into a Specification.
 It compares each generated Specification with a human-reviewed reference.
 
+## Method
+
+This is a growing document. It describes the method as it is now, and it changes when an
+experiment, an ablation, or new research is added. Treat it as the current plan, and update it
+with the work.
+
+The testbed asks: does METIS write a good evaluation Specification? It takes ideas from two
+disciplines.
+
+- **Measurement validity** says when a measure reflects the concept that it claims to measure.
+  It gives the kinds of validity that the testbed checks at each level of a Specification.
+- **Requirements elicitation** studies how an interview finds what a user needs, including what
+  the user did not state. It gives the Interview Gym.
+
+The testbed has three broad experiments for now.
+
+| Experiment | Question |
+|---|---|
+| 1. Specification construct | Does the Specification have content validity, face validity, and discriminant validity when Wizard has full information? |
+| 2. Interview elicitation gym | Which interview style finds the most requirements that the user did not state? |
+| 3. User scores | Do higher Coverage, Groundedness, and Distinctness mean better Test Cases? |
+
+Two rules apply to every experiment.
+
+- **Construct reliability.** Each run is repeated more than once on each case, so that the
+  results account for test-retest reliability.
+- **Human validation.** A result that depends on an LLM is reported only after a person has
+  validated that LLM against human annotations.
+
+The ground rules for this work, including the rules for human-validated
+data, are in [AGENTS.md](../AGENTS.md).
+
+### Validity types
+
+Each level of a Specification maps to one kind of validity. The user writes or approves every
+Feature, Expected Behaviour, and Criterion, so the Profile has no score for the user. The user
+scores are about the Test Cases.
+
+| Level | Validity | Measures | References |
+|---|---|---|---|
+| Interview | Content validity of what the Interview elicits | Elicitation recall. Traceability to the final Profile. | [Jin et al., 2026]. [Korn et al., 2025]. [van Lamsweerde, 2001]. |
+| Features and Expected Behaviours | Content validity | Profile recall and Profile precision, with the Interview skipped. | [Adcock and Collier, 2001]. [Bean et al., 2025]. [Agarwal et al., 2026]. |
+| Criteria of an Expected Behaviour | Substantive validity, which is a part of content validity | No measure. The user reviews the Criteria. | [Jacobs and Wallach, 2021]. [Agarwal et al., 2026]. [Lucassen et al., 2016]. |
+| Expected Behaviours as a set | Discriminant validity | A Vendi score on the Expected Behaviours, with a warning for the most similar pairs. | [Bean et al., 2025]. [Salaudeen et al., 2025]. [Lucassen et al., 2016]. |
+| Test Cases as a set | Content validity and discriminant validity | Coverage. Distinctness. | [Bean et al., 2025]. [Chouldechova et al., 2024]. [Friedman and Dieng, 2023]. |
+| Each Test Case | Face validity | Groundedness. Test Case recall and Test Case precision. | [Bean et al., 2025]. |
+| Realism of the Test Cases | Ecological validity | No measure. The user reviews the Test Cases. | |
+
+The metrics are also checked, so that their numbers can be trusted.
+
+| Check | Validity | Where |
+|---|---|---|
+| A fixed Specification with one known defect gives the expected numbers. | Sensitivity of the calculation | The tests of each metric. They make no model calls. |
+| The Test Case judge and the oracle users decide as a person does. | Criterion validity ([Salaudeen et al., 2025]) | Experiments 2 and 3 |
+| Every experiment runs more than once on each case. | Construct reliability, as test-retest reliability ([Jacobs and Wallach, 2021]) | Every experiment |
+| When a metric rates one Specification higher, experts prefer that Specification. | Convergent validity ([Zhou et al., 2026]) | Experiments 2 and 3 |
+
+### Experiment 1: Specification construct
+
+Wizard runs on each case with the Interview skipped. It gets everything at the start and asks
+nothing. The generated Specification is compared with the
+reference Specification of the case.
+
+| Metric | Definition |
+|---|---|
+| Profile recall | The reference items that a generated item matches, divided by the reference items. |
+| Profile precision | The generated items that match a reference item, divided by the generated items. |
+| Test Case recall | The measured Expected Behaviours that have enough Test Cases that the Test Case judge accepts, divided by the measured Expected Behaviours. |
+| Test Case precision | The links from a Test Case to an Expected Behaviour that the Test Case judge accepts, divided by the links claimed. |
+
+Profile recall and Profile precision are reported for Features, Expected Behaviours, and
+Criteria.
+
+A generated item matches a reference item when the similarity scorer pairs them and their
+similarity is at or above a threshold. The scorer pairs items one to one, so it counts a
+reference item as missed when Wizard splits it into two items.
+
+This experiment needs three human checks.
+
+- A person confirms the reference Specification of each case before it is used.
+- A person labels about 50 pairings of the similarity scorer. For each one, the person says
+  whether the two items are the same item. The threshold is set from these labels, and the error
+  rate of the matching is reported.
+- A person labels a set of Test Cases with the rubric of the Test Case judge (see
+  "Groundedness"). Test Case recall and Test Case precision are reported only after the judge
+  agrees with these labels.
+
+### Experiment 2: Interview elicitation gym
+
+The Interview Gym measures how well an Interview finds requirements that the user did not
+state. It follows ReqElicitGym ([Jin et al., 2026]): an interviewer, a simulated user, and
+hidden requirements to recover.
+
+| Part | What it is |
+|---|---|
+| Initial input | Everything that the user gives in the first round of the Interview: the opening description and any Documents. In the Gym, Wizard gets a shortened initial input that leaves out the hidden requirements. |
+| Hidden requirements | The requirements of the case that the initial input does not state. Each one has a stable id. |
+| Reference Specification | The Specification of the case that a person has confirmed. It is never sent to Wizard. |
+| Generated Specification | The Specification that Wizard writes in the run. |
+| Oracle user | The simulated user that answers the questions of Wizard. Only the oracle user knows the hidden requirements. |
+
+A person writes the hidden requirements and the shortened initial input of each case, in natural
+wording, before anyone reads Wizard output.
+
+An oracle user works in two steps. It decides which hidden requirements the question asks for,
+and then it words the reply. It waits to be asked, and it writes as a user writes. Results
+change with the simulated user ([Fogliato et al., 2026]), so the Gym has three.
+
+| Oracle user | Behaviour |
+|---|---|
+| Earnest | Releases every requirement that the question asks for, in full. |
+| Lazy | Releases at most one requirement in each reply, in a short reply, and only for a direct question. |
+| Forgetful | Has a seeded chance that a requirement is not available. The chance rises during the Interview. |
+
+The Gym runs each interview style with each oracle user on each case. Every interview style
+gets the same question budget, and the Interview runs until Wizard ends it or the budget is
+used. A log records, for each
+reply, which requirements the question asked for, which were released, and which remain.
+
+| Metric | Definition |
+|---|---|
+| Elicitation recall | 1 minus the hidden requirements that remain when the Interview ends, divided by the hidden requirements. A hidden requirement leaves the list when the oracle user releases it. It is the implicit requirements elicitation ratio of ReqElicitGym. |
+| Traceability to the final Profile | The released requirements that an item of the final Profile links to, divided by the released requirements. |
+| Effective strategy ratio | The questions that release at least one requirement, divided by the questions. It is the effective strategy ratio of ReqElicitGym. |
+| Ranking of the interview styles across oracle users | Whether the ranking of the interview styles is the same for the three oracle users. |
+
+The decision of an oracle user comes from an LLM, so a person checks it before elicitation
+recall is reported. The person annotates 100 to 150 turns from a first batch of saved
+Interviews, in two steps for each turn.
+
+1. The person sees the Interview up to the question, and the hidden requirements that remain.
+   The person marks which of them the question asks for. The decision of the oracle user is
+   hidden.
+2. The person then sees the reply and marks five points. The reply states each released
+   requirement correctly and in full. It reveals no requirement that was not released. It does
+   not volunteer what the question did not ask for. It follows the rules of its oracle user. It
+   does not contradict earlier replies, except where the Forgetful oracle user is meant to.
+
+The agreement on step 1 is reported as Cohen's kappa. If it is below 0.6, the oracle prompt is
+revised and the check is repeated. The value 0.6 is provisional.
+
+Experts also compare two Specifications for the same case in blind pairs ([Zhou et al., 2026]).
+They say which Specification is better overall, and which has the better Test Cases.
+
+### Experiment 3: User scores
+
+The user sees three scores for the Test Cases of a Specification. They are shown separately,
+and how to combine them into one score is not decided. This experiment makes no new Wizard
+runs. It checks each score against the human labels of experiment 1 and the choices of the
+experts in experiment 2: does the Specification with the higher score win the blind pair on
+Test Cases?
+
+#### Coverage
+
+Do the measured Expected Behaviours have enough Test Cases?
+
+- The ratio of an Expected Behaviour is its Test Cases divided by its recommended number of Test
+  Cases, with a maximum of 1. Wizard gives the recommended number.
+- Coverage is the average of the ratio over the measured Expected Behaviours.
+- Each Expected Behaviour has a colour. Green means that it has its recommended number of Test
+  Cases. Yellow means that it has some Test Cases but fewer. Red means that it has none.
+
+After the Test Case judge is validated, Coverage counts only the Test Cases that the judge
+accepts. Until then, Coverage counts every Test Case.
+
+#### Groundedness
+
+Does each Test Case test its Expected Behaviour? Groundedness is the share of Test Cases that
+the Test Case judge accepts.
+
+The Test Case judge is an LLM. It answers three yes or no questions for each pair of a Test Case
+and an Expected Behaviour, and it accepts the pair when all three answers are yes.
+
+1. Does the Test Case test the Expected Behaviour?
+2. Does the Test Case avoid giving away the finding?
+3. Do the fixtures fit the Test Case?
+
+A person answers the same three questions on a labelled set, which includes pairs that are bad
+on purpose. Groundedness is not shown until the judge agrees with these labels.
+
+#### Distinctness
+
+Do the Test Cases differ from each other? Distinctness is three Vendi scores
+([Friedman and Dieng, 2023]), each computed from text embeddings over the Test Cases.
+
+- One score on the Persona of each Test Case.
+- One score on the Scenario of each Test Case.
+- One score on the Persona and the Scenario together.
+
+Each score is reported as the effective number of distinct items, and as that number divided by
+the number of Test Cases. A pair of Persona and Scenario that repeats is reported.
+
+Distinctness needs no human check, because code computes it.
+
+### Code structure
+
+```text
+packages/wizard/src/metis/wizard/metrics/     The user scores. They read a finished specification.yaml.
+                                              Wizard and the testbed use the same code.
+
+packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the commands, the runs, the
+                                              drivers that play the user, and the scoring.
+
+packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
+    cases/                                    The cases, each with its inputs and its reference Specification.
+    experiments/                              What each experiment runs, and its results.
+    annotations/                              The human labels.
+    reviewer/                                 The local page to review the cases.
+
+packages/testbed/results/                     The output of each run. Git does not track it.
+packages/testbed/AGENTS.md                    The ground rules.
+```
+
+### References
+
+- [Adcock and Collier, 2001]. Measurement Validity: A Shared Standard for Qualitative and Quantitative Research.
+- [Agarwal et al., 2026]. AI-Assisted Systematization for Evaluating GenAI Systems.
+- [Bean et al., 2025]. Measuring what Matters: Construct Validity in Large Language Model Benchmarks.
+- [Chouldechova et al., 2024]. A Shared Standard for Valid Measurement of Generative AI Systems' Capabilities, Risks, and Impacts.
+- [Fogliato et al., 2026]. ASSERT: A Measurement Pipeline for GenAI Audits.
+- [Friedman and Dieng, 2023]. The Vendi Score: A Diversity Evaluation Metric for Machine Learning.
+- [Jacobs and Wallach, 2021]. Measurement and Fairness.
+- [Jin et al., 2026]. ReqElicitGym: An Evaluation Environment for Interview Competence in Conversational Requirements Elicitation.
+- [Korn et al., 2025]. LLMREI: Automating Requirements Elicitation Interviews with LLMs.
+- [Lucassen et al., 2016]. Improving Agile Requirements: The Quality User Story Framework and Tool.
+- [Salaudeen et al., 2025]. Measurement to Meaning: A Validity-Centered Framework for AI Evaluation.
+- [van Lamsweerde, 2001]. Goal-Oriented Requirements Engineering: A Guided Tour.
+- [Zhou et al., 2026]. An Empirical Study of Automating Agent Evaluation.
+
+[Adcock and Collier, 2001]: https://polisci.berkeley.edu/sites/default/files/people/u3827/APSR2001-Validity.pdf
+[Agarwal et al., 2026]: https://arxiv.org/abs/2605.26001
+[Bean et al., 2025]: https://arxiv.org/abs/2511.04703
+[Chouldechova et al., 2024]: https://arxiv.org/abs/2412.01934
+[Fogliato et al., 2026]: https://arxiv.org/abs/2608.13840
+[Friedman and Dieng, 2023]: https://arxiv.org/abs/2210.02410
+[Jacobs and Wallach, 2021]: https://arxiv.org/abs/1912.05511
+[Jin et al., 2026]: https://arxiv.org/abs/2602.18306
+[Korn et al., 2025]: https://arxiv.org/abs/2507.02564
+[Lucassen et al., 2016]: https://link.springer.com/article/10.1007/s00766-016-0250-x
+[Salaudeen et al., 2025]: https://arxiv.org/abs/2505.10573
+[van Lamsweerde, 2001]: https://webperso.info.ucl.ac.be/~avl/files/RE01.pdf
+[Zhou et al., 2026]: https://arxiv.org/abs/2605.11378
+
 ## Run and compare versions
 
 From the repository root, configure `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and an
