@@ -149,6 +149,13 @@ def test_the_queue_of_a_given_size_is_a_sample_with_the_share_of_bad_pairs() -> 
     assert kinds == {None: 2, "other_expected_behaviour": 1, "other_fixtures": 1}
 
 
+def test_a_size_above_the_claimed_pairs_keeps_the_share_of_bad_pairs() -> None:
+    queue = build_queue({"library": library_desk()}, size=40, bad_share=0.5)
+
+    kinds = Counter(item.metadata.get("bad_pair") for item in queue.items)
+    assert kinds == {None: 4, "other_expected_behaviour": 2, "other_fixtures": 2}
+
+
 def test_one_kind_fills_the_share_when_the_other_kind_has_too_few_pairs() -> None:
     queue = build_queue({"library": library_desk()}, bad_share=0.64)
 
