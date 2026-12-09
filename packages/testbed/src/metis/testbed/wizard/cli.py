@@ -28,8 +28,11 @@ from metis.testbed.wizard.evaluation import (
     detect_target_version,
     run_evaluation,
 )
+from metis.testbed.wizard.profile_match import print_profile_match
 from metis.testbed.wizard.similarity_threshold import (
+    THRESHOLD_PATH,
     queue_command,
+    read_threshold,
     threshold_command,
 )
 from metis.wizard import InterviewerUnavailable
@@ -97,10 +100,19 @@ def wizard(
         Path,
         typer.Option(file_okay=False, help="Directory for immutable results."),
     ] = DEFAULT_RESULTS,
+    similarity_threshold: Annotated[
+        Path,
+        typer.Option(
+            dir_okay=False,
+            help="File of the confirmed similarity threshold. The run reports "
+            "no Profile recall and no Profile precision when it does not exist.",
+        ),
+    ] = THRESHOLD_PATH,
 ) -> None:
     """Evaluate the Wizard with every Test Case in config.yaml."""
     try:
         version = target_version or detect_target_version(REPOSITORY_ROOT)
+        threshold = read_threshold(similarity_threshold)
         interviewer = GatewayInterviewer()
     except (InterviewerUnavailable, ValueError) as exc:
         console.print(f"[red]Cannot start Wizard evaluation:[/red] {exc}")
@@ -131,6 +143,7 @@ def wizard(
             ),
             target=MetisWizardTarget(interviewer),
             interaction=OneShotInteraction(),
+            threshold=threshold,
             on_progress=show_progress,
         )
     table = Table(title=f"Wizard evaluation · {record.target_version}")
@@ -163,6 +176,7 @@ def wizard(
         "",
     )
     console.print(table)
+    print_profile_match(record, _score)
     _print_behaviour_nn(record)
     for result in record.cases:
         if result.error:

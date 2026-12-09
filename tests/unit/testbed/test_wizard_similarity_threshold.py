@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import io
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 import yaml
+from rich.console import Console
 from typer.testing import CliRunner
 
 from metis.core.profile import Behaviour, Criterion, Feature, Target
@@ -19,13 +22,23 @@ from metis.testbed.wizard.annotation import (
 )
 from metis.testbed.wizard.calculation import FolderScores
 from metis.testbed.wizard.cli import app
-from metis.testbed.wizard.contracts import ProfileMatch
+from metis.testbed.wizard.contracts import (
+    EvaluationRecord,
+    EvaluationRequest,
+    ProfileMatch,
+    SimilarityThreshold,
+    WizardInput,
+    WizardState,
+)
 from metis.testbed.wizard.embeddings import text_hash
-from metis.testbed.wizard.scoring import (
-    compare_specifications,
+from metis.testbed.wizard.evaluation import OneShotInteraction, run_evaluation
+from metis.testbed.wizard.profile_match import (
+    NO_THRESHOLD,
     pooled_profile_match,
+    print_profile_match,
     profile_match,
 )
+from metis.testbed.wizard.scoring import compare_specifications
 from metis.testbed.wizard.similarity_threshold import (
     LabelledPairing,
     MatchingErrors,
@@ -481,3 +494,176 @@ def test_a_threshold_is_saved_only_when_a_person_confirms_it(tmp_path: Path) -> 
         "missed_matches": 1,
         "error_rate": 0.25,
     }
+
+
+REFERENCE = {"Refunds": {"States the status": ["Correct"]}, "Opening hours": {}}
+GENERATED = {"Refund status": {"Reports the status": ["Accurate"]}, "Delivery": {}}
+
+
+class InventedWizard:
+    """Return one invented Specification for every case."""
+
+    name = "invented-wizard"
+
+    def start(self, evidence: WizardInput) -> WizardState:
+        return WizardState(
+            raw=None,
+            specification=_specification(GENERATED),
+            outcome="awaiting_response",
+            stage="clarify",
+            pending={"type": "chat"},
+        )
+
+    def respond(self, state: WizardState, response: object) -> WizardState:
+        raise AssertionError("The Interview is skipped.")
+
+    def end(self, state: WizardState) -> WizardState:
+        return WizardState(
+            raw=None, specification=state.specification, outcome="done", stage="done"
+        )
+
+
+class InventedEmbedder:
+    model = "invented-embedding-model"
+    endpoint_hash = "invented-endpoint"
+
+    def embed(self, text: str) -> list[float]:
+        return [float(len(text)), 1.0]
+
+
+def _threshold(
+    embedding_model: str = "invented-embedding-model",
+) -> SimilarityThreshold:
+    return SimilarityThreshold(
+        value=0.7,
+        embedding_model=embedding_model,
+        queue="similarity-pairs.queue.json",
+        labelled_pairings=50,
+        false_matches=1,
+        missed_matches=3,
+        error_rate=0.08,
+        confirmed_at=datetime(2026, 12, 1, tzinfo=UTC),
+    )
+
+
+def _run(
+    tmp_path: Path, *, threshold: SimilarityThreshold | None, embedded: bool = False
+) -> tuple[EvaluationRecord, Path]:
+    case = tmp_path / "cases" / "invented-case"
+    (case / "inputs/full").mkdir(parents=True)
+    (case / "outputs/reference").mkdir(parents=True)
+    (case / "inputs/full/prompt.md").write_text("An invented product.")
+    (case / "outputs/reference/specification.yaml").write_text(
+        yaml.safe_dump(_specification(REFERENCE).model_dump(mode="json"))
+    )
+    config = tmp_path / "cases" / "config.yaml"
+    config.write_text(
+        yaml.safe_dump(
+            {
+                "id": "invented",
+                "version": 1,
+                "component": "wizard",
+                "cases": ["invented-case"],
+            }
+        )
+    )
+    return run_evaluation(
+        EvaluationRequest(
+            config_path=config, results_root=tmp_path / "results", target_version="v1"
+        ),
+        target=InventedWizard(),
+        interaction=OneShotInteraction(),
+        similarity=None if embedded else FixedSimilarity(REFUND_SIMILARITY),
+        threshold=threshold,
+        clock=lambda: datetime(2026, 12, 1, tzinfo=UTC),
+    )
+
+
+def _printed(record: EvaluationRecord, monkeypatch: pytest.MonkeyPatch) -> str:
+    stream = io.StringIO()
+    monkeypatch.setattr(
+        "metis.testbed.wizard.profile_match.console", Console(file=stream, width=200)
+    )
+    print_profile_match(record, lambda value: f"{value:.3f}")
+    return stream.getvalue()
+
+
+def test_a_run_reports_the_profile_match_at_the_confirmed_threshold(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record, output = _run(tmp_path, threshold=_threshold())
+
+    half = ProfileMatch(
+        matched=1, reference_count=2, generated_count=2, recall=0.5, precision=0.5
+    )
+    expected = {
+        "features": half,
+        "behaviours": ProfileMatch(
+            matched=0, reference_count=1, generated_count=1, recall=0.0, precision=0.0
+        ),
+        "criteria": ProfileMatch(
+            matched=1, reference_count=1, generated_count=1, recall=1.0, precision=1.0
+        ),
+    }
+    assert record.similarity_threshold == _threshold()
+    assert record.cases[0].profile_match == expected
+    assert record.profile_match == expected
+    saved = EvaluationRecord.model_validate_json((output / "run.json").read_text())
+    assert saved == record
+    report = (output / "report.md").read_text()
+    assert "similarity threshold 0.700" in report
+    assert "The error rate of the matching is 0.080." in report
+    assert "| invented-case | 0.500 | 0.500 | 0.000 | 0.000 | 1.000 | 1.000 |" in report
+    assert (
+        "| All cases, items pooled | 0.500 | 0.500 | 0.000 | 0.000 | 1.000 | 1.000 |"
+        in report
+    )
+    printed = _printed(record, monkeypatch)
+    assert "at the similarity threshold 0.700" in printed
+    row = next(line for line in printed.splitlines() if "Expected Behaviour" in line)
+    assert [cell.strip() for cell in row.split("│")[1:-1]] == [
+        "invented-case",
+        "Expected Behaviour",
+        "0",
+        "1",
+        "1",
+        "0.000",
+        "0.000",
+    ]
+
+
+def test_a_run_without_a_confirmed_threshold_reports_no_profile_match(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record, output = _run(tmp_path, threshold=None)
+
+    assert record.similarity_threshold is None
+    assert record.profile_match == {}
+    assert record.cases[0].profile_match == {}
+    report = (output / "report.md").read_text()
+    assert NO_THRESHOLD in report
+    assert "recall |" not in report
+    printed = _printed(record, monkeypatch)
+    assert "are not reported" in printed
+    assert "Recall" not in printed
+
+
+@pytest.mark.parametrize(
+    ("embedding_model", "applied"),
+    [("invented-embedding-model", True), ("another-model", False)],
+)
+def test_a_threshold_applies_only_to_a_run_with_its_embedding_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    embedding_model: str,
+    applied: bool,
+) -> None:
+    monkeypatch.setattr(
+        "metis.testbed.wizard.embeddings.GatewayEmbedder", InventedEmbedder
+    )
+
+    record, _ = _run(tmp_path, threshold=_threshold(embedding_model), embedded=True)
+
+    assert record.cases[0].error is None
+    assert (record.similarity_threshold is not None) is applied
+    assert bool(record.profile_match) is applied

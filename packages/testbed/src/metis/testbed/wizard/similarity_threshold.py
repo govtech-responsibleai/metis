@@ -35,7 +35,7 @@ from metis.testbed.wizard.annotation import (
 from metis.testbed.wizard.calculation import TESTBED_ROOT, FolderScores
 from metis.testbed.wizard.contracts import SimilarityThreshold
 from metis.testbed.wizard.embeddings import text_hash
-from metis.testbed.wizard.scoring import PROFILE_LEVELS
+from metis.testbed.wizard.profile_match import PROFILE_LEVELS
 
 ANNOTATIONS = TESTBED_ROOT / "wizard/annotations"
 QUEUE_NAME = "similarity-pairs"
@@ -43,11 +43,6 @@ THRESHOLD_SUFFIX = ".threshold.json"
 THRESHOLD_PATH = ANNOTATIONS / f"{QUEUE_NAME}{THRESHOLD_SUFFIX}"
 QUEUE_SIZE = 50
 SIMILARITY_BANDS = 5
-LEVEL_TITLES = {
-    "features": "Feature",
-    "behaviours": "Expected Behaviour",
-    "criteria": "Criterion",
-}
 
 _T = TypeVar("_T")
 
@@ -419,8 +414,8 @@ def threshold_command(
     for heading in ("Labelled", "False matches", "Missed matches", "Error rate"):
         table.add_column(heading, justify="right")
     rows = [
-        (LEVEL_TITLES[level], [item for item in labelled if item.level == level])
-        for level in PROFILE_LEVELS
+        (title, [item for item in labelled if item.level == level])
+        for level, title in PROFILE_LEVELS.items()
     ]
     for title, members in [*rows, ("All levels", labelled)]:
         errors = matching_errors(members, chosen)
