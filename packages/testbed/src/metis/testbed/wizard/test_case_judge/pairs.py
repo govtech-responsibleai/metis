@@ -237,9 +237,10 @@ def build_queue(
 
     `bad_share` of the items are bad pairs, in equal numbers for each kind while
     the Specifications give enough of each. Without `size`, the queue has every
-    claimed pair. With `size`, it has a random sample of that many items. The
-    queue is smaller when the Specifications give fewer pairs. The order of the
-    items is random, and `seed` fixes the sample and the order.
+    claimed pair. With `size`, it has a random sample of that many items. When
+    the Specifications give too few claimed pairs for `size`, the queue has every
+    claimed pair and is smaller, so that the share of bad pairs stays. The order
+    of the items is random, and `seed` fixes the sample and the order.
     """
     if size is not None and size < 1:
         raise ValueError("The size of the queue must be at least 1.")
@@ -253,9 +254,9 @@ def build_queue(
     )
     if not claimed:
         raise ValueError("The Specifications have no Test Case with a link.")
-    if size is None:
-        bad_count = round(len(claimed) * bad_share / (1 - bad_share))
+    if size is None or size - round(size * bad_share) > len(claimed):
         claimed_count = len(claimed)
+        bad_count = round(claimed_count * bad_share / (1 - bad_share))
     else:
         bad_count = round(size * bad_share)
         claimed_count = size - bad_count
@@ -263,10 +264,7 @@ def build_queue(
         rng.sample(items, len(items)) for items in bad_pairs(specifications).values()
     ]
     bad = _distinct(item for group in zip_longest(*by_kind) for item in group if item)
-    items = [
-        *rng.sample(claimed, min(claimed_count, len(claimed))),
-        *bad[:bad_count],
-    ]
+    items = [*rng.sample(claimed, claimed_count), *bad[:bad_count]]
     rng.shuffle(items)
     return AnnotationQueue(check=TEST_CASE_JUDGE.id, items=items)
 
