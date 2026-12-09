@@ -31,7 +31,7 @@ from metis.wizard.contracts.documents import (
 # resolves the annotation at runtime and a TYPE_CHECKING-only import leaves InterviewState
 # "not fully defined". See AGENTS.md — Coding Conventions.
 from metis.wizard.domain.permissions import InterviewStep
-from metis.wizard.domain.specification import Specification
+from metis.wizard.domain.specification import BehaviourRatings, Specification
 
 # The most recent clarification messages kept for model context. Older messages are trimmed after each
 # accepted operation: they are prose the model no longer needs, not a display transcript a door
@@ -143,9 +143,21 @@ class InterviewState(BaseModel):
     # state, so the shared Specification schema does not change.
     excluded_tasks: set[str] = Field(default_factory=set)
     issued_ids: set[str] = Field(default_factory=set)
+    # The first ratings that the model gave, by Behaviour id. The Specification holds the
+    # current ratings, so the two together show how often a user changes a first rating.
+    first_ratings: dict[str, BehaviourRatings] = Field(default_factory=dict)
     # The one live screen, or None between the finish and a fresh start. It carries its own
     # `request_id` and `stage`; the state stores neither separately.
     pending: AnyRequest | None = None
+
+    def changed_first_ratings(self) -> list[str]:
+        """The Behaviours whose current ratings differ from the first ratings, by id."""
+        return [
+            behaviour.id
+            for behaviour in self.specification.behaviours()
+            if behaviour.id in self.first_ratings
+            and behaviour.ratings != self.first_ratings[behaviour.id]
+        ]
 
     @field_validator("pending", mode="before")
     @classmethod

@@ -84,6 +84,7 @@ def test_the_state_carries_only_client_held_control_data() -> None:
         "excluded_tasks",
         "user_typed",
         "issued_ids",
+        "first_ratings",
         "pending",
     }
 

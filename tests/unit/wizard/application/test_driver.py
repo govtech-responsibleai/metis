@@ -13,8 +13,10 @@ from metis.wizard.application.driver import StepDriver
 from metis.wizard.application.patch_review import PatchScope
 from metis.wizard.application.readiness import scenario_readiness
 from metis.wizard.contracts import (
+    CardText,
     ChatRequest,
     ChatResponse,
+    ChoiceRequest,
     ChoiceResponse,
     FormRequest,
     InterviewDocument,
@@ -28,7 +30,13 @@ from metis.wizard.contracts import (
     WarningSource,
 )
 from metis.wizard.domain.permissions import InterviewStep, PatchReason
-from metis.wizard.domain.specification import Behaviour, collect_specification_ids
+from metis.wizard.domain.recommended_test_cases import recommended_test_cases
+from metis.wizard.domain.specification import (
+    Behaviour,
+    BehaviourRatings,
+    Rating,
+    collect_specification_ids,
+)
 from tests.fixtures.wizard.context import interview_context
 from tests.fixtures.wizard.scripted import ScriptedInterviewer
 from tests.fixtures.wizard.specifications import research_assistant
@@ -455,7 +463,12 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
 
     form = state.pending
     assert form is not None and form.target == "F-2"
-    assert [field.id for field in form.fields] == ["name", "description"]
+    assert [field.id for field in form.fields] == [
+        "name",
+        "description",
+        "importance",
+        "complexity",
+    ]
     before_t1 = [behaviour.id for behaviour in specification.feature("F-1").behaviours]  # type: ignore[union-attr]
     driver.handle(
         state,
@@ -464,11 +477,16 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
             values={
                 "name": "Recover gracefully",
                 "description": "Stops safely after a failed search.",
+                "importance": "high",
+                "complexity": "medium",
             }
         ),
     )
 
     added = specification.feature("F-2").behaviours[-1]  # type: ignore[union-attr]
+    assert added.ratings == BehaviourRatings(
+        importance=Rating.HIGH, complexity=Rating.MEDIUM
+    )
     assert (added.id, added.name, added.description) == (
         "EB-4",
         "Recover gracefully",
@@ -480,6 +498,7 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
     ] == before_t1  # type: ignore[union-attr]
     assert {"EB-4"} <= state.issued_ids
     assert {"EB-4"} <= state.user_typed
+    assert "EB-4" not in state.first_ratings
 
 
 def test_a_behaviour_form_with_a_stale_or_missing_feature_target_changes_nothing() -> (
@@ -1030,7 +1049,12 @@ def test_missing_criteria_are_drafted_only_for_measured_gaps() -> None:
                     Patch(
                         op=PatchOp.ADD,
                         path="features[F-1].behaviours",
-                        value={"name": "Polite", "description": "Answers politely."},
+                        value={
+                            "name": "Polite",
+                            "description": "Answers politely.",
+                            "importance": "medium",
+                            "complexity": "medium",
+                        },
                     )
                 ],
             )
@@ -1176,7 +1200,12 @@ def test_model_output_is_scoped_and_a_removal_takes_its_test_cases() -> None:
                 Patch(
                     op=PatchOp.ADD,
                     path="features[F-1].behaviours",
-                    value={"name": "Extra", "description": "Model added."},
+                    value={
+                        "name": "Extra",
+                        "description": "Model added.",
+                        "importance": "medium",
+                        "complexity": "medium",
+                    },
                 )
             )
             return result
@@ -1312,6 +1341,8 @@ def test_direct_behaviour_edit_preserves_identity_selection_and_task_references(
             values={
                 "name": "Cite evidence",
                 "description": "Use the supplied evidence.",
+                "importance": "high",
+                "complexity": "low",
             }
         ),
     )
@@ -1319,8 +1350,80 @@ def test_direct_behaviour_edit_preserves_identity_selection_and_task_references(
     assert behaviour is not None
     assert behaviour.name == "Cite evidence" and behaviour.measured
     assert behaviour.description == "Use the supplied evidence."
+    assert behaviour.ratings == BehaviourRatings(
+        importance=Rating.HIGH, complexity=Rating.LOW
+    )
     assert [task.model_dump() for task in specification.tasks] == before_tasks
     assert "EB-1" in state.user_typed
+
+
+def _drafted_behaviours() -> tuple[StepDriver, ApplicationDriverState, ChoiceRequest]:
+    driver = StepDriver(interviewer=ScriptedInterviewer())
+    state = driver_state(
+        specification=Specification(
+            target=Target(name="X", description="An assistant.", users="Analysts")
+        ),
+        step=InterviewStep.BEHAVIOURS,
+    )
+    screen = driver.compose(state)
+    assert isinstance(screen, ChoiceRequest)
+    return driver, state, screen
+
+
+def _rate(driver, state, screen, behaviour_id: str, importance: str) -> None:
+    from metis.wizard.contracts import FormResponse
+
+    state.pending = screen
+    edit = offered(screen, "edit", behaviour_id)
+    driver.handle(state, screen, ChoiceResponse(selected=[str(edit.id)]))
+    form = state.pending
+    values = {field.id: field.value for field in form.fields}
+    driver.handle(
+        state, form, FormResponse(values={**values, "importance": importance})
+    )
+
+
+def test_a_drafted_behaviour_shows_its_ratings_and_recommended_test_cases() -> None:
+    _driver, state, screen = _drafted_behaviours()
+
+    behaviour = state.specification.behaviour("EB-1")
+    assert behaviour is not None and behaviour.ratings is not None
+    card = next(card for card in screen.cards if card.id == "EB-1")
+    texts = [c.text for c in card.components if isinstance(c, CardText)]
+    assert any(
+        behaviour.ratings.importance.capitalize() in text
+        and f"Recommended Test Cases: {recommended_test_cases(behaviour.ratings)}"
+        in text
+        for text in texts
+    )
+
+
+def test_a_user_change_of_a_first_rating_is_recorded() -> None:
+    driver, state, screen = _drafted_behaviours()
+    first = state.specification.behaviour("EB-1").ratings  # type: ignore[union-attr]
+    assert first == BehaviourRatings(importance=Rating.MEDIUM, complexity=Rating.MEDIUM)
+    assert state.changed_first_ratings() == []
+
+    _rate(driver, state, screen, "EB-1", "high")
+
+    behaviour = state.specification.behaviour("EB-1")
+    assert behaviour is not None and behaviour.ratings is not None
+    assert behaviour.ratings.importance is Rating.HIGH
+    assert state.first_ratings["EB-1"] == first
+    assert state.changed_first_ratings() == ["EB-1"]
+
+    _rate(driver, state, driver.compose(state), "EB-1", "medium")
+
+    assert state.changed_first_ratings() == []
+
+
+def test_a_behaviour_form_with_an_unknown_rating_stays_open() -> None:
+    driver, state, screen = _drafted_behaviours()
+
+    _rate(driver, state, screen, "EB-1", "extreme")
+
+    assert isinstance(state.pending, FormRequest)
+    assert state.changed_first_ratings() == []
 
 
 # ── a typed Criterion from a Behaviour's "+": exact text, then matched ──────
@@ -1974,7 +2077,12 @@ def test_the_gateway_and_the_driver_get_the_same_review(monkeypatch) -> None:
             Patch(
                 op=PatchOp.ADD,
                 path="features[F-1].behaviours",
-                value={"name": "Polite", "description": "Answers politely."},
+                value={
+                    "name": "Polite",
+                    "description": "Answers politely.",
+                    "importance": "medium",
+                    "complexity": "medium",
+                },
             ),
             "draft_criteria",
         ),

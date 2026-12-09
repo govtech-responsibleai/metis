@@ -134,10 +134,14 @@ class ScriptedInterviewer:
                             {
                                 "name": "Source citations",
                                 "description": "Cites a source for every claim",
+                                "importance": "medium",
+                                "complexity": "medium",
                             },
                             {
                                 "name": "Concise answers",
                                 "description": "Keeps answers short",
+                                "importance": "medium",
+                                "complexity": "medium",
                             },
                         ],
                     },
@@ -152,6 +156,8 @@ class ScriptedInterviewer:
                             {
                                 "name": "Failure recovery",
                                 "description": "Stops after repeated failures",
+                                "importance": "medium",
+                                "complexity": "medium",
                             }
                         ],
                     },

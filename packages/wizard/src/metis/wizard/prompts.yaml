@@ -162,7 +162,17 @@ system:
       path: features
       value: {"name": "…",
               "description": "…",
-              "behaviours": [{"name": "…", "description": "…"}]}
+              "behaviours": [{"name": "…", "description": "…",
+                              "importance": "…", "complexity": "…"}]}
+
+    Each Behaviour draft has an `importance` and a `complexity`. Each one is `low`, `medium`,
+    or `high`. Importance is how much it matters that the target does this correctly: the harm
+    or the cost to the users when it fails. Complexity is how many different situations the
+    target must handle to do this: the inputs, the steps, and the conditions that change what a
+    correct result is. Rate each Behaviour from the evidence about this target. Do not give
+    every Behaviour the same ratings. The wizard uses the two ratings to recommend a number of
+    Test Cases for the Behaviour. Give the ratings only in a Behaviour draft. Never SET them on
+    an existing Behaviour. The user corrects them in the form of the Behaviour.
 
     Mirror that shape, and the shape of anything already in the document. The wizard allocates
     collision-free ids across the current specification.
@@ -495,6 +505,18 @@ model_calls:
     the target's response shows whether the Behaviour held. Leave out a Behaviour that the
     situation does not reach. Do not list every Behaviour by default. Together the Tasks must
     cover every Behaviour with measured=true. Use only ids from the document.
+
+    The wizard recommends a number of Test Cases for each measured Behaviour, from its
+    importance and its complexity. Each line gives a Behaviour id and its number:
+
+    <recommended_test_cases>
+    $recommended_test_cases
+    </recommended_test_cases>
+
+    Try to give each Behaviour at least that many Tasks that name it in `behaviour_refs`, counting
+    the existing Tasks. Keep every rule above: a Task names a Behaviour only when its pair
+    really tests the Behaviour. When the Scenarios and Personas do not allow the number, give
+    as many as they allow.
 
     Do not set files or trial counts. The user selects the Test Cases to run, chooses their
     files, and sets the trial count.

@@ -29,6 +29,7 @@ from metis.wizard.contracts import (
 )
 from metis.wizard.contracts.grader_spec import GraderSpec
 from metis.wizard.contracts.interview_state import InterviewMessage, Perspective
+from metis.wizard.domain.specification import BehaviourRatings, Rating
 from tests.fixtures.wizard.context import interview_context
 from tests.fixtures.wizard.specifications import desk_handover, research_assistant
 
@@ -318,6 +319,20 @@ def test_clarify_progress_values_are_substituted_into_the_template(
 
 
 # --- model-call input contracts --------------------------------------------
+
+
+def test_the_test_case_call_receives_the_recommended_count_of_each_rated_behaviour() -> (
+    None
+):
+    specification = research_assistant()
+    rated = specification.measured_behaviours()[0]
+    rated.ratings = BehaviourRatings(importance=Rating.HIGH, complexity=Rating.HIGH)
+
+    prompt = prompts.test_cases(specification, context=interview_context())
+
+    assert (
+        _xml_content(prompt.user, "recommended_test_cases").strip() == f"{rated.id}: 5"
+    )
 
 
 @pytest.mark.parametrize("perspective", [Perspective.END_USER, Perspective.SECURITY])

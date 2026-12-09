@@ -47,7 +47,15 @@ CRITERION = {
         (
             PatchScope.exactly({"personas"}, {PatchOp.ADD}),
             add("personas", PERSONA),
-            add("features[F-1].behaviours", {"name": "Extra", "description": "x"}),
+            add(
+                "features[F-1].behaviours",
+                {
+                    "name": "Extra",
+                    "description": "x",
+                    "importance": "medium",
+                    "complexity": "medium",
+                },
+            ),
         ),
         # Clarify writes the Target prose only.
         (
