@@ -111,6 +111,13 @@ def test_the_form_of_an_owned_address_decides_its_operations(step, glob) -> None
         # An address in no table.
         ("target.invented_field", SET, "x", True, PatchReason.NOT_WRITABLE),
         ("scenarios[S-1].fixtures", SET, [], True, PatchReason.NOT_WRITABLE),
+        (
+            "features[F-1].behaviours[EB-1].ratings",
+            SET,
+            {"importance": "high", "complexity": "high"},
+            True,
+            PatchReason.NOT_WRITABLE,
+        ),
     ],
 )
 def test_each_change_is_allowed_or_refused_with_its_reason(
