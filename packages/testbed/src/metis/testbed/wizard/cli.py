@@ -28,6 +28,10 @@ from metis.testbed.wizard.evaluation import (
     detect_target_version,
     run_evaluation,
 )
+from metis.testbed.wizard.similarity_threshold import (
+    queue_command,
+    threshold_command,
+)
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
 
@@ -52,6 +56,13 @@ app.add_typer(eval_app, name="eval")
 app.add_typer(check_app, name="check")
 eval_app.command("embed")(embed_folder)
 eval_app.command("score")(score_folder)
+matcher_app = typer.Typer(
+    help="Check the matcher of the Profile match: queue the pairings to label, "
+    "and set the similarity threshold from the labels."
+)
+check_app.add_typer(matcher_app, name="matcher")
+matcher_app.command("queue")(queue_command)
+matcher_app.command("threshold")(threshold_command)
 
 
 def _score(value: float | None) -> str:
