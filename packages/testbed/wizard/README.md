@@ -294,6 +294,90 @@ Coverage = (0.5 + 1.0) / 2 = 0.75.
 Coverage is an error when a measured Expected Behaviour has no ratings, or when no Expected
 Behaviour is measured. The code does not replace a missing rating with a default.
 
+### Coverage curve
+
+`metis.wizard.metrics.coverage_curve.coverage_curve` computes the efficiency curve of Coverage
+from a loaded `specification.yaml`. It makes no model call. The curve answers one question: how
+much Coverage can k Test Cases reach? It counts the same pairs as Coverage, and the input
+`accepted` has the same meaning.
+
+**The formula.** For a set S of Test Cases, with the measured Expected Behaviours 1 to n and all
+N Test Cases of the Specification:
+
+```text
+ratio(i, S)   = min(number of Test Cases in S that name i / recommended_test_cases(i), 1)
+Coverage(S)   = (ratio(1, S) + ... + ratio(n, S)) / n
+Coverage@k    = the highest Coverage(S) of all sets S of k Test Cases
+Tests@90      = the smallest k with Coverage@k >= 0.9 * Coverage@N
+```
+
+Point k of the curve is Coverage@k, for k from 1 to N. The last point, Coverage@N, is the
+Coverage of the Specification. Each point is exact: no set of k Test Cases reaches more.
+
+A worked example with the Specification of the Coverage example. EB-1 has 4 recommended Test
+Cases, and TC-001 and TC-002 name it. EB-3 has 1 recommended Test Case, and TC-003 names it.
+One Test Case for EB-3 adds 1 / (2 * 1) = 0.5. One Test Case for EB-1 adds 1 / (2 * 4) = 0.125.
+
+| k | Best set | Coverage@k |
+|---|---|---|
+| 1 | TC-003 | 0.5 |
+| 2 | TC-001, TC-003 | 0.5 + 0.125 = 0.625 |
+| 3 | TC-001, TC-002, TC-003 | 0.625 + 0.125 = 0.75 |
+
+Tests@90 is 3, because 0.9 * 0.75 = 0.675 and only the last point reaches it.
+
+**How the code finds the best set.** It has two methods, and both are exact.
+
+- When each Test Case names one measured Expected Behaviour, one Test Case adds
+  1 / (n * recommended_test_cases(i)) until Expected Behaviour i is full. No Test Case changes
+  what another one adds. The best set of k is the k Test Cases that add the most, so the Test
+  Cases of the Expected Behaviour with the lowest recommended number come first.
+- When a Test Case names more than one measured Expected Behaviour, what it adds depends on the
+  other Test Cases in the set. The best set of k can then leave out the best single Test Case.
+  The code finds, for each fill state, the fewest Test Cases that reach it. A fill state is the
+  number of Test Cases of each Expected Behaviour, up to its recommended number. Coverage
+  depends only on the fill state, and many sets have the same one.
+
+The second method stops with an error when it needs more than 200,000 fill states. This occurs
+only for a Specification with many measured Expected Behaviours whose Test Cases name several of
+them.
+
+An example for the second method. EB-1 and EB-2 have 1 recommended Test Case, and EB-3 has 2.
+
+| Test Case | Names |
+|---|---|
+| TC-001 | EB-1, EB-2 |
+| TC-002 | EB-1, EB-3 |
+| TC-003 | EB-2, EB-3 |
+
+| k | Best set | Coverage@k |
+|---|---|---|
+| 1 | TC-001 | (1 + 1 + 0) / 3 = 0.67 |
+| 2 | TC-002, TC-003 | (1 + 1 + 1) / 3 = 1.0 |
+
+The curve counts each Test Case as one unit. It does not know how long a Test Case is or how
+much it costs to run. TODO: add the real cost of a Test Case, for example the measured turns or
+tokens from an Experiment, so that the curve shows the Coverage for the cost.
+
+As JSON:
+
+```json
+{
+  "points": [
+    {
+      "test_cases": 1,
+      "coverage": 0.5,
+      "test_case_ids": ["TC-003"]
+    }
+  ],
+  "tests_at_90": 3
+}
+```
+
+`test_case_ids` is a best set for that number of Test Cases. It leaves out a Test Case that adds
+nothing, so it can have fewer ids than `test_cases`. `coverage_at(k)` on the result gives
+Coverage@k.
+
 ### Persona and Scenario types
 
 Each Persona and each Scenario can have one type, so that code can count what kind of user and
