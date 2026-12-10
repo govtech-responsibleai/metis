@@ -183,9 +183,11 @@ def compare_with_labels(queue: QueuePath = DEFAULT_QUEUE) -> None:
         table.add_section()
         _row(table, "Accept the pair", annotator.acceptance)
         console.print(table)
-    table = Table(title="Bad pairs that the judge catches")
-    for heading in ("Kind of bad pair", "Question", "Pairs", "Caught"):
+    table = Table(title="Bad pairs that the judge and each person catch")
+    for heading in ("Kind of bad pair", "Question", "Answered by", "Pairs", "Caught"):
         table.add_column(heading)
     for bad in comparison.bad_pairs:
-        table.add_row(bad.kind, bad.question, str(bad.pairs), str(bad.caught))
+        table.add_row(
+            bad.kind, bad.question, bad.answered_by, str(bad.pairs), str(bad.caught)
+        )
     console.print(table)
