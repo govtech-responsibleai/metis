@@ -11,6 +11,7 @@ const ICONS = {
   "chevron-left": [["path", { d: "m15 18-6-6 6-6" }]],
   "chevron-right": [["path", { d: "m9 18 6-6-6-6" }]],
   "circle-alert": [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 8v4" }], ["path", { d: "M12 16h.01" }]],
+  "circle-help": [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" }], ["path", { d: "M12 17h.01" }]],
   "circle-check": [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "m9 12 2 2 4-4" }]],
   "flask-conical": [["path", { d: "M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2" }], ["path", { d: "M8.5 2h7" }], ["path", { d: "M7 16h10" }]],
   info: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 16v-4" }], ["path", { d: "M12 8h.01" }]],
@@ -42,6 +43,7 @@ const state = {
   draft: {},
   save: { status: "idle", error: "" },
   mapOpen: false,
+  help: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -196,20 +198,18 @@ function renderTabs() {
     button.setAttribute("aria-selected", String(index === state.tab));
     button.setAttribute("aria-controls", "tab-panel");
     const count = tab.items.filter((item) => labelled(tab, item)).length;
-    const text = node("span", undefined, "tab-text");
-    text.append(
+    button.title = tab.id;
+    button.append(
+      icon("list-checks"),
       node("strong", tab.check.title),
-      node("span", tab.id, "queue-name"),
-      node("span", `${count} of ${tab.items.length} labelled`, "tab-count"),
+      node("span", `${count} of ${tab.items.length}`, "tab-count"),
     );
-    button.append(icon("list-checks"), text);
     button.addEventListener("click", () => selectTab(index));
   });
 }
 
 function renderInstructions({ tab }) {
   const collapsed = localStorage.getItem(collapsedKey(tab.check)) === "true";
-  $("check-title").textContent = tab.check.title;
   $("purpose").textContent = tab.check.purpose;
   $("notes").replaceChildren(...tab.check.notes.map((note) => node("li", note)));
   $("instructions-body").hidden = collapsed;
@@ -271,10 +271,28 @@ function renderDock({ item, steps, openStep, nextQuestion, saveStatus }) {
   for (const step of steps) {
     for (const question of step.questions) {
       const group = questions.appendChild(node("div", undefined, "question"));
-      const text = group.appendChild(node("p", question.text));
+      const header = group.appendChild(node("div", undefined, "question-text"));
+      const text = header.appendChild(node("p", question.text));
       text.id = `question.${question.id}`;
       group.setAttribute("role", "group");
       group.setAttribute("aria-labelledby", text.id);
+      group.dataset.next = String(question === nextQuestion);
+      if (question.detail) {
+        const help = header.appendChild(node("button", undefined, "help"));
+        help.type = "button";
+        help.dataset.key = `help.${question.id}`;
+        help.append(icon("circle-help"));
+        help.setAttribute("aria-label", "More about this question");
+        help.setAttribute("aria-expanded", String(state.help === question.id));
+        help.setAttribute("aria-describedby", `tip.${question.id}`);
+        help.addEventListener("click", () => {
+          state.help = state.help === question.id ? null : question.id;
+          render();
+        });
+        const tip = header.appendChild(node("span", question.detail, "tip"));
+        tip.id = `tip.${question.id}`;
+        tip.setAttribute("role", "tooltip");
+      }
       const answers = group.appendChild(node("div", undefined, "answers"));
       for (const choice of ANSWERS) {
         const button = answers.appendChild(node("button"));
@@ -373,6 +391,7 @@ const SHORTCUTS = {
   arrowright: () => selectItem(state.position + 1),
   escape: () => {
     state.mapOpen = false;
+    state.help = null;
     render();
   },
 };
