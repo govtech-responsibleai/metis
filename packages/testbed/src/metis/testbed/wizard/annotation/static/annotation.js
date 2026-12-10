@@ -3,6 +3,8 @@
 const SVG = "http://www.w3.org/2000/svg";
 const ICONS = {
   "book-open": [["path", { d: "M12 7v14" }], ["path", { d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" }]],
+  "arrow-right": [["path", { d: "M5 12h14" }], ["path", { d: "m12 5 7 7-7 7" }]],
+  user: [["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" }], ["circle", { cx: 12, cy: 7, r: 4 }]],
   bot: [["path", { d: "M12 8V4H8" }], ["rect", { width: 16, height: 12, x: 4, y: 8, rx: 2 }], ["path", { d: "M2 14h2" }], ["path", { d: "M20 14h2" }], ["path", { d: "M15 13v2" }], ["path", { d: "M9 13v2" }]],
   check: [["path", { d: "M20 6 9 17l-5-5" }]],
   "chevron-down": [["path", { d: "m6 9 6 6 6-6" }]],
@@ -32,6 +34,8 @@ const SAVE_STATES = {
 };
 
 const state = {
+  // Without a name the page shows only the start form, so no label is without its annotator.
+  annotator: (localStorage.getItem("metis-annotator") ?? "").trim(),
   tabs: [],
   tab: 0,
   position: 0,
@@ -63,7 +67,7 @@ function icon(name) {
   return svg;
 }
 
-const annotator = () => $("annotator").value.trim();
+const annotator = () => state.annotator;
 const answered = (step, answers) => step.questions.every((question) => question.id in answers);
 const labelled = (tab, item) => tab.check.steps.every((step) => answered(step, tab.answers[item.id] ?? {}));
 const collapsedKey = (check) => `metis-annotation-instructions-collapsed.${check.id}`;
@@ -99,7 +103,7 @@ function view() {
     done,
     count: done.filter(Boolean).length,
     nextUnlabelled: nextUnlabelled(done, state.position),
-    nextQuestion: annotator() ? openStep.questions.find((question) => !(question.id in state.draft)) : undefined,
+    nextQuestion: openStep.questions.find((question) => !(question.id in state.draft)),
     saveStatus: waiting ? "open" : state.save.status,
   };
 }
@@ -280,12 +284,11 @@ function renderDock({ item, steps, openStep, nextQuestion, saveStatus }) {
         button.append(icon(choice.icon), choice.text);
         if (question === nextQuestion) button.append(node("kbd", choice.key));
         button.setAttribute("aria-pressed", String(state.draft[question.id] === choice.value));
-        button.disabled = !annotator() || step !== openStep;
+        button.disabled = step !== openStep;
         button.addEventListener("click", () => answer(question.id, choice.value));
       }
     }
   }
-  $("name-needed").hidden = Boolean(annotator());
   const status = SAVE_STATES[saveStatus];
   $("save-status").dataset.status = saveStatus;
   $("save-status").replaceChildren(icon(status.icon), [status.text, state.save.error].filter(Boolean).join(" "));
@@ -295,6 +298,9 @@ function render() {
   const current = view();
   // A render replaces the buttons, so the focus goes back to the button with the same key.
   const focused = document.activeElement?.dataset?.key;
+  $("start").hidden = Boolean(state.annotator);
+  $("app").hidden = !state.annotator;
+  $("annotator-name").textContent = state.annotator;
   renderTabs();
   $("tab-panel").hidden = !current;
   if (current) {
@@ -384,10 +390,20 @@ document.addEventListener("keydown", (event) => {
 });
 
 for (const slot of document.querySelectorAll("[data-icon]")) slot.replaceWith(icon(slot.dataset.icon));
-$("annotator").value = localStorage.getItem("metis-annotator") ?? "";
-$("annotator").addEventListener("change", () => {
-  localStorage.setItem("metis-annotator", annotator());
+$("start").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = $("annotator").value.trim();
+  if (!name) return;
+  state.annotator = name;
+  localStorage.setItem("metis-annotator", name);
   load();
+});
+$("change-name").addEventListener("click", () => {
+  $("annotator").value = state.annotator;
+  state.annotator = "";
+  state.tabs = [];
+  render();
+  $("annotator").select();
 });
 $("previous").addEventListener("click", () => selectItem(state.position - 1));
 $("next").addEventListener("click", () => selectItem(state.position + 1));
@@ -401,4 +417,8 @@ $("instructions-toggle").addEventListener("click", () => {
   localStorage.setItem(key, String(localStorage.getItem(key) !== "true"));
   render();
 });
-load();
+if (state.annotator) load();
+else {
+  render();
+  $("annotator").focus();
+}
