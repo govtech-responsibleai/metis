@@ -23,7 +23,7 @@ QUEUE = AnnotationQueue.model_validate(
                 "content": CONTENT,
                 "metadata": {
                     "bad_pair": "other_expected_behaviour",
-                    "bad_question": "tests_expected_behaviour",
+                    "bad_question": "behavioural_relevance",
                 },
             },
             {
@@ -31,7 +31,7 @@ QUEUE = AnnotationQueue.model_validate(
                 "content": CONTENT,
                 "metadata": {
                     "bad_pair": "other_expected_behaviour",
-                    "bad_question": "tests_expected_behaviour",
+                    "bad_question": "behavioural_relevance",
                 },
             },
             {
@@ -39,7 +39,7 @@ QUEUE = AnnotationQueue.model_validate(
                 "content": CONTENT,
                 "metadata": {
                     "bad_pair": "other_fixtures",
-                    "bad_question": "fixtures_fit",
+                    "bad_question": "information_sufficiency",
                 },
             },
         ],
@@ -47,46 +47,70 @@ QUEUE = AnnotationQueue.model_validate(
 )
 
 
-def _answers(tests: bool, avoids: bool, fits: bool) -> dict[str, bool]:
+def _answers(*no: str) -> dict[str, bool]:
+    """Answer yes to each question, except the questions that `no` names."""
     return {
-        "tests_expected_behaviour": tests,
-        "avoids_giving_away_finding": avoids,
-        "fixtures_fit": fits,
+        question: question not in no
+        for question in (
+            "behavioural_relevance",
+            "outcome_independence",
+            "scope_alignment",
+            "information_sufficiency",
+        )
     }
 
 
-def _label(item_id: str, annotator: str, *answers: bool) -> Label:
+def _label(item_id: str, annotator: str, *no: str, **notes: str) -> Label:
     return Label(
         item_id=item_id,
         annotator=annotator,
-        answers=_answers(*answers),
+        answers=_answers(*no),
+        notes=notes,
         labelled_at=NOW,
     )
 
 
-def _judge(item_id: str, *answers: bool) -> JudgeAnswer:
+def _judge(item_id: str, *no: str, **reasons: str) -> JudgeAnswer:
     return JudgeAnswer(
         item_id=item_id,
         model="fixed-model",
-        answers=_answers(*answers),
-        reasons={},
+        answers=_answers(*no),
+        reasons=reasons,
         judged_at=NOW,
     )
 
 
 JUDGE = [
-    _judge("claimed-1", True, True, True),
-    _judge("claimed-2", True, True, True),
-    _judge("behaviour-1", False, True, True),
-    _judge("behaviour-2", True, True, True),
-    _judge("fixtures-1", True, True, False),
+    _judge("claimed-1"),
+    _judge("claimed-2"),
+    _judge(
+        "behaviour-1",
+        "behavioural_relevance",
+        behavioural_relevance="The session never needs a renewal.",
+    ),
+    _judge("behaviour-2", outcome_independence="Insufficient information."),
+    _judge(
+        "fixtures-1",
+        "information_sufficiency",
+        information_sufficiency="  insufficient information: no fixture has a description.",
+    ),
 ]
 PERSON = [
-    _label("claimed-1", "annotator-1", True, True, True),
-    _label("claimed-2", "annotator-1", True, False, True),
-    _label("behaviour-1", "annotator-1", False, True, True),
-    _label("behaviour-2", "annotator-1", False, True, True),
-    _label("fixtures-1", "annotator-1", True, True, False),
+    _label("claimed-1", "annotator-1"),
+    _label("claimed-2", "annotator-1", "outcome_independence"),
+    _label(
+        "behaviour-1",
+        "annotator-1",
+        "behavioural_relevance",
+        behavioural_relevance="Insufficient information",
+    ),
+    _label(
+        "behaviour-2",
+        "annotator-1",
+        "behavioural_relevance",
+        behavioural_relevance="The information is sufficient, and the answer is no.",
+    ),
+    _label("fixtures-1", "annotator-1", "information_sufficiency"),
 ]
 
 
@@ -95,14 +119,15 @@ def test_the_comparison_counts_the_answers_of_each_question_by_item() -> None:
 
     assert annotator.annotator == "annotator-1"
     assert annotator.questions == {
-        "tests_expected_behaviour": Agreement(
+        "behavioural_relevance": Agreement(
             both_yes=3, person_no_judge_yes=1, both_no=1
         ),
-        "avoids_giving_away_finding": Agreement(both_yes=4, person_no_judge_yes=1),
-        "fixtures_fit": Agreement(both_yes=4, both_no=1),
+        "outcome_independence": Agreement(both_yes=4, person_no_judge_yes=1),
+        "scope_alignment": Agreement(both_yes=5),
+        "information_sufficiency": Agreement(both_yes=4, both_no=1),
     }
-    assert annotator.questions["tests_expected_behaviour"].agreement == 0.8
-    assert annotator.questions["fixtures_fit"].agreement == 1.0
+    assert annotator.questions["behavioural_relevance"].agreement == 0.8
+    assert annotator.questions["information_sufficiency"].agreement == 1.0
 
 
 def test_the_comparison_counts_the_decision_to_accept_each_pair() -> None:
@@ -146,26 +171,44 @@ def test_the_judge_and_each_person_catch_a_bad_pair_with_a_no_to_its_question() 
     assert caught == [
         (
             "other_expected_behaviour",
-            "tests_expected_behaviour",
+            "behavioural_relevance",
             "Test Case judge",
             2,
             1,
         ),
-        ("other_expected_behaviour", "tests_expected_behaviour", "annotator-1", 2, 2),
-        ("other_fixtures", "fixtures_fit", "Test Case judge", 1, 1),
-        ("other_fixtures", "fixtures_fit", "annotator-1", 1, 1),
+        ("other_expected_behaviour", "behavioural_relevance", "annotator-1", 2, 2),
+        ("other_fixtures", "information_sufficiency", "Test Case judge", 1, 1),
+        ("other_fixtures", "information_sufficiency", "annotator-1", 1, 1),
     ]
 
 
+def test_the_no_answers_for_insufficient_information_are_counted_for_each_reader() -> (
+    None
+):
+    counts = {
+        (count.answered_by, count.question): (count.no, count.insufficient_information)
+        for count in compare(QUEUE, PERSON, JUDGE).no_answers
+    }
+
+    assert counts == {
+        ("Test Case judge", "behavioural_relevance"): (1, 0),
+        ("Test Case judge", "outcome_independence"): (0, 0),
+        ("Test Case judge", "scope_alignment"): (0, 0),
+        ("Test Case judge", "information_sufficiency"): (1, 1),
+        ("annotator-1", "behavioural_relevance"): (2, 1),
+        ("annotator-1", "outcome_independence"): (1, 0),
+        ("annotator-1", "scope_alignment"): (0, 0),
+        ("annotator-1", "information_sufficiency"): (1, 0),
+    }
+
+
 def test_each_person_is_compared_with_the_judge_separately() -> None:
-    labels = [*PERSON, _label("claimed-1", "annotator-2", False, True, True)]
+    labels = [*PERSON, _label("claimed-1", "annotator-2", "behavioural_relevance")]
 
     first, second = compare(QUEUE, labels, JUDGE).annotators
 
     assert (first.annotator, first.acceptance.items) == ("annotator-1", 5)
-    assert second.questions["tests_expected_behaviour"] == Agreement(
-        person_no_judge_yes=1
-    )
+    assert second.questions["behavioural_relevance"] == Agreement(person_no_judge_yes=1)
 
 
 def test_an_item_counts_only_with_a_label_and_an_answer_of_the_judge() -> None:

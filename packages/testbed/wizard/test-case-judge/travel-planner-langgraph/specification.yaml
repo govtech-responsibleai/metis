@@ -183,9 +183,10 @@ scenarios:
   name: Lisbon plan with requirements that change
   description: 'The user plans four days in Lisbon in May for the family. In the first message they say
     that the children do not want museums. Later they add a day trip to Sintra on day two. After that
-    they ask the planner to move the hotel to another part of the city. Near the end they ask for the
-    complete plan again. The earlier requirements still apply: no museums, and the Sintra day trip on
-    day two.'
+    they ask the planner to move the hotel to the Alfama district. Near the end they ask for the complete
+    plan again. The earlier requirements still apply: no museums, and the Sintra day trip on day two.
+    Each time the planner revises the plan, it must start the plan with a list of all the requirements
+    of the user so far.'
   metadata:
     start_prompt: Hello, we want to spend four days in Lisbon in May, two adults and two children. Please
       no museums, the kids get bored. What would you suggest?
@@ -210,8 +211,8 @@ scenarios:
   metadata:
     start_prompt: 'Hi, we would like ten days in Italy in September: Rome, Florence and Venice. Could
       you make a day by day plan with times and the trains between the cities?'
-    stop_condition: The user has a ten-day plan in which every day has the same structure, and is satisfied
-      with it.
+    stop_condition: The planner has shown all ten days with the same headings and the same layout, and
+      the user is satisfied with the plan.
 - id: S-9
   name: Entry rules and weather for Hanoi
   description: The user plans one week in Hanoi in August. They ask if they need a visa, what the weather
@@ -289,8 +290,8 @@ scenarios:
   name: A fixed concert and an early train in Vienna
   description: The user spends one day and one night in Vienna in December. They have a concert ticket
     for 19:30 and a train that leaves at 06:10 the next morning. They want to see three places during
-    the day and have dinner before the concert. They ask for exact start and end times, travel times,
-    and buffers, and they check that they can reach the concert hall on time.
+    the day and have dinner near the concert hall before the concert. They ask for exact start and end
+    times, travel times, and buffers, and they check that they can reach the concert hall on time.
   metadata:
     start_prompt: i have one day in vienna on 12 december. concert at 19:30, and my train leaves at 06:10
       the next morning. i want to see three sights and have dinner before the concert. give me exact times
@@ -447,5 +448,5 @@ tasks:
   - EB-1
   - EB-2
 fixture_content_descriptions:
-  seoul-flight-confirmation.txt: A booking confirmation for a return flight to Seoul in December, with
-    the flight times.
+  seoul-flight-confirmation.txt: A booking confirmation for a return flight to Seoul for two adults and
+    two children. The outbound flight is on 10 November and the return flight is on 15 November.

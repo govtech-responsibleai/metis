@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from pydantic import BaseModel
+
+from metis.testbed.wizard.annotation import is_insufficient_information
 
 if TYPE_CHECKING:
     from metis.testbed.wizard.annotation import AnnotationQueue, Label
@@ -81,9 +83,49 @@ class BadPairsCaught(BaseModel):
     caught: int
 
 
+class NoAnswers(BaseModel):
+    """The no answers of one reader to one question."""
+
+    answered_by: str
+    """`JUDGE`, or the name of a person."""
+    question: str
+    no: int
+    insufficient_information: int
+    """The no answers whose reason starts with `INSUFFICIENT_INFORMATION`."""
+
+
 class JudgeComparison(BaseModel):
     annotators: list[AnnotatorAgreement]
     bad_pairs: list[BadPairsCaught]
+    no_answers: list[NoAnswers]
+
+
+class _Reading(NamedTuple):
+    """The answers of one reader for one item, and the reason for each answer."""
+
+    answers: dict[str, bool]
+    reasons: dict[str, str]
+
+
+def _no_answers(
+    reader: str, readings: list[_Reading], questions: list[str]
+) -> list[NoAnswers]:
+    result: list[NoAnswers] = []
+    for question in questions:
+        reasons = [
+            reading.reasons.get(question, "")
+            for reading in readings
+            if not reading.answers[question]
+        ]
+        result.append(
+            NoAnswers(
+                answered_by=reader,
+                question=question,
+                no=len(reasons),
+                insufficient_information=sum(map(is_insufficient_information, reasons)),
+            )
+        )
+    return result
 
 
 def compare(
@@ -94,12 +136,11 @@ def compare(
     An item counts for a person when it has a label of that person and an answer of
     the judge. A bad pair counts for the judge when the judge answered it, and for
     a person when that person labelled it. Each of them catches it with a no to the
-    question that its metadata names.
+    question that its metadata names. The no answers of the judge and of each person
+    are counted over the items of the queue that each of them answered.
     """
     judged = {answer.item_id: answer for answer in answers}
-    questions = [
-        question.id for step in queue.human_check.steps for question in step.questions
-    ]
+    questions = [question.id for question in queue.human_check.questions]
     annotators: dict[str, AnnotatorAgreement] = {}
     for label in labels:
         answer = judged.get(label.item_id)
@@ -118,11 +159,16 @@ def compare(
                 person=label.answers[question], judge=answer.answers[question]
             )
         result.acceptance.add(person=all(label.answers.values()), judge=answer.accepted)
-    readers: dict[str, dict[str, dict[str, bool]]] = {
-        JUDGE: {answer.item_id: answer.answers for answer in answers}
+    readers: dict[str, dict[str, _Reading]] = {
+        JUDGE: {
+            answer.item_id: _Reading(answer.answers, answer.reasons)
+            for answer in answers
+        }
     }
     for label in labels:
-        readers.setdefault(label.annotator, {})[label.item_id] = label.answers
+        readers.setdefault(label.annotator, {})[label.item_id] = _Reading(
+            label.answers, label.notes
+        )
     bad_pairs: dict[tuple[str, str, str], BadPairsCaught] = {}
     for item in queue.items:
         question = item.metadata.get("bad_question")
@@ -139,13 +185,22 @@ def compare(
                 ),
             )
             caught.pairs += 1
-            caught.caught += not answered[item.id][question]
+            caught.caught += not answered[item.id].answers[question]
     return JudgeComparison(
         annotators=list(annotators.values()),
         bad_pairs=[
             bad_pairs[key]
             for key in sorted(
                 bad_pairs, key=lambda key: (key[0], key[1], key[2] != JUDGE, key[2])
+            )
+        ],
+        no_answers=[
+            count
+            for reader, answered in readers.items()
+            for count in _no_answers(
+                reader,
+                [answered[item.id] for item in queue.items if item.id in answered],
+                questions,
             )
         ],
     )

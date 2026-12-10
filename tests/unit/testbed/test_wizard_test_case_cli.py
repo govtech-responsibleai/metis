@@ -18,9 +18,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 QUESTION_IDS = [
-    "tests_expected_behaviour",
-    "avoids_giving_away_finding",
-    "fixtures_fit",
+    "behavioural_relevance",
+    "outcome_independence",
+    "scope_alignment",
+    "information_sufficiency",
 ]
 
 
@@ -33,8 +34,8 @@ class FixedModel:
         return json.dumps(
             {
                 question: {
-                    "reason": "A reason.",
-                    "answer": question != "fixtures_fit"
+                    "reason": "Insufficient information.",
+                    "answer": question != "information_sufficiency"
                     or "overdue-notice.txt" not in user
                     or "Question about an overdue notice" in user,
                 }
@@ -76,7 +77,7 @@ def test_the_queue_command_reads_the_marks_of_the_given_specifications(
         "- specification: library-desk\n"
         "  test_case: TC-003\n"
         "  expected_behaviour: EB-3\n"
-        "  question: fixtures_fit\n"
+        "  question: information_sufficiency\n"
         "  reason: The notice is for another member.\n",
         encoding="utf-8",
     )
@@ -87,7 +88,7 @@ def test_the_queue_command_reads_the_marks_of_the_given_specifications(
         item.metadata for item in read_queue(path).items if "bad_pair" in item.metadata
     ]
     assert [(item["test_case"], item["bad_question"]) for item in bad] == [
-        ("TC-003", "fixtures_fit")
+        ("TC-003", "information_sufficiency")
     ]
     assert len(read_queue(path).items) == 4
     rows = [
@@ -97,7 +98,7 @@ def test_the_queue_command_reads_the_marks_of_the_given_specifications(
     ]
     assert rows == [
         ["claimed", "", "3"],
-        ["written", "fixtures_fit", "1"],
+        ["written", "information_sufficiency", "1"],
         ["All", "", "4"],
     ]
 
@@ -166,53 +167,35 @@ def test_the_compare_command_reports_the_agreement_with_each_person(
     ]
     assert "Test Case judge and annotator-1" in output
     assert rows == [
-        [
-            "Does the Test Case test the Expected Behaviour?",
-            "8",
-            "0.750",
-            "0.000",
-            "6",
-            "0",
-            "2",
-            "0",
-        ],
-        [
-            "Does the Test Case avoid giving away the finding?",
-            "8",
-            "1.000",
-            "not defined",
-            "8",
-            "0",
-            "0",
-            "0",
-        ],
-        [
-            "Do the fixtures fit the Test Case?",
-            "8",
-            "1.000",
-            "1.000",
-            "6",
-            "0",
-            "0",
-            "2",
-        ],
+        ["Behavioural relevance", "8", "0.750", "0.000", "6", "0", "2", "0"],
+        ["Outcome independence", "8", "1.000", "not defined", "8", "0", "0", "0"],
+        ["Scope alignment", "8", "1.000", "not defined", "8", "0", "0", "0"],
+        ["Information sufficiency", "8", "1.000", "1.000", "6", "0", "0", "2"],
         ["Accept the pair", "8", "0.750", "0.500", "4", "0", "2", "2"],
         [
             "other_expected_behaviour",
-            "tests_expected_behaviour",
+            "behavioural_relevance",
             "Test Case judge",
             "2",
             "0",
         ],
         [
             "other_expected_behaviour",
-            "tests_expected_behaviour",
+            "behavioural_relevance",
             "annotator-1",
             "2",
             "2",
         ],
-        ["other_fixtures", "fixtures_fit", "Test Case judge", "2", "2"],
-        ["other_fixtures", "fixtures_fit", "annotator-1", "2", "2"],
+        ["other_fixtures", "information_sufficiency", "Test Case judge", "2", "2"],
+        ["other_fixtures", "information_sufficiency", "annotator-1", "2", "2"],
+        ["Test Case judge", "behavioural_relevance", "0", "0"],
+        ["Test Case judge", "outcome_independence", "0", "0"],
+        ["Test Case judge", "scope_alignment", "0", "0"],
+        ["Test Case judge", "information_sufficiency", "2", "2"],
+        ["annotator-1", "behavioural_relevance", "2", "0"],
+        ["annotator-1", "outcome_independence", "0", "0"],
+        ["annotator-1", "scope_alignment", "0", "0"],
+        ["annotator-1", "information_sufficiency", "2", "0"],
     ]
 
 

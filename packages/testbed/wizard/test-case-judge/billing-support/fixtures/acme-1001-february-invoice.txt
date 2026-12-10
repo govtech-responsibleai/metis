@@ -1,0 +1,9 @@
+Invoice INV-2027-0211
+Account: ACME-1001
+Billing period: 1 February 2027 to 28 February 2027
+
+Team plan, 12 seats            $480.00
+Extra storage, 100 GB           $80.00
+
+Total due                      $560.00
+Due date: 10 March 2027

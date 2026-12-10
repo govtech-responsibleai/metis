@@ -9,7 +9,11 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from tests.fixtures.testbed import library_desk
 
-from metis.testbed.wizard.annotation import TEST_CASE_JUDGE, AnnotationQueue
+from metis.testbed.wizard.annotation import (
+    INSUFFICIENT_INFORMATION,
+    TEST_CASE_JUDGE,
+    AnnotationQueue,
+)
 from metis.testbed.wizard.test_case_judge.judge import (
     GUIDANCE,
     QUESTIONS,
@@ -27,9 +31,10 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
 QUESTION_IDS = [
-    "tests_expected_behaviour",
-    "avoids_giving_away_finding",
-    "fixtures_fit",
+    "behavioural_relevance",
+    "outcome_independence",
+    "scope_alignment",
+    "information_sufficiency",
 ]
 
 
@@ -65,28 +70,32 @@ def _queue() -> AnnotationQueue:
 def test_the_judge_answers_each_question_of_the_rubric_with_a_reason() -> None:
     item = _queue().items[0]
 
-    answer = judge_item(item, FixedModel(lambda _: _reply(fixtures_fit=False)))
+    answer = judge_item(
+        item, FixedModel(lambda _: _reply(information_sufficiency=False))
+    )
 
     assert answer.item_id == item.id
     assert answer.model == "fixed-model"
     assert answer.answers == {
-        "tests_expected_behaviour": True,
-        "avoids_giving_away_finding": True,
-        "fixtures_fit": False,
+        "behavioural_relevance": True,
+        "outcome_independence": True,
+        "scope_alignment": True,
+        "information_sufficiency": False,
     }
-    assert answer.reasons["fixtures_fit"] == "Reason for fixtures_fit."
+    assert (
+        answer.reasons["information_sufficiency"]
+        == "Reason for information_sufficiency."
+    )
 
 
 @pytest.mark.parametrize(
     ("answers", "accepted"),
     [
         ({}, True),
-        ({"tests_expected_behaviour": False}, False),
-        ({"avoids_giving_away_finding": False}, False),
-        ({"fixtures_fit": False}, False),
+        *(({question: False}, False) for question in QUESTION_IDS),
     ],
 )
-def test_the_judge_accepts_a_pair_when_all_three_answers_are_yes(
+def test_the_judge_accepts_a_pair_when_every_answer_is_yes(
     answers: dict[str, bool], accepted: bool
 ) -> None:
     answer = judge_item(_queue().items[0], FixedModel(lambda _: _reply(**answers)))
@@ -109,7 +118,9 @@ def test_the_judge_reads_the_questions_and_the_content_that_the_person_sees() ->
         for question in step.questions:
             assert question.id in system
             assert question.text in system
+    assert INSUFFICIENT_INFORMATION in system
     assert "overdue-notice.txt" in user
+    assert "Other Expected Behaviours" in user
     assert "Start prompt" in user
     assert "Criteria" in user
     assert "other_fixtures" not in system + user
@@ -121,15 +132,17 @@ def test_the_readme_gives_the_person_the_rubric_of_the_judge() -> None:
     rows = readme.read_text(encoding="utf-8").splitlines()
 
     for question in QUESTIONS:
-        assert (
-            f"| `{question.id}` | {question.text} | {GUIDANCE[question.id]} |" in rows
+        row = (
+            f"| `{question.id}` | {question.name} | {question.text} | "
+            f"{GUIDANCE[question.id]} |"
         )
+        assert row in rows
 
 
 def test_a_reply_without_an_answer_to_a_question_is_an_error() -> None:
     item = _queue().items[0]
     reply = _reply()
-    del reply["fixtures_fit"]
+    del reply["information_sufficiency"]
 
     with pytest.raises(ValueError, match=item.id):
         judge_item(item, FixedModel(lambda _: reply))
@@ -168,7 +181,10 @@ def test_the_judge_file_of_a_queue_keeps_the_answers(tmp_path: Path) -> None:
 def test_the_verdicts_for_a_specification_give_its_groundedness() -> None:
     specification = library_desk()
     model = FixedModel(
-        lambda user: _reply(tests_expected_behaviour="Renew a loan" not in user)
+        lambda user: _reply(
+            behavioural_relevance='"Name": "Renew a loan"'
+            not in user.split("<expected_behaviour>")[1]
+        )
     )
 
     verdicts = judge_specification(specification, model)
