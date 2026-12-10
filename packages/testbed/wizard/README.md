@@ -225,6 +225,35 @@ entropy of the eigenvalues of that matrix. It is 1 when all the items are the sa
 no two items are similar. Each score has three fields: `count` is n, `effective_number` is the
 Vendi score, and `ratio` is `effective_number` divided by `count`.
 
+**The formula.** For n items with the embeddings e(1) to e(n):
+
+```text
+s(i, j)           = (e(i) . e(j)) / (|e(i)| * |e(j)|)
+K                 = the n by n matrix of s(i, j), with each entry divided by n
+l(1) ... l(n)     = the eigenvalues of K
+effective_number  = exp(-(l(1) * ln(l(1)) + ... + l(n) * ln(l(n))))
+ratio             = effective_number / n
+```
+
+`s(i, j)` is the cosine similarity, so `s(i, i)` is 1. The eigenvalues are 0 or more, and their
+sum is 1. An eigenvalue of 0 adds 0 to the sum in `effective_number`.
+
+A worked example with 3 Test Cases. Test Cases 1 and 2 use the same Persona. Test Case 3 uses a
+Persona that has a cosine similarity of 0 with it.
+
+```text
+s = | 1  1  0 |      K = | 1/3  1/3  0   |
+    | 1  1  0 |          | 1/3  1/3  0   |
+    | 0  0  1 |          | 0    0    1/3 |
+
+The eigenvalues of K are 2/3, 1/3, and 0.
+effective_number = exp(-(2/3 * ln(2/3) + 1/3 * ln(1/3))) = exp(0.6365) = 1.89
+ratio            = 1.89 / 3 = 0.63
+```
+
+The 3 Test Cases are worth 1.89 distinct Personas. The value is below 2 because one Persona has
+two of the three Test Cases. Two Personas with the same number of Test Cases give exactly 2.
+
 **Distinctness.** Each of the three scores has one item for each Test Case, so `count` is the
 number of Test Cases. A Persona that four Test Cases use is four items. A pair of Persona and
 Scenario repeats when more than one Test Case refers to the same Persona id and the same
