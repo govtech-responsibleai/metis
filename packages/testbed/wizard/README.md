@@ -239,6 +239,61 @@ The saved Interview state holds the first ratings that Wizard gave, in `first_ra
 Behaviour id. A first rating that differs from the current rating in the Specification is a
 rating that the user changed. `InterviewState.changed_first_ratings()` lists these Behaviours.
 
+### Coverage result
+
+`metis.wizard.metrics.coverage.coverage` computes Coverage from a loaded `specification.yaml`.
+It makes no model call.
+
+A Test Case counts for each Expected Behaviour that it names in `behaviour_refs`. The optional
+input `accepted` is a set of pairs of a Test Case id and a Behaviour id. With it, only these
+pairs count. It is for the pairs that the Test Case judge accepts. Without it, every pair counts.
+
+The result has one entry for each measured Expected Behaviour, in the order of the
+Specification, and the score. As JSON:
+
+```json
+{
+  "behaviours": [
+    {
+      "behaviour_id": "EB-2",
+      "test_cases": 2,
+      "recommended_test_cases": 5,
+      "ratio": 0.4,
+      "colour": "yellow"
+    }
+  ],
+  "score": 0.4
+}
+```
+
+`colour` is `green`, `yellow`, or `red`. `score` is the Coverage.
+
+**The formula.** For a Specification with the measured Expected Behaviours 1 to n:
+
+```text
+ratio(i)  = min(test_cases(i) / recommended_test_cases(i), 1)
+Coverage  = (ratio(1) + ... + ratio(n)) / n
+```
+
+`test_cases(i)` is the number of Test Cases that name Expected Behaviour i.
+`recommended_test_cases(i)` comes from its importance and its complexity, through the grid in
+[Ratings and recommended Test Cases](#ratings-and-recommended-test-cases). Each Expected
+Behaviour has the same weight. Because of the maximum of 1, more Test Cases than recommended on
+one Expected Behaviour do not hide a gap on another.
+
+A worked example with three Expected Behaviours:
+
+| Expected Behaviour | Ratings | Test Cases | Recommended | Ratio |
+|---|---|---|---|---|
+| EB-1 | High importance, Medium complexity | 2 | 4 | 2 / 4 = 0.5 |
+| EB-2 | Not measured | Not counted | | |
+| EB-3 | Low importance, Low complexity | 1 | 1 | 1 / 1 = 1.0 |
+
+Coverage = (0.5 + 1.0) / 2 = 0.75.
+
+Coverage is an error when a measured Expected Behaviour has no ratings, or when no Expected
+Behaviour is measured. The code does not replace a missing rating with a default.
+
 ### Persona and Scenario types
 
 Each Persona and each Scenario can have one type, so that code can count what kind of user and
