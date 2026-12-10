@@ -350,7 +350,7 @@ behaviours:
 ```
 
 A Behaviour without `ratings` has no recommended number. The reference Specifications of the
-cases have no ratings.
+cases have ratings for each Expected Behaviour.
 
 The saved Interview state holds the first ratings that Wizard gave, in `first_ratings`, by
 Behaviour id. A first rating that differs from the current rating in the Specification is a
