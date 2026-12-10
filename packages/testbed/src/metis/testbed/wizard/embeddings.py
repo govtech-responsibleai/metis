@@ -147,11 +147,18 @@ class TextEmbedder(Protocol):
 class GatewayEmbedder:
     """Create the API client only when a text is missing from the cache.
 
-    The model and the gateway are the embeddings role (`EMBEDDING_*`, then `OPENAI_*`).
+    The model is `EMBEDDING_MODEL`, which must be set. The key and the URL are
+    `EMBEDDING_*`, then `OPENAI_*`.
     """
 
     def __init__(self) -> None:
         self._settings = resolve_role(ModelRole.EMBEDDINGS, os.environ)
+        if not self._settings.model:
+            raise ValueError(
+                f"Set {ROLES[ModelRole.EMBEDDINGS].model_var} to the embedding model of your "
+                "gateway. The testbed has no default embedding model. "
+                "See docs/guide/models.md."
+            )
         self.model = self._settings.model
         self.base_url = (self._settings.base_url or "").rstrip("/")
         self.endpoint_hash = text_hash(self.base_url) if self.base_url else ""
