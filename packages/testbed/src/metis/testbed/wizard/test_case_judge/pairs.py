@@ -1,9 +1,9 @@
 """Build the pairs of a Test Case and an Expected Behaviour as annotation items.
 
 A claimed pair is a Test Case with an Expected Behaviour that it points to. A bad
-pair is bad on purpose. A person writes it into a Specification and names it in a
-file of marks, or code makes it from the content of the Specifications. No model
-is used.
+pair is bad on purpose. The writer of a Specification writes it and names it in a
+file of marks, or code makes it from the content of the Specifications. The build
+of the queue makes no model call.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ class BadPairKind(StrEnum):
     """How a pair that is bad on purpose is made."""
 
     WRITTEN = "written"
-    """A claimed pair that a person wrote to be bad. A file of marks names it."""
+    """A claimed pair that its writer wrote to be bad. A file of marks names it."""
     OTHER_EXPECTED_BEHAVIOUR = "other_expected_behaviour"
     """The Test Case with an Expected Behaviour of its Specification that it does not point to."""
     OTHER_FIXTURES = "other_fixtures"
@@ -62,7 +62,7 @@ Link = tuple[str, str, str]
 
 
 class BadPairMark(BaseModel):
-    """One claimed pair that a person wrote to be bad, and the question that finds it."""
+    """One claimed pair that its writer wrote to be bad, and the question that finds it."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -83,7 +83,7 @@ class _BadPairMarks(BaseModel):
 
 
 def read_bad_pair_marks(path: Path) -> list[BadPairMark]:
-    """Read a file of marks: the claimed pairs that a person wrote to be bad."""
+    """Read a file of marks: the claimed pairs that their writer wrote to be bad."""
     return _BadPairMarks.model_validate(
         yaml.safe_load(path.read_text(encoding="utf-8"))
     ).bad_pairs
@@ -219,7 +219,7 @@ def claimed_pairs(
 
     `name` says which Specification the pair comes from. It goes into the metadata
     with the ids of the Test Case and of the Expected Behaviour. `marked` gives the
-    question of each pair that a person wrote to be bad.
+    question of each pair that its writer wrote to be bad.
     """
     marked = marked or {}
     items: list[AnnotationItem] = []
@@ -330,7 +330,7 @@ def build_queue(
 ) -> AnnotationQueue:
     """Build the queue of the Test Case judge from the Specifications, by name.
 
-    Each mark names a claimed pair that a person wrote to be bad. It must name a
+    Each mark names a claimed pair that its writer wrote to be bad. It must name a
     link of exactly one of the Specifications. `bad_share` of the items are bad
     pairs that code makes, in equal numbers for each kind while the Specifications
     give enough of each. Without `size`, the queue has every claimed pair. With
