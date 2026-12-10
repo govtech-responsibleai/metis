@@ -14,8 +14,8 @@ import yaml
 from pydantic import JsonValue, TypeAdapter
 
 from metis.core.specification import Specification
-from metis.testbed.calculation import calculate_scores
-from metis.testbed.contracts import (
+from metis.testbed.wizard.calculation import calculate_scores
+from metis.testbed.wizard.contracts import (
     AggregateLevel,
     AggregateScores,
     BehaviourNNSummary,
@@ -37,8 +37,8 @@ from metis.testbed.contracts import (
     WizardState,
     WizardTarget,
 )
-from metis.testbed.scoring import compare_specifications
-from metis.testbed.use_cases import load_case
+from metis.testbed.wizard.scoring import compare_specifications
+from metis.testbed.wizard.use_cases import load_case
 from metis.wizard import (
     AnyResponse,
     CapabilityConfidence,

@@ -146,6 +146,7 @@ When working on a specific package, read its local `AGENTS.md` for package-speci
 - [`packages/engine/AGENTS.md`](packages/engine/AGENTS.md) — metis-engine
 - [`packages/wizard/AGENTS.md`](packages/wizard/AGENTS.md) — metis-wizard
 - [`packages/insights/AGENTS.md`](packages/insights/AGENTS.md) — metis-insights
+- [`packages/testbed/AGENTS.md`](packages/testbed/AGENTS.md): metis-testbed, with the ground rules of the Wizard validation
 - [`apps/api/AGENTS.md`](apps/api/AGENTS.md) — metis-api
 - [`apps/web/AGENTS.md`](apps/web/AGENTS.md) — metis-web
 - [`website/AGENTS.md`](website/AGENTS.md) — documentation site and landing page

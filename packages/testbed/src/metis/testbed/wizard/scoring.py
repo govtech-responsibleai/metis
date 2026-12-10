@@ -6,13 +6,13 @@ import json
 import math
 from typing import TYPE_CHECKING
 
-from metis.testbed.contracts import (
+from metis.testbed.wizard.contracts import (
     ItemMatch,
     LevelScore,
     Similarity,
     SpecificationScores,
 )
-from metis.testbed.embeddings import named_text as _text
+from metis.testbed.wizard.embeddings import named_text as _text
 
 if TYPE_CHECKING:
     from metis.core.profile import Criterion

@@ -16,10 +16,10 @@ from rich.progress import (
 from rich.table import Table
 
 from metis.core.console import console
-from metis.testbed.calculation import main as score_folder
-from metis.testbed.contracts import EvaluationProgress, EvaluationRequest
-from metis.testbed.embeddings import main as embed_folder
-from metis.testbed.evaluation import (
+from metis.testbed.wizard.calculation import main as score_folder
+from metis.testbed.wizard.contracts import EvaluationProgress, EvaluationRequest
+from metis.testbed.wizard.embeddings import main as embed_folder
+from metis.testbed.wizard.evaluation import (
     LEVELS,
     MetisWizardTarget,
     OneShotInteraction,
@@ -31,9 +31,9 @@ from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
 
 if TYPE_CHECKING:
-    from metis.testbed.contracts import EvaluationRecord
+    from metis.testbed.wizard.contracts import EvaluationRecord
 
-TESTBED_ROOT = Path(__file__).resolve().parents[3]
+TESTBED_ROOT = Path(__file__).resolve().parents[4]
 REPOSITORY_ROOT = TESTBED_ROOT.parents[1]
 DEFAULT_CONFIG = TESTBED_ROOT / "wizard/cases/config.yaml"
 DEFAULT_RESULTS = TESTBED_ROOT / "results"

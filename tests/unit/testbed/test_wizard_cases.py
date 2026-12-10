@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from metis.core.specification import Specification
-from metis.testbed.use_cases import load_case
+from metis.testbed.wizard.use_cases import load_case
 
 EVALS_ROOT = Path(__file__).resolve().parents[3] / "packages/testbed/wizard/cases"
 CONFIG = yaml.safe_load((EVALS_ROOT / "config.yaml").read_text())

@@ -15,10 +15,10 @@ from rich.console import Console
 from typer.testing import CliRunner
 
 from metis.core.model_settings import ROLES, ModelRole
-from metis.testbed.calculation import calculate_scores, score_directory
-from metis.testbed.cli import _print_behaviour_nn, app
-from metis.testbed.contracts import EvaluationRequest, WizardState
-from metis.testbed.embeddings import (
+from metis.testbed.wizard.calculation import calculate_scores, score_directory
+from metis.testbed.wizard.cli import _print_behaviour_nn, app
+from metis.testbed.wizard.contracts import EvaluationRequest, WizardState
+from metis.testbed.wizard.embeddings import (
     BehaviourText,
     CachedSimilarity,
     EmbeddingCache,
@@ -29,7 +29,7 @@ from metis.testbed.embeddings import (
     read_specification,
     text_hash,
 )
-from metis.testbed.evaluation import OneShotInteraction, run_evaluation
+from metis.testbed.wizard.evaluation import OneShotInteraction, run_evaluation
 
 EVALS = Path(__file__).resolve().parents[3] / "packages/testbed/wizard/cases"
 
@@ -50,7 +50,9 @@ class LocalEmbedder:
 
 @pytest.fixture(autouse=True)
 def report_root(tmp_path, monkeypatch):
-    monkeypatch.setattr("metis.testbed.calculation.RESULTS_ROOT", tmp_path / "results")
+    monkeypatch.setattr(
+        "metis.testbed.wizard.calculation.RESULTS_ROOT", tmp_path / "results"
+    )
 
 
 @pytest.fixture
@@ -128,7 +130,7 @@ def test_reference_calculation_is_offline_after_embedding(
     monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     api = MagicMock(side_effect=AssertionError("No API call expected"))
-    monkeypatch.setattr("metis.testbed.embeddings.OpenAI", api)
+    monkeypatch.setattr("metis.testbed.wizard.embeddings.OpenAI", api)
     result = calculate_scores(specification_path.parent)
     assert result.reference is None
     assert result.scores is None
@@ -270,8 +272,10 @@ def test_evaluation_saves_embeddings_and_metric_reports(
         )
     )
     provider = LocalEmbedder()
-    monkeypatch.setattr("metis.testbed.embeddings.GatewayEmbedder", lambda: provider)
-    from metis.testbed.embeddings import read_specification
+    monkeypatch.setattr(
+        "metis.testbed.wizard.embeddings.GatewayEmbedder", lambda: provider
+    )
+    from metis.testbed.wizard.embeddings import read_specification
 
     specification = read_specification(reference)
 
@@ -334,7 +338,9 @@ def test_evaluation_saves_embeddings_and_metric_reports(
     }
     assert "Reference mean NN" in (output / "report.md").read_text()
     display = io.StringIO()
-    monkeypatch.setattr("metis.testbed.cli.console", Console(file=display, width=160))
+    monkeypatch.setattr(
+        "metis.testbed.wizard.cli.console", Console(file=display, width=160)
+    )
     _print_behaviour_nn(record)
     assert "experimental" in display.getvalue()
     assert "With context" in display.getvalue()
@@ -348,7 +354,9 @@ def test_cli_embeds_missing_inputs_once_and_reuses_them(
     specification_path, monkeypatch
 ):
     provider = LocalEmbedder()
-    monkeypatch.setattr("metis.testbed.embeddings.GatewayEmbedder", lambda: provider)
+    monkeypatch.setattr(
+        "metis.testbed.wizard.embeddings.GatewayEmbedder", lambda: provider
+    )
     runner = CliRunner()
     result = runner.invoke(app, ["score", str(specification_path.parent)])
     assert result.exit_code == 0, result.output
@@ -367,7 +375,7 @@ def test_gateway_sends_one_string_per_request(monkeypatch):
     monkeypatch.setenv("EMBEDDING_MODEL", "custom-embedding")
     client = MagicMock()
     client.embeddings.create.return_value.data = [MagicMock(embedding=[1.0, 0.0])]
-    monkeypatch.setattr("metis.testbed.embeddings.OpenAI", lambda **_: client)
+    monkeypatch.setattr("metis.testbed.wizard.embeddings.OpenAI", lambda **_: client)
     provider = GatewayEmbedder()
     assert provider.embed("one behaviour") == [1.0, 0.0]
     client.embeddings.create.assert_called_once_with(

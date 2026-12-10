@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.scripts]
-metis-testbed = "metis.testbed.cli:app"
+metis-testbed = "metis.testbed.wizard.cli:app"
 
 [tool.uv.sources]
 metis-core = { workspace = true }
