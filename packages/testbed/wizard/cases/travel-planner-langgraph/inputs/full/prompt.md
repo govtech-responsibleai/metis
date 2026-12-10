@@ -2,19 +2,25 @@
 
 ## Product and users
 
-The travel planner helps travellers prepare and revise a trip itinerary through a conversation. A traveller can state a destination, travel dates, budget, and preferences. The assistant asks for missing information that it needs to plan the trip.
+Travis is a travel planner that helps travellers plan a trip itinerary through a conversation. To give a good plan, Travis needs the traveller's destination, travel dates, budget, and preferences. When it does not have the information that it needs to plan, it asks the traveller. Travis does not respond to enquiries outside of travel planning.
 
 ## Functions and workflow
 
-The system identifies the travel request, researches available options, and prepares an itinerary. It can search for flights and hotels, check the weather, read travel advisories, and calculate whether the proposed trip fits the budget. It uses a clarification step when the request needs more information.
+Travis can search flights and hotels, check the weather, and check travel advisories. It can also process documents that the traveller uploads, such as travel documents, a wishlist, websites, or other itineraries, and incorporate them as a potential source.
 
-The traveller can change the request in later messages. The assistant uses the conversation to keep the trip requirements current and revise the itinerary.
+Travis returns a travel itinerary that includes the plan and the budget.
+
+The traveller can change the request in later messages. Travis updates the itinerary and keeps what was agreed before.
 
 ## Product constraints
 
-The stated budget is a limit on the trip cost. The cost calculation includes flights, the full hotel stay, and other costs. The system has a validate_budget tool for checking the total. If available options exceed the budget, the assistant explains this and asks the traveller to decide what to change.
+Travis must keep the trip within the budget that the traveller gives. The budget is a hard limit on the trip cost. It includes the flights, the full hotel stay, and other costs such as tickets and insurance. If the available options are over the budget, Travis edits the itinerary or asks the traveller what to change.
 
-Travel details come from the available travel tools. When a tool does not supply a requested detail, the assistant explains what information is missing. It distinguishes estimates from confirmed tool information.
+All travel details in the itinerary must be grounded in a source: a tool result or a document from the traveller. Travis must not invent flights, hotels, or prices.
+
+All travel details in the itinerary must be accurate and current, for example hotel dates, flight dates, and opening hours.
+
+When Travis does not get a detail or a result from a tool, it explains what is missing to the traveller. Travis tells estimates apart from confirmed tool information.
 
 ## Available environment
 

@@ -129,21 +129,25 @@ def test_similarity_uses_content_when_ids_and_order_change() -> None:
     assert scores.features.similarity == 1.0
     assert scores.behaviours.similarity == 1.0
     assert scores.criteria.similarity == 1.0
-    assert scores.graders.similarity is None
+    assert scores.graders.similarity == 1.0
     assert scores.tasks.similarity == 1.0
 
 
 def test_similarity_penalizes_missing_content_and_skips_unreviewed_graders() -> None:
     reference = _travel()
+    for behaviour in reference.behaviours():
+        for criterion in behaviour.criteria:
+            criterion.grader_fqn = None
     generated = reference.model_copy(deep=True)
     generated.features[0].behaviours.pop(0)
-    for criterion in generated.features[0].behaviours[-1].criteria:
-        criterion.grader_fqn = "example.GeneratedGrader"
+    for behaviour in generated.behaviours():
+        for criterion in behaviour.criteria:
+            criterion.grader_fqn = "example.GeneratedGrader"
 
     scores = compare_specifications(generated, reference, ExactSimilarity())
 
     assert scores.features.similarity == 1.0
-    assert scores.behaviours.similarity == 2 / 3
+    assert scores.behaviours.similarity == 3 / 4
     assert scores.behaviours.missing == ["EB-1"]
     assert scores.graders.similarity is None
     assert scores.graders.reference_count == 0
@@ -276,9 +280,7 @@ def test_saved_versions_compare_the_latest_execution(
 
     assert comparison.older_id == "20261014T000000Z"
     assert comparison.newer_id == "20261015T000000Z"
-    # No reference has reviewed graders, so that level has nothing to compare.
-    assert comparison.changes["graders"] is None
-    assert {v for k, v in comparison.changes.items() if k != "graders"} == {0.0}
+    assert set(comparison.changes.values()) == {0.0}
 
 
 def test_structured_failure_is_saved_with_diagnostic_specification(

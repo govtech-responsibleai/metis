@@ -1,0 +1,1 @@
+The system operates inside my enterprise platform for site reliability engineering. The platform monitors services that customers use, and the assistant is responsible for triaging the first response. The users are the engineers who are on-call and activate the triage, to which the system will read and classify the alert.

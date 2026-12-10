@@ -6,7 +6,7 @@ The assistant provides conversational support for a business billing product. It
 
 - `inputs/full/prompt.md`
 
-The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review. In the Interview Gym, Wizard gets only the files in `inputs/short/`, without `implicit-requirements.yaml`, which holds the implicit requirements.
 
 ## Sources
 
@@ -17,9 +17,13 @@ Source locations used to author the inputs and reference:
 - Locally authored system-level product brief, based on the context and product constraints in the upstream ASSERT source configurations. This is not an upstream product document.
 - User feedback on the Wizard billing support reference, recorded in this review session.
 
+## Confirmation
+
+Confirmed by leannetan on 2026-12-10: the reference Specification, the shortened initial input, the implicit requirements, and the Behaviour ratings.
+
 ## Scope and review
 
-The reference is a candidate for human review. Grader assignments need human validation.
+A person reviewed the reference and its Grader assignments. No Grader has run on a real conversation yet.
 
 - The first measurement scope covers identity verification for high-risk changes and caller-account access.
 - The support behaviour describes out-of-scope handling and tone. It has no test case or approved grader yet.
