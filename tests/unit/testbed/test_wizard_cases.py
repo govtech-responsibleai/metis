@@ -7,9 +7,10 @@ from typing import Any
 
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from metis.core.specification import Specification
-from metis.testbed.wizard.use_cases import load_case
+from metis.testbed.wizard.use_cases import load_case, load_implicit_requirements
 
 EVALS_ROOT = Path(__file__).resolve().parents[3] / "packages/testbed/wizard/cases"
 CONFIG = yaml.safe_load((EVALS_ROOT / "config.yaml").read_text())
@@ -111,3 +112,23 @@ def test_use_case_discovers_prompt_and_supporting_documents(tmp_path: Path) -> N
     assert folder == root
     assert case.inputs == ["inputs/full/nested/settings.yaml", "inputs/full/prompt.md"]
     assert case.expected_output == "outputs/reference/specification.yaml"
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "implicit_requirements: []",
+        "implicit_requirements:\n  - {id: IR-1, text: One.}\n  - {id: IR-1, text: Two.}",
+        "implicit_requirements:\n  - {id: HR 1, text: One.}",
+        "implicit_requirements:\n  - {id: IR-1, text: ''}",
+    ],
+    ids=["no requirement", "repeated id", "id with a space", "empty text"],
+)
+def test_implicit_requirements_file_rejects_what_a_log_cannot_refer_to(
+    tmp_path: Path, content: str
+) -> None:
+    path = tmp_path / "implicit-requirements.yaml"
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(ValidationError):
+        load_implicit_requirements(path)
