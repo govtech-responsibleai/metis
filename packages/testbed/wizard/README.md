@@ -268,6 +268,29 @@ Specification, and the score. As JSON:
 
 `colour` is `green`, `yellow`, or `red`. `score` is the Coverage.
 
+**The formula.** For a Specification with the measured Expected Behaviours 1 to n:
+
+```text
+ratio(i)  = min(test_cases(i) / recommended_test_cases(i), 1)
+Coverage  = (ratio(1) + ... + ratio(n)) / n
+```
+
+`test_cases(i)` is the number of Test Cases that name Expected Behaviour i.
+`recommended_test_cases(i)` comes from its importance and its complexity, through the grid in
+[Ratings and recommended Test Cases](#ratings-and-recommended-test-cases). Each Expected
+Behaviour has the same weight. Because of the maximum of 1, more Test Cases than recommended on
+one Expected Behaviour do not hide a gap on another.
+
+A worked example with three Expected Behaviours:
+
+| Expected Behaviour | Ratings | Test Cases | Recommended | Ratio |
+|---|---|---|---|---|
+| EB-1 | High importance, Medium complexity | 2 | 4 | 2 / 4 = 0.5 |
+| EB-2 | Not measured | Not counted | | |
+| EB-3 | Low importance, Low complexity | 1 | 1 | 1 / 1 = 1.0 |
+
+Coverage = (0.5 + 1.0) / 2 = 0.75.
+
 Coverage is an error when a measured Expected Behaviour has no ratings, or when no Expected
 Behaviour is measured. The code does not replace a missing rating with a default.
 
