@@ -201,7 +201,8 @@ Distinctness needs no human check, because code computes it.
 
 The code is in `packages/wizard/src/metis/wizard/metrics/`. It takes a loaded Specification and
 the embeddings of its texts. It has no embedding model and makes no model calls. The caller
-embeds the texts and passes a mapping from each text to its vector.
+embeds the texts and passes a mapping from each text to its vector. The caller uses the
+embedding model of the testbed, which is set in `.env` (see [Metrics](#metrics)).
 
 | Module | Function | Result |
 |---|---|---|

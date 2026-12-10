@@ -55,6 +55,33 @@ JUDGE_BASE_URL=https://judge-provider/v1
 JUDGE_MODEL=judge-model-from-another-family
 ```
 
+## Set up the embedding model
+
+Only the Wizard testbed (`metis-testbed`) uses an embedding model. It measures how similar two
+texts are, for the comparison with a reference Specification and for Distinctness. The Interview,
+the simulation, and the grading do not use it, so a basic setup needs no change.
+
+| Setting | Variable | When not set |
+|---|---|---|
+| Model | `EMBEDDING_MODEL` | `text-embedding-3-large` |
+| API key | `EMBEDDING_API_KEY` | `OPENAI_API_KEY` |
+| Base URL | `EMBEDDING_BASE_URL` | `OPENAI_BASE_URL` |
+
+`DEFAULT_MODEL` does not change the embedding model, because a chat model cannot make
+embeddings. If your gateway serves `text-embedding-3-large`, the shared `OPENAI_API_KEY` is
+enough. If it does not, put the three variables in the same `.env` file:
+
+```dotenv
+EMBEDDING_MODEL=your-embedding-model
+EMBEDDING_API_KEY=your-embedding-provider-key
+EMBEDDING_BASE_URL=https://embedding-provider/v1
+```
+
+Choose one embedding model and keep it for all the runs that you compare. A similarity value
+depends on the model, so two values from different models cannot be compared. After a change of
+model, the testbed embeds each text again, and a similarity threshold that a person confirmed
+with the old model must be set again.
+
 The Interview model also matches each Criterion to a library grader. If that call fails, the
 Interview still runs, and each new Criterion uses the criterion judge.
 
