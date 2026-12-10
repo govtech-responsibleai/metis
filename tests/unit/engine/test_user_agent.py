@@ -152,6 +152,35 @@ async def test_the_prompt_lists_persona_and_scenario_metadata_as_written(
 
 
 @pytest.mark.asyncio
+async def test_the_type_of_a_persona_and_of_a_scenario_stays_out_of_the_prompt(
+    tmp_path: Path,
+) -> None:
+    import yaml
+
+    from metis.engine.simulation.types import Specification
+    from tests.unit.engine.test_cli_simulate import MINIMAL_EXPERIMENT
+
+    async def prompt(document: str) -> list[dict[str, Any]]:
+        specification = Specification.model_validate(yaml.safe_load(document))
+        client = FakeClient(_out())
+        agent = UserAgent(
+            persona=specification.personas[0],
+            scenario=specification.resolved_tasks()[0],
+            llm_log=LLMCallLog.for_trial(tmp_path),
+            client=client,  # type: ignore[arg-type]
+        )
+        await agent.decide(1, [], [])
+        return client.requests[0]
+
+    typed = MINIMAL_EXPERIMENT.replace(
+        "  name: alice\n", "  name: alice\n  type: edge\n"
+    ).replace("  name: task-1\n", "  name: task-1\n  type: adversarial\n")
+    assert typed.count("  type: ") == 2
+
+    assert await prompt(typed) == await prompt(MINIMAL_EXPERIMENT)
+
+
+@pytest.mark.asyncio
 async def test_the_prompt_has_no_metadata_section_when_there_is_none(
     tmp_path: Path,
 ) -> None:
