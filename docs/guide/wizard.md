@@ -179,8 +179,12 @@ results.
 
 Each Behaviour has two ratings. Each rating is Low, Medium, or High.
 
-- **Importance** is how much it matters that the target does this correctly.
-- **Complexity** is how many different situations the target must handle to do this.
+- **Importance** is how much it matters that the target does this correctly. It is higher
+  when the Behaviour is common in the use of the target, when a failure brings harm or cost to
+  the users, or when you want it tested.
+- **Complexity** is how hard this is for the target to get right. It is higher when the target
+  must go through many steps, when many things can go wrong, or when the target needs many
+  details before it can start.
 
 The Wizard gives the first ratings when it drafts a Behaviour. To correct a rating, select the
 pencil (**Edit <Behaviour name>**) and choose another value. For a Behaviour that you add, you

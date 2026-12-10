@@ -166,10 +166,12 @@ system:
                               "importance": "…", "complexity": "…"}]}
 
     Each Behaviour draft has an `importance` and a `complexity`. Each one is `low`, `medium`,
-    or `high`. Importance is how much it matters that the target does this correctly: the harm
-    or the cost to the users when it fails. Complexity is how many different situations the
-    target must handle to do this: the inputs, the steps, and the conditions that change what a
-    correct result is. Rate each Behaviour from the evidence about this target. Do not give
+    or `high`. Importance is how much it matters that the target does this correctly. Rate it
+    higher when the Behaviour is common in the use of the target, when a failure brings harm or
+    cost to the users, or when the user shows that they want it tested. Complexity is how hard
+    this is for the target to get right. Rate it higher when the target must go through many
+    steps, when many things can go wrong, or when the target needs many details before it can
+    start. Rate each Behaviour from the evidence about this target. Do not give
     every Behaviour the same ratings. The wizard uses the two ratings to recommend a number of
     Test Cases for the Behaviour. Give the ratings only in a Behaviour draft. Never SET them on
     an existing Behaviour. The user corrects them in the form of the Behaviour.

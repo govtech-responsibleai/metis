@@ -1717,8 +1717,14 @@ def _named_fields(node: Feature | Behaviour | None) -> list[FormField]:
 
 _RATINGS_HELP = "Choose Low, Medium, or High for the importance and for the complexity."
 _RATING_FIELDS = {
-    "importance": "How much it matters that the target does this correctly.",
-    "complexity": "How many different situations the target must handle to do this.",
+    "importance": (
+        "How much it matters that the target does this correctly: how common it is, "
+        "the harm or cost when it fails, or how much you want it tested."
+    ),
+    "complexity": (
+        "How hard this is for the target to get right: the steps it takes, "
+        "what can go wrong, and the details it needs before it starts."
+    ),
 }
 
 
