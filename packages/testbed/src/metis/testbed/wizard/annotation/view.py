@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -22,8 +23,6 @@ from metis.testbed.wizard.annotation.store import (
 )
 
 STATIC = Path(__file__).resolve().parent / "static"
-REPOSITORY_ROOT = Path(__file__).resolve().parents[7]
-FONTS = REPOSITORY_ROOT / "apps/web/node_modules/@fontsource"
 
 
 class LabelRequest(BaseModel):
@@ -81,15 +80,12 @@ def save(folder: Path, body: bytes) -> Label:
 def page() -> str:
     """Return the view as one HTML document that needs no other file."""
     css = (STATIC / "annotation.css").read_text(encoding="utf-8")
-    for family, weight in (("lato", 400), ("lato", 700), ("jetbrains-mono", 400)):
-        name = f"{family}-latin-{weight}-normal.woff2"
-        source = FONTS / family / "files" / name
-        if source.exists():
-            encoded = base64.b64encode(source.read_bytes()).decode("ascii")
-            font = f"url('data:font/woff2;base64,{encoded}')"
-        else:
-            font = "local('Arial')"
-        css = css.replace(f"url('fonts/{name}')", font)
+    for name in sorted(set(re.findall(r"url\('fonts/([^']+)'\)", css))):
+        encoded = base64.b64encode((STATIC / "fonts" / name).read_bytes())
+        css = css.replace(
+            f"url('fonts/{name}')",
+            f"url('data:font/woff2;base64,{encoded.decode('ascii')}')",
+        )
     script = (STATIC / "annotation.js").read_text(encoding="utf-8")
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     html = html.replace(
