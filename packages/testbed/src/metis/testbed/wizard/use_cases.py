@@ -8,7 +8,7 @@ FULL_INPUT_FOLDER = "inputs/full"
 SHORTENED_INPUT_FOLDER = "inputs/short"
 REFERENCE_FILE = "outputs/reference/specification.yaml"
 # In the shortened input folder, but not a part of the initial input. Wizard never gets it.
-HIDDEN_REQUIREMENTS_NAME = "implicit-requirements.yaml"
+IMPLICIT_REQUIREMENTS_NAME = "implicit-requirements.yaml"
 
 
 def load_case(
@@ -27,7 +27,7 @@ def load_case(
     for path in sorted((root / input_folder).rglob("*")):
         if (
             not path.is_file()
-            or path == root / input_folder / HIDDEN_REQUIREMENTS_NAME
+            or path == root / input_folder / IMPLICIT_REQUIREMENTS_NAME
             or any(part.startswith(".") for part in path.relative_to(root).parts)
         ):
             continue
