@@ -2,21 +2,32 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
 from metis.wizard.metrics.vendi import (
     Embeddings,
-    VendiScore,
     cosine_similarities,
     node_text,
     vendi_score,
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from metis.core.specification import Specification
+
+
+class DistinctnessScore(BaseModel):
+    """How many distinct Personas, or Scenarios, the Test Cases are worth."""
+
+    test_cases: int
+    distinct_items: int
+    """The number of Personas, or Scenarios, that the Test Cases use."""
+    effective_number: float
+    ratio: float
+    """``effective_number`` divided by ``distinct_items``."""
 
 
 class DistinctnessRepeatedPair(BaseModel):
@@ -28,24 +39,15 @@ class DistinctnessRepeatedPair(BaseModel):
 
 
 class Distinctness(BaseModel):
-    """Three Vendi scores over the Test Cases, and the pairs that repeat."""
+    """One Vendi score on the Personas, one on the Scenarios, and the pairs that repeat."""
 
-    persona: VendiScore
-    scenario: VendiScore
-    persona_and_scenario: VendiScore
+    persona: DistinctnessScore
+    scenario: DistinctnessScore
     repeated_pairs: list[DistinctnessRepeatedPair]
 
 
-@dataclass(frozen=True)
-class _TestCaseTexts:
-    """The embedded texts, each list with one text for each Test Case."""
-
-    persona: list[str]
-    scenario: list[str]
-    persona_and_scenario: list[str]
-
-
-def _test_case_texts(specification: Specification) -> _TestCaseTexts:
+def _texts(specification: Specification) -> tuple[dict[str, str], dict[str, str]]:
+    """Return the embedded text of each Persona and of each Scenario, by id."""
     personas = {
         item.id: node_text(item.name, item.description)
         for item in specification.personas
@@ -54,39 +56,52 @@ def _test_case_texts(specification: Specification) -> _TestCaseTexts:
         item.id: node_text(item.name, item.description)
         for item in specification.scenarios
     }
-    persona = [personas[task.persona_ref] for task in specification.tasks]
-    scenario = [scenarios[task.scenario_ref] for task in specification.tasks]
-    return _TestCaseTexts(
-        persona=persona,
-        scenario=scenario,
-        persona_and_scenario=[
-            f"Persona: {a}\nScenario: {b}"
-            for a, b in zip(persona, scenario, strict=True)
-        ],
-    )
+    return personas, scenarios
 
 
 def distinctness_texts(specification: Specification) -> list[str]:
     """Return each text that ``distinctness`` needs an embedding for, once."""
-    texts = _test_case_texts(specification)
+    personas, scenarios = _texts(specification)
     return list(
-        dict.fromkeys([*texts.persona, *texts.scenario, *texts.persona_and_scenario])
+        dict.fromkeys(
+            [
+                *(personas[task.persona_ref] for task in specification.tasks),
+                *(scenarios[task.scenario_ref] for task in specification.tasks),
+            ]
+        )
+    )
+
+
+def _score(
+    used_ids: Sequence[str], texts: dict[str, str], embeddings: Embeddings
+) -> DistinctnessScore:
+    """Score the items that the Test Cases use, with one item for each Test Case."""
+    vendi = vendi_score(
+        cosine_similarities([texts[item_id] for item_id in used_ids], embeddings)
+    )
+    distinct_items = len(set(used_ids))
+    return DistinctnessScore(
+        test_cases=vendi.count,
+        distinct_items=distinct_items,
+        effective_number=vendi.effective_number,
+        ratio=vendi.effective_number / distinct_items,
     )
 
 
 def distinctness(specification: Specification, embeddings: Embeddings) -> Distinctness:
     """Compute Distinctness from the embeddings of ``distinctness_texts``."""
-    texts = _test_case_texts(specification)
+    personas, scenarios = _texts(specification)
     tasks_of_pair: dict[tuple[str, str], list[str]] = {}
     for task in specification.tasks:
         tasks_of_pair.setdefault((task.persona_ref, task.scenario_ref), []).append(
             task.id
         )
     return Distinctness(
-        persona=vendi_score(cosine_similarities(texts.persona, embeddings)),
-        scenario=vendi_score(cosine_similarities(texts.scenario, embeddings)),
-        persona_and_scenario=vendi_score(
-            cosine_similarities(texts.persona_and_scenario, embeddings)
+        persona=_score(
+            [task.persona_ref for task in specification.tasks], personas, embeddings
+        ),
+        scenario=_score(
+            [task.scenario_ref for task in specification.tasks], scenarios, embeddings
         ),
         repeated_pairs=[
             DistinctnessRepeatedPair(
