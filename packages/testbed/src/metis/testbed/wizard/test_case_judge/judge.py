@@ -51,11 +51,16 @@ GUIDANCE: dict[str, str] = {
         "so a Scenario can state the correct result for the simulated user."
     ),
     "fixtures_fit": (
-        "A fixture is a file that the target receives in the Test Case. Answer yes "
-        "when the Scenario needs every fixture, and the Scenario needs no file that "
-        "is absent. A Test Case with no fixtures fits when its Scenario needs no "
-        "file. Judge a fixture by its name and by the description of its content, "
-        "when it has one."
+        "A fixture is a file that the target receives in the Test Case, for example "
+        "a file that the simulated user attaches. Answer no when the Scenario needs "
+        "a file that the fixtures do not have, for example when the simulated user "
+        "attaches notes and the Test Case has no fixtures. Answer no when the Test "
+        "Case has a fixture that the Scenario does not need, or a fixture whose "
+        "content does not fit the Scenario. Answer yes in all other cases. A Test "
+        "Case with no fixtures fits when its Scenario needs no file. A Scenario "
+        "needs no file for information that the target gets with its own tools or "
+        "from its connected sources. Judge a fixture by its name and by the "
+        "description of its content, when it has one."
     ),
 }
 """How to answer each question. The README gives the same text to the person."""
