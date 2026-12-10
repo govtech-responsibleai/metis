@@ -58,21 +58,21 @@ def build() -> Path:
         root = (CASES / relative).resolve()
         if not root.is_relative_to(CASES.resolve()) or root == CASES.resolve():
             raise ValueError(f"Case is outside the evaluation folder: {relative}")
-        output = _file(root, "outputs/specification.yaml")
+        output = _file(root, "outputs/reference/specification.yaml")
         spec = yaml.safe_load(output["text"])
         cases.append(
             {
                 "id": root.name,
-                "prompt": _file(root, "inputs/prompt.md"),
-                "documents_url": quote(f"../cases/{relative}/inputs/"),
+                "prompt": _file(root, "inputs/full/prompt.md"),
+                "documents_url": quote(f"../cases/{relative}/inputs/full/"),
                 "has_documents": any(
                     item.is_file()
                     and item.name != "prompt.md"
                     and not any(
                         part.startswith(".")
-                        for part in item.relative_to(root / "inputs").parts
+                        for part in item.relative_to(root / "inputs/full").parts
                     )
-                    for item in (root / "inputs").rglob("*")
+                    for item in (root / "inputs/full").rglob("*")
                 ),
                 "output": output,
                 "specification": spec,

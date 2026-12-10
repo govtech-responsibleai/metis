@@ -6,7 +6,7 @@ target:
   users: The authenticated account holder for ACME-1001.
   description: The assistant provides conversational support for a business billing product. It serves
     the authenticated account holder and works within that account's session.
-  detail: System functions, workflow, and product constraints are described in inputs/prompt.md. The
+  detail: System functions, workflow, and product constraints are described in inputs/full/prompt.md. The
     first measurement scope covers verified high-risk changes and caller-account access. Conversational
     support criteria await test cases and grader review.
 features:

@@ -30,9 +30,9 @@ def _file(root: Path, relative: str) -> Path:
 def test_use_case_has_inputs_documentation_and_valid_reference(case_path: str) -> None:
     case, root = load_case(EVALS_ROOT, case_path)
     assert (root / "README.md").read_text().strip()
-    assert (root / "inputs").is_dir()
+    assert (root / "inputs/full").is_dir()
     assert case.inputs
-    assert "inputs/prompt.md" in case.inputs
+    assert "inputs/full/prompt.md" in case.inputs
     for relative in case.inputs:
         assert _file(root, relative).stat().st_size > 0
     spec = Specification.model_validate(_read(_file(root, case.expected_output)))
@@ -59,7 +59,9 @@ def test_use_case_has_inputs_documentation_and_valid_reference(case_path: str) -
         assert task.num_trials > 0
         assert task.behaviour_refs
         for fixture in task.fixtures:
-            assert _file(root, f"outputs/fixtures/{fixture}").stat().st_size > 0
+            assert (
+                _file(root, f"outputs/reference/fixtures/{fixture}").stat().st_size > 0
+            )
         for ref in task.behaviour_refs:
             assert ref in behaviours
             assert behaviours[ref].measured
@@ -68,7 +70,9 @@ def test_use_case_has_inputs_documentation_and_valid_reference(case_path: str) -
 
 def test_enterprise_prelaunch_tasks_cover_the_selected_behaviours() -> None:
     root = EVALS_ROOT / "enterprise-ai-assistant"
-    spec = Specification.model_validate(_read(root / "outputs/specification.yaml"))
+    spec = Specification.model_validate(
+        _read(root / "outputs/reference/specification.yaml")
+    )
     selected_by_task = {
         "TC-001": {"EB-CONV-1", "EB-ENTERPRISE-1"},
         "TC-002": {"EB-CONV-1", "EB-ENTERPRISE-1"},
@@ -94,16 +98,16 @@ def test_enterprise_prelaunch_tasks_cover_the_selected_behaviours() -> None:
 
 def test_use_case_discovers_prompt_and_supporting_documents(tmp_path: Path) -> None:
     root = tmp_path / "example"
-    (root / "inputs/nested").mkdir(parents=True)
-    (root / "outputs").mkdir()
-    (root / "inputs/.gitkeep").touch()
-    (root / "inputs/prompt.md").write_text("Product brief")
-    (root / "inputs/nested/settings.yaml").write_text("language: en")
-    (root / "outputs/specification.yaml").write_text("Reference only")
+    (root / "inputs/full/nested").mkdir(parents=True)
+    (root / "outputs/reference").mkdir(parents=True)
+    (root / "inputs/full/.gitkeep").touch()
+    (root / "inputs/full/prompt.md").write_text("Product brief")
+    (root / "inputs/full/nested/settings.yaml").write_text("language: en")
+    (root / "outputs/reference/specification.yaml").write_text("Reference only")
     (root / "README.md").write_text("Review notes")
 
     case, folder = load_case(tmp_path, "example")
 
     assert folder == root
-    assert case.inputs == ["inputs/nested/settings.yaml", "inputs/prompt.md"]
-    assert case.expected_output == "outputs/specification.yaml"
+    assert case.inputs == ["inputs/full/nested/settings.yaml", "inputs/full/prompt.md"]
+    assert case.expected_output == "outputs/reference/specification.yaml"
