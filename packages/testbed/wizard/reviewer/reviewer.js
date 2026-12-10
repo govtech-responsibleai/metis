@@ -98,7 +98,7 @@ function renderPrompt() {
   $("open-documents").href = item.documents_url;
   $("open-documents").hidden = !item.has_documents;
   if (item.prompt.missing) {
-    container.append(node("p", "Prompt not available. Restore inputs/prompt.md and rebuild the reviewer.", "empty"));
+    container.append(node("p", "Prompt not available. Restore inputs/full/prompt.md and rebuild the reviewer.", "empty"));
     return;
   }
   markdown(item.prompt.text, container);

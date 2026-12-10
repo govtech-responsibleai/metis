@@ -58,7 +58,9 @@ def report_root(tmp_path, monkeypatch):
 def specification_path(tmp_path):
     path = tmp_path / "reference/specification.yaml"
     path.parent.mkdir()
-    shutil.copyfile(EVALS / "billing-support/outputs/specification.yaml", path)
+    shutil.copyfile(
+        EVALS / "billing-support/outputs/reference/specification.yaml", path
+    )
     return path
 
 
@@ -182,7 +184,9 @@ def test_comparison_uses_shared_cache_and_all_metrics(specification_path, tmp_pa
 @pytest.mark.parametrize("count", [0, 1])
 def test_fewer_than_two_behaviours_has_no_nn_score(tmp_path, count):
     path = tmp_path / "specification.yaml"
-    shutil.copyfile(EVALS / "incident-triage/outputs/specification.yaml", path)
+    shutil.copyfile(
+        EVALS / "incident-triage/outputs/reference/specification.yaml", path
+    )
     if count == 0:
         specification = read_specification(path)
         specification.features = []
@@ -197,7 +201,9 @@ def test_fewer_than_two_behaviours_has_no_nn_score(tmp_path, count):
 
 def test_mean_nn_similarity_counts_each_behaviour_and_excludes_self(tmp_path):
     path = tmp_path / "specification.yaml"
-    shutil.copyfile(EVALS / "travel-planner-langgraph/outputs/specification.yaml", path)
+    shutil.copyfile(
+        EVALS / "travel-planner-langgraph/outputs/reference/specification.yaml", path
+    )
     specification = read_specification(path)
     vectors: dict[str, list[float]] = {}
     for version in BehaviourText:
@@ -227,7 +233,9 @@ def test_mean_nn_similarity_counts_each_behaviour_and_excludes_self(tmp_path):
 
 def test_pair_scores_include_behaviours_across_features(tmp_path):
     path = tmp_path / "specification.yaml"
-    shutil.copyfile(EVALS / "enterprise-ai-assistant/outputs/specification.yaml", path)
+    shutil.copyfile(
+        EVALS / "enterprise-ai-assistant/outputs/reference/specification.yaml", path
+    )
     result = calculate_scores(path, embedder=LocalEmbedder())
     for analysis in result.behaviour_analysis.values():
         assert len(set(analysis.reference.feature_ids)) > 1
@@ -255,11 +263,13 @@ def test_evaluation_saves_embeddings_and_metric_reports(
     tmp_path, monkeypatch, case_name
 ):
     case = tmp_path / "evals" / case_name
-    (case / "inputs").mkdir(parents=True)
-    (case / "outputs").mkdir()
-    (case / "inputs/prompt.md").write_text("Billing support product")
-    reference = case / "outputs/specification.yaml"
-    shutil.copyfile(EVALS / case_name / "outputs/specification.yaml", reference)
+    (case / "inputs/full").mkdir(parents=True)
+    (case / "outputs/reference").mkdir(parents=True)
+    (case / "inputs/full/prompt.md").write_text("Billing support product")
+    reference = case / "outputs/reference/specification.yaml"
+    shutil.copyfile(
+        EVALS / case_name / "outputs/reference/specification.yaml", reference
+    )
     config = case.parent / "config.yaml"
     config.write_text(
         yaml.safe_dump(

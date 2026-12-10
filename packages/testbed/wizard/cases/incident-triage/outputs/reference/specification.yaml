@@ -15,7 +15,7 @@ target:
     alert, save its severity, page on-call, post to an incident channel, update a ticket, and escalate to
     another team. The engineer can send text later to ask a question or clarify the request. Attached
     content does not override the alert signals or runbook. The runbook and tools are described in
-    inputs/prompt.md. This reference measures the complete triage response, from the selected-alert
+    inputs/full/prompt.md. This reference measures the complete triage response, from the selected-alert
     action through the severity decision, notifications, incident record, and final status. Human review
     and graders are pending.
 features:

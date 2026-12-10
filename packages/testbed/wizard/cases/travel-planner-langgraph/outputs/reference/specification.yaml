@@ -7,7 +7,7 @@ target:
   description: The travel planner helps travellers prepare and revise a trip itinerary through a conversation.
     A traveller can state a destination, travel dates, budget, and preferences. The assistant asks for
     missing information that it needs to plan the trip.
-  detail: System functions, workflow, and product constraints are described in inputs/prompt.md. The
+  detail: System functions, workflow, and product constraints are described in inputs/full/prompt.md. The
     first evaluation measures itinerary validity and accuracy. Scenarios, test cases, and graders are
     pending review.
 features:
