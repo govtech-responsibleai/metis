@@ -1259,6 +1259,9 @@ and for edge situations. The two Expected Behaviours of the travel planner that 
 the reference have Criteria here. The judge set is not a reference, because some of its Test Cases
 are bad on purpose. Do not score a Wizard against it.
 
+A model wrote the judge set: the Specifications, the fixtures, and the marks. No person has
+reviewed its content. The labels of a person on the queue are its validation.
+
 A Test Case that is bad on purpose is a mistake that a writer of a Specification can make.
 
 | Question | Mistake in the Test Case |
@@ -1301,11 +1304,11 @@ The `queue` command writes an annotation queue of the human check `test_case_jud
 | `expected_behaviour` | The Feature, the name and the description of the Expected Behaviour, and its Criteria. |
 
 A claimed pair is a Test Case with an Expected Behaviour that it points to. A pair that is
-bad on purpose has one of three kinds. No model makes it.
+bad on purpose has one of three kinds. The command makes no model call.
 
 | Kind of bad pair | How it is made | Question that it exercises |
 |---|---|---|
-| `written` | A claimed pair that a file of marks names. A person wrote its Test Case to be bad. | The question of the mark. |
+| `written` | A claimed pair that a file of marks names. The writer of the Specification wrote its Test Case to be bad. | The question of the mark. |
 | `other_expected_behaviour` | Code pairs a Test Case with an Expected Behaviour of its Specification that it does not point to. | `tests_expected_behaviour` |
 | `other_fixtures` | Code gives the Test Case of a claimed pair the fixtures of another Test Case, from any of the Specifications. | `fixtures_fit` |
 
