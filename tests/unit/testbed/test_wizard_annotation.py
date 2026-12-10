@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from metis.testbed.wizard.annotation import (
+    CHECKS,
     HumanCheck,
     Part,
     Question,
@@ -86,6 +87,25 @@ def test_each_queue_in_the_folder_is_one_tab_with_its_check(tmp_path: Path) -> N
     assert [q["text"] for q in pairs["check"]["steps"][0]["questions"]] == [
         "Are they the same item?"
     ]
+
+
+def test_each_tab_carries_the_purpose_and_the_notes_of_its_check(
+    tmp_path: Path,
+) -> None:
+    _write(tmp_path, "pairs", PAIRS)
+
+    (tab,) = tabs(tmp_path, "annotator-1")
+
+    check = CHECKS["similarity_pairs"]
+    assert tab["check"]["purpose"] == check.purpose
+    assert tab["check"]["notes"] == check.notes
+
+
+@pytest.mark.parametrize("check", CHECKS.values(), ids=list(CHECKS))
+def test_every_check_says_what_its_labels_are_for(check: HumanCheck) -> None:
+    assert check.purpose.strip()
+    assert check.notes
+    assert all(note.strip() for note in check.notes)
 
 
 def test_the_page_gets_the_content_of_an_item_without_its_metadata(
@@ -190,13 +210,15 @@ def test_answers_cover_whole_steps_in_their_order() -> None:
     check = HumanCheck(
         id="two_steps",
         title="Two steps",
+        purpose="The labels show that the steps come in their order.",
+        notes=("Answer yes when the text is correct.",),
         steps=(
             Step(
-                parts=(Part(key="first", heading="First"),),
+                parts=(Part(key="first", heading="First", icon="book-open"),),
                 questions=(Question(id="a", text="A?"), Question(id="b", text="B?")),
             ),
             Step(
-                parts=(Part(key="second", heading="Second"),),
+                parts=(Part(key="second", heading="Second", icon="target"),),
                 questions=(Question(id="c", text="C?"),),
             ),
         ),

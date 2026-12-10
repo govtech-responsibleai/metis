@@ -802,6 +802,18 @@ Open `http://127.0.0.1:8766/` and enter your name. Each answer is saved when you
 can stop at any time. When you start the view again with the same name, each tab opens at the
 first item that has no label.
 
+Each tab starts with its instructions: what the labels are for, and the things to note. You can
+collapse them. The bar below shows the progress, for example "42 of 119 labelled". The item map
+shows one cell for each item, and marks the labelled items and the current item. Click a cell
+to open that item. You can open a labelled item and change its answer.
+
+| Key | Action |
+|---|---|
+| `Y`, `N` | Answer yes or no to the first question that has no answer. |
+| Left arrow, right arrow | Go to the previous or the next item. |
+| `U` | Go to the next item that has no label. |
+| `Esc` | Close the item map. |
+
 The view reads the folder `packages/testbed/wizard/annotations/`. Use `--annotations` for
 another folder, for example the folder of an experiment in its own worktree.
 
@@ -834,8 +846,8 @@ A queue is the file `<name>.queue.json`. The code that needs a human check write
 | `metadata` | Optional data that the person must not see, for example a similarity or the answer of an LLM. The view never sends it to the page. |
 
 The value of a part is a text, a list, or a mapping. The page shows a mapping as its keys with
-their values, so write each key as the person must read it. The view does not interpret the
-content.
+their values, so write each key as the person must read it. It shows a text as Markdown:
+headings, lists, bold, italic, and code. The view does not interpret the content.
 
 | Human check | Parts of `content` | Questions, with the key of each answer |
 |---|---|---|
@@ -868,8 +880,11 @@ Do not change a queue after its first label. A label refers to its item only by 
 ### Add a human check
 
 Add a `HumanCheck` to `CHECKS` in `metis.testbed.wizard.annotation.checks`: its id, its title,
-and its steps. A step has the parts that the person sees and the questions about them. The
-page shows a step only after the person has answered every question of the step before it, and
+its purpose, its notes, and its steps. The purpose says what the labels are for. The notes are
+the things to note for this check, such as what a yes and a no mean. The page shows both as the
+instructions of the tab. A step has the parts that the person sees and the questions about
+them. Each part has a heading and the name of a Lucide icon from the table `ICONS` in
+`static/annotation.js`. The page shows a step only after the person has answered every question of the step before it, and
 those earlier answers are then locked. The page, the layout, and the style stay the same.
 
 ## Maintain reference cases
