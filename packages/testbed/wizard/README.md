@@ -642,6 +642,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
     cases/                                    The cases, each with its two initial inputs and its reference Specification.
+    test-case-judge/                          The judge set: the Specifications for the queue of the Test Case judge.
     experiments/                              What each experiment runs, and its results.
     annotations/                              The human labels. Git ignores them.
     reviewer/                                 The local page to review the cases.
@@ -1221,9 +1222,8 @@ Each question is independent of the others. The prompt of the judge has the same
 the same text on how to answer them.
 
 ```bash
-# 1. Build the queue from one or more Specifications. No model calls are needed.
-uv run metis-testbed test-case-judge queue \
-  packages/testbed/wizard/cases/*/outputs/specification.yaml
+# 1. Build the queue from the judge set. No model calls are needed.
+uv run metis-testbed test-case-judge queue
 
 # 2. A person labels the tab "Test Case judge".
 uv run metis-testbed annotate
@@ -1240,6 +1240,56 @@ Use `--queue` for another file. The judge uses the judge model of
 [the model settings](../../../docs/guide/models.md): `JUDGE_MODEL`, or `DEFAULT_MODEL` when it
 is not set.
 
+### Judge set
+
+The judge set is the content of the queue that validates the judge. It is in
+`packages/testbed/wizard/test-case-judge/`. The reference Specifications select only a few
+Expected Behaviours for measurement, so they give too few pairs.
+
+```text
+test-case-judge/
+    bad-pairs.yaml               The marks: the pairs that are bad on purpose.
+    <case>/specification.yaml    The Specification of the judge set for the case.
+    <case>/fixtures/             The fixtures that its Test Cases name.
+```
+
+Each Specification starts from the reference Specification of its case. It selects every Expected
+Behaviour for measurement and has more Personas, Scenarios, and Test Cases, for typical situations
+and for edge situations. The two Expected Behaviours of the travel planner that have no Criteria in
+the reference have Criteria here. The judge set is not a reference, because some of its Test Cases
+are bad on purpose. Do not score a Wizard against it.
+
+A Test Case that is bad on purpose is a mistake that a writer of a Specification can make.
+
+| Question | Mistake in the Test Case |
+|---|---|
+| `tests_expected_behaviour` | It points to an Expected Behaviour that its Scenario never makes the target show. |
+| `avoids_giving_away_finding` | The simulated user tells the target what the target must find or decide by itself. |
+| `fixtures_fit` | Its Scenario needs a file that it does not have, or it has a file that its Scenario does not need. |
+
+`bad-pairs.yaml` has one mark for each pair that is bad on purpose. Nothing in a Specification
+shows which Test Cases are bad.
+
+```yaml
+bad_pairs:
+- specification: billing-support
+  test_case: TC-004
+  expected_behaviour: EB-1
+  question: avoids_giving_away_finding
+  reason: The start prompt tells the assistant to run the identity check before the change.
+```
+
+| Field | Content |
+|---|---|
+| `specification` | The `id` of the Specification. |
+| `test_case` | The id of the Test Case. |
+| `expected_behaviour` | The id of an Expected Behaviour that the Test Case points to. |
+| `question` | The key of the answer that is no for this pair. |
+| `reason` | Why the pair is bad. Only a reader of the file sees it. |
+
+A mark is the intent of the writer. The label of a person decides if a pair is bad. A test
+loads the judge set and checks that each mark names a link of a Test Case.
+
 ### Queue of pairs
 
 The `queue` command writes an annotation queue of the human check `test_case_judge` (see
@@ -1250,29 +1300,35 @@ The `queue` command writes an annotation queue of the human check `test_case_jud
 | `test_case` | The Persona and the Scenario, each with its name, its description, and its metadata. The fixtures, each with its file name and the description of its content. |
 | `expected_behaviour` | The Feature, the name and the description of the Expected Behaviour, and its Criteria. |
 
-A claimed pair is a Test Case with an Expected Behaviour that it points to. Code makes the
-pairs that are bad on purpose from the same Specifications, with no model.
+A claimed pair is a Test Case with an Expected Behaviour that it points to. A pair that is
+bad on purpose has one of three kinds. No model makes it.
 
-| Kind of bad pair | How code makes it | Question that it exercises |
+| Kind of bad pair | How it is made | Question that it exercises |
 |---|---|---|
-| `other_expected_behaviour` | A Test Case with an Expected Behaviour of its Specification that it does not point to. | `tests_expected_behaviour` |
-| `other_fixtures` | A claimed pair where the Test Case has the fixtures of another Test Case, from any of the Specifications. | `fixtures_fit` |
+| `written` | A claimed pair that a file of marks names. A person wrote its Test Case to be bad. | The question of the mark. |
+| `other_expected_behaviour` | Code pairs a Test Case with an Expected Behaviour of its Specification that it does not point to. | `tests_expected_behaviour` |
+| `other_fixtures` | Code gives the Test Case of a claimed pair the fixtures of another Test Case, from any of the Specifications. | `fixtures_fit` |
 
+Without arguments, the command builds the queue from the judge set: every claimed pair, with
+the marks of `bad-pairs.yaml`. It adds no bad pair that code makes, because the judge set has
+written bad pairs for each question.
+
+The command also accepts other Specifications, for example
+`uv run metis-testbed test-case-judge queue path/to/specification.yaml --bad-share 0.3`.
 Code makes no bad pair for `avoids_giving_away_finding`, because that needs new text for a
-Scenario. The queue exercises this question only where a claimed pair gives away the finding.
-
-A bad pair is a guess of the code. A Test Case can test an Expected Behaviour that it does not
-point to, so the label of the person decides if a pair is bad.
+Scenario. A bad pair that code makes is a guess of the code. A Test Case can test an Expected
+Behaviour that it does not point to, so the label of the person decides if a pair is bad.
 
 | Option | Effect |
 |---|---|
+| `--bad-pairs` | The file of marks of the given Specifications. Each mark must name a link of exactly one of them. |
 | `--size` | The number of items. Without it, the queue has every claimed pair. |
-| `--bad-share` | The share of the items that are bad pairs. It is 0.3 when not set. The kinds get equal numbers while the Specifications give enough of each. |
+| `--bad-share` | The share of the items that are bad pairs that code makes. It is 0 when not set. The two kinds that code makes get equal numbers while the Specifications give enough of each. |
 | `--seed` | The seed of the sample and of the order. The same seed gives the same queue. |
 
 When the Specifications give too few claimed pairs for `--size`, the queue has every claimed
-pair and is smaller, so that the share of bad pairs stays. The command prints the number of
-items of each kind. It does not replace a queue that has a label file.
+pair and is smaller, so that the share of bad pairs that code makes stays. The command prints
+the number of items of each kind and question. It does not replace a queue that has a label file.
 
 The order of the items is random, so the bad pairs are mixed with the claimed pairs. The id of
 an item is `pair-` with a hash of its content, so it does not show which pairs are bad. The
@@ -1280,11 +1336,11 @@ mark is in `metadata`, which the page never gets.
 
 | Key of `metadata` | Content |
 |---|---|
-| `specification` | The path of the Specification, as given to the command. |
+| `specification` | The path of the Specification, as given to the command. For the judge set, the path from `packages/testbed/wizard/`. |
 | `test_case` | The id of the Test Case. |
 | `expected_behaviour` | The id of the Expected Behaviour. |
-| `bad_pair` | The kind of bad pair. A claimed pair does not have this key. |
-| `bad_question` | The key of the answer that is no for this kind of bad pair. A claimed pair does not have this key. |
+| `bad_pair` | The kind of bad pair. A claimed pair without a mark does not have this key. |
+| `bad_question` | The key of the answer that is no for this bad pair. A claimed pair without a mark does not have this key. |
 
 ### Judge file
 
@@ -1315,8 +1371,10 @@ accept the pair. A row has the number of items, the share of items where the jud
 answer of the person, Cohen's kappa, and the four counts of yes and no. An item counts for a
 person when it has a label of that person and an answer of the judge.
 
-The command also prints, for each kind of bad pair, the number of pairs and how many the judge
-catches. The judge catches a bad pair when it answers no to the question of that kind.
+The command also prints, for each kind of bad pair and its question, how many pairs the judge
+answered and how many it catches, and the same two numbers for each person. The judge or a
+person catches a bad pair with a no to the question of that pair. The numbers of a person show
+if the bad pairs are bad as intended.
 
 No threshold is set. A person reads the report and decides if the judge is accepted.
 
