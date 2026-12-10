@@ -26,6 +26,12 @@ summary in `review.md`.
 | Fixtures | Files that a Test Case sends to your application, such as a policy document | Select the pen, then **Add file** in the **Files** cell |
 | Trials | How many times a Test Case runs. The default is 3, so that one unusual run does not decide the result. | Select the pen and change the number |
 
+Each Persona and each Scenario has a **Type**. **Typical** is a common user or a common
+situation. **Edge** is a legitimate user or situation that is rare or hard to handle. The Wizard
+aims for about one edge type in five. To correct a type, edit the Persona or the Scenario and
+select the other value. The specification saves the type as the `type` of the Persona or of the
+Scenario. The simulated user does not see the type.
+
 Each Test Case links to the Expected Behaviours that it checks. If a selected Behaviour has no Test
 Case, the review names it. Add a Test Case for it before you continue. To leave a Test Case out,
 clear its checkbox.
