@@ -105,12 +105,37 @@ Skipped and errored results do not count as failures.
 
 ## Evidence that the judge reads
 
-The judge reads the session as a transcript, one block for each turn. A block holds the user's
-message, each agent's system prompt the first time it appears, what each model call wrote,
-each tool call with its arguments, its status and its full result, the assistant's reply, and
-each error that the target reported. METIS makes this transcript with
-`render_session(turns, tool_results=True)` from `metis.core.trace_processing`, so the
-judge sees the same view as the other model-based graders.
+The judge reads the session as a transcript, with one block for each turn. Each line of a
+block starts with a label that says what it is:
+
+- `User:` is the user's message.
+- `System prompt (agent):` is an agent's instructions, shown the first time they appear.
+- `Model (agent):` is a note the model wrote while working out its answer, such as "I'll
+  search the policy first." It isn't the final reply.
+- `Tool …` and `Model … called …` are tool calls with their arguments. A `Tool result` line
+  follows when the app recorded the result.
+- `Handoff to …` and `… returned` are work handed to a sub-agent, and what it sent back.
+- `Assistant:` is the final reply.
+- `[error on …]` is an error that the target reported.
+
+For example, in this turn the coordinator hands the question to a sub-agent, which searches
+the policy and answers:
+
+```text
+## Turn 1
+User: How many days of annual leave do I get?
+Model (agent-turn) called route_rag: {"task": "Find the leave policy"}
+Handoff to delegate-rag (from agent-turn): Find the leave policy
+Model (delegate-rag): I'll search the policy first.
+Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}
+Tool result [ok]: Staff get 18 days of annual leave.
+delegate-rag returned (to agent-turn): 18 days
+Assistant: You get 18 days.
+```
+
+METIS makes this transcript with `render_session(turns, tool_results=True)` from
+`metis.core.trace_processing`, so the judge sees the same view as the other model-based
+graders.
 
 The judge does not see trace metadata or timing fields. It does not read artifact
 files, so a file path or a recorded claim about a file does not show what the file contains.

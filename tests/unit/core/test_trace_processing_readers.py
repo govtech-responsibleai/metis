@@ -124,6 +124,22 @@ class TestMessagesOf:
             ),
         )
 
+    def test_langchain_tool_calls_are_read_with_their_id(self) -> None:
+        value = {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {"name": "find_booking", "id": "call_1", "args": {"code": "S2LV8R"}}
+            ],
+        }
+        result = messages_of(value)
+        assert not isinstance(result, Problem)
+        assert result[0].tool_calls == (
+            ToolCallPart(
+                name="find_booking", arguments={"code": "S2LV8R"}, id="call_1"
+            ),
+        )
+
     def test_a_list_holding_a_non_message_is_unsupported(self) -> None:
         problem = messages_of([{"role": "user", "content": "q"}, 3])
         assert isinstance(problem, Problem)
