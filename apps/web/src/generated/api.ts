@@ -921,6 +921,7 @@ export interface components {
              * @default false
              */
             measured: boolean;
+            ratings?: components["schemas"]["BehaviourRatings"] | null;
             /** Criteria */
             criteria?: components["schemas"]["Criterion"][];
         };
@@ -1023,6 +1024,14 @@ export interface components {
              * @default false
              */
             inactive: boolean;
+        };
+        /**
+         * BehaviourRatings
+         * @description How much an Expected Behaviour matters, and how hard it is to test well.
+         */
+        BehaviourRatings: {
+            importance: components["schemas"]["Rating"];
+            complexity: components["schemas"]["Rating"];
         };
         /** BlankCause */
         BlankCause: {
@@ -2370,6 +2379,10 @@ export interface components {
             excluded_tasks?: string[];
             /** Issued Ids */
             issued_ids?: string[];
+            /** First Ratings */
+            first_ratings?: {
+                [key: string]: components["schemas"]["BehaviourRatings"];
+            };
             /** Pending */
             pending?: (components["schemas"]["ChatRequest"] | components["schemas"]["ChoiceRequest-Input"] | components["schemas"]["FormRequest"]) | null;
         };
@@ -2405,6 +2418,10 @@ export interface components {
             excluded_tasks?: string[];
             /** Issued Ids */
             issued_ids?: string[];
+            /** First Ratings */
+            first_ratings?: {
+                [key: string]: components["schemas"]["BehaviourRatings"];
+            };
             /** Pending */
             pending?: (components["schemas"]["ChatRequest"] | components["schemas"]["ChoiceRequest-Output"] | components["schemas"]["FormRequest"]) | null;
         };
@@ -2850,6 +2867,11 @@ export interface components {
             /** Gradersscored */
             gradersScored: number;
         };
+        /**
+         * Rating
+         * @enum {string}
+         */
+        Rating: "low" | "medium" | "high";
         /**
          * RecordedResult
          * @description One ``GraderResult`` after the orchestrator has applied the threshold.
