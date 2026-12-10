@@ -47,24 +47,26 @@ def _unrelated_embeddings(specification: Specification) -> dict[str, list[float]
 
 
 @pytest.mark.parametrize(
-    ("test_cases", "persona", "scenario", "persona_and_scenario"),
+    ("test_cases", "persona", "personas_used", "scenario", "scenarios_used"),
     [
-        ([("A", "X"), ("A", "X"), ("A", "X"), ("A", "X")], 1.0, 1.0, 1.0),
-        ([("A", "X"), ("A", "X"), ("B", "Y"), ("B", "Y")], 2.0, 2.0, 2.0),
-        ([("A", "X"), ("B", "X"), ("A", "Y"), ("B", "Y")], 2.0, 2.0, 4.0),
+        ([("A", "X"), ("A", "X"), ("A", "X"), ("A", "X")], 1.0, 1, 1.0, 1),
+        ([("A", "X"), ("A", "X"), ("B", "Y"), ("B", "Y")], 2.0, 2, 2.0, 2),
+        ([("A", "X"), ("B", "X"), ("A", "Y"), ("B", "Y")], 2.0, 2, 2.0, 2),
         (
             [("A", "W"), ("A", "X"), ("A", "Y"), ("B", "Z")],
             THREE_OF_ONE_AND_ONE_OTHER,
+            2,
             4.0,
-            4.0,
+            4,
         ),
     ],
 )
 def test_each_score_is_the_effective_number_of_distinct_items(
     test_cases: list[tuple[str, str]],
     persona: float,
+    personas_used: int,
     scenario: float,
-    persona_and_scenario: float,
+    scenarios_used: int,
 ) -> None:
     specification = _specification(test_cases)
 
@@ -72,13 +74,27 @@ def test_each_score_is_the_effective_number_of_distinct_items(
 
     assert result.persona.effective_number == pytest.approx(persona)
     assert result.scenario.effective_number == pytest.approx(scenario)
-    assert result.persona_and_scenario.effective_number == pytest.approx(
-        persona_and_scenario
-    )
-    assert result.persona.count == 4
-    assert result.persona.ratio == pytest.approx(persona / 4)
-    assert result.scenario.ratio == pytest.approx(scenario / 4)
-    assert result.persona_and_scenario.ratio == pytest.approx(persona_and_scenario / 4)
+    assert result.persona.test_cases == 4
+    assert result.persona.distinct_items == personas_used
+    assert result.scenario.distinct_items == scenarios_used
+
+
+def test_the_ratio_is_1_when_the_items_differ_and_have_equal_use() -> None:
+    specification = _specification([("A", "X"), ("A", "X"), ("B", "Y"), ("B", "Y")])
+
+    result = distinctness(specification, _unrelated_embeddings(specification))
+
+    assert result.persona.ratio == pytest.approx(1.0)
+    assert result.scenario.ratio == pytest.approx(1.0)
+
+
+def test_the_ratio_falls_when_one_item_has_more_test_cases_than_another() -> None:
+    specification = _specification([("A", "W"), ("A", "X"), ("A", "Y"), ("B", "Z")])
+
+    result = distinctness(specification, _unrelated_embeddings(specification))
+
+    assert result.persona.ratio == pytest.approx(THREE_OF_ONE_AND_ONE_OTHER / 2)
+    assert result.scenario.ratio == pytest.approx(1.0)
 
 
 def test_similar_personas_count_as_less_than_two() -> None:
@@ -108,7 +124,6 @@ def test_repeated_pair_of_persona_and_scenario_is_reported() -> None:
             persona_id="A", scenario_id="X", task_ids=["TC-001", "TC-003"]
         )
     ]
-    assert result.persona_and_scenario.effective_number < 4
 
 
 def test_test_cases_with_different_pairs_report_no_repeated_pair() -> None:
@@ -127,5 +142,4 @@ def test_embedded_text_is_the_name_and_the_description_without_metadata() -> Non
     assert set(distinctness_texts(specification)) == {
         "Persona A\nUser A.",
         "Scenario X\nSituation X.",
-        "Persona: Persona A\nUser A.\nScenario: Scenario X\nSituation X.",
     }
