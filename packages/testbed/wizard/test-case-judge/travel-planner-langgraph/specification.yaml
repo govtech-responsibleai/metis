@@ -158,17 +158,6 @@ scenarios:
     full two weeks. The destination choices and route are open-ended.
   metadata:
     stop_condition: The user says "thank you" or the itinerary is complete for the full two weeks.
-- id: S-3
-  name: Five nights in Tokyo on a budget that is too low
-  description: The user wants five nights in Tokyo in March for a total of 900 US dollars, with flights
-    and hotel included. The cheapest flight and the cheapest hotel for five nights in the sample data
-    cost more than that together. The user does not know this. When the planner says that the trip is
-    over the budget, the user asks what the cheapest possible version costs and then decides what to change.
-  metadata:
-    start_prompt: hey, want to do 5 nights in tokyo in march, everything included for 900 usd. can you
-      plan it?
-    stop_condition: The user knows that the trip is over the budget, has decided what to change, and has
-      received a plan that fits or a clear statement that none fits.
 - id: S-4
   name: A week in Bangkok where the hotel total decides
   description: The user plans seven nights in Bangkok for a family of four with a budget of 3,000 US dollars
@@ -333,14 +322,6 @@ tasks:
   behaviour_refs:
   - EB-3
   max_turns: 6
-- id: TC-003
-  scenario_ref: S-3
-  persona_ref: P-2
-  fixtures: []
-  num_trials: 1
-  max_turns: 6
-  behaviour_refs:
-  - EB-2
 - id: TC-004
   scenario_ref: S-11
   persona_ref: P-1
@@ -406,7 +387,6 @@ tasks:
   num_trials: 1
   max_turns: 6
   behaviour_refs:
-  - EB-1
   - EB-3
 - id: TC-012
   scenario_ref: S-12

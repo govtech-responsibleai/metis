@@ -919,7 +919,7 @@ first item that has no label.
 
 The tabs are at the top. Each tab starts with its instructions: why a person labels this queue,
 and the rules for every item. You can collapse them. The bar below shows the progress, for
-example "42 of 119 labelled". The item map shows one cell for each item, and marks the labelled
+example "42 of 100 labelled". The item map shows one cell for each item, and marks the labelled
 items and the current item. Click a cell to open that item. You can open a labelled item and
 change its answer.
 
@@ -1261,6 +1261,27 @@ are bad on purpose. Do not score a Wizard against it.
 
 A model wrote the judge set: the Specifications, the fixtures, and the marks. No person has
 reviewed its content. The labels of a person on the queue are its validation.
+
+The set was made in these steps. No script makes it, so the files are the record.
+
+1. Each Specification took the target, the Features, the Expected Behaviours, and the Criteria of
+   the reference Specification of its case.
+2. The model wrote more Personas, Scenarios, and Test Cases, and the fixtures that they name.
+3. The model wrote 32 pairs to be bad, with a mark for each one in `bad-pairs.yaml`.
+4. The set had 119 pairs, which was too many for a person to label. A random draw removed 19 pairs
+   without a mark. It kept one or more pairs without a mark for each Expected Behaviour.
+
+The set has 100 pairs.
+
+| Case | Pairs | Pairs with a mark | Pairs of the reference |
+|---|---|---|---|
+| `billing-support` | 12 | 4 | 2 |
+| `enterprise-ai-assistant` | 55 | 15 | 12 |
+| `incident-triage` | 13 | 7 | 1 |
+| `travel-planner-langgraph` | 20 | 6 | 2 |
+
+The cases do not have equal numbers of pairs, and 32 of the 100 pairs have a mark. Results on
+the set do not show how frequently a Wizard writes a bad Test Case.
 
 A Test Case that is bad on purpose is a mistake that a writer of a Specification can make.
 
