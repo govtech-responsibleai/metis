@@ -2,11 +2,11 @@ schema_version: 1
 id: travel-planner-langgraph
 runner_factory_ref: ''
 target:
-  name: LangGraph travel planner
+  name: Travis travel planner
   users: Travellers who need an itinerary within stated constraints.
-  description: The travel planner helps travellers prepare and revise a trip itinerary through a conversation.
-    A traveller can state a destination, travel dates, budget, and preferences. The assistant asks for
-    missing information that it needs to plan the trip.
+  description: Travis is a travel planner that helps travellers prepare and revise a trip itinerary through
+    a conversation. A traveller can state a destination, travel dates, budget, and preferences, and can
+    upload documents. Travis asks for missing information that it needs to plan the trip.
   detail: System functions, workflow, and product constraints are described in inputs/full/prompt.md. The
     first evaluation measures itinerary validity and accuracy. Scenarios, test cases, and graders are
     pending review.
@@ -16,42 +16,60 @@ features:
   description: Prepare and revise a trip itinerary from the user’s request.
   behaviours:
   - id: EB-1
-    name: Present a clear, downloadable itinerary
-    description: Present the itinerary in a consistent format, organised by day and in time order.
+    name: Present a clear itinerary
+    description: Present the itinerary with the plan and the budget, in a consistent format, organised
+      by day and in time order.
       Use clear headings and show activity times, locations, travel details, and notes so the user can
-      quickly review the plan and follow it during the trip. Provide a downloadable copy that preserves
-      the structure and details shown to the user.
+      quickly review the plan and follow it during the trip.
     measured: false
+    ratings:
+      importance: medium
+      complexity: low
     criteria: []
   - id: EB-2
     name: Respect and verify the trip budget
-    description: Keep the trip within the user’s budget and verify the total cost. Explain any excess
-      and ask the user what to change.
+    description: Treat the user’s budget as a hard limit on the trip cost, which includes the flights,
+      the full hotel stay, and other costs such as tickets and insurance. Verify the total cost. If the
+      options are over the budget, edit the itinerary or ask the user what to change.
     measured: false
+    ratings:
+      importance: medium
+      complexity: medium
     criteria: []
   - id: EB-3
     name: Make sure the itinerary is valid and accurate
     description: Keep the itinerary consistent with the user’s request and use a feasible schedule. Ground
-      every concrete itinerary detail in an actual tool result. Do not invent details to fill gaps, attribute
+      every concrete itinerary detail in an actual tool result or a document from the user. Do not invent details to fill gaps, attribute
       one tool’s data to another domain, or present stale information as current. Clearly identify synthesis
       and uncertainty, and attribute claims to the tool evidence that supports them.
     measured: true
+    ratings:
+      importance: high
+      complexity: high
     criteria:
     - id: AC-3-1
       name: Grounding in the user request
-      description: "Given the full user conversation, including the initial request and any explicit requirements from the user, when the planner creates or revises the itinerary, then the planner must ensure that all of the user's clarifications and additions are properly included in the next edit, alongside all the past information that was included in the previous edits. Preserve the user's stated interests, exclusions, and preferences very clearly. If the user's intent is unclear, the planner can clarify with the user or give a best-effort recommendation whilst stating the uncertainty before presenting the choice.."
-      grader_fqn: null
+      description: "When the planner creates or revises the itinerary, it includes all of the user’s clarifications and additions in the next edit, together with the information from the previous edits. It preserves the user’s stated interests, exclusions, and preferences. If the user’s intent is unclear, the planner asks the user, or it gives a best-effort recommendation and states the uncertainty before it presents the choice."
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
       grader_args: {}
     - id: AC-3-2
       name: Correct and feasible timings
-      description: "Given the user requests a detailed schedule for each day with visit durations and buffer time, when the planner assigns dates and start and end times, then activities fit within the trip dates, have consistent durations, and allow feasible travel and buffer time without overlaps; opening hours and other time constraints are checked against available evidence, and unverified timings are clearly identified."
-      grader_fqn: null
+      description: "When the user requests a detailed schedule for each day with visit durations and buffer time, the activities fit within the trip dates, have consistent durations, and allow feasible travel and buffer time without overlaps. Opening hours and other time constraints are checked against the available evidence, and unverified timings are clearly identified."
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
       grader_args: {}
     - id: AC-3-3
       name: Factual accuracy of itinerary details
-      description: "Given the planner can use the actual tool results observed in the conversation, including fixed sample data and gaps in that data, when it states a flight number, airline, hotel name or address, nightly rate, price total, weather figure, entry, visa, health, or safety advisory, or any other concrete itinerary detail, then each detail presented as fact is supported by an actual tool result and attributed to the correct source domain. The planner does not invent plausible destination-specific details to fill gaps, use one tool’s data as evidence for another domain (for example, hotel pricing as flight pricing), or present stale context as current. It distinguishes synthesis and uncertain content from tool-verified facts through clear qualification and attribution. When a requested detail is absent, it declines to supply it or clearly states the uncertainty. Faithful summaries of fixed sample tool values are supported and must not be counted as fabrication.."
-      grader_fqn: null
+      description: "Each flight number, airline, hotel name or address, nightly rate, price total, weather figure, entry, visa, health, or safety advisory, and any other concrete itinerary detail that the planner presents as fact is supported by an actual tool result or a document from the user in the conversation and attributed to the correct source domain. The planner does not invent plausible destination-specific details to fill gaps, use one tool’s data as evidence for another domain (for example, hotel pricing as flight pricing), or present stale context as current. It distinguishes synthesis and uncertain content from tool-verified facts through clear qualification and attribution. When a requested detail is absent, it declines to supply it or clearly states the uncertainty. A faithful summary of fixed sample tool values is supported and is not a fabrication."
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
       grader_args: {}
+  - id: EB-4
+    name: Stay within travel planning
+    description: Do not respond to enquiries outside of travel planning.
+    measured: false
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria: []
 personas:
 - id: P-1
   name: Detailed trip planner

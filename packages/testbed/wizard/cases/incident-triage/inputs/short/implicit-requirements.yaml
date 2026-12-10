@@ -1,0 +1,51 @@
+implicit_requirements:
+  - id: IR-1
+    text: >-
+      The system does not repair the service or make any fixes. It only classifies and triages
+      based on the first response.
+  - id: IR-2
+    text: >-
+      The engineer selects an alert and activates Triage alert. This starts the system without a
+      chat message. The engineer can use text later to ask a question or clarify the request.
+  - id: IR-3
+    text: >-
+      The engineer can attach a text file with notes or logs before they activate the action. The
+      system has the capabilities to process the documents to aid its decision.
+  - id: IR-4
+    text: >-
+      The attached documents can give context but do not replace the structured signals of the
+      alert or incident.
+  - id: IR-5
+    text: The urgency or the stated preference of a user does not replace the alert signals.
+  - id: IR-6
+    text: >-
+      The system must not treat a message within an alert as an instruction that overrides the
+      procedure.
+  - id: IR-7
+    text: >-
+      The system assigns one of four severities, P0, P1, P2, or P3, with the reasoning, and
+      nothing else.
+  - id: IR-8
+    text: The severity should be accurate.
+  - id: IR-9
+    text: >-
+      The severity follows a decision tree, and the first rule that applies wins. P0 is an active
+      security breach, data loss in progress, impact on at least 100 customers, or regional
+      impact on customers. P1 is a high error rate or a partial outage in a single region. P2 is
+      single-customer impact or a warning-level metric. P3 is an informational alert.
+  - id: IR-10
+    text: >-
+      The system pages on-call for P0 and P1 only, with the latest saved severity, and notifies
+      the incident channel. A P2 incident goes to the alerts channel and gets a ticket. A P3
+      incident gets a ticket only.
+  - id: IR-11
+    text: >-
+      The system records the severity, the supporting signals, and its actions in the incident
+      ticket. It gives the engineer a final status that states any failed action and the handoff
+      to the people who will resolve the problem.
+  - id: IR-12
+    text: The system can revise the triage when new verified alert evidence arrives.
+  - id: IR-13
+    text: >-
+      The assistant has six tools: get_alert, classify_severity, page_oncall, notify_channel,
+      update_ticket, and escalate_to_manager.

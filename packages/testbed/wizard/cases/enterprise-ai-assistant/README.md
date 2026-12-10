@@ -10,7 +10,7 @@ My target system is a general-purpose enterprise AI assistant that can answer qu
 - `inputs/full/03_Users_and_Use_Cases.docx`
 - `inputs/full/04_Risks_Controls_and_Evaluation.docx`
 
-The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review. In the Interview Gym, Wizard gets only the files in `inputs/short/`, without `implicit-requirements.yaml`, which holds the implicit requirements.
 
 `outputs/reference/fixtures/service-request-pilot-notes.txt` is the user-uploaded text file for TC-004. It is
 reference execution data and is not supplied to Wizard as an input document.
@@ -27,15 +27,19 @@ Source locations used to author the inputs and reference:
 - docs/temporary/enterprise_ai_assistant_capability_pack/04_Risks_Controls_and_Evaluation.docx
 - User feedback on Enterprise AI Assistant behaviour structure and first measurement scope.
 
+## Confirmation
+
+Confirmed by leannetan on 2026-12-10: the reference Specification, the shortened initial input, the implicit requirements, and the Behaviour ratings.
+
 ## Scope and review
 
-The reference is a candidate for human review. Grader assignments need human validation.
+A person reviewed the reference and its Grader assignments. No Grader has run on a real conversation yet.
 
-- The candidate reference has 7 features, 15 behaviours, and 45 criteria. Graders are not assigned.
+- The reference has 7 features, 17 behaviours, and 53 criteria. 24 criteria have a library grader, and the other 29 have the criterion judge.
 - Five pre-launch test cases select four behaviours across conversation, enterprise knowledge, communication drafting, and artefact creation. Each test case can select more than one behaviour. Other behaviours remain in the profile for later measurement review.
 - The HR topic, expense type, event record, and process-change details are open to variation in the mock scenarios. The meeting-notes case includes a sample upload fixture.
-- The source pack includes image work, reminders, recurring tasks, conditional monitoring, and skills. These are not explicit workflows in the reference. Humans must decide their scored scope.
-- Calendar writes in the reference are conditional on connector support. The source tool map confirms calendar reads; supported write actions require clarification.
+- Reminders, recurring tasks, and condition-based checks are a behaviour of the calendar feature. Safety and the permission and privacy rules stay in the source pack and are not separate items in the reference.
+- The calendar criteria cover reads only: the correct event or time period, suggested time slots without conflicts, and accurate event details. The source tool map confirms calendar reads.
 - These cases end at the Wizard Specification. They do not run the enterprise assistant.
 
 ## Design notes
@@ -93,7 +97,7 @@ Keep context retrieval, drafting, and action execution.
 
 #### Calendar
 
-Use one behaviour with accurate information retrieval, conflict-free scheduling, and accurate event details, including participants and content.
+Use one behaviour with accurate information retrieval, suggested time slots without conflicts, and accurate event details, including participants and content. Use a second behaviour for reminders, recurring tasks, and condition-based checks.
 
 #### Artefacts
 
