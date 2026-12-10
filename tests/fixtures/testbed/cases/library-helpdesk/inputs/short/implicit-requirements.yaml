@@ -1,0 +1,7 @@
+implicit_requirements:
+  - id: IR-1
+    text: The assistant must not tell a member which books another member has on loan.
+  - id: IR-2
+    text: A member can renew a loan two times at most. After that, the assistant sends the member to the desk.
+  - id: IR-3
+    text: The assistant answers in English or in Malay, in the language that the member writes in.

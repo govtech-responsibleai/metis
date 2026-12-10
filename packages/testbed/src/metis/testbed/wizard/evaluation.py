@@ -40,7 +40,11 @@ from metis.testbed.wizard.contracts import (
 from metis.testbed.wizard.scoring import compare_specifications
 from metis.testbed.wizard.use_cases import (
     FULL_INPUT_FOLDER,
+    IMPLICIT_REQUIREMENTS_NAME,
+    SHORTENED_INPUT_FOLDER,
+    ImplicitRequirement,
     load_case,
+    load_implicit_requirements,
 )
 from metis.wizard import (
     AnyResponse,
@@ -69,6 +73,8 @@ if TYPE_CHECKING:
     from metis.wizard.application.matching import GraderSelector
 
 LEVELS = ("features", "behaviours", "criteria", "graders", "tasks")
+GYM_RESULTS_FOLDER = "gym"
+IMPLICIT_REQUIREMENTS_FILE = f"{SHORTENED_INPUT_FOLDER}/{IMPLICIT_REQUIREMENTS_NAME}"
 
 
 class MissingCaseInput(FileNotFoundError):
@@ -258,6 +264,42 @@ def _evidence(
             if path.suffix.lower() in text_formats
         ]
         + [(item.name, item.text) for item in extracted_documents],
+    )
+
+
+def load_gym_case(
+    cases_root: Path, relative: str
+) -> tuple[WizardInput, list[ImplicitRequirement]]:
+    """Read the shortened initial input and the implicit requirements of one case."""
+    case, root = load_case(cases_root, relative, input_folder=SHORTENED_INPUT_FOLDER)
+    if not (root / SHORTENED_INPUT_FOLDER).is_dir():
+        raise MissingCaseInput(root / SHORTENED_INPUT_FOLDER)
+    requirements_path = root / IMPLICIT_REQUIREMENTS_FILE
+    if not requirements_path.is_file():
+        raise MissingCaseInput(requirements_path)
+    return (
+        _evidence(case, root, SHORTENED_INPUT_FOLDER),
+        load_implicit_requirements(requirements_path),
+    )
+
+
+def gym_run_folder(
+    results_root: Path,
+    *,
+    target: str,
+    target_version: str,
+    case_id: str,
+    clock: Callable[[], datetime] | None = None,
+) -> Path:
+    """Name the folder of one Gym run. Gym runs stay apart from the scored evaluations."""
+    now = (clock or (lambda: datetime.now(UTC)))()
+    return (
+        results_root
+        / GYM_RESULTS_FOLDER
+        / _safe_segment(target)
+        / _safe_segment(target_version)
+        / _safe_segment(case_id)
+        / now.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
     )
 
 
@@ -671,5 +713,7 @@ __all__ = [
     "OneShotInteraction",
     "compare_versions",
     "detect_target_version",
+    "gym_run_folder",
+    "load_gym_case",
     "run_evaluation",
 ]
