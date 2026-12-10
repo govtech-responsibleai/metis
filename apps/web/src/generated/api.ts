@@ -2684,11 +2684,20 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+            type?: components["schemas"]["PersonaScenarioType"] | null;
             /** Metadata */
             metadata?: {
                 [key: string]: string;
             };
         };
+        /**
+         * PersonaScenarioType
+         * @description What kind of user a Persona is, or what kind of situation a Scenario is.
+         *
+         *     A Persona and a Scenario take their type from this one list.
+         * @enum {string}
+         */
+        PersonaScenarioType: "typical" | "edge" | "adversarial";
         /**
          * Perspective
          * @description The point of view from which the user answers the Interview.
@@ -3250,6 +3259,7 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+            type?: components["schemas"]["PersonaScenarioType"] | null;
             /** Metadata */
             metadata?: {
                 [key: string]: string;
