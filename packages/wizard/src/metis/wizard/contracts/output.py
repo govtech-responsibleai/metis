@@ -15,6 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 from metis.core.profile import CriterionDescription, Rating
 from metis.wizard.domain.patch import Patch, PatchOp
 from metis.wizard.domain.permissions import PatchReason
+from metis.wizard.domain.types import WrittenType
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -50,6 +51,7 @@ class CriterionConfiguration(_StrictDraft):
 class PersonaDraft(_StrictDraft):
     name: str
     description: str
+    type: WrittenType
     metadata: dict[str, str] = Field(default_factory=dict)
 
 
@@ -63,6 +65,7 @@ class TaskDraft(_StrictDraft):
 class ScenarioDraft(_StrictDraft):
     name: str
     description: str
+    type: WrittenType
     metadata: dict[str, str] = Field(default_factory=dict)
 
 
@@ -112,12 +115,14 @@ def _legacy_value(path: str, value: Any) -> Any:
         return PersonaDraft(
             name=value["name"],
             description=value["description"],
+            type=value["type"],
             metadata=value.get("metadata", {}),
         )
     if field == "scenarios":
         return ScenarioDraft(
             name=value["name"],
             description=value["description"],
+            type=value["type"],
             metadata=value.get("metadata", {}),
         )
     if field == "tasks":
