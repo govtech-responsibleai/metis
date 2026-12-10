@@ -200,6 +200,11 @@ Distinctness needs no human check, because code computes it.
 ### Ratings and recommended Test Cases
 
 Each Expected Behaviour has an importance and a complexity. Each one is Low, Medium, or High.
+Importance is how much it matters that the target does this correctly. It is higher when the
+Expected Behaviour is common in the use of the target, when a failure brings harm or cost to
+the users, or when the user wants it tested. Complexity is how hard this is for the target to
+get right. It is higher when the target must go through many steps, when many things can go
+wrong, or when the target needs many details before it can start.
 Wizard gives the first ratings, and the user can correct them. The two ratings give the
 recommended number of Test Cases.
 
