@@ -66,12 +66,59 @@ def queue_path(tmp_path: Path, invoke: Any) -> Path:
     return path
 
 
+def test_the_queue_command_reads_the_marks_of_the_given_specifications(
+    tmp_path: Path, invoke: Any
+) -> None:
+    path = tmp_path / "judge.queue.json"
+    marks = tmp_path / "bad-pairs.yaml"
+    marks.write_text(
+        "bad_pairs:\n"
+        "- specification: library-desk\n"
+        "  test_case: TC-003\n"
+        "  expected_behaviour: EB-3\n"
+        "  question: fixtures_fit\n"
+        "  reason: The notice is for another member.\n",
+        encoding="utf-8",
+    )
+
+    output = invoke("queue", LIBRARY_DESK, "--bad-pairs", marks, "--queue", path)
+
+    bad = [
+        item.metadata for item in read_queue(path).items if "bad_pair" in item.metadata
+    ]
+    assert [(item["test_case"], item["bad_question"]) for item in bad] == [
+        ("TC-003", "fixtures_fit")
+    ]
+    assert len(read_queue(path).items) == 4
+    rows = [
+        [cell.strip() for cell in line.split("│")[1:-1]]
+        for line in output.splitlines()
+        if "│" in line
+    ]
+    assert rows == [
+        ["claimed", "", "3"],
+        ["written", "fixtures_fit", "1"],
+        ["All", "", "4"],
+    ]
+
+
 def test_the_queue_command_writes_a_queue_for_the_annotation_view(
     tmp_path: Path, invoke: Any
 ) -> None:
     path = tmp_path / "judge.queue.json"
 
-    output = invoke("queue", LIBRARY_DESK, "--queue", path, "--size", 4, "--seed", 2)
+    output = invoke(
+        "queue",
+        LIBRARY_DESK,
+        "--queue",
+        path,
+        "--size",
+        4,
+        "--seed",
+        2,
+        "--bad-share",
+        0.5,
+    )
 
     queue = read_queue(path)
     assert queue.check == "test_case_judge"

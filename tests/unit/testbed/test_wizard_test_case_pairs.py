@@ -16,9 +16,11 @@ from metis.testbed.wizard.annotation import (
 from metis.testbed.wizard.test_case_judge.pairs import (
     BAD_PAIR_QUESTION,
     BadPairKind,
+    BadPairMark,
     bad_pairs,
     build_queue,
     claimed_pairs,
+    read_bad_pair_marks,
     save_queue,
 )
 
@@ -125,13 +127,85 @@ def test_a_claimed_pair_with_the_fixtures_of_another_test_case_is_a_bad_pair() -
     assert all(item.metadata["bad_question"] == "fixtures_fit" for item in items)
 
 
-def test_each_kind_of_bad_pair_names_a_question_of_the_rubric() -> None:
+def _mark(
+    test_case: str = "TC-002",
+    expected_behaviour: str = "EB-1",
+    question: str = "tests_expected_behaviour",
+    specification: str = "library-desk",
+) -> BadPairMark:
+    return BadPairMark(
+        specification=specification,
+        test_case=test_case,
+        expected_behaviour=expected_behaviour,
+        question=question,
+        reason="The book is reserved, so no renewal is confirmed.",
+    )
+
+
+def test_a_mark_makes_a_claimed_pair_a_written_bad_pair() -> None:
+    queue = build_queue({"library": library_desk()}, marks=[_mark()])
+
+    marked = {
+        _source(item): (item.metadata["bad_pair"], item.metadata["bad_question"])
+        for item in queue.items
+        if "bad_pair" in item.metadata
+    }
+    assert len(queue.items) == 4
+    assert marked == {("TC-002", "EB-1"): ("written", "tests_expected_behaviour")}
+
+
+@pytest.mark.parametrize(
+    ("marks", "message"),
+    [
+        ([_mark(test_case="TC-009")], "0 of the Specifications have that link"),
+        ([_mark(expected_behaviour="EB-3")], "0 of the Specifications have that link"),
+        ([_mark(specification="reading-room")], "0 of the Specifications have"),
+        ([_mark(question="is_good")], "names the question 'is_good'"),
+        ([_mark(), _mark(question="fixtures_fit")], "More than one mark"),
+    ],
+)
+def test_a_mark_names_one_link_and_one_question_of_the_rubric(
+    marks: list[BadPairMark], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        build_queue({"library": library_desk()}, marks=marks)
+
+
+def test_a_mark_does_not_choose_between_two_specifications_with_one_id() -> None:
+    specifications = {"first": library_desk(), "second": library_desk()}
+
+    with pytest.raises(ValueError, match="2 of the Specifications have that link"):
+        build_queue(specifications, marks=[_mark()])
+
+
+def test_a_file_of_marks_gives_the_marks(tmp_path: Path) -> None:
+    path = tmp_path / "bad-pairs.yaml"
+    path.write_text(
+        "bad_pairs:\n"
+        "- specification: library-desk\n"
+        "  test_case: TC-002\n"
+        "  expected_behaviour: EB-1\n"
+        "  question: tests_expected_behaviour\n"
+        "  reason: The book is reserved, so no renewal is confirmed.\n",
+        encoding="utf-8",
+    )
+
+    assert read_bad_pair_marks(path) == [_mark()]
+
+
+def test_each_kind_that_code_makes_names_a_question_of_the_rubric() -> None:
     questions = {
         question.id for step in TEST_CASE_JUDGE.steps for question in step.questions
     }
 
-    assert set(BAD_PAIR_QUESTION) == set(BadPairKind)
+    assert set(BAD_PAIR_QUESTION) == set(BadPairKind) - {BadPairKind.WRITTEN}
     assert set(BAD_PAIR_QUESTION.values()) <= questions
+
+
+def test_the_queue_has_only_the_claimed_pairs_when_no_share_is_given() -> None:
+    queue = build_queue({"library": library_desk()})
+
+    assert [item.metadata.get("bad_pair") for item in queue.items] == [None] * 4
 
 
 def test_the_queue_has_every_claimed_pair_and_the_share_of_bad_pairs() -> None:
@@ -175,7 +249,9 @@ def test_the_bad_pairs_are_mixed_with_the_claimed_pairs() -> None:
     }
 
     assert len(orders) > 1
-    assert build_queue(specifications, seed=3) == build_queue(specifications, seed=3)
+    assert build_queue(specifications, bad_share=0.5, seed=3) == build_queue(
+        specifications, bad_share=0.5, seed=3
+    )
 
 
 def test_the_id_of_an_item_does_not_show_that_the_pair_is_bad() -> None:

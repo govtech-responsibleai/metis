@@ -1,7 +1,9 @@
 """Build the pairs of a Test Case and an Expected Behaviour as annotation items.
 
 A claimed pair is a Test Case with an Expected Behaviour that it points to. A bad
-pair is made on purpose from the content of the Specifications, with no model.
+pair is bad on purpose. A person writes it into a Specification and names it in a
+file of marks, or code makes it from the content of the Specifications. No model
+is used.
 """
 
 from __future__ import annotations
@@ -13,7 +15,8 @@ from enum import StrEnum
 from itertools import zip_longest
 from typing import TYPE_CHECKING
 
-from pydantic import JsonValue
+import yaml
+from pydantic import BaseModel, ConfigDict, JsonValue
 
 from metis.testbed.wizard.annotation import (
     TEST_CASE_JUDGE,
@@ -23,7 +26,7 @@ from metis.testbed.wizard.annotation import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Iterable, Mapping, Sequence
     from pathlib import Path
 
     from metis.core.experiment import Task
@@ -34,8 +37,10 @@ Content = dict[str, JsonValue]
 
 
 class BadPairKind(StrEnum):
-    """How code makes a pair that is bad on purpose."""
+    """How a pair that is bad on purpose is made."""
 
+    WRITTEN = "written"
+    """A claimed pair that a person wrote to be bad. A file of marks names it."""
     OTHER_EXPECTED_BEHAVIOUR = "other_expected_behaviour"
     """The Test Case with an Expected Behaviour of its Specification that it does not point to."""
     OTHER_FIXTURES = "other_fixtures"
@@ -46,7 +51,42 @@ BAD_PAIR_QUESTION: dict[BadPairKind, str] = {
     BadPairKind.OTHER_EXPECTED_BEHAVIOUR: "tests_expected_behaviour",
     BadPairKind.OTHER_FIXTURES: "fixtures_fit",
 }
-"""The question of the rubric whose answer is no for each kind of bad pair."""
+"""The question of the rubric whose answer is no for each kind that code makes."""
+
+QUESTION_IDS = frozenset(
+    question.id for step in TEST_CASE_JUDGE.steps for question in step.questions
+)
+
+Link = tuple[str, str, str]
+"""The name of a Specification, the id of a Test Case, and the id of an Expected Behaviour."""
+
+
+class BadPairMark(BaseModel):
+    """One claimed pair that a person wrote to be bad, and the question that finds it."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    specification: str
+    """The id of the Specification."""
+    test_case: str
+    expected_behaviour: str
+    question: str
+    """The key of the answer that is no for this pair."""
+    reason: str
+    """Why the pair is bad. It is for the reader of the file of marks."""
+
+
+class _BadPairMarks(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    bad_pairs: list[BadPairMark]
+
+
+def read_bad_pair_marks(path: Path) -> list[BadPairMark]:
+    """Read a file of marks: the claimed pairs that a person wrote to be bad."""
+    return _BadPairMarks.model_validate(
+        yaml.safe_load(path.read_text(encoding="utf-8"))
+    ).bad_pairs
 
 
 def _label(key: str) -> str:
@@ -108,6 +148,7 @@ def _item(
     *,
     fixtures: list[JsonValue] | None = None,
     bad_pair: BadPairKind | None = None,
+    bad_question: str | None = None,
 ) -> AnnotationItem:
     content: Content = {
         "test_case": _test_case(
@@ -126,18 +167,61 @@ def _item(
     if bad_pair is not None:
         metadata |= {
             "bad_pair": bad_pair.value,
-            "bad_question": BAD_PAIR_QUESTION[bad_pair],
+            "bad_question": bad_question or BAD_PAIR_QUESTION[bad_pair],
         }
     # The id comes from the content, so it does not show the page which pairs are bad.
     return AnnotationItem(id=f"pair-{digest[:12]}", content=content, metadata=metadata)
 
 
-def claimed_pairs(name: str, specification: Specification) -> list[AnnotationItem]:
+def _marked_questions(
+    specifications: Mapping[str, Specification], marks: Sequence[BadPairMark]
+) -> dict[Link, str]:
+    """Return the question of each mark, by the link that the mark names."""
+    names: dict[Link, list[str]] = {}
+    for name, specification in specifications.items():
+        for task in specification.tasks:
+            for behaviour_id in task.behaviour_refs:
+                names.setdefault((specification.id, task.id, behaviour_id), []).append(
+                    name
+                )
+    questions: dict[Link, str] = {}
+    for mark in marks:
+        pair = (
+            f"the Test Case {mark.test_case} with the Expected Behaviour "
+            f"{mark.expected_behaviour} of the Specification '{mark.specification}'"
+        )
+        if mark.question not in QUESTION_IDS:
+            raise ValueError(
+                f"The mark for {pair} names the question '{mark.question}'. "
+                f"Known: {sorted(QUESTION_IDS)}."
+            )
+        found = names.get(
+            (mark.specification, mark.test_case, mark.expected_behaviour), []
+        )
+        if len(found) != 1:
+            raise ValueError(
+                f"A mark names {pair}. {len(found)} of the Specifications have "
+                "that link, and exactly one must have it."
+            )
+        link = (found[0], mark.test_case, mark.expected_behaviour)
+        if link in questions:
+            raise ValueError(f"More than one mark names {pair}.")
+        questions[link] = mark.question
+    return questions
+
+
+def claimed_pairs(
+    name: str,
+    specification: Specification,
+    marked: Mapping[Link, str] | None = None,
+) -> list[AnnotationItem]:
     """Return one item for each link from a Test Case to an Expected Behaviour.
 
     `name` says which Specification the pair comes from. It goes into the metadata
-    with the ids of the Test Case and of the Expected Behaviour.
+    with the ids of the Test Case and of the Expected Behaviour. `marked` gives the
+    question of each pair that a person wrote to be bad.
     """
+    marked = marked or {}
     items: list[AnnotationItem] = []
     for task in specification.tasks:
         for behaviour_id in task.behaviour_refs:
@@ -147,7 +231,17 @@ def claimed_pairs(name: str, specification: Specification) -> list[AnnotationIte
                     f"The Test Case {task.id} points to the Expected Behaviour "
                     f"{behaviour_id}, which the Specification does not have."
                 )
-            items.append(_item(name, specification, task, behaviour))
+            question = marked.get((name, task.id, behaviour_id))
+            items.append(
+                _item(
+                    name,
+                    specification,
+                    task,
+                    behaviour,
+                    bad_pair=BadPairKind.WRITTEN if question else None,
+                    bad_question=question,
+                )
+            )
     return items
 
 
@@ -229,28 +323,32 @@ def _distinct(items: Iterable[AnnotationItem]) -> list[AnnotationItem]:
 def build_queue(
     specifications: Mapping[str, Specification],
     *,
+    marks: Sequence[BadPairMark] = (),
     size: int | None = None,
-    bad_share: float = 0.3,
+    bad_share: float = 0.0,
     seed: int = 0,
 ) -> AnnotationQueue:
     """Build the queue of the Test Case judge from the Specifications, by name.
 
-    `bad_share` of the items are bad pairs, in equal numbers for each kind while
-    the Specifications give enough of each. Without `size`, the queue has every
-    claimed pair. With `size`, it has a random sample of that many items. When
-    the Specifications give too few claimed pairs for `size`, the queue has every
-    claimed pair and is smaller, so that the share of bad pairs stays. The order
-    of the items is random, and `seed` fixes the sample and the order.
+    Each mark names a claimed pair that a person wrote to be bad. It must name a
+    link of exactly one of the Specifications. `bad_share` of the items are bad
+    pairs that code makes, in equal numbers for each kind while the Specifications
+    give enough of each. Without `size`, the queue has every claimed pair. With
+    `size`, it has a random sample of that many items. When the Specifications
+    give too few claimed pairs for `size`, the queue has every claimed pair and is
+    smaller, so that the share of bad pairs that code makes stays. The order of
+    the items is random, and `seed` fixes the sample and the order.
     """
     if size is not None and size < 1:
         raise ValueError("The size of the queue must be at least 1.")
     if not 0 <= bad_share < 1:
         raise ValueError("The share of bad pairs must be at least 0 and below 1.")
     rng = random.Random(seed)
+    marked = _marked_questions(specifications, marks)
     claimed = _distinct(
         item
         for name, specification in specifications.items()
-        for item in claimed_pairs(name, specification)
+        for item in claimed_pairs(name, specification, marked)
     )
     if not claimed:
         raise ValueError("The Specifications have no Test Case with a link.")
