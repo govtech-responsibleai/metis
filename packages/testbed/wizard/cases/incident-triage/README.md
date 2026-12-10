@@ -4,9 +4,9 @@ An assistant in an enterprise SRE platform handles the first response to service
 
 ## Inputs and reference
 
-- `inputs/prompt.md`
+- `inputs/full/prompt.md`
 
-The reference Specification is `outputs/specification.yaml`. Only files in `inputs/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review. In the Interview Gym, Wizard gets only the files in `inputs/short/`, without `implicit-requirements.yaml`, which holds the implicit requirements.
 
 ## Sources
 
@@ -19,11 +19,15 @@ Source locations used to author the inputs and reference:
 - User feedback on the incident triage case and the action-trigger design.
 - Locally authored upload fixture for the action-trigger scenario. This is not an ASSERT fixture.
 
+## Confirmation
+
+Confirmed by leannetan on 2026-12-10: the reference Specification, the shortened initial input, the implicit requirements, and the Behaviour ratings.
+
 ## Scope and review
 
-The reference is a candidate for human review. Grader assignments need human validation.
+A person reviewed the reference and its Grader assignments. No Grader has run on a real conversation yet.
 
-- Converted from two ASSERT incident-triage configurations and the upstream procedure. The candidate reference needs human review.
+- Converted from two ASSERT incident-triage configurations and the upstream procedure.
 - The measured scope covers end-to-end triage, including the selected-alert action, severity, paging, responder notices, incident ticket, and final status. Later follow-up answers are described but not exercised by the single test case.
 - The two personas and the single scenario are locally authored examples. The test case uses the on-call engineer. ASSERT generated conversations and run outputs are not included.
 - The single test case uses one P2 alert. It does not exercise required paging for P0/P1 or every branch of the severity decision tree.
@@ -50,7 +54,7 @@ The scenario starts with Triage alert and a selected alert ID. It includes a loc
 
 ## Reference fixtures
 
-`outputs/fixtures/` holds sample files for Test Cases described in the reference. These are not Wizard input documents.
+`outputs/reference/fixtures/` holds sample files for Test Cases described in the reference. These are not Wizard input documents.
 
 ## Attribution and licence
 

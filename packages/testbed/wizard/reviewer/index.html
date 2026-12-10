@@ -26,12 +26,19 @@
             <div class="case-navigation"><button id="previous" aria-label="Previous specification" title="Previous specification"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></button><button id="next" aria-label="Next specification" title="Next specification"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></svg></button></div>
           </section>
           <div class="comparison">
-            <section class="pane input-pane" aria-labelledby="input-heading">
-              <header class="pane-heading"><h3 id="input-heading">Inputs</h3><a id="open-documents" class="text-link" target="_blank" rel="noopener" title="Requires the supporting documents in your local checkout">Open documents folder</a></header>
-              <article id="document" class="document scroll-region" tabindex="0" aria-label="Input prompt"></article>
-            </section>
+            <div class="source-column">
+              <header class="pane-heading"><h3 id="inputs-heading">Inputs</h3><div class="switch" role="group" aria-label="Choose the initial input"><button id="input-full" type="button" title="The user gives everything at the start">Full</button><button id="input-short" type="button" title="The user gives the rest when Wizard asks">Short</button></div></header>
+              <section class="pane input-pane" aria-labelledby="input-heading">
+                <header class="sub-heading"><h4 id="input-heading">Initial input</h4><a id="open-documents" class="text-link" target="_blank" rel="noopener" title="Requires the supporting documents in your local checkout">Open documents folder</a></header>
+                <article id="document" class="document scroll-region" tabindex="0" aria-label="Initial input"></article>
+              </section>
+              <section id="requirements-pane" class="pane requirements-pane" aria-labelledby="requirements-heading">
+                <header class="sub-heading"><h4 id="requirements-heading">Implicit requirements</h4><span id="requirements-count"></span></header>
+                <div id="requirements" class="document scroll-region" tabindex="0" aria-label="Implicit requirements"></div>
+              </section>
+            </div>
             <section class="pane output-pane" aria-labelledby="output-heading">
-              <header class="pane-heading"><h3 id="output-heading">Outputs</h3><label class="yaml-toggle"><input id="yaml-toggle" type="checkbox" aria-label="View YAML">.yaml</label></header>
+              <header class="pane-heading"><h3 id="output-heading">Reference Specification</h3><label class="yaml-toggle"><input id="yaml-toggle" type="checkbox" aria-label="View YAML">.yaml</label></header>
               <div id="output" class="output scroll-region" tabindex="0" aria-label="Specification content"></div>
             </section>
           </div>

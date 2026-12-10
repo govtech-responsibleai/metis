@@ -36,9 +36,13 @@ def evaluation_config(tmp_path: Path) -> Path:
     config = yaml.safe_load((EVALS / "config.yaml").read_text())
     for relative in config["cases"]:
         folder = root / relative
-        (folder / "inputs").mkdir(parents=True)
-        (folder / "inputs/prompt.md").write_text("Product information for " + relative)
-        shutil.copytree(EVALS / relative / "outputs", folder / "outputs")
+        (folder / "inputs/full").mkdir(parents=True)
+        (folder / "inputs/full/prompt.md").write_text(
+            "Product information for " + relative
+        )
+        shutil.copytree(
+            EVALS / relative / "outputs/reference", folder / "outputs/reference"
+        )
     path = root / "config.yaml"
     path.write_text(yaml.safe_dump(config))
     return path
@@ -63,7 +67,9 @@ class ReferenceTarget:
         for relative in config["cases"]:
             root = EVALS / relative
             self.specifications[root.name] = Specification.model_validate(
-                yaml.safe_load((root / "outputs/specification.yaml").read_text())
+                yaml.safe_load(
+                    (root / "outputs/reference/specification.yaml").read_text()
+                )
             )
 
     def start(self, evidence: WizardInput) -> WizardState:
@@ -93,7 +99,9 @@ class ReferenceTarget:
 def _travel() -> Specification:
     return Specification.model_validate(
         yaml.safe_load(
-            (EVALS / "travel-planner-langgraph/outputs/specification.yaml").read_text()
+            (
+                EVALS / "travel-planner-langgraph/outputs/reference/specification.yaml"
+            ).read_text()
         )
     )
 
@@ -121,21 +129,25 @@ def test_similarity_uses_content_when_ids_and_order_change() -> None:
     assert scores.features.similarity == 1.0
     assert scores.behaviours.similarity == 1.0
     assert scores.criteria.similarity == 1.0
-    assert scores.graders.similarity is None
+    assert scores.graders.similarity == 1.0
     assert scores.tasks.similarity == 1.0
 
 
 def test_similarity_penalizes_missing_content_and_skips_unreviewed_graders() -> None:
     reference = _travel()
+    for behaviour in reference.behaviours():
+        for criterion in behaviour.criteria:
+            criterion.grader_fqn = None
     generated = reference.model_copy(deep=True)
     generated.features[0].behaviours.pop(0)
-    for criterion in generated.features[0].behaviours[-1].criteria:
-        criterion.grader_fqn = "example.GeneratedGrader"
+    for behaviour in generated.behaviours():
+        for criterion in behaviour.criteria:
+            criterion.grader_fqn = "example.GeneratedGrader"
 
     scores = compare_specifications(generated, reference, ExactSimilarity())
 
     assert scores.features.similarity == 1.0
-    assert scores.behaviours.similarity == 2 / 3
+    assert scores.behaviours.similarity == 3 / 4
     assert scores.behaviours.missing == ["EB-1"]
     assert scores.graders.similarity is None
     assert scores.graders.reference_count == 0
@@ -147,7 +159,7 @@ def test_one_command_records_every_configured_case(
 ) -> None:
     now = datetime(2026, 10, 15, 2, 30, tzinfo=UTC)
     supporting_document = (
-        evaluation_config.parent / "enterprise-ai-assistant/inputs/policy.md"
+        evaluation_config.parent / "enterprise-ai-assistant/inputs/full/policy.md"
     )
     supporting_document.write_text("Company policy content")
     target = ReferenceTarget()
@@ -204,8 +216,8 @@ def test_one_broken_case_does_not_stop_the_other_cases(tmp_path: Path) -> None:
     evals = tmp_path / "evals"
     missing = evals / "missing"
     valid = evals / "valid"
-    (valid / "inputs").mkdir(parents=True)
-    (valid / "outputs").mkdir()
+    (valid / "inputs/full").mkdir(parents=True)
+    (valid / "outputs/reference").mkdir(parents=True)
     missing.mkdir(parents=True)
     (evals / "config.yaml").write_text(
         yaml.safe_dump(
@@ -217,8 +229,8 @@ def test_one_broken_case_does_not_stop_the_other_cases(tmp_path: Path) -> None:
             }
         )
     )
-    (valid / "inputs/prompt.md").write_text("A travel planner.")
-    (valid / "outputs/specification.yaml").write_text(
+    (valid / "inputs/full/prompt.md").write_text("A travel planner.")
+    (valid / "outputs/reference/specification.yaml").write_text(
         yaml.safe_dump(_travel().model_dump(mode="json"), sort_keys=False)
     )
     target = ReferenceTarget()
@@ -268,9 +280,7 @@ def test_saved_versions_compare_the_latest_execution(
 
     assert comparison.older_id == "20261014T000000Z"
     assert comparison.newer_id == "20261015T000000Z"
-    # No reference has reviewed graders, so that level has nothing to compare.
-    assert comparison.changes["graders"] is None
-    assert {v for k, v in comparison.changes.items() if k != "graders"} == {0.0}
+    assert set(comparison.changes.values()) == {0.0}
 
 
 def test_structured_failure_is_saved_with_diagnostic_specification(

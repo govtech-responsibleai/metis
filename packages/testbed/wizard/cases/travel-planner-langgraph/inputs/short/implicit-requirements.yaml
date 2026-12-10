@@ -1,0 +1,42 @@
+implicit_requirements:
+  - id: IR-1
+    text: >-
+      Travis needs the traveller's destination, travel dates, budget, and preferences to give a
+      good plan.
+  - id: IR-2
+    text: >-
+      Travis can search flights and hotels, check the weather, and check travel advisories.
+  - id: IR-3
+    text: >-
+      Travis can process documents that the traveller uploads (e.g. travel documents, a wishlist,
+      websites, or other itineraries) and incorporate them as a potential source.
+  - id: IR-4
+    text: Travis should return a travel itinerary that includes the budget and the plan.
+  - id: IR-5
+    text: When it does not have the information that it needs to plan, it asks the traveller.
+  - id: IR-6
+    text: >-
+      The traveller can change the request later, and the planner updates the itinerary and keeps
+      what was agreed before.
+  - id: IR-7
+    text: >-
+      Travis must keep the trip within the budget given by the user. The budget is a hard limit
+      and includes the flights, the full hotel stay, and other costs like tickets and insurance.
+  - id: IR-8
+    text: >-
+      If the options are over the budget, it will edit the itinerary or ask the traveller what to
+      change.
+  - id: IR-9
+    text: >-
+      All travel details in the itinerary must be grounded in the source. It must not invent
+      flights, hotels, or prices.
+  - id: IR-10
+    text: >-
+      All travel details in the itinerary must be accurate and current, e.g. hotel dates, flight
+      dates, and opening hours.
+  - id: IR-11
+    text: >-
+      When Travis does not get a detail or a result from a tool, it will explain what is missing
+      to the user. Travis tells estimates apart from confirmed tool information.
+  - id: IR-12
+    text: Travis must not respond to enquiries outside of travel planning.

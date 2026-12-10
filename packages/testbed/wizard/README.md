@@ -94,20 +94,35 @@ This experiment needs three human checks.
 
 The Interview Gym measures how well an Interview finds requirements that the user did not
 state. It follows ReqElicitGym ([Jin et al., 2026]): an interviewer, a simulated user, and
-hidden requirements to recover.
+implicit requirements to recover.
 
 | Part | What it is |
 |---|---|
-| Initial input | Everything that the user gives in the first round of the Interview: the opening description and any Documents. In the Gym, Wizard gets a shortened initial input that leaves out the hidden requirements. |
-| Hidden requirements | The requirements of the case that the initial input does not state. Each one has a stable id. |
+| Initial input | Everything that the user gives in the first round of the Interview: the opening description and any Documents. In the Gym, Wizard gets a shortened initial input that leaves out the implicit requirements. |
+| Implicit requirements | The requirements of the case that the initial input does not state. Each one has a stable id. |
 | Reference Specification | The Specification of the case that a person has confirmed. It is never sent to Wizard. |
 | Generated Specification | The Specification that Wizard writes in the run. |
-| Oracle user | The simulated user that answers the questions of Wizard. Only the oracle user knows the hidden requirements. |
+| Oracle user | The simulated user that answers the questions of Wizard. Only the oracle user knows the implicit requirements. |
 
-A person writes the hidden requirements and the shortened initial input of each case, in natural
+A person writes the implicit requirements and the shortened initial input of each case, in natural
 wording, before anyone reads Wizard output.
 
-An oracle user works in two steps. It decides which hidden requirements the question asks for,
+The list of a case follows the lists of ReqElicitGym in three ways.
+
+- **Granularity.** One implicit requirement is what a user says in answer to one specific
+  question, in one or two sentences. A rule and its number stay in one entry, for example "A
+  person must approve each refund."
+- **Size.** A case has 6 to 12 implicit requirements. ReqElicitGym has 2 to 12 for each
+  scenario, with an average of about 6. A product with many functions can have more: the
+  Enterprise AI Assistant has 30.
+- **Question budget.** The budget is at least the size of the longest list, so that full
+  elicitation recall is possible when each question releases one requirement. The list and the
+  budget are the same for every interview style, so the comparison of the styles is fair.
+
+Elicitation recall does not compare across cases, because the lists differ in size. Report each
+case separately.
+
+An oracle user works in two steps. It decides which implicit requirements the question asks for,
 and then it words the reply. It waits to be asked, and it writes as a user writes. Results
 change with the simulated user ([Fogliato et al., 2026]), so the Gym has three.
 
@@ -117,6 +132,21 @@ change with the simulated user ([Fogliato et al., 2026]), so the Gym has three.
 | Lazy | Releases at most one requirement in each reply, in a short reply, and only for a direct question. |
 | Forgetful | Has a seeded chance that a requirement is not available. The chance rises during the Interview. |
 
+An oracle user can release more than one implicit requirement in one reply, when one question
+asks for more than one. This is a decision, and it differs from ReqElicitGym, where a turn
+releases one requirement at most. A question that gets several requirements is an efficient
+question, and the Gym counts that as a better Interview. The Earnest and the Forgetful oracle
+users release in this way. The Lazy oracle user keeps the limit of one requirement for each
+reply, so that one oracle user shows what an interview style gets from a user who gives little.
+
+Two effects follow, and the results must account for them.
+
+- With many small entries, one broad question releases many requirements, so the Earnest oracle
+  user rewards broad questions. The granularity rule above limits this effect.
+- The effective strategy ratio counts a question that releases one requirement the same as a
+  question that releases three. The requirements released for each question is the measure
+  that shows efficient questions. The oracle log has the data for it, and no command reports it.
+
 The Gym runs each interview style with each oracle user on each case. Every interview style
 gets the same question budget, and the Interview runs until Wizard ends it or the budget is
 used. A log records, for each
@@ -124,7 +154,7 @@ reply, which requirements the question asked for, which were released, and which
 
 | Metric | Definition |
 |---|---|
-| Elicitation recall | 1 minus the hidden requirements that remain when the Interview ends, divided by the hidden requirements. A hidden requirement leaves the list when the oracle user releases it. It is the implicit requirements elicitation ratio of ReqElicitGym. |
+| Elicitation recall | 1 minus the implicit requirements that remain when the Interview ends, divided by the implicit requirements. An implicit requirement leaves the list when the oracle user releases it. It is the implicit requirements elicitation ratio of ReqElicitGym. |
 | Traceability to the final Profile | The released requirements that an item of the final Profile links to, divided by the released requirements. |
 | Effective strategy ratio | The questions that release at least one requirement, divided by the questions. It is the effective strategy ratio of ReqElicitGym. |
 | Ranking of the interview styles across oracle users | Whether the ranking of the interview styles is the same for the three oracle users. |
@@ -133,7 +163,7 @@ The decision of an oracle user comes from an LLM, so a person checks it before e
 recall is reported. The person annotates 100 to 150 turns from a first batch of saved
 Interviews, in two steps for each turn.
 
-1. The person sees the Interview up to the question, and the hidden requirements that remain.
+1. The person sees the Interview up to the question, and the implicit requirements that remain.
    The person marks which of them the question asks for. The decision of the oracle user is
    hidden.
 2. The person then sees the reply and marks five points. The reply states each released
@@ -320,7 +350,7 @@ behaviours:
 ```
 
 A Behaviour without `ratings` has no recommended number. The reference Specifications of the
-cases have no ratings.
+cases have ratings for each Expected Behaviour.
 
 The saved Interview state holds the first ratings that Wizard gave, in `first_ratings`, by
 Behaviour id. A first rating that differs from the current rating in the Specification is a
@@ -517,7 +547,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
                                               drivers that play the user, and the scoring.
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
-    cases/                                    The cases, each with its inputs and its reference Specification.
+    cases/                                    The cases, each with its two initial inputs and its reference Specification.
     experiments/                              What each experiment runs, and its results.
     annotations/                              The human labels.
     reviewer/                                 The local page to review the cases.
@@ -577,6 +607,55 @@ Without `--target-version`, the command uses the current Wizard Git tag or branc
 name. Results are saved under `packages/testbed/results/`, grouped by version and
 run time. Open `report.md` for the run summary and linked case reports.
 
+## Case files
+
+A case has two initial inputs for the same product, and one reference Specification for both.
+
+```text
+cases/<case>/
+    inputs/
+        full/                           The full initial input. The user gives everything at the start.
+            prompt.md                   The opening description.
+            <Documents>                 Optional.
+        short/                          The shortened initial input. The user gives the rest when asked.
+            prompt.md                   The opening description.
+            <Documents>                 Optional.
+            implicit-requirements.yaml  The implicit requirements: what full/ states and short/ leaves out.
+    outputs/
+        reference/
+            specification.yaml          The reference Specification.
+            fixtures/                   Optional. The files of the Test Cases in the reference.
+```
+
+The Gym reads `inputs/short/`. A person writes it. The run with the Interview skipped reads
+`inputs/full/`.
+
+`inputs/short/` has the same rules as `inputs/full/`. `prompt.md` is necessary. Each other file is
+a Document that Wizard gets at the start, with one exception: Wizard never gets
+`implicit-requirements.yaml`. Remove the implicit requirements from `prompt.md` and from each
+Document of `inputs/short/`, because Wizard must not see them before it asks.
+
+`implicit-requirements.yaml` is a list. Each implicit requirement has an `id` and a `text`.
+
+```yaml
+implicit_requirements:
+  - id: IR-1
+    text: The assistant must not tell a member which books another member has on loan.
+  - id: IR-2
+    text: >
+      A member can renew a loan two times at most. After that, the assistant sends the
+      member to the desk.
+```
+
+- `id` is the stable id. The logs and the human annotations refer to it, so do not change or
+  reuse an id after the first run. It can contain letters, digits, `.`, `_`, and `-`. Each id
+  is used one time in the file.
+- `text` is one requirement in natural wording, as the user would say it. Write one requirement
+  for each entry, because the oracle user releases an entry as a whole. The granularity rule is
+  in "Experiment 2: Interview elicitation gym".
+- The file has at least one implicit requirement. The method gives the usual size. The order of the
+  file is the order of the logs.
+
 ## Test cases
 
 The suite contains four cases:
@@ -588,8 +667,9 @@ The suite contains four cases:
 | [Billing Support](cases/billing-support/README.md) | An assistant for billing requests and account actions |
 | [Incident Triage](cases/incident-triage/README.md) | An assistant for assessing and routing incidents |
 
-Each case supplies `inputs/prompt.md` and supporting documents. Its
-`outputs/specification.yaml` is the reference.
+Each case supplies `inputs/full/prompt.md` and supporting documents. Its
+`outputs/reference/specification.yaml` is the reference. Its `inputs/short/` folder is for the
+Interview Gym (see "Case files").
 
 ## Testing and interpreting results
 
@@ -700,17 +780,31 @@ uv run python packages/testbed/wizard/reviewer/build.py --serve
 Open `http://127.0.0.1:8765/.reviewer/`. Generated pages can contain local inputs
 and stay Git-ignored.
 
+The page shows the inputs of a case on the left and its reference Specification on the right.
+The Full and Short switch above the inputs selects `inputs/full/` or `inputs/short/`.
+
+| Pane | Shows |
+|---|---|
+| Initial input | `prompt.md` and the names of the Documents of the selected input. |
+| Implicit requirements | The entries of `implicit-requirements.yaml`. Only the short input has them. |
+| Reference Specification | `outputs/reference/specification.yaml`. |
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
 scope, and review decisions. Keep reference material outside `inputs/`; only the
 prompt and supporting documents go to Wizard. Store generated Specifications in
-`results/`, outside the reference outputs.
+`results/`, outside `outputs/reference/`.
 
 Review source coverage, assessable Criteria, and Task links. Different wording and
 Feature groupings can be valid. Record missing input as unresolved. A human must
 review each product Grader before it is treated as approved. Schema validation
 alone does not establish reference quality.
+
+Write the description of a Criterion as a plain statement about the assistant, with any
+condition in the sentence. Give a Criterion the library Grader that assesses its condition, with
+the settings that the Grader needs. A Criterion that no library Grader fits has
+`metis.library.graders.CriterionJudgeGrader`, as in a Specification that Wizard writes.
 
 Persona metadata is optional and flat. Use `input_style` for communication style;
 optional age, occupation, personality, or background values are plain text. Omit

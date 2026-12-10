@@ -38,7 +38,10 @@ from metis.testbed.wizard.contracts import (
     WizardTarget,
 )
 from metis.testbed.wizard.scoring import compare_specifications
-from metis.testbed.wizard.use_cases import load_case
+from metis.testbed.wizard.use_cases import (
+    FULL_INPUT_FOLDER,
+    load_case,
+)
 from metis.wizard import (
     AnyResponse,
     CapabilityConfidence,
@@ -217,10 +220,12 @@ def _load_config(path: Path) -> EvaluationConfig:
     return config
 
 
-def _evidence(case: CaseConfig, root: Path) -> WizardInput:
+def _evidence(
+    case: CaseConfig, root: Path, input_folder: str = FULL_INPUT_FOLDER
+) -> WizardInput:
     if not case.inputs:
-        raise MissingCaseInput(root / "inputs")
-    prompt_name = "inputs/prompt.md"
+        raise MissingCaseInput(root / input_folder)
+    prompt_name = f"{input_folder}/prompt.md"
     if prompt_name not in case.inputs:
         raise MissingCaseInput(root / prompt_name)
     paths = [(root / relative).resolve() for relative in case.inputs]
