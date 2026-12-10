@@ -534,3 +534,20 @@ def test_each_model_call_receives_the_library_at_its_level(
 
 def test_every_model_call_chooses_a_disclosure_level() -> None:
     assert set(prompts.DISCLOSURE) == set(get_args(prompts.ModelCall))
+
+
+@pytest.mark.parametrize("call", ["personas", "scenarios"])
+def test_the_persona_and_scenario_calls_receive_the_starting_split(
+    call: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from metis.wizard.domain.specification import PersonaScenarioType
+
+    monkeypatch.setattr(
+        prompts,
+        "STARTING_SPLIT",
+        {PersonaScenarioType.TYPICAL: 61, PersonaScenarioType.EDGE: 39},
+    )
+
+    prompt = getattr(prompts, call)(desk_handover())
+
+    assert "about 61% typical and about 39% edge" in prompt.user

@@ -72,7 +72,12 @@ from metis.wizard.domain.permissions import (
     InterviewStep,
     PatchReason,
 )
-from metis.wizard.domain.specification import BehaviourRatings, Rating
+from metis.wizard.domain.specification import (
+    BehaviourRatings,
+    PersonaScenarioType,
+    Rating,
+)
+from metis.wizard.domain.types import STARTING_SPLIT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -766,10 +771,10 @@ class StepDriver:
             "description": values.get("description", "").strip(),
         }
         if found.kind in ("persona", "scenario"):
-            metadata = _parse_metadata(values.get("metadata", ""))
-            if metadata is None:
-                return self._reopen(state, request, values, _METADATA_HELP)
-            fields["metadata"] = metadata
+            profile = _parse_profile(request, values)
+            if isinstance(profile, str):
+                return self._reopen(state, request, values, profile)
+            fields["metadata"], fields["type"] = profile
         if found.kind == "behaviour":
             ratings = _parse_ratings(values)
             if ratings is None:
@@ -840,11 +845,21 @@ class StepDriver:
         if kind == "task":
             return self._save_task(state, request, values, None)
         if kind in ("persona", "scenario"):
-            metadata = _parse_metadata(values.get("metadata", ""))
-            if metadata is None:
-                return self._reopen(state, request, values, _METADATA_HELP)
-            draft = (PersonaDraft if kind == "persona" else ScenarioDraft)(
-                name=name, description=description, metadata=metadata
+            profile = _parse_profile(request, values)
+            if isinstance(profile, str):
+                return self._reopen(state, request, values, profile)
+            metadata, type_ = profile
+            if type_ is None:
+                return self._reopen(state, request, values, _TYPE_HELP)
+            draft = (
+                PersonaDraft if kind == "persona" else ScenarioDraft
+            ).model_validate(
+                {
+                    "name": name,
+                    "description": description,
+                    "type": type_,
+                    "metadata": metadata,
+                }
             )
             add = (
                 materializer.add_persona
@@ -1695,6 +1710,7 @@ def _follow_measured_scope(specification: Specification) -> None:
 
 
 _METADATA_HELP = "Add a detail for each fact, such as Role and Policy analyst. Each detail needs a name."
+_TYPE_HELP = "Choose one of the offered types."
 
 
 def _named_fields(node: Feature | Behaviour | None) -> list[FormField]:
@@ -1758,19 +1774,66 @@ def _parse_ratings(values: dict[str, Any]) -> BehaviourRatings | None:
 
 
 def _profile_fields(node: Persona | Scenario | None) -> list[FormField]:
-    """Name, description, and metadata as labelled details. Metadata may be empty."""
-    metadata = node.metadata if node else {}
+    """Name, description, type, and metadata as labelled details. Metadata may be empty.
+
+    A new Persona or Scenario starts as typical, and the form needs a type. An existing one
+    without a type can stay without one.
+    """
+    stored = node.type if node else PersonaScenarioType.TYPICAL
+    offered = [
+        type_
+        for type_ in PersonaScenarioType
+        if type_ in STARTING_SPLIT or type_ == stored
+    ]
     return [
         *_named_fields(node),  # type: ignore[arg-type]
+        FormField(
+            id="type",
+            label="Type",
+            multiline=False,
+            required=node is None,
+            value=stored.value if stored else "",
+            choices=[
+                FormChoice(value=type_.value, label=type_.value.capitalize())
+                for type_ in offered
+            ],
+        ),
         FormField(
             id="metadata",
             label="More information",
             input_type="pairs",
-            value=json.dumps([[key, value] for key, value in metadata.items()]),
+            value=json.dumps(
+                [[key, value] for key, value in (node.metadata if node else {}).items()]
+            ),
             placeholder="Role|Policy analyst",
             help=_METADATA_HELP,
         ),
     ]
+
+
+def _parse_profile(
+    request: FormRequest, values: dict[str, Any]
+) -> tuple[dict[str, str], PersonaScenarioType | None] | str:
+    """Read the details and the type of a Persona or Scenario form.
+
+    Returns the help text when a detail has no name or the type is not one that the form
+    offers. The type is None when the form sends none.
+    """
+    metadata = _parse_metadata(values.get("metadata", ""))
+    if metadata is None:
+        return _METADATA_HELP
+    type_ = values.get("type", "").strip()
+    offered = {
+        choice.value
+        for form_field in request.fields
+        if form_field.id == "type"
+        for choice in form_field.choices
+    }
+    if not type_:
+        return metadata, None
+    if type_ not in offered:
+        return _TYPE_HELP
+    return metadata, PersonaScenarioType(type_)
 
 
 def _parse_metadata(text: str) -> dict[str, str] | None:
