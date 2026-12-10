@@ -34,6 +34,7 @@ from metis.wizard.domain.recommended_test_cases import recommended_test_cases
 from metis.wizard.domain.specification import (
     Behaviour,
     BehaviourRatings,
+    PersonaScenarioType,
     Rating,
     collect_specification_ids,
 )
@@ -390,7 +391,7 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
     driver.handle(state, screen, ChoiceResponse(selected=[str(add.id)]))
     form = state.pending
     assert form is not None
-    assert [f.id for f in form.fields] == ["name", "description", "metadata"]
+    assert [f.id for f in form.fields] == ["name", "description", "type", "metadata"]
 
     driver.handle(
         state,
@@ -399,6 +400,7 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
             values={
                 "name": "Careful reviewer",
                 "description": "Second-guesses each decision.",
+                "type": "edge",
                 # A row left empty in both parts is a row the user did not fill.
                 "metadata": json.dumps(
                     [["Role", "Policy reviewer"], ["", ""], ["Patience", "low"]]
@@ -412,6 +414,7 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
     assert added.id == "P-1"
     assert added.name == "Careful reviewer"
     assert added.description == "Second-guesses each decision."
+    assert added.type is PersonaScenarioType.EDGE
     assert added.metadata == {"Role": "Policy reviewer", "Patience": "low"}
     assert added.id in state.user_typed
 
@@ -443,6 +446,63 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
     )
     assert state.pending is not form and state.pending.fields[0].value == "X"
     assert added.name == "Careful reviewer"
+
+
+@pytest.mark.parametrize(
+    ("step", "collection"),
+    [(InterviewStep.PERSONAS, "personas"), (InterviewStep.SCENARIOS, "scenarios")],
+)
+def test_the_user_corrects_the_type_of_a_persona_or_scenario_in_its_form(
+    step: InterviewStep, collection: str
+) -> None:
+    """A form offers the types that the Wizard writes, and saves only one of them."""
+    from metis.wizard.contracts import ChoiceResponse, FormField, FormResponse
+    from metis.wizard.contracts.conversation import CardDetails
+
+    driver = StepDriver(interviewer=ScriptedInterviewer())
+    specification = research_assistant()
+    state = driver_state(
+        specification=specification,
+        step=step,
+        issued_ids=collect_specification_ids(specification),
+    )
+    node = getattr(specification, collection)[0]
+    node.type = PersonaScenarioType.TYPICAL
+    node.metadata = {"Role": "Policy reviewer"}
+
+    def shown() -> list[tuple[str | None, str]]:
+        card = next(card for card in driver.compose(state).cards if card.id == node.id)
+        (details,) = [c for c in card.components if isinstance(c, CardDetails)]
+        return [(row.label, row.text) for row in details.components]
+
+    def open_form(choice: str) -> dict[str, FormField]:
+        screen = driver.compose(state)
+        state.pending = screen
+        driver.handle(state, screen, ChoiceResponse(selected=[choice]))
+        return {f.id: f for f in state.pending.fields}
+
+    fields = open_form(str(offered(driver.compose(state), "add", collection).id))
+    assert fields["type"].value == "typical"
+    assert fields["type"].required
+    driver.handle(state, state.pending, FormResponse(cancelled=True))
+
+    fields = open_form(f"edit:{node.id}")
+    assert fields["type"].value == "typical"
+    assert [choice.value for choice in fields["type"].choices] == ["typical", "edge"]
+    assert json.loads(fields["metadata"].value) == [["Role", "Policy reviewer"]]
+    values = {name: form_field.value for name, form_field in fields.items()}
+
+    assert shown() == [("Type", "Typical"), ("Role", "Policy reviewer")]
+    driver.handle(state, state.pending, FormResponse(values={**values, "type": "edge"}))
+    assert node.type is PersonaScenarioType.EDGE
+    assert node.metadata == {"Role": "Policy reviewer"}
+    assert shown() == [("Type", "Edge"), ("Role", "Policy reviewer")]
+
+    fields = open_form(f"edit:{node.id}")
+    form = state.pending
+    driver.handle(state, form, FormResponse(values={**values, "type": "unusual"}))
+    assert state.pending is not form and state.pending.fields[0].value == node.name
+    assert node.type is PersonaScenarioType.EDGE
 
 
 def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
@@ -2260,6 +2320,7 @@ def test_the_gateway_reviews_new_ids_as_the_driver_applies_them() -> None:
                     "value": {
                         "name": "Sceptic",
                         "description": "Doubts every answer and asks for sources.",
+                        "type": "edge",
                     },
                 },
                 {

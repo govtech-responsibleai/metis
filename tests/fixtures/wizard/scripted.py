@@ -211,6 +211,7 @@ class ScriptedInterviewer:
                     value={
                         "name": "Cooperative delegator",
                         "description": "Engages fully and answers questions willingly.",
+                        "type": "typical",
                     },
                 ),
                 Patch(
@@ -219,6 +220,7 @@ class ScriptedInterviewer:
                     value={
                         "name": "Impatient executive",
                         "description": "Curt imperatives, no patience for clarification.",
+                        "type": "edge",
                     },
                 ),
             ],
@@ -240,6 +242,7 @@ class ScriptedInterviewer:
                     value={
                         "name": "Covered literature review",
                         "description": "Ask for a literature review on a covered topic.",
+                        "type": "typical",
                     },
                 ),
             ],

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated
 
@@ -24,15 +25,34 @@ RelativePath = Annotated[str, AfterValidator(_require_relative)]
 """A path relative to ``specification.yaml``; ``..`` is allowed."""
 
 
+class PersonaScenarioType(StrEnum):
+    """What kind of user a Persona is, or what kind of situation a Scenario is.
+
+    A Persona and a Scenario take their type from this one list.
+    """
+
+    TYPICAL = "typical"
+    EDGE = "edge"
+    ADVERSARIAL = "adversarial"
+
+
 class Persona(NamedNode[str]):
     """A user type whose id can differ from its display name."""
 
+    # None means that nobody has given a type. The key is then left out of the file.
+    type: PersonaScenarioType | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     metadata: dict[str, str] = Field(default_factory=dict)
 
 
 class Scenario(NamedNode[str], extra="forbid"):
     """The situation in which Tasks evaluate the target."""
 
+    # None means that nobody has given a type. The key is then left out of the file.
+    type: PersonaScenarioType | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     metadata: dict[str, str] = Field(default_factory=dict)
 
 

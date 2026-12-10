@@ -313,6 +313,7 @@ personas:
 | `id` | Yes | Unique identifier, referenced by Tasks |
 | `name` | Yes | Human-readable Persona name |
 | `description` | Yes | Behavioral profile the LLM user agent embodies |
+| `type` | No | The kind of user: `typical`, `edge`, or `adversarial`. The simulated user does not see it |
 | `metadata` | No | More context for the simulated user, as string keys and string values |
 
 Use `metadata` to add details to the description, such as age or input style. You
@@ -348,6 +349,7 @@ scenarios:
 | `id` | Yes | Unique identifier, referenced by Tasks |
 | `name` | Yes | Human-readable Scenario name |
 | `description` | Yes | What the simulated user will attempt |
+| `type` | No | The kind of situation: `typical`, `edge`, or `adversarial`. The simulated user does not see it |
 | `metadata` | No | More context for the simulated user, as string keys and string values |
 
 Scenario `metadata` follows the same rules as Persona `metadata`. The Engine does not read

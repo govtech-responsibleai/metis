@@ -50,6 +50,8 @@ if TYPE_CHECKING:
     from metis.wizard.domain.specification import (
         Behaviour,
         Feature,
+        Persona,
+        Scenario,
         Specification,
         Task,
     )
@@ -212,17 +214,22 @@ def _remove(
     )
 
 
-def _more_information(metadata: dict[str, str]) -> list[AnyCardComponent]:
-    """Supporting detail, drawn quietly. An item with no metadata shows no disclosure."""
-    if not metadata:
+def _more_information(node: Persona | Scenario) -> list[AnyCardComponent]:
+    """Supporting detail, drawn quietly: the type, then the metadata.
+
+    An item with neither shows no disclosure.
+    """
+    details = [
+        *([("Type", node.type.value.capitalize())] if node.type else []),
+        *node.metadata.items(),
+    ]
+    if not details:
         return []
     return [
         CardDetails(
             title="More information",
             muted=True,
-            components=[
-                CardText(label=key, text=value) for key, value in metadata.items()
-            ],
+            components=[CardText(label=label, text=text) for label, text in details],
         )
     ]
 
@@ -589,7 +596,7 @@ def personas_screen(specification: Specification, message: str) -> ChoiceRequest
             show_id=False,
             components=[
                 CardText(text=persona.description),
-                *_more_information(persona.metadata),
+                *_more_information(persona),
             ],
             options=[
                 _edit(persona.id, persona.name),
@@ -639,7 +646,7 @@ def scenarios_screen(specification: Specification, message: str) -> ChoiceReques
             show_id=False,
             components=[
                 CardText(text=scenario.description),
-                *_more_information(scenario.metadata),
+                *_more_information(scenario),
             ],
             options=[
                 _edit(scenario.id, scenario.name),

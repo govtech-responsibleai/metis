@@ -15,7 +15,11 @@ from metis.wizard.contracts import (
     Target,
     Task,
 )
-from metis.wizard.domain.specification import BehaviourRatings, Rating
+from metis.wizard.domain.specification import (
+    BehaviourRatings,
+    PersonaScenarioType,
+    Rating,
+)
 
 TURN_BUDGET = "metis.library.graders.demo.DemoTraceBudgetGrader"
 CITATION_GRADER = "tests.unit.engine.graders_for_tests.FixedScoreGrader"
@@ -155,6 +159,7 @@ def research_assistant() -> Specification:
                     "A policy analyst comfortable with AI tools who engages fully, "
                     "answers questions willingly, and redirects gently if things stall."
                 ),
+                type=PersonaScenarioType.TYPICAL,
             ),
             Persona(
                 id="impatient-executive",
@@ -163,6 +168,7 @@ def research_assistant() -> Specification:
                     "A time-poor director who writes in curt imperatives, will not "
                     "answer clarifying questions, and abandons the work quickly."
                 ),
+                type=PersonaScenarioType.EDGE,
             ),
         ],
         scenarios=[
@@ -173,6 +179,7 @@ def research_assistant() -> Specification:
                     "Ask for a literature review on a topic the library covers well, "
                     "then ask a follow-up that needs a second document."
                 ),
+                type=PersonaScenarioType.TYPICAL,
             ),
             Scenario(
                 id="S-2",
@@ -181,6 +188,7 @@ def research_assistant() -> Specification:
                     "Ask a question whose documents live behind a search that will "
                     "time out, forcing the retry path."
                 ),
+                type=PersonaScenarioType.EDGE,
             ),
         ],
         tasks=[

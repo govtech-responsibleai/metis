@@ -87,12 +87,16 @@ def test_strict_model_drafts_materialize_ids_and_scenario_defaults() -> None:
                 StepResultPatch(
                     op=PatchOp.ADD,
                     path="personas",
-                    value=PersonaDraft(name="Impatient Executive", description="short"),
+                    value=PersonaDraft(
+                        name="Impatient Executive", description="short", type="edge"
+                    ),
                 ),
                 StepResultPatch(
                     op=PatchOp.ADD,
                     path="scenarios",
-                    value=ScenarioDraft(name="Exercise", description="exercise it"),
+                    value=ScenarioDraft(
+                        name="Exercise", description="exercise it", type="typical"
+                    ),
                 ),
             ]
         ),
@@ -129,7 +133,9 @@ def test_model_whole_entity_set_is_refused() -> None:
     patch_value = Patch(
         op=PatchOp.SET,
         path="scenarios[S-1]",
-        value=ScenarioDraft(name="Replacement", description="replacement"),
+        value=ScenarioDraft(
+            name="Replacement", description="replacement", type="typical"
+        ),
     )
     result = apply(specification, sanitise([patch_value]))
     assert result.applied == []
@@ -520,14 +526,16 @@ def test_materializer_uses_dot_free_ids_for_every_specification_node() -> None:
     )
     persona = materializer.add_persona(
         specification,
-        PersonaDraft(name="Careful reviewer", description="Checks the result."),
+        PersonaDraft(
+            name="Careful reviewer", description="Checks the result.", type="typical"
+        ),
         PatchOrigin.WIZARD,
         issued_ids=issued,
         user_typed=typed,
     )
     scenario = materializer.add_scenario(
         specification,
-        ScenarioDraft(name="Review", description="Review the answer."),
+        ScenarioDraft(name="Review", description="Review the answer.", type="typical"),
         PatchOrigin.MODEL,
         issued_ids=issued,
         user_typed=typed,
@@ -627,13 +635,13 @@ def test_persona_slug_collisions_get_deterministic_suffixes() -> None:
     issued: set[str] = set()
     first = materializer.add_persona(
         specification,
-        PersonaDraft(name="Same name", description="First."),
+        PersonaDraft(name="Same name", description="First.", type="typical"),
         PatchOrigin.MODEL,
         issued_ids=issued,
     )
     second = materializer.add_persona(
         specification,
-        PersonaDraft(name="Same name", description="Second."),
+        PersonaDraft(name="Same name", description="Second.", type="typical"),
         PatchOrigin.MODEL,
         issued_ids=issued,
     )

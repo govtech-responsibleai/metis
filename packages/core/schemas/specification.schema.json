@@ -197,6 +197,17 @@
           "title": "Description",
           "type": "string"
         },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PersonaScenarioType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "metadata": {
           "additionalProperties": {
             "type": "string"
@@ -212,6 +223,16 @@
       ],
       "title": "Persona",
       "type": "object"
+    },
+    "PersonaScenarioType": {
+      "description": "What kind of user a Persona is, or what kind of situation a Scenario is.\n\nA Persona and a Scenario take their type from this one list.",
+      "enum": [
+        "typical",
+        "edge",
+        "adversarial"
+      ],
+      "title": "PersonaScenarioType",
+      "type": "string"
     },
     "Rating": {
       "enum": [
@@ -237,6 +258,17 @@
         "description": {
           "title": "Description",
           "type": "string"
+        },
+        "type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PersonaScenarioType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "metadata": {
           "additionalProperties": {

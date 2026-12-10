@@ -181,10 +181,13 @@ system:
 
     The wizard owns ids, authorship, defaults, measured state, trials, and which grader a Criterion
     has. The model may never write any of them. Fixture assignments on existing Tasks remain the user's to
-    change. Persona drafts use `name`, `description`, and `metadata`. Scenario drafts use `name`,
-    `description`, and `metadata`. Task drafts use `scenario_ref`, `persona_ref`, and
+    change. Persona drafts use `name`, `description`, `type`, and `metadata`. Scenario drafts use
+    `name`, `description`, `type`, and `metadata`. Task drafts use `scenario_ref`, `persona_ref`, and
     `behaviour_refs`, and the application assigns Task IDs. A Task is unique by its Persona and
     Scenario pair: never give two Tasks the same pair.
+
+    The `type` of a Persona or a Scenario is `typical` for a common user or situation, or `edge`
+    for a legitimate one that is rare or hard to handle.
 
     Never write a behaviour's `measured` or a Task's `num_trials`. Those are the user's decisions.
     The one exception is the chat step, when the user's own message asks for the change.
@@ -437,6 +440,12 @@ model_calls:
     - `name`: a short display name, such as `Indecisive junior officer` or `Impatient executive`
     - `description`: one or two sentences describing how this archetype interacts, which the
       evaluation runner will use to simulate them
+    - `type`: what kind of user this is, as one of these values
+      - `typical`: a user who works with the target in the common, expected way
+      - `edge`: a legitimate user who is uncommon or hard to serve, such as one who gives
+        information in fragments or changes their mind
+
+    Over the whole set, make $type_split. Do not put the type in `metadata`.
 
     Include `metadata` for relevant facts explicitly supplied by the user or source documents,
     including facts written in ordinary prose. Extract the stated role and communication style
@@ -463,6 +472,13 @@ model_calls:
 
     Draft the whole set of scenarios in one go. A scenario is one simulated situation. It can
     exercise several behaviours at once, and one behaviour can be probed by several scenarios.
+
+    Every scenario must include `type`: what kind of situation this is, as one of these values.
+    - `typical`: a common situation in the expected use of the target
+    - `edge`: a legitimate situation that is rare or at a limit, such as missing or conflicting
+      information, an unusual request, or a failure that the target must recover from
+
+    Over the whole set, make $type_split. Do not put the type in `metadata`.
 
     Include `metadata` for relevant facts explicitly supplied by the user or source documents,
     including facts written in ordinary prose. Capture a supplied opening request and completion

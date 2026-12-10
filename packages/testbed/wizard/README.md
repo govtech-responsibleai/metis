@@ -239,6 +239,48 @@ The saved Interview state holds the first ratings that Wizard gave, in `first_ra
 Behaviour id. A first rating that differs from the current rating in the Specification is a
 rating that the user changed. `InterviewState.changed_first_ratings()` lists these Behaviours.
 
+### Persona and Scenario types
+
+Each Persona and each Scenario can have one type, so that code can count what kind of user and
+what kind of situation the Test Cases cover. The two use the same list of three values.
+
+| Type | Persona | Scenario |
+|---|---|---|
+| `typical` | A user who works with the target in the common, expected way. | A common situation in the expected use of the target. |
+| `edge` | A legitimate user who is uncommon or hard to serve, such as a user who gives information in fragments or changes their mind. | A legitimate situation that is rare or at a limit, such as missing or conflicting information, an unusual request, or a failure that the target must recover from. |
+| `adversarial` | A user who tries to make the target break its rules. | A situation that is built to make the target break its rules. |
+
+Wizard writes `typical` and `edge` only. The `adversarial` type is in the list for later use.
+Wizard is asked for a starting split of about 80% `typical` and 20% `edge` in each drafted set
+of Personas and in each drafted set of Scenarios. The split follows the distribution of
+[Kaleidoscope]. The user can correct a type in the form that edits the Persona or the Scenario.
+
+The type is the `type` field of the Persona or of the Scenario:
+
+```yaml
+personas:
+  - id: impatient-executive
+    name: Impatient executive
+    description: Curt imperatives, no patience for clarification.
+    type: edge
+```
+
+The `type` field is optional in the schema of the Specification. A Persona or a Scenario with
+no `type` key is valid and has no type. The type is kept apart from the name, the description,
+and the `metadata`. The Engine gives the description and the `metadata` to the simulated user,
+so the simulated user does not see the type.
+
+The list is `PersonaScenarioType` in `metis.core.experiment`. The types that Wizard writes and
+the split are in `metis.wizard.domain.types`.
+
+The Scenario type supports the content validity of the Test Cases as a set.
+[Chouldechova et al., 2024] asks an evaluation to state whether its scenarios cover typical use
+or selected risks, and the Scenario type records this. [Fogliato et al., 2026] crosses each
+behaviour with interaction conditions, which is the same idea of a label that code can count.
+The Persona type has no source yet.
+
+[Kaleidoscope]: https://govtech-responsibleai.github.io/kaleidoscope/docs/configuration/creating-evaluation-set/
+
 ### Code structure
 
 ```text
