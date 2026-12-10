@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 let cases = [];
 let current = 0;
 let outputView = "structure";
+let inputView = "full";
 let detailSelection = null;
 
 function node(tag, text, className) {
@@ -56,7 +57,7 @@ function selectCase(index) {
   const counts = $("case-summary");
   counts.replaceChildren();
   const measured = behaviours.filter((behaviour) => behaviour.measured).length;
-  for (const [label, value] of [["Features", item.specification.features.length], ["Expected behaviours", `${measured} / ${behaviours.length} measured`], ["Graders assigned", `${criteria.filter((c) => c.grader_fqn).length} out of ${criteria.length}`]]) {
+  for (const [label, value] of [["Features", item.specification.features.length], ["Expected behaviours", `${measured} / ${behaviours.length} measured`], ["Library Graders", `${criteria.filter((c) => c.grader_fqn && !c.grader_fqn.endsWith(".CriterionJudgeGrader")).length} out of ${criteria.length}`]]) {
     const count = node("div");
     count.append(node("dt", `${label}:`), node("dd", String(value)));
     counts.append(count);
@@ -65,6 +66,7 @@ function selectCase(index) {
   $("next").disabled = index === cases.length - 1;
   renderCases();
   renderPrompt();
+  renderRequirements();
   renderOutput();
 }
 
@@ -92,16 +94,42 @@ function markdown(text, container) {
 }
 
 function renderPrompt() {
-  const item = cases[current];
+  const input = cases[current].inputs[inputView];
   const container = $("document");
   container.replaceChildren(); container.scrollTop = 0;
-  $("open-documents").href = item.documents_url;
-  $("open-documents").hidden = !item.has_documents;
-  if (item.prompt.missing) {
-    container.append(node("p", "Prompt not available. Restore inputs/full/prompt.md and rebuild the reviewer.", "empty"));
+  $("input-full").setAttribute("aria-pressed", String(inputView === "full"));
+  $("input-short").setAttribute("aria-pressed", String(inputView === "short"));
+  $("open-documents").href = input.documents_url;
+  $("open-documents").hidden = !input.documents.length;
+  if (input.prompt.missing) {
+    container.append(node("p", `Not available. Write ${input.prompt.path} and rebuild the reviewer.`, "empty"));
     return;
   }
-  markdown(item.prompt.text, container);
+  markdown(input.prompt.text, container);
+  container.append(node("h4", "Documents"));
+  if (!input.documents.length) { container.append(node("p", "No Documents.")); return; }
+  const documents = node("ul");
+  input.documents.forEach((name) => documents.append(node("li", name)));
+  container.append(documents);
+}
+
+function renderRequirements() {
+  const requirements = cases[current].inputs[inputView].implicit_requirements;
+  const container = $("requirements");
+  container.replaceChildren(); container.scrollTop = 0;
+  $("requirements-pane").hidden = inputView === "full";
+  $("requirements-count").textContent = requirements ? String(requirements.length) : "";
+  if (!requirements) {
+    container.append(node("p", "Not available. Write inputs/short/implicit-requirements.yaml and rebuild the reviewer.", "empty"));
+    return;
+  }
+  const list = node("ol", undefined, "requirement-list");
+  requirements.forEach((requirement) => {
+    const row = node("li");
+    row.append(node("span", requirement.id, "node-id"), node("span", requirement.text));
+    list.append(row);
+  });
+  container.append(list);
 }
 
 function withId(tag, title, id) {
@@ -114,11 +142,7 @@ function criterionView(criterion) {
   const details = node("details", undefined, "criterion");
   const summary = withId("summary", criterion.name, criterion.id);
   details.append(summary);
-  const description = node("dl");
-  for (const [key, value] of Object.entries(criterion.description)) {
-    description.append(node("dt", key[0].toUpperCase() + key.slice(1)), node("dd", value));
-  }
-  details.append(description);
+  details.append(node("p", criterion.description));
   const grader = node("div", undefined, "grader");
   grader.append(node("strong", criterion.grader_fqn ? "Assigned grader" : "Grader not assigned"));
   if (criterion.grader_fqn) grader.append(node("code", criterion.grader_fqn));
@@ -254,6 +278,9 @@ window.addEventListener("hashchange", () => {
   if (index >= 0 && index !== current) selectCase(index);
 });
 $("yaml-toggle").addEventListener("change", () => { outputView = $("yaml-toggle").checked ? "yaml" : "structure"; renderOutput(); });
+for (const view of ["full", "short"]) {
+  $(`input-${view}`).addEventListener("click", () => { inputView = view; renderPrompt(); renderRequirements(); });
+}
 $("previous").addEventListener("click", () => selectCase(current - 1));
 $("next").addEventListener("click", () => selectCase(current + 1));
 function start() {
