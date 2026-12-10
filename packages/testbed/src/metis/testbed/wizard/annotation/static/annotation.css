@@ -30,7 +30,20 @@ kbd { min-width: 22px; padding: 1px 6px; border: 1px solid var(--line); border-b
 .app { display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100vh; }
 .rail { display: flex; flex-direction: column; padding: 24px 16px; overflow-y: auto; border-right: 1px solid var(--line); background: var(--muted); }
 .brand { margin: 0 8px 28px; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-.rail label { margin: 0 8px 6px; font-size: 14px; font-weight: 700; }
+.annotator { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--page); }
+.annotator-text { flex: 1; min-width: 0; line-height: 1.3; }
+.annotator-text span { display: block; font-size: 13px; color: var(--muted-text); }
+.annotator-text strong { display: block; overflow-wrap: anywhere; }
+.annotator button { min-height: 32px; padding: 4px 10px; font-size: 14px; }
+.start { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--muted); }
+.start-card { display: flex; flex-direction: column; width: min(440px, 100%); padding: 32px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--page); box-shadow: 0 12px 32px rgb(10 42 61 / .08); }
+.start-card .brand { margin: 0 0 24px; color: var(--accent); }
+.start-card h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.01em; }
+.start-card p { margin: 10px 0 24px; color: var(--muted-text); }
+.start-card label { margin-bottom: 6px; font-weight: 700; }
+.start-card input { min-height: 48px; font-size: 17px; }
+.primary { min-height: 48px; margin-top: 16px; border-color: var(--accent); background: var(--accent); color: var(--page); font-weight: 700; }
+.primary:hover:not(:disabled) { border-color: var(--accent); background: #123B54; }
 .rail-note { margin: 10px 8px 0; font-size: 14px; line-height: 1.45; color: var(--muted-text); }
 .rail h1 { margin: 28px 8px 12px; font-size: 17px; }
 #tab-list { display: flex; flex-direction: column; gap: 6px; }
@@ -111,7 +124,6 @@ h4.field-key { margin-bottom: 12px; color: var(--text); font-size: 17px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .answers button { min-height: 48px; font-weight: 700; }
 .answers button[aria-pressed='true'] { border-color: var(--accent); background: var(--accent); color: var(--page); opacity: 1; }
-.notice { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--accent-line); border-radius: var(--radius-sm); background: var(--accent-wash); color: var(--accent); font-weight: 700; }
 #save-status { display: flex; align-items: center; gap: 6px; min-height: 24px; margin-top: 8px; font-size: 14px; color: var(--muted-text); }
 #save-status[data-status='saved'] { color: var(--pass); }
 #save-status[data-status='failed'] { color: var(--error); }
