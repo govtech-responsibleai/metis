@@ -89,14 +89,28 @@ T = TypeVar("T", bound=BaseModel)
 R = TypeVar("R", bound=StepResult)
 
 
+_MAP_ENTRY = {"key", "value"}
+_NUMBER_BOUNDS = {
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "multipleOf",
+}
+
+
 def _strict_schema(node: Any) -> Any:
     """Return `node` in the form that strict structured output accepts.
 
     Strict providers such as Azure OpenAI require every property in `required`. A field with a
     default becomes required and nullable, and the model returns `null` to leave it unset.
-    `_drop_defaulted_nulls` removes those nulls before validation, so Pydantic applies the default.
+    `_restore_reply` removes those nulls before validation, so Pydantic applies the default.
     A `$ref` cannot have sibling keywords, so a `$ref` that Pydantic gives a `description` moves
     into a one-branch `anyOf` that keeps the description.
+    Strict providers such as Anthropic on Bedrock accept only closed objects. A map with free
+    keys becomes a list of `key` and `value` entries, and `_restore_reply` makes it a map again.
+    They also reject the bounds of a number. The bounds are left out, and Pydantic applies them
+    to the reply, so a value outside them goes back to the model as a validation error.
     """
     if isinstance(node, list):
         return [_strict_schema(item) for item in node]
@@ -106,6 +120,26 @@ def _strict_schema(node: Any) -> Any:
         siblings = {key: value for key, value in node.items() if key != "$ref"}
         return _strict_schema({**siblings, "anyOf": [{"$ref": node["$ref"]}]})
     node = {key: _strict_schema(value) for key, value in node.items()}
+    # A map of properties can have a property with the name `type`, and its value is a schema.
+    if isinstance(node.get("type"), str) and node["type"] in {"number", "integer"}:
+        return {key: value for key, value in node.items() if key not in _NUMBER_BOUNDS}
+    entry_value = node.get("additionalProperties")
+    if node.get("type") == "object" and isinstance(entry_value, dict):
+        kept = {
+            key: value
+            for key, value in node.items()
+            if key not in {"type", "additionalProperties"}
+        }
+        return {
+            **kept,
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"key": {"type": "string"}, "value": entry_value},
+                "required": ["key", "value"],
+                "additionalProperties": False,
+            },
+        }
     properties = node.get("properties")
     if isinstance(properties, dict):
         required = set(node.get("required", []))
@@ -125,18 +159,37 @@ def _allows_null(node: dict[str, Any]) -> bool:
     )
 
 
-def _drop_defaulted_nulls(data: Any, node: dict[str, Any], defs: dict[str, Any]) -> Any:
-    """Remove the nulls that `_strict_schema` lets the model send for defaulted fields."""
+def _restore_reply(data: Any, node: dict[str, Any], defs: dict[str, Any]) -> Any:
+    """Return a reply to the form of the schema `node`, before `_strict_schema` changed it.
+
+    It removes the nulls that the model sends for defaulted fields, and it makes a map from
+    each list of `key` and `value` entries.
+    """
     if "$ref" in node:
         node = defs[node["$ref"].rsplit("/", 1)[-1]]
+    entry_value = node.get("additionalProperties")
+    if (
+        isinstance(entry_value, dict)
+        and isinstance(data, list)
+        and all(isinstance(entry, dict) and set(entry) == _MAP_ENTRY for entry in data)
+    ):
+        return {
+            entry["key"]: _restore_reply(entry["value"], entry_value, defs)
+            for entry in data
+        }
     if isinstance(data, list) and isinstance(node.get("items"), dict):
-        return [_drop_defaulted_nulls(item, node["items"], defs) for item in data]
+        return [_restore_reply(item, node["items"], defs) for item in data]
+    if isinstance(data, list):
+        # A nullable list or map is one branch of an `anyOf`.
+        for branch in node.get("anyOf", []):
+            if "items" in branch or "additionalProperties" in branch:
+                return _restore_reply(data, branch, defs)
     if not isinstance(data, dict):
         return data
     if "properties" in node:
         required = set(node.get("required", []))
         return {
-            key: _drop_defaulted_nulls(value, node["properties"].get(key, {}), defs)
+            key: _restore_reply(value, node["properties"].get(key, {}), defs)
             for key, value in data.items()
             if value is not None or key in required
         }
@@ -145,7 +198,7 @@ def _drop_defaulted_nulls(data: Any, node: dict[str, Any], defs: dict[str, Any])
             defs[branch["$ref"].rsplit("/", 1)[-1]] if "$ref" in branch else branch
         )
         if set(data) <= set(resolved.get("properties", {})):
-            return _drop_defaulted_nulls(data, resolved, defs)
+            return _restore_reply(data, resolved, defs)
     return data
 
 
@@ -340,7 +393,7 @@ class GatewayInterviewer:
 
             try:
                 result = schema.model_validate(
-                    _drop_defaulted_nulls(
+                    _restore_reply(
                         json.loads(text), model_schema, model_schema.get("$defs", {})
                     )
                 )

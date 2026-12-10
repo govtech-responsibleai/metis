@@ -389,6 +389,7 @@ def test_structured_output_is_requested_strictly() -> None:
 
     for node in objects(schema["json_schema"]["schema"]):
         assert node["required"] == list(node["properties"])
+        assert node["additionalProperties"] is False
 
 
 def test_nulls_for_defaulted_fields_take_the_default() -> None:
@@ -443,6 +444,79 @@ def test_model_schema_has_no_persisted_or_runtime_fields() -> None:
         "origin",
         "options",
     }
+
+
+def test_a_map_is_sent_as_entries_and_read_back_as_a_map() -> None:
+    """Strict providers reject an object with free keys, so a map travels as a list."""
+    from pydantic import BaseModel
+
+    class Labels(BaseModel):
+        required: dict[str, str]
+        optional: dict[str, int] | None = None
+
+    class Reply(BaseModel):
+        labels: list[Labels]
+
+    entries = {
+        "type": "object",
+        "properties": {"key": {"type": "string"}, "value": {"type": "string"}},
+        "required": ["key", "value"],
+        "additionalProperties": False,
+    }
+    strict = _strict_schema(Reply.model_json_schema())
+    assert strict["$defs"]["Labels"]["properties"]["required"] == {
+        "title": "Required",
+        "type": "array",
+        "items": entries,
+    }
+    assert "additionalProperties" not in json.dumps(strict).replace(
+        '"additionalProperties": false', ""
+    )
+
+    reply = json.dumps(
+        {
+            "labels": [
+                {
+                    "required": [{"key": "age", "value": "30"}],
+                    "optional": [{"key": "turns", "value": 2}],
+                },
+                {"required": [], "optional": None},
+            ]
+        }
+    )
+    model, _ = interviewer([reply])
+
+    result, _ = model._ask(simple_prompt(), Reply)
+
+    assert result.labels == [
+        Labels(required={"age": "30"}, optional={"turns": 2}),
+        Labels(required={}),
+    ]
+
+
+def test_number_bounds_are_left_out_and_applied_to_the_reply() -> None:
+    """Strict providers reject `minimum` and `maximum`, so validation applies the bounds."""
+    from pydantic import BaseModel, Field
+
+    class Settings(BaseModel):
+        threshold: float = Field(ge=0, le=1)
+        minimum: int = Field(gt=0)
+
+    strict = _strict_schema(Settings.model_json_schema())
+    assert strict["properties"] == {
+        "threshold": {"title": "Threshold", "type": "number"},
+        "minimum": {"title": "Minimum", "type": "integer"},
+    }
+
+    model, completions = interviewer(
+        ['{"threshold": 1.5, "minimum": 2}', '{"threshold": 0.5, "minimum": 2}']
+    )
+
+    result, recovered = model._ask(simple_prompt(), Settings)
+
+    assert result == Settings(threshold=0.5, minimum=2)
+    assert recovered is True
+    assert "less than or equal to 1" in completions.calls[1]["messages"][-1]["content"]
 
 
 def test_a_described_model_field_has_no_ref_siblings_in_the_strict_schema() -> None:
@@ -862,7 +936,10 @@ def test_generated_type_and_metadata_reach_saved_specification(path, metadata):
         "type": "edge",
     }
     if metadata is not None:
-        draft["metadata"] = metadata
+        # The model replies in the strict form of a map: a list of key and value entries.
+        draft["metadata"] = [
+            {"key": key, "value": value} for key, value in metadata.items()
+        ]
         context.opening_description += " Supplied metadata: " + json.dumps(metadata)
     model, completions = interviewer(
         [
