@@ -23,12 +23,17 @@ from metis.testbed.wizard.test_case_judge.judge import (
     read_judge_answers,
     save_judge_answers,
 )
-from metis.testbed.wizard.test_case_judge.pairs import build_queue, save_queue
-
-DEFAULT_QUEUE = (
-    Path(__file__).resolve().parents[5]
-    / "wizard/annotations/test-case-judge.queue.json"
+from metis.testbed.wizard.test_case_judge.pairs import (
+    build_queue,
+    read_bad_pair_marks,
+    save_queue,
 )
+
+_WIZARD_DATA = Path(__file__).resolve().parents[5] / "wizard"
+DEFAULT_QUEUE = _WIZARD_DATA / "annotations/test-case-judge.queue.json"
+JUDGE_SET = _WIZARD_DATA / "test-case-judge"
+"""The Specifications that a person wrote for the queue, some Test Cases bad on purpose."""
+JUDGE_SET_MARKS = JUDGE_SET / "bad-pairs.yaml"
 
 app = typer.Typer(help="Build the queue of the Test Case judge, run it, and check it.")
 
@@ -45,26 +50,43 @@ def _stop(action: str, exc: Exception) -> typer.Exit:
 @app.command("queue")
 def write_queue(
     specifications: Annotated[
-        list[Path],
-        typer.Argument(help="Each specification.yaml that gives Test Cases."),
-    ],
+        list[Path] | None,
+        typer.Argument(
+            help="Each specification.yaml that gives Test Cases. "
+            "Without one, the judge set is used."
+        ),
+    ] = None,
+    bad_pairs: Annotated[
+        Path | None,
+        typer.Option(
+            dir_okay=False,
+            help="The file of marks of the given Specifications. "
+            "The judge set has its own file.",
+        ),
+    ] = None,
     queue: QueuePath = DEFAULT_QUEUE,
     size: Annotated[
         int | None,
         typer.Option(help="Number of items. Without it, every claimed pair is used."),
     ] = None,
     bad_share: Annotated[
-        float, typer.Option(help="Share of the items that are bad on purpose.")
-    ] = 0.3,
+        float, typer.Option(help="Share of the items that are bad pairs made by code.")
+    ] = 0.0,
     seed: Annotated[int, typer.Option(help="Seed of the sample and the order.")] = 0,
 ) -> None:
     """Write the pairs that a person labels for the Test Case judge."""
     try:
+        if specifications:
+            named = {str(path): resolve_specification(path) for path in specifications}
+        else:
+            named = {
+                path.relative_to(_WIZARD_DATA).as_posix(): path
+                for path in sorted(JUDGE_SET.glob("*/specification.yaml"))
+            }
+            bad_pairs = bad_pairs or JUDGE_SET_MARKS
         built = build_queue(
-            {
-                str(path): read_specification(resolve_specification(path))
-                for path in specifications
-            },
+            {name: read_specification(path) for name, path in named.items()},
+            marks=read_bad_pair_marks(bad_pairs) if bad_pairs else (),
             size=size,
             bad_share=bad_share,
             seed=seed,
@@ -73,15 +95,20 @@ def write_queue(
     except (OSError, ValueError) as exc:
         raise _stop("write the queue", exc) from exc
     kinds = Counter(
-        str(item.metadata.get("bad_pair", "claimed")) for item in built.items
+        (
+            str(item.metadata.get("bad_pair", "claimed")),
+            str(item.metadata.get("bad_question", "")),
+        )
+        for item in built.items
     )
     table = Table(title="Pairs in the queue")
     table.add_column("Kind of pair")
+    table.add_column("Question of a bad pair")
     table.add_column("Items", justify="right")
-    for kind, count in sorted(kinds.items()):
-        table.add_row(kind, str(count))
+    for (kind, question), count in sorted(kinds.items()):
+        table.add_row(kind, question, str(count))
     table.add_section()
-    table.add_row("All", str(len(built.items)))
+    table.add_row("All", "", str(len(built.items)))
     console.print(table)
     console.print(f"Saved: {queue}")
 
