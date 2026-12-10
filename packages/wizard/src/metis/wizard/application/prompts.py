@@ -31,6 +31,7 @@ from metis.wizard.contracts.interview_state import (
 )
 from metis.wizard.domain.permissions import InterviewStep, PatchReason
 from metis.wizard.domain.recommended_test_cases import recommended_test_cases
+from metis.wizard.domain.types import STARTING_SPLIT
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -71,8 +72,8 @@ _MODEL_CALL_PLACEHOLDERS: dict[str, frozenset[str]] = {
         {"specification", "history", "perspective", "capability_evidence"}
     ),
     "criteria": frozenset({"specification"}),
-    "personas": frozenset({"specification"}),
-    "scenarios": frozenset({"specification"}),
+    "personas": frozenset({"specification", "type_split"}),
+    "scenarios": frozenset({"specification", "type_split"}),
     "test_cases": frozenset({"specification", "recommended_test_cases"}),
     "chat": frozenset({"specification", "step", "text", "scope"}),
 }
@@ -512,11 +513,20 @@ def criteria(
     )
 
 
+def _type_split() -> str:
+    """The starting split of the types, such as "about 80% typical and about 20% edge"."""
+    return " and ".join(
+        f"about {share}% {type_.value}" for type_, share in STARTING_SPLIT.items()
+    )
+
+
 def personas(
     specification: Specification, context: InterviewContext | None = None
 ) -> ModelPrompt:
     return _compose(
-        "personas", {"specification": _specification(specification)}, context=context
+        "personas",
+        {"specification": _specification(specification), "type_split": _type_split()},
+        context=context,
     )
 
 
@@ -525,7 +535,7 @@ def scenarios(
 ) -> ModelPrompt:
     return _compose(
         "scenarios",
-        {"specification": _specification(specification)},
+        {"specification": _specification(specification), "type_split": _type_split()},
         context=context,
         available_fixtures=context.document_names if context else [],
     )
