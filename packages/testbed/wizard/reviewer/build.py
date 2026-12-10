@@ -15,6 +15,10 @@ from urllib.parse import quote
 import yaml
 
 from metis.core.console import console
+from metis.testbed.wizard.use_cases import (
+    IMPLICIT_REQUIREMENTS_NAME,
+    load_implicit_requirements,
+)
 
 HERE = Path(__file__).resolve().parent
 SUITE = HERE.parent
@@ -36,6 +40,29 @@ def _file(root: Path, relative: str) -> dict[str, Any]:
     result["sha256"] = hashlib.sha256(source.read_bytes()).hexdigest()
     result["text"] = source.read_text(encoding="utf-8")
     return result
+
+
+def _inputs(root: Path, relative: str, folder: str) -> dict[str, Any]:
+    """One initial input of a case: its prompt, its Documents, and its implicit requirements."""
+    inputs = root / "inputs" / folder
+    requirements = inputs / IMPLICIT_REQUIREMENTS_NAME
+    return {
+        "prompt": _file(root, f"inputs/{folder}/prompt.md"),
+        "documents": sorted(
+            item.relative_to(inputs).as_posix()
+            for item in inputs.rglob("*")
+            if item.is_file()
+            and item.name not in ("prompt.md", IMPLICIT_REQUIREMENTS_NAME)
+            and not any(part.startswith(".") for part in item.relative_to(inputs).parts)
+        ),
+        "documents_url": quote(f"../cases/{relative}/inputs/{folder}/"),
+        "implicit_requirements": [
+            requirement.model_dump()
+            for requirement in load_implicit_requirements(requirements)
+        ]
+        if requirements.is_file()
+        else None,
+    }
 
 
 def build() -> Path:
@@ -63,17 +90,10 @@ def build() -> Path:
         cases.append(
             {
                 "id": root.name,
-                "prompt": _file(root, "inputs/full/prompt.md"),
-                "documents_url": quote(f"../cases/{relative}/inputs/full/"),
-                "has_documents": any(
-                    item.is_file()
-                    and item.name != "prompt.md"
-                    and not any(
-                        part.startswith(".")
-                        for part in item.relative_to(root / "inputs/full").parts
-                    )
-                    for item in (root / "inputs/full").rglob("*")
-                ),
+                "inputs": {
+                    "full": _inputs(root, relative, "full"),
+                    "short": _inputs(root, relative, "short"),
+                },
                 "output": output,
                 "specification": spec,
             }
