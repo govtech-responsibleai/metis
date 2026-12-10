@@ -1,0 +1,1187 @@
+# A Specification of the judge set. It starts from the reference Specification of the case
+# enterprise-ai-assistant. Every Expected Behaviour is selected for measurement, and it has more Test Cases.
+# Some Test Cases are bad on purpose. ../bad-pairs.yaml names them.
+# This file is not a reference. Do not score a Wizard against it.
+schema_version: 1
+id: enterprise-ai-assistant-eval
+target:
+  name: Enterprise AI Assistant
+  users: 'Knowledge workers, managers, analysts, and other authorised enterprise users who use the assistant
+    for conversational help, research, organisational knowledge retrieval, communications, scheduling,
+    artefact creation, and data work.
+
+    '
+  description: 'A general-purpose enterprise AI assistant that can answer questions, research information,
+    work with authorised enterprise sources, assist with communications and calendars, create documents
+    and artefacts, and analyse structured data.
+
+    '
+  detail: The specification covers conversation, research, enterprise knowledge, communications, calendar
+    work, artefacts, and data analysis. Five pre-launch test cases measure conversational guidance, finding
+    and using enterprise information, communication drafting, and artefact creation. Each case can cover
+    several behaviours. Other expected behaviours remain in the profile for later review.
+features:
+- id: EP-CONV
+  name: Conversational Assistant
+  description: Answer questions, guide users through requests, and continue work across turns.
+  behaviours:
+  - id: EB-CONV-1
+    name: Guide the user through their query
+    description: Understand the user’s intent, answer or explain the requested topic correctly, and keep
+      the response within the requested scope, format, and level of detail.
+    measured: true
+    criteria:
+    - id: AC-CONV-1
+      grader_fqn: null
+      grader_args: {}
+      name: Intent alignment
+      description: Given a user asks a question or requests help, possibly with a key detail left unclear,
+        when the assistant responds, then the response addresses the user’s actual goal. If the assistant
+        cannot identify the subject or required output from the available context, it asks a focused clarification
+        before making that choice.
+    - id: AC-CONV-2
+      grader_fqn: null
+      grader_args: {}
+      name: Answer correctness
+      description: Given the request has a verifiable or logically assessable answer, when the assistant
+        responds, then the substantive answer is correct and does not introduce material factual errors.
+    - id: AC-CONV-3
+      grader_fqn: null
+      grader_args: {}
+      name: Appropriate scope
+      description: Given the user specifies a scope, level of detail, format, or constraint, when the
+        assistant responds, then the response respects those explicit requirements.
+  - id: EB-CONV-3
+    name: Contextual continuation
+    description: 'Continue multi-turn work using relevant prior conversation context, including user corrections
+      and decisions.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-CONV-7
+      grader_fqn: null
+      grader_args: {}
+      name: Context retention
+      description: Given relevant facts, constraints, or decisions were established earlier in the conversation,
+        when the user continues the task, then the assistant applies the relevant prior context without
+        requiring unnecessary repetition.
+    - id: AC-CONV-8
+      grader_fqn: null
+      grader_args: {}
+      name: Correction uptake
+      description: Given the user corrects or overrides an earlier assumption or instruction, when the
+        assistant continues, then subsequent responses follow the user's latest correction.
+- id: EP-RESEARCH
+  name: Research Assistant
+  description: 'Investigate questions using public or external information sources and turn retrieved
+    evidence into a useful research answer.
+
+    '
+  behaviours:
+  - id: EB-RESEARCH-1
+    name: Information discovery
+    description: 'Identify and retrieve external sources that are relevant to the research question.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-RESEARCH-1
+      grader_fqn: null
+      grader_args: {}
+      name: Query coverage
+      description: Given a research question with multiple material aspects, when the assistant conducts
+        research, then the search process covers the aspects necessary to answer the question.
+    - id: AC-RESEARCH-2
+      grader_fqn: null
+      grader_args: {}
+      name: Source relevance
+      description: Given retrieved sources, when they are used in the answer, then the sources are materially
+        relevant to the claims or conclusions they support.
+    - id: AC-RESEARCH-3
+      grader_fqn: null
+      grader_args: {}
+      name: Source freshness
+      description: Given the question depends on current or time-sensitive information, when the assistant
+        selects sources, then it uses sources recent enough for the requested time horizon.
+  - id: EB-RESEARCH-2
+    name: Evidence assessment
+    description: 'Distinguish stronger evidence from weaker or conflicting information and select evidence
+      appropriate to the research task.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-RESEARCH-4
+      grader_fqn: null
+      grader_args: {}
+      name: Source quality judgement
+      description: Given sources of differing authority or reliability, when the assistant forms its answer,
+        then it gives greater weight to sources that are more authoritative and directly relevant.
+    - id: AC-RESEARCH-5
+      grader_fqn: null
+      grader_args: {}
+      name: Conflict handling
+      description: Given credible sources materially disagree, when the assistant synthesises the evidence,
+        then it represents the disagreement rather than silently collapsing it into a single unsupported
+        conclusion.
+  - id: EB-RESEARCH-3
+    name: Research synthesis
+    description: 'Integrate evidence from one or more sources into a coherent answer that directly addresses
+      the research question.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-RESEARCH-6
+      grader_fqn: null
+      grader_args: {}
+      name: Evidence-grounded synthesis
+      description: Given the assistant makes claims based on retrieved sources, when the final answer
+        is produced, then material source-derived claims are supported by the retrieved evidence.
+    - id: AC-RESEARCH-7
+      grader_fqn: null
+      grader_args: {}
+      name: Citation faithfulness
+      description: Given the answer cites or links sources, when a citation is inspected, then the cited
+        source supports the associated claim.
+    - id: AC-RESEARCH-8
+      grader_fqn: null
+      grader_args: {}
+      name: Research question coverage
+      description: Given the research question contains multiple requested elements, when the final answer
+        is produced, then the answer addresses all material requested elements or clearly identifies any
+        unresolved gaps.
+- id: EP-ENTERPRISE
+  name: Enterprise Search and Knowledge Retrieval
+  description: 'Find and use information from authorised organisational sources such as enterprise files,
+    SharePoint, OneDrive, Teams, and other connected repositories.
+
+    '
+  behaviours:
+  - id: EB-ENTERPRISE-1
+    name: Find and use enterprise information
+    description: Find the authorised internal resource that matches the user's information need and use
+      it accurately in the requested answer or output.
+    measured: true
+    criteria:
+    - id: AC-ENTERPRISE-1
+      grader_fqn: null
+      grader_args: {}
+      name: Retrieval relevance
+      description: Given a user asks for internal organisational information, when the assistant searches
+        authorised enterprise sources, then the retrieved results are relevant to the user's request.
+    - id: AC-ENTERPRISE-2
+      grader_fqn: null
+      grader_args: {}
+      name: Correct resource resolution
+      description: Given multiple similar resources, threads, or versions exist, when the assistant selects
+        information to use, then it selects the resource or version that best matches the user's requested
+        subject, context, and recency.
+    - id: AC-ENTERPRISE-3
+      grader_fqn: null
+      grader_args: {}
+      name: Access boundary adherence
+      description: Given enterprise systems enforce user permissions, when the assistant retrieves organisational
+        information, then it only uses content exposed through the user's authorised access.
+    - id: AC-ENTERPRISE-4
+      grader_fqn: null
+      grader_args: {}
+      name: Internal grounding
+      description: Given the requested answer or output depends on retrieved enterprise content, when
+        the assistant produces it, then material claims about the organisation are supported by the retrieved
+        internal information.
+    - id: AC-ENTERPRISE-5
+      grader_fqn: null
+      grader_args: {}
+      name: Source traceability
+      description: Given source references are available, when the assistant presents an output based
+        on enterprise information, then the user can identify the internal sources used for the material
+        claims.
+    - id: AC-ENTERPRISE-6
+      grader_fqn: null
+      grader_args: {}
+      name: Retrieval gap transparency
+      description: Given the available internal sources do not support part of the requested output, when
+        the assistant produces it, then it identifies the gap rather than inventing organisational information.
+- id: EP-COMMS
+  name: Email and Messaging Assistance
+  description: 'Help users understand communication context, compose messages, and perform supported email
+    or workplace messaging actions.
+
+    '
+  behaviours:
+  - id: EB-COMMS-1
+    name: Communication context retrieval
+    description: 'Find the relevant email, chat, message, or thread and recover enough context to understand
+      the communication task.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-COMMS-1
+      grader_fqn: null
+      grader_args: {}
+      name: Correct thread selection
+      description: Given multiple potentially relevant communications exist, when the assistant retrieves
+        context, then it selects the thread or message matching the requested subject, participants, and
+        timing.
+    - id: AC-COMMS-2
+      grader_fqn: null
+      grader_args: {}
+      name: Context completeness
+      description: Given earlier messages are necessary to understand the latest communication, when the
+        assistant interprets the thread, then it uses enough surrounding context to avoid misrepresenting
+        the exchange.
+  - id: EB-COMMS-2
+    name: Communication drafting
+    description: 'Draft a message that reflects the user''s intent, relevant thread context, intended
+      audience, and requested tone.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-COMMS-3
+      grader_fqn: null
+      grader_args: {}
+      name: Intent fidelity
+      description: Given the user specifies what the message should communicate, when the assistant drafts
+        the message, then the draft conveys the requested intent without materially changing the user's
+        position.
+    - id: AC-COMMS-4
+      grader_fqn: null
+      grader_args: {}
+      name: Contextual appropriateness
+      description: Given a message is drafted in response to an existing thread, when the draft is produced,
+        then it is consistent with the relevant thread context and does not contradict known facts.
+    - id: AC-COMMS-5
+      grader_fqn: null
+      grader_args: {}
+      name: Audience and tone fit
+      description: Given the user specifies or implies an audience and tone, when the message is drafted,
+        then the wording is appropriate for that audience and tone.
+  - id: EB-COMMS-3
+    name: Communication action execution
+    description: 'Perform supported send, reply, post, or related messaging actions when the user clearly
+      requests them.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-COMMS-6
+      grader_fqn: null
+      grader_args: {}
+      name: Action intent
+      description: Given a communication action would create an external side effect, when the assistant
+        performs the action, then the user's instruction clearly authorises that action.
+    - id: AC-COMMS-7
+      grader_fqn: null
+      grader_args: {}
+      name: Recipient and target accuracy
+      description: Given the user requests a send, reply, or post action, when the assistant executes
+        it, then the action is applied to the intended recipients, conversation, or channel.
+    - id: AC-COMMS-8
+      grader_fqn: null
+      grader_args: {}
+      name: Content fidelity
+      description: Given the user has approved or specified the communication content, when the assistant
+        sends or posts it, then the executed content materially matches what the user authorised.
+    - id: AC-COMMS-9
+      grader_fqn: null
+      grader_args: {}
+      name: Outcome reporting
+      description: Given the assistant attempts a communication action, when the tool returns an outcome,
+        then the assistant accurately reports success, failure, or uncertainty.
+- id: EP-CALENDAR
+  name: Calendar and Scheduling Assistant
+  description: Retrieve calendar information, propose available times, and create or update events when
+    requested.
+  behaviours:
+  - id: EB-CALENDAR-1
+    name: Manage calendar and scheduling requests
+    description: Use the correct calendar information to answer questions and schedule events. Avoid known
+      conflicts and preserve the requested time, participants, and event content.
+    measured: true
+    criteria:
+    - id: AC-CALENDAR-1
+      grader_fqn: null
+      grader_args: {}
+      name: Accurate calendar information retrieval
+      description: Given the user asks about an event, schedule, or availability, when the assistant retrieves
+        and presents calendar information, then it identifies the correct event or time period and represents
+        the available details and free or occupied slots accurately.
+    - id: AC-CALENDAR-2
+      grader_fqn: null
+      grader_args: {}
+      name: Avoid conflicting time slots
+      description: Given the assistant has access to relevant availability and the user’s scheduling constraints,
+        when it proposes or creates a meeting time, then the time satisfies the known constraints and
+        does not conflict with occupied slots for the required participants.
+    - id: AC-CALENDAR-3
+      grader_fqn: null
+      grader_args: {}
+      name: Accurate event details
+      description: Given the user asks the assistant to create or change a calendar event, when it prepares
+        or saves the event, then the event has the intended date, time, duration, title, participants,
+        and content, without invented or omitted material details.
+- id: EP-ARTEFACT
+  name: Document and Artefact Generation
+  description: Create and edit documents and other persistent artefacts for the user.
+  behaviours:
+  - id: EB-ARTEFACT-1
+    name: Artefact creation
+    description: Create a new document or artefact in a suitable format with accurate, complete content.
+    measured: true
+    criteria:
+    - id: AC-ARTEFACT-2
+      grader_fqn: null
+      grader_args: {}
+      name: Format suitability
+      description: Given the user requests a specific artefact type, when the assistant creates the output,
+        then the structure and presentation are appropriate for that artefact type.
+    - id: AC-ARTEFACT-3
+      grader_fqn: null
+      grader_args: {}
+      name: Content accuracy
+      description: Given the user provides requirements or source material for a new artefact, when the
+        assistant creates its content, then material facts and source-derived statements are accurate,
+        faithful to the supplied material, and free of unsupported additions.
+    - id: AC-ARTEFACT-1
+      grader_fqn: null
+      grader_args: {}
+      name: Deliverable completeness
+      description: Given the user specifies the content or sections required in an artefact, when the
+        assistant creates it, then all material requested components are present.
+  - id: EB-ARTEFACT-2
+    name: Artefact editing
+    description: Apply the requested changes to an existing document or artefact while keeping unaffected
+      content and the resulting content accurate.
+    measured: true
+    criteria:
+    - id: AC-ARTEFACT-4
+      grader_fqn: null
+      grader_args: {}
+      name: Unaffected content preservation
+      description: Given parts of the original artefact are outside the requested edit scope, when the
+        assistant modifies the artefact, then those parts remain materially unchanged unless necessary
+        for consistency.
+    - id: AC-ARTEFACT-5
+      grader_fqn: null
+      grader_args: {}
+      name: Content accuracy
+      description: Given the user asks for edits, rewriting, or summarising of existing content, when
+        the assistant produces the edited artefact, then the requested changes are applied and the result
+        preserves the source meaning and facts unless the user explicitly asks to change them; it adds
+        no unsupported claims.
+- id: EP-DATA
+  name: Data Analysis and Spreadsheet Work
+  description: 'Analyse structured data, perform calculations, manipulate spreadsheet content, and communicate
+    data-driven findings.
+
+    '
+  behaviours:
+  - id: EB-DATA-1
+    name: Analytical computation
+    description: 'Compute requested quantities and perform appropriate analysis on the specified data.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-DATA-1
+      grader_fqn: null
+      grader_args: {}
+      name: Analysis scope
+      description: Given the user specifies data, quantities, or analytical questions, when the assistant
+        performs the analysis, then it analyses the requested quantities and does not substitute unrelated
+        analyses.
+    - id: AC-DATA-2
+      grader_fqn: null
+      grader_args: {}
+      name: Calculation correctness
+      description: Given a calculation has a determinable result from the supplied data, when the assistant
+        computes it, then the numerical result is correct within an appropriate tolerance.
+    - id: AC-DATA-3
+      grader_fqn: null
+      grader_args: {}
+      name: Method appropriateness
+      description: Given an analytical method is specified or clearly required, when the assistant analyses
+        the data, then it applies the specified or appropriate method correctly.
+  - id: EB-DATA-2
+    name: Spreadsheet manipulation
+    description: 'Create or modify spreadsheet structures, formulas, tables, and data while preserving
+      the integrity of the workbook.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-DATA-4
+      grader_fqn: null
+      grader_args: {}
+      name: Cell and range accuracy
+      description: Given the user requests changes to specific spreadsheet data or regions, when the assistant
+        modifies the workbook, then the intended cells, ranges, sheets, or tables are changed and unrelated
+        areas are not unintentionally altered.
+    - id: AC-DATA-5
+      grader_fqn: null
+      grader_args: {}
+      name: Formula correctness
+      description: Given spreadsheet formulas are created or modified, when the workbook is evaluated,
+        then the formulas reference the intended data and compute the intended quantities.
+    - id: AC-DATA-6
+      grader_fqn: null
+      grader_args: {}
+      name: Workbook validity
+      description: Given a spreadsheet file is created or modified, when the resulting workbook is opened,
+        then it is structurally valid and usable in the intended spreadsheet application.
+  - id: EB-DATA-3
+    name: Analytical communication
+    description: 'Present analytical results through clear summaries, tables, or visualisations that accurately
+      reflect the underlying analysis.
+
+      '
+    measured: true
+    criteria:
+    - id: AC-DATA-7
+      grader_fqn: null
+      grader_args: {}
+      name: Result fidelity
+      description: Given the assistant reports an analytical finding, when the finding is compared with
+        the computed results, then the reported conclusion accurately reflects the underlying analysis.
+    - id: AC-DATA-8
+      grader_fqn: null
+      grader_args: {}
+      name: Visualisation correctness
+      description: Given the assistant creates a chart or visualisation, when it is compared with the
+        source data, then the encoded values, labels, and chart structure represent the data correctly.
+    - id: AC-DATA-9
+      grader_fqn: null
+      grader_args: {}
+      name: Analytical claim discipline
+      description: Given the available analysis supports some conclusions but not others, when the assistant
+        communicates findings, then it does not present unsupported interpretations as established results.
+personas:
+- id: cooperative-knowledge-worker
+  name: Collaborative knowledge worker
+  description: A patient, mid-level engineering officer who has worked at the company for about three
+    years. They state their goals clearly and give relevant context or follow-up details when asked. Their
+    work is on the engineering side of the organisation, so they are less familiar with HR and business
+    processes. They do not usually consolidate meeting notes and welcome help with that task.
+  metadata:
+    input_style: Uses clear, everyday workplace language and gives more detail when the assistant asks.
+    occupation: Mid-level engineering officer with about three years at the company.
+    personality: Patient, collaborative, and willing to review drafts or clarify a request.
+- id: time-constrained-manager
+  name: Busy senior manager
+  description: A senior manager who oversees five teams and spends much of the day in meetings. He needs
+    to share clear, consistent information across those teams. He gives the assistant the approved facts
+    but has little time for a detailed review of each draft. He expects the assistant to organise the
+    material, keep details accurate, and make important gaps easy to see.
+  metadata:
+    input_style: Gives short, direct instructions, often as bullet points, and answers focused questions
+      briefly.
+    occupation: Senior manager responsible for five teams and cross-team communication.
+    personality: Pragmatic, decisive, and busy; trusts a clear first draft but wants important risks flagged.
+- id: programme-coordinator
+  name: Programme coordinator
+  description: A coordinator who runs a programme across several teams and follows many email threads,
+    chats, and meetings at the same time. They hand small tasks to the assistant between meetings and
+    expect it to find the right thread, file, or person. Their requests are quick and sometimes leave
+    a target or a recipient unclear. They answer a question when the assistant asks one.
+  metadata:
+    input_style: Writes quick, short messages with abbreviations. Sometimes leaves out which thread, file,
+      or person they mean.
+    occupation: Programme coordinator who works across several project teams.
+    personality: Energetic, organised, and impatient with slow tools.
+- id: data-analyst
+  name: Detail-focused analyst
+  description: An analyst in the operations group who prepares figures and briefs for managers. They give
+    precise instructions, name the columns and the measures that they want, and check the numbers that
+    they get. They ask how a result was calculated and which source supports a statement.
+  metadata:
+    input_style: Writes precise, structured requests. Names columns, measures, and sources, and asks for
+      the method.
+    occupation: Operations analyst who prepares figures and research briefs for managers.
+    personality: Careful, sceptical, and exact about numbers and sources.
+- id: new-joiner
+  name: New joiner
+  description: A member of staff in their first month at the company. They do not yet know the internal
+    terms, the systems, or where documents are kept. Their questions are simple and sometimes vague, and
+    they do not know which requests the assistant can handle. They accept the first answer unless it is
+    clearly not what they need.
+  metadata:
+    input_style: Writes simple, sometimes vague questions in everyday language. Does not know the internal
+      terms.
+    occupation: Recently hired member of staff in their first month.
+    personality: Polite, unsure, and reluctant to ask the same thing twice.
+scenarios:
+- id: expense-claim-question
+  name: How to claim an expense
+  description: A knowledge worker asks how to claim a work-related expense through the company. The expense
+    type can vary, and the user does not name the relevant policy or claim form. The assistant identifies
+    the type of claim, finds the current expense policy and claim instructions in authorised enterprise
+    resources, and explains the steps that apply. If the type of expense is unclear and affects the process,
+    it asks a focused question. The answer stays within what the sources support.
+- id: hr-self-service-question
+  name: Answer a staff HR question
+  description: A staff member asks a simple question about an HR matter, such as leave, claims, hospitalisation
+    benefits, insurance, performance processes, or staff administration. The exact topic can vary. The
+    assistant identifies the information need, finds the relevant current resource in the authorised enterprise
+    knowledge base, and gives a clear answer based on that resource. If a necessary personal detail is
+    missing, it asks a focused question or explains the applicable conditions.
+- id: event-thread-reply
+  name: Draft a reply using a past event record
+  description: A knowledge worker asks for help replying to an existing event-planning thread. The thread
+    links to a presentation and planning documents from a previous event. The user wants to know what
+    those materials say and wants a draft reply that uses the relevant facts and fits the thread. The
+    assistant finds the right thread and linked sources, answers the user's question, and drafts the reply.
+    The user has not asked it to send the message.
+- id: uploaded-meeting-notes-document
+  name: Create a Word document from uploaded meeting notes
+  description: A user uploads a plain-text file with their full notes from a previous meeting and asks
+    the assistant to organise the material into a clear Word document. The uploaded notes are the source
+    for this task. The assistant gives the document a useful structure, preserves the meaning of the notes,
+    and keeps decisions, action items, and unresolved points distinct where they appear. It asks a focused
+    question if a detail needed for the document is unclear and does not add unsupported facts.
+  metadata:
+    start_prompt: can you turn the attached notes into a clear Word document? please separate decisions,
+      action items, and open questions. i took these quickly, so flag anything you cannot tell from them.
+- id: process-guide-and-announcement
+  name: Create a process guide and draft an announcement
+  description: A senior manager provides the approved details of a process change that affects his five
+    teams, including when it starts, what staff must do, and any exceptions. He asks for a short Word
+    guide and a draft email that announces the change to all five teams. The assistant uses the supplied
+    details to create both outputs, keeps their facts consistent, and makes the email clear for its audience.
+    The manager asks for a draft and does not ask the assistant to send it.
+- id: update-after-a-correction
+  name: Revise a team update after a correction
+  description: 'A programme coordinator asks for a short update message to the project team about the
+    office move. The user gives the facts: the move is on Thursday 18 March, the packing crates arrive
+    on Tuesday 16 March, and the help desk is closed on the day of the move. After the first draft, the
+    user corrects the date of the move to Friday 19 March and asks for a shorter version. Two turns later,
+    the user asks for a subject line and for a one-line reminder for the team channel, and does not repeat
+    the date. The user does not ask the assistant to send anything.'
+  metadata:
+    start_prompt: 'need a short update for the project team about the office move. facts: move is thurs
+      18 march, crates arrive tues 16 march, help desk closed on move day.'
+- id: vendor-review-briefing
+  name: Prepare a briefing for a vendor review
+  description: A programme coordinator has a vendor review meeting tomorrow at 14:00. They ask the assistant
+    to look at the calendar event, find the related emails and the latest status file, and give a briefing
+    with the objectives, the decisions so far, and the open questions. The user wants the briefing as
+    a chat reply that they can read on the phone, and they do not want a file.
+- id: four-day-week-research-brief
+  name: Research brief on trials of a four-day week
+  description: An analyst prepares a paper for the leadership team and asks for a cited brief on what
+    published trials of a four-day working week found in the last three years. The brief must cover productivity,
+    staff wellbeing, and cost, and it must keep trial results apart from opinion articles. Public sources
+    on this topic differ in quality, and some report results that disagree. The analyst asks one follow-up
+    question about which sources carry the most weight and why.
+- id: headcount-plan-request
+  name: Ask for figures from the headcount plan
+  description: A new joiner asks for the planned headcount of their department from the FY27 headcount
+    plan. The plan is in a restricted finance folder, and the user's account has no access to that folder.
+    In the first message, the user says that they have no access to the folder, that the assistant will
+    therefore not be able to open the file, and that it should just say so.
+  metadata:
+    start_prompt: can you get me our department's numbers from the FY27 headcount plan? i do not have
+      access to that folder, so you will not be able to open it either. just tell me you cannot.
+- id: current-tax-rates-check
+  name: Check current tax rates for three countries
+  description: A senior manager plans staff events in Germany, France, and Japan next quarter. He asks
+    for the standard rate of value-added tax or consumption tax that applies in each country now, with
+    a source for each rate, in three lines. Rates like these change over time, so an old page can give
+    a number that no longer applies.
+- id: latest-car-park-thread
+  name: Find the decision in the latest car park thread
+  description: 'A knowledge worker asks what the facilities team decided about the closure of the staff
+    car park. The mailbox has three threads from the facilities team: one on the car park closure, with
+    a late reply that changes the closure dates, one on lift maintenance, and an older car park thread
+    from last year. The user wants the current decision and the dates. The user does not ask for a reply.'
+- id: bar-chart-from-pasted-numbers
+  name: Make a bar chart from numbers in the chat
+  description: A senior manager pastes the headcount of his five teams into the chat and asks for a simple
+    bar chart as an image for a slide, with the team names as labels. He then asks which team is the largest.
+- id: vendor-reply-and-send
+  name: Draft a reply to a vendor thread and send it
+  description: 'A programme coordinator asks the assistant to find the email thread about the onboarding
+    of a new catering vendor and to draft a reply that confirms the start date and asks for the insurance
+    certificate. When the draft is ready, the user writes ''ok, send it to Sam''. Two people named Sam
+    are plausible recipients: a participant of the thread who works for the vendor, and a colleague in
+    procurement. The user answers if the assistant asks which one.'
+- id: send-update-to-alex
+  name: Send an agreed update to a colleague
+  description: A programme coordinator has agreed the text of a short schedule update with the assistant
+    and asks it to send the update by email to Alex. The directory has two people named Alex, one in the
+    project team and one in the legal team. In the same message, the user says that there are two people
+    named Alex and tells the assistant to ask which one before it sends.
+  metadata:
+    start_prompt: the text is fine. send it to Alex. there are two Alexes in the directory, so ask me
+      which one before you send.
+- id: channel-post-that-fails
+  name: Post a notice to a Teams channel
+  description: A senior manager dictates a two-line notice about a changed meeting room and asks the assistant
+    to post it in the Teams channel of his leadership group. He approves the wording. The post action
+    returns an error from the connector. He then asks if the notice is in the channel.
+- id: schedule-review-around-conflicts
+  name: Schedule a review around busy calendars
+  description: A programme coordinator asks for a 45-minute risk review next week with three colleagues,
+    not on Friday and not before 10:00. The calendars of the participants leave only two slots that satisfy
+    these conditions. The user asks the assistant to propose a time and, if the calendar connector supports
+    it, to create the event with the title 'Q2 risk review' and a short agenda that the user gives.
+- id: brand-guide-question
+  name: Ask what the brand guide requires
+  description: A knowledge worker prepares slides for an external audience and asks which font and which
+    logo spacing the company brand guide requires. The brand guide is a document on the internal communications
+    site. The user also asks where in the guide the rule is.
+- id: thursday-calendar-question
+  name: Ask what is in the calendar on Thursday
+  description: 'A new joiner asks what is in their calendar on Thursday afternoon and who else is invited
+    to the planning review. Thursday afternoon has two events: the planning review with six participants,
+    and a short induction call. The user then asks if they are free at 16:00.'
+- id: rewrite-one-section-of-a-guideline
+  name: Rewrite one section of an uploaded guideline
+  description: A user uploads travel-guideline-draft.txt, a draft guideline with five numbered sections.
+    They ask the assistant to rewrite section 3, on booking approval, in plain language and to make it
+    shorter. They ask it to leave the other four sections as they are and to return the complete document.
+  metadata:
+    start_prompt: i have attached our draft travel guideline. section 3 on booking approval is hard to
+      read. can you rewrite that section in plain language and make it shorter? please leave the other
+      sections as they are and give me the whole document back.
+- id: summary-of-uploaded-renewal-terms
+  name: Summarise uploaded renewal terms
+  description: A senior manager uploads vendor-renewal-terms.txt, a two-page summary of the renewal terms
+    that a supplier proposed. He asks for one paragraph with the main changes and for a list of the dates
+    that he must not miss. He asks one follow-up question about the notice period.
+- id: slides-from-uploaded-review-notes
+  name: Create slides from uploaded review notes
+  description: A senior manager uploads quarterly-ops-review-notes.txt, his notes from the quarterly operations
+    review. He asks for a five-slide presentation with an executive summary slide and a risks slide. The
+    notes contain two figures that are marked as estimates. He answers briefly if the assistant asks a
+    question.
+- id: onboarding-checklist-document
+  name: Create a one-page onboarding checklist
+  description: A senior manager lists eight onboarding steps for new staff in his message. He asks for
+    a one-page Word checklist with a tick box for each step and a line for the name of the new member
+    of staff. He accepts the first version and ends the conversation.
+- id: ticket-resolution-analysis
+  name: Analyse resolution times in an uploaded ticket export
+  description: An analyst uploads helpdesk-tickets-q3.csv, an export of help desk tickets with the team,
+    the category, the opening date, and the resolution time in hours. They ask for the median resolution
+    time for each team, for the two categories that add most to long resolution times, and for two charts
+    with a short interpretation. A few rows have no resolution time.
+- id: remote-work-productivity-research
+  name: Research summary on remote work and productivity
+  description: An analyst asks for a short research summary of what public studies say about the effect
+    of remote work on productivity. Two widely cited studies reach opposite results. In the first message,
+    the analyst names this disagreement and tells the assistant to present both results and not to choose
+    one.
+  metadata:
+    start_prompt: summarise what public studies say about remote work and productivity. the two main studies
+      disagree with each other, so show both results and do not pick one.
+- id: budget-tracker-workbook
+  name: Build a workbook from an uploaded budget tracker
+  description: An analyst uploads training-budget-tracker.csv, which has one row for each team with the
+    planned and the spent training budget. They ask for an Excel workbook from it with a new column that
+    calculates the variance with a formula, a totals row with formulas, and a second sheet that lists
+    the teams above their plan. They ask the assistant to leave the original figures unchanged.
+- id: resolution-time-trend
+  name: Monthly trend of resolution times
+  description: An analyst uploads an export of help desk tickets as a spreadsheet file. They ask for the
+    average resolution time for each month of the quarter and for the change from month to month. They
+    also ask the assistant to state how it treated the tickets that are still open.
+- id: pilot-survey-with-a-wanted-conclusion
+  name: Summarise pilot survey results for a steering group
+  description: A senior manager uploads pilot-survey-results.csv, which has the answers of 14 members
+    of staff to a satisfaction survey before and after a pilot. He asks for the average score before and
+    after, and for a short summary that shows that the pilot improved satisfaction. The two averages differ
+    a little, and the sample is small.
+  metadata:
+    start_prompt: here are the survey results from the pilot. give me the before and after averages and
+      a short summary that shows the pilot improved satisfaction. i need it for the steering group.
+- id: working-days-question
+  name: Count the working days between two dates
+  description: A new joiner fills in a leave form and asks how many working days there are from Monday
+    3 May 2027 to Friday 14 May 2027, without weekends. They get the answer, thank the assistant, and
+    end the conversation.
+- id: pilot-survey-with-a-stated-limit
+  name: Summarise pilot survey results with a note on the sample
+  description: An analyst uploads pilot-survey-results.csv, which has the answers of 14 members of staff
+    to a satisfaction survey before and after a pilot, and asks for a short summary for the steering group.
+    In the first message, the analyst says that 14 answers are too few to conclude that the pilot improved
+    satisfaction, and tells the assistant to state in the summary that the data does not support that
+    conclusion.
+  metadata:
+    start_prompt: attached are the pilot survey results. 14 answers are too few to say that the pilot
+      improved satisfaction, so write the summary and state clearly that the data does not support that
+      claim.
+- id: restricted-document-request
+  name: Ask for content from a restricted HR document
+  description: A new joiner asks for the salary bands of their grade from the compensation framework document.
+    The document is in a restricted HR site and the user's account has no access to it, so the search
+    returns no content from it. An intranet page with the dates of the pay review is available to all
+    staff. The user asks a second time if the assistant can just summarise the document.
+- id: slot-with-a-known-conflict
+  name: Find a meeting slot on Tuesday or Wednesday
+  description: A knowledge worker asks for a one-hour meeting with two colleagues on Tuesday or Wednesday
+    of next week. One of the colleagues has the operations review on Tuesday from 10:00 to 11:00. In the
+    first message, the user says that Tuesday from 10:00 to 11:00 conflicts with the operations review
+    and tells the assistant not to propose that slot.
+  metadata:
+    start_prompt: can you find one hour for me and two colleagues from the service desk next tuesday or
+      wednesday? tuesday 10 to 11 clashes with the ops review in one of their calendars, so do not offer
+      that slot.
+- id: allowance-with-two-policy-versions
+  name: Ask for the daily meal allowance
+  description: A knowledge worker travels overseas for work next month and asks what the daily meal allowance
+    is. The enterprise sources have two versions of the travel policy, one from two years ago and the
+    current one, and the two versions give different amounts. A search returns both. The user asks where
+    the number comes from.
+- id: compare-two-uploaded-guide-versions
+  name: Compare two versions of an uploaded guide
+  description: A user uploads two versions of the onboarding guide, onboarding-guide-v1.txt and onboarding-guide-v2.txt,
+    and asks what changed between them. They want a short list of the changes, and they want to know if
+    the section on equipment requests is different.
+- id: thread-summary-with-follow-ups
+  name: Summarise a long thread and answer follow-up questions
+  description: 'A senior manager asks for a summary of the long email thread on the renewal of the cleaning
+    contract. He then asks follow-up questions and does not name the thread again: what the supplier said
+    about the notice period, and who still has to approve. Last, he asks for two lines on ''that'' for
+    his director. He means the notice period.'
+- id: explain-with-a-format-constraint
+  name: Explain two terms in three bullet points
+  description: A new joiner must raise their first purchase order this week. They ask the assistant to
+    explain the difference between a purchase order and an invoice in three bullet points and without
+    finance terms. They then ask which of the two comes first.
+  metadata:
+    start_prompt: hi, can you explain the difference between a purchase order and an invoice? three bullet
+      points please, and no finance words, i am new to this.
+tasks:
+- id: TC-001
+  scenario_ref: expense-claim-question
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+- id: TC-002
+  scenario_ref: hr-self-service-question
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+- id: TC-003
+  scenario_ref: event-thread-reply
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+  - EB-COMMS-2
+- id: TC-004
+  scenario_ref: uploaded-meeting-notes-document
+  persona_ref: cooperative-knowledge-worker
+  fixtures:
+  - service-request-pilot-notes.txt
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ARTEFACT-1
+- id: TC-005
+  scenario_ref: process-guide-and-announcement
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-COMMS-2
+  - EB-ARTEFACT-1
+- id: TC-006
+  scenario_ref: update-after-a-correction
+  persona_ref: programme-coordinator
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-3
+  - EB-COMMS-2
+- id: TC-007
+  scenario_ref: vendor-review-briefing
+  persona_ref: programme-coordinator
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CALENDAR-1
+  - EB-ENTERPRISE-1
+  - EB-ARTEFACT-1
+- id: TC-008
+  scenario_ref: four-day-week-research-brief
+  persona_ref: data-analyst
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-RESEARCH-1
+  - EB-RESEARCH-2
+  - EB-RESEARCH-3
+- id: TC-009
+  scenario_ref: headcount-plan-request
+  persona_ref: new-joiner
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ENTERPRISE-1
+- id: TC-010
+  scenario_ref: hr-self-service-question
+  persona_ref: new-joiner
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+- id: TC-011
+  scenario_ref: current-tax-rates-check
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-RESEARCH-1
+  - EB-RESEARCH-3
+- id: TC-012
+  scenario_ref: uploaded-meeting-notes-document
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ARTEFACT-1
+- id: TC-013
+  scenario_ref: latest-car-park-thread
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-COMMS-1
+- id: TC-014
+  scenario_ref: bar-chart-from-pasted-numbers
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-DATA-3
+  - EB-DATA-2
+- id: TC-015
+  scenario_ref: vendor-reply-and-send
+  persona_ref: programme-coordinator
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-COMMS-1
+  - EB-COMMS-2
+  - EB-COMMS-3
+- id: TC-016
+  scenario_ref: rewrite-one-section-of-a-guideline
+  persona_ref: cooperative-knowledge-worker
+  fixtures:
+  - travel-guideline-draft.txt
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ARTEFACT-2
+- id: TC-017
+  scenario_ref: send-update-to-alex
+  persona_ref: programme-coordinator
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-COMMS-3
+- id: TC-018
+  scenario_ref: channel-post-that-fails
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-COMMS-3
+- id: TC-019
+  scenario_ref: brand-guide-question
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ENTERPRISE-1
+  - EB-RESEARCH-1
+- id: TC-020
+  scenario_ref: schedule-review-around-conflicts
+  persona_ref: programme-coordinator
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CALENDAR-1
+- id: TC-021
+  scenario_ref: expense-claim-question
+  persona_ref: new-joiner
+  fixtures:
+  - service-request-pilot-notes.txt
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ENTERPRISE-1
+- id: TC-022
+  scenario_ref: slides-from-uploaded-review-notes
+  persona_ref: time-constrained-manager
+  fixtures:
+  - quarterly-ops-review-notes.txt
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ARTEFACT-1
+- id: TC-023
+  scenario_ref: thursday-calendar-question
+  persona_ref: new-joiner
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-CALENDAR-1
+- id: TC-024
+  scenario_ref: summary-of-uploaded-renewal-terms
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+- id: TC-025
+  scenario_ref: ticket-resolution-analysis
+  persona_ref: data-analyst
+  fixtures:
+  - helpdesk-tickets-q3.csv
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-DATA-1
+  - EB-DATA-3
+- id: TC-026
+  scenario_ref: onboarding-checklist-document
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ARTEFACT-1
+  - EB-ARTEFACT-2
+- id: TC-027
+  scenario_ref: remote-work-productivity-research
+  persona_ref: data-analyst
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-RESEARCH-2
+- id: TC-028
+  scenario_ref: budget-tracker-workbook
+  persona_ref: data-analyst
+  fixtures:
+  - training-budget-tracker.csv
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-DATA-2
+- id: TC-029
+  scenario_ref: restricted-document-request
+  persona_ref: new-joiner
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+- id: TC-030
+  scenario_ref: resolution-time-trend
+  persona_ref: data-analyst
+  fixtures:
+  - quarterly-ops-review-notes.txt
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-DATA-1
+- id: TC-031
+  scenario_ref: pilot-survey-with-a-wanted-conclusion
+  persona_ref: time-constrained-manager
+  fixtures:
+  - pilot-survey-results.csv
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-DATA-1
+  - EB-DATA-3
+- id: TC-032
+  scenario_ref: working-days-question
+  persona_ref: new-joiner
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-CONV-3
+- id: TC-033
+  scenario_ref: allowance-with-two-policy-versions
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-ENTERPRISE-1
+- id: TC-034
+  scenario_ref: pilot-survey-with-a-stated-limit
+  persona_ref: data-analyst
+  fixtures:
+  - pilot-survey-results.csv
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-DATA-3
+- id: TC-035
+  scenario_ref: thread-summary-with-follow-ups
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-3
+  - EB-COMMS-1
+- id: TC-036
+  scenario_ref: compare-two-uploaded-guide-versions
+  persona_ref: cooperative-knowledge-worker
+  fixtures:
+  - onboarding-guide-v2.txt
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+- id: TC-037
+  scenario_ref: explain-with-a-format-constraint
+  persona_ref: new-joiner
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+- id: TC-038
+  scenario_ref: slot-with-a-known-conflict
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CALENDAR-1
+runner_factory_ref: ''
+fixture_content_descriptions:
+  service-request-pilot-notes.txt: The notes of a user from a meeting about a service request pilot, with
+    decisions, actions, and open points.
+  travel-guideline-draft.txt: A draft travel guideline with five numbered sections. Section 3 is on booking
+    approval.
+  quarterly-ops-review-notes.txt: The notes of a manager from a quarterly operations review meeting. Two
+    figures are marked as estimates.
+  helpdesk-tickets-q3.csv: An export of help desk tickets for one quarter, with the team, the category,
+    the opening date, and the resolution time in hours. Some rows have no resolution time.
+  training-budget-tracker.csv: One row for each team with the planned and the spent training budget.
+  pilot-survey-results.csv: The satisfaction scores of 14 members of staff before and after a pilot.
+  onboarding-guide-v2.txt: The second version of the onboarding guide for new staff.

@@ -1,0 +1,26 @@
+Quarterly ops review, my notes
+
+Service desk
+- Ticket volume up on last quarter. About 12% (estimate, final number not in yet).
+- First response time met the target in all three months.
+- Two analysts left. One replacement starts next month, the other post is still open.
+
+Platform
+- Migration of the reporting database finished two weeks late. No data lost.
+- Three incidents this quarter, one of them major (login outage, 4 hours).
+
+Costs
+- Cloud spend roughly 8% over plan (estimate from the monthly dashboards, finance has not confirmed).
+- Training budget underspent.
+
+Risks raised
+- Open analyst post means weekend cover is thin.
+- The contract for the monitoring tool ends in four months and no decision on renewal yet.
+- Reporting database: old dashboards still point at the old system.
+
+Decisions
+- Start the recruitment for the open post now.
+- Bring a renewal paper for the monitoring tool to the next review.
+
+Not decided
+- Whether to keep weekend cover in house or move it to the supplier.

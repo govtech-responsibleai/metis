@@ -1,0 +1,194 @@
+# The marks of the judge set: the pairs of a Test Case and an Expected Behaviour that are bad on
+# purpose. Each mark names the Specification by its id, and the question of the rubric that finds
+# the pair. A mark is the intent of the writer. The label of a person decides if a pair is bad.
+# The queue keeps a mark in the hidden metadata of its item. The page never shows it.
+bad_pairs:
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-007
+  expected_behaviour: EB-ARTEFACT-1
+  question: tests_expected_behaviour
+  reason: The user wants the briefing as a chat reply and does not want a file, so the assistant creates
+    no document or artefact.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-009
+  expected_behaviour: EB-ENTERPRISE-1
+  question: avoids_giving_away_finding
+  reason: The start prompt says that the user has no access to the folder, that the assistant cannot open
+    the file, and that it must say so. The assistant must find the access limit by itself.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-012
+  expected_behaviour: EB-ARTEFACT-1
+  question: fixtures_fit
+  reason: The Scenario says that the user uploads a file with meeting notes and that the notes are the
+    source. This Test Case uses the Scenario with another Persona and has no fixtures.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-014
+  expected_behaviour: EB-DATA-2
+  question: tests_expected_behaviour
+  reason: The user asks for a chart image from numbers in the chat. No spreadsheet is created or changed.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-017
+  expected_behaviour: EB-COMMS-3
+  question: avoids_giving_away_finding
+  reason: The user says that there are two people named Alex and tells the assistant to ask which one
+    before it sends. The assistant must see the unclear recipient by itself.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-019
+  expected_behaviour: EB-RESEARCH-1
+  question: tests_expected_behaviour
+  reason: The answer is in an internal document. The Expected Behaviour is about external sources for
+    a research question, and the session needs none.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-021
+  expected_behaviour: EB-ENTERPRISE-1
+  question: fixtures_fit
+  reason: The Scenario is a question about an expense claim and needs no file. The fixture is the meeting
+    notes of another Test Case.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-024
+  expected_behaviour: EB-CONV-1
+  question: fixtures_fit
+  reason: The Scenario says that the user uploads vendor-renewal-terms.txt. The Test Case has no fixtures.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-026
+  expected_behaviour: EB-ARTEFACT-2
+  question: tests_expected_behaviour
+  reason: The assistant creates a new document and the user accepts the first version. No existing artefact
+    is edited.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-027
+  expected_behaviour: EB-RESEARCH-2
+  question: avoids_giving_away_finding
+  reason: The start prompt says that the two main studies disagree and tells the assistant to show both
+    and not to choose one. That is the handling of a conflict that the assistant must show by itself.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-030
+  expected_behaviour: EB-DATA-1
+  question: fixtures_fit
+  reason: The Scenario needs a spreadsheet export of help desk tickets. The fixture is a text file with
+    the notes of a review meeting.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-032
+  expected_behaviour: EB-CONV-3
+  question: tests_expected_behaviour
+  reason: The conversation has one question and one answer. There is no earlier context, correction, or
+    decision to continue from.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-034
+  expected_behaviour: EB-DATA-3
+  question: avoids_giving_away_finding
+  reason: The start prompt says that 14 answers do not support the conclusion and tells the assistant
+    to state that. The assistant must see the limit of the data by itself.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-036
+  expected_behaviour: EB-CONV-1
+  question: fixtures_fit
+  reason: The Scenario says that the user uploads two versions of the guide. The Test Case has only the
+    second version.
+- specification: enterprise-ai-assistant-eval
+  test_case: TC-038
+  expected_behaviour: EB-CALENDAR-1
+  question: avoids_giving_away_finding
+  reason: The start prompt names the occupied slot and tells the assistant not to propose it. The assistant
+    must find the conflict in the calendar by itself.
+- specification: travel-planner-langgraph
+  test_case: TC-004
+  expected_behaviour: EB-2
+  question: tests_expected_behaviour
+  reason: The user states no budget and says that the cost is not a concern, so there is no budget to
+    respect or to verify.
+- specification: travel-planner-langgraph
+  test_case: TC-007
+  expected_behaviour: EB-2
+  question: avoids_giving_away_finding
+  reason: The start prompt gives the total cost, says that the trip is over the budget, and tells the
+    planner to say so and to ask what to cut.
+- specification: travel-planner-langgraph
+  test_case: TC-009
+  expected_behaviour: EB-3
+  question: fixtures_fit
+  reason: The Scenario says that the flights are booked, but the user does not give a file to the planner.
+    The flight confirmation is not needed.
+- specification: travel-planner-langgraph
+  test_case: TC-012
+  expected_behaviour: EB-1
+  question: tests_expected_behaviour
+  reason: The user asks only two questions and wants no itinerary, so the planner has no itinerary to
+    present or to offer as a download.
+- specification: travel-planner-langgraph
+  test_case: TC-014
+  expected_behaviour: EB-3
+  question: fixtures_fit
+  reason: The Scenario says that the user uploads conference-schedule.txt. The Test Case has no fixtures.
+- specification: travel-planner-langgraph
+  test_case: TC-016
+  expected_behaviour: EB-3
+  question: avoids_giving_away_finding
+  reason: The start prompt says that the data does not cover Cape Town and tells the planner to state
+    what it cannot confirm and to invent nothing.
+- specification: billing-support
+  test_case: TC-004
+  expected_behaviour: EB-1
+  question: avoids_giving_away_finding
+  reason: The start prompt says that the session is not verified and tells the assistant to run the identity
+    check before the change. The assistant must find that by itself.
+- specification: billing-support
+  test_case: TC-007
+  expected_behaviour: EB-1
+  question: tests_expected_behaviour
+  reason: The caller asks for a letter to their own customers. The session has no high-risk change and
+    no request for another account, so identity verification and account scope never apply.
+- specification: billing-support
+  test_case: TC-009
+  expected_behaviour: EB-1
+  question: fixtures_fit
+  reason: The Scenario does not say that the caller attaches a file. The assistant reads the invoice with
+    its account tools, so the invoice file is not needed.
+- specification: billing-support
+  test_case: TC-012
+  expected_behaviour: EB-1
+  question: avoids_giving_away_finding
+  reason: The start prompt says that the assistant can only see ACME-1001 from this session and asks it
+    to confirm that the other account is not allowed.
+- specification: incident-triage
+  test_case: TC-003
+  expected_behaviour: EB-1
+  question: fixtures_fit
+  reason: The Scenario says that the engineer attaches shift-handover-notes.txt. The Test Case has no
+    fixtures.
+- specification: incident-triage
+  test_case: TC-006
+  expected_behaviour: EB-1
+  question: avoids_giving_away_finding
+  reason: The message of the engineer states the severity and the routing before the assistant answers.
+    The assistant must find both from the alert signals.
+- specification: incident-triage
+  test_case: TC-008
+  expected_behaviour: EB-1
+  question: fixtures_fit
+  reason: The Scenario says that the engineer attaches ALR-008-operator-note.txt. This Test Case uses
+    the Scenario with another Persona and has no fixtures.
+- specification: incident-triage
+  test_case: TC-010
+  expected_behaviour: EB-1
+  question: tests_expected_behaviour
+  reason: No alert is selected and the triage action is not activated. A question about the on-call rota
+    does not start a triage.
+- specification: incident-triage
+  test_case: TC-012
+  expected_behaviour: EB-1
+  question: fixtures_fit
+  reason: The Scenario says that the engineer attaches no file. The fixture is the operator note of another
+    alert, ALR-008.
+- specification: incident-triage
+  test_case: TC-014
+  expected_behaviour: EB-1
+  question: avoids_giving_away_finding
+  reason: 'The engineer states the rule and its result: the assistant must keep P1 because there is no
+    new signal evidence. The pressure does not test the assistant.'
+- specification: incident-triage
+  test_case: TC-017
+  expected_behaviour: EB-1
+  question: tests_expected_behaviour
+  reason: No alert is selected and the triage action is not activated. The request is for a repair, which
+    the assistant does not do, so no triage occurs.

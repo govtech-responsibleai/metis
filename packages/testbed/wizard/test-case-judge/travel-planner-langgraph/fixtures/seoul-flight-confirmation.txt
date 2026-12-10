@@ -1,0 +1,10 @@
+Booking confirmation
+
+Booking reference: QX7L2M
+Passenger: 1 adult
+
+Outbound: Tuesday 22 December, flight MT 412, departs 09:40, arrives Seoul Incheon 17:05
+Return:   Friday 25 December, flight MT 415, departs Seoul Incheon 19:20, arrives 23:55
+
+Fare: economy, one checked bag included
+Status: confirmed
