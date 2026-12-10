@@ -701,6 +701,15 @@ uv run python packages/testbed/wizard/reviewer/build.py --serve
 Open `http://127.0.0.1:8765/.reviewer/`. Generated pages can contain local inputs
 and stay Git-ignored.
 
+The page shows the inputs of a case on the left and its reference Specification on the right.
+The Full and Short switch above the inputs selects `inputs/full/` or `inputs/short/`.
+
+| Pane | Shows |
+|---|---|
+| Initial input | `prompt.md` and the names of the Documents of the selected input. |
+| Implicit requirements | The entries of `implicit-requirements.yaml`. Only the short input has them. |
+| Reference Specification | `outputs/reference/specification.yaml`. |
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
