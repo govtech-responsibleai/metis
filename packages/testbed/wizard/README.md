@@ -43,7 +43,7 @@ scores are about the Test Cases.
 
 | Level | Validity | Measures | References |
 |---|---|---|---|
-| Interview | Content validity of what the Interview elicits | Elicitation recall. Traceability to the final Profile. | [Jin et al., 2026]. [Korn et al., 2025]. [van Lamsweerde, 2001]. |
+| Interview | Content validity of what the Interview elicits | Elicitation recall. Traceability to the final Profile. Profile recall and Profile precision of the final Specification, against a floor and a ceiling. | [Jin et al., 2026]. [Korn et al., 2025]. [van Lamsweerde, 2001]. |
 | Features and Expected Behaviours | Content validity | Profile recall and Profile precision, with the Interview skipped. | [Adcock and Collier, 2001]. [Bean et al., 2025]. [Agarwal et al., 2026]. |
 | Criteria of an Expected Behaviour | Substantive validity, which is a part of content validity | No measure. The user reviews the Criteria. | [Jacobs and Wallach, 2021]. [Agarwal et al., 2026]. [Lucassen et al., 2016]. |
 | Expected Behaviours as a set | Discriminant validity | A Vendi score on the Expected Behaviours, with a warning for the most similar pairs. | [Bean et al., 2025]. [Salaudeen et al., 2025]. [Lucassen et al., 2016]. |
@@ -59,6 +59,26 @@ The metrics are also checked, so that their numbers can be trusted.
 | The Test Case judge and the oracle users decide as a person does. | Criterion validity ([Salaudeen et al., 2025]) | Experiments 2 and 3 |
 | Every experiment runs more than once on each case. | Construct reliability, as test-retest reliability ([Jacobs and Wallach, 2021]) | Every experiment |
 | When a metric rates one Specification higher, experts prefer that Specification. | Convergent validity ([Zhou et al., 2026]) | Experiments 2 and 3 |
+
+### Interview models
+
+The interview model writes the questions and the Specification, so a result can depend on it.
+The testbed runs Wizard with three interview models. They are capable models in about the
+same price range, from three providers.
+
+| Interview model | Name on the model gateway |
+|---|---|
+| GPT-6 Sol | `bedrock.gpt-6-sol` |
+| Claude Sonnet 5.5 | `bedrock.claude-sonnet-5-5` |
+| Gemini 4 Neon | `gemini-4-neon` |
+
+The names are those of the model gateway that the testbed runs use. Another gateway can have
+other names for the same models. Select the model of a run with `INTERVIEW_MODEL`.
+
+| Use | Purpose of the three models |
+|---|---|
+| The labels for the similarity threshold | The pairings come from one run of each model, so that the labelled sample has varied generated items (see "Set the similarity threshold"). |
+| Experiment 2 | The Gym compares the interview models as well as the interview styles. |
 
 ### Experiment 1: Specification construct
 
@@ -84,12 +104,49 @@ other generated item has no pair, so it lowers Profile precision.
 This experiment needs three human checks.
 
 - A person confirms the reference Specification of each case before it is used.
-- A person labels about 50 pairings of the similarity scorer. For each one, the person says
-  whether the two items are the same item. The threshold is set from these labels, and the error
-  rate of the matching is reported.
+- A person labels the pairings of the similarity scorer from one run with each interview model
+  (see "Interview models"). The person labels every pairing of these runs, and not a sample.
+  For each one, the person says whether the two items are the same item. The threshold is set
+  from these labels, and the error rate of the matching is reported.
 - A person labels a set of Test Cases with the rubric of the Test Case judge (see
   "Groundedness"). Test Case recall and Test Case precision are reported only after the judge
   agrees with these labels.
+
+#### Benchmark of the matching methods
+
+The similarity threshold is one way to decide that a pairing is a match. The labels can show
+that it decides badly: the pairings that the person calls the same item and the pairings that
+the person calls different can have the same range of similarity. No threshold separates them
+then.
+
+The testbed therefore compares more than one matching method with the same labels. It does
+this whatever the error rate of the similarity threshold is. This benchmark is planned, and
+the code does not have it yet.
+
+| Matching method | How it decides that a pairing is a match |
+|---|---|
+| Similarity threshold | The similarity of the two item texts is at or above the threshold. This is the method of "Set the similarity threshold". |
+| Similarity threshold with another embedding model | The same rule, with the similarity from another embedding model. Each embedding model has its own threshold. |
+| Decision model | A small model that is fitted on the labels. It decides from the similarity and from other properties of the pairing, for example the level. |
+| LLM judge | An LLM reads the two items and answers the question of the person: are they the same item? |
+
+Each method decides on every labelled pairing. The benchmark reports the false matches, the
+missed matches, and the error rate of each method, for each level and for all levels. These are
+the numbers of "Threshold file", so the methods can be compared directly.
+
+Three rules keep the comparison fair.
+
+- A threshold and a decision model are fitted on labels. Their errors are counted on labelled
+  pairings that the fit did not use, with cross-validation.
+- The prompt of the LLM judge is not changed to fit the labels that score it. If the prompt is
+  revised with labels, those labels are kept apart from the labels that score it.
+- The labels come from runs of the three interview models (see "Interview models"), so that no
+  method is fitted to the wording of one model.
+
+The method with the fewest errors decides the matches for Profile recall and Profile precision.
+When two methods have about the same errors, the simpler one is used, in the order of the
+table. An LLM judge follows the rule "Human validation": its results are reported only with its
+agreement with these labels.
 
 ### Experiment 2: Interview elicitation gym
 
@@ -148,7 +205,8 @@ Two effects follow, and the results must account for them.
   question that releases three. The requirements released for each question is the measure
   that shows efficient questions. The oracle log has the data for it, and no command reports it.
 
-The Gym runs each interview style with each oracle user on each case. Every interview style
+The Gym runs each interview style with each interview model and each oracle user on each
+case (see "Interview models"). Every combination of an interview style and an interview model
 gets the same question budget, and the Interview runs until Wizard ends it or the budget is
 used. A log records, for each
 reply, which requirements the question asked for, which were released, and which remain.
@@ -159,6 +217,36 @@ reply, which requirements the question asked for, which were released, and which
 | Traceability to the final Profile | The released requirements that an item of the final Profile links to, divided by the released requirements. |
 | Effective strategy ratio | The questions that release at least one requirement, divided by the questions. It is the effective strategy ratio of ReqElicitGym. |
 | Ranking of the interview styles across oracle users | Whether the ranking of the interview styles is the same for the three oracle users. |
+
+#### Profile recall and Profile precision with an Interview
+
+Elicitation recall says whether the Interview got the implicit requirements from the user. It
+does not say whether they arrived in the Profile. Profile recall and Profile precision of the
+final Specification say that, with the matching method of Experiment 1 (see "Benchmark of the
+matching methods"). They need only the reference Specification, the generated Specification,
+and a matching method that agrees with the human labels.
+
+The result of an Interview is compared with two other conditions of the same case and the same
+interview model.
+
+| Condition | Initial input | Interview | What it shows |
+|---|---|---|---|
+| Floor | Shortened | Skipped | What Wizard writes when nothing tells it the implicit requirements. |
+| Interview | Shortened | With an oracle user | What the Interview recovers. |
+| Ceiling | Full | Skipped | What Wizard writes with full information. This is Experiment 1. |
+
+The Interview minus the floor is what the Interview adds. The ceiling minus the Interview is
+what the Interview does not recover. A comparison of the Interview with the ceiling alone
+mixes two effects, because the initial inputs differ.
+
+Two checks come before these differences are reported.
+
+- The labels of the matching method come from runs with the Interview skipped. A person labels
+  20 to 30 pairings from runs with an Interview. The differences are reported only when the
+  error rate of the matching on these pairings is about the same.
+- A difference is compared with two kinds of noise: the spread between the runs of one
+  condition, and the error rate of the matching. The conditions are compared for each case, and
+  not only with the items of all cases pooled.
 
 The decision of an oracle user comes from an LLM, so a person checks it before elicitation
 recall is reported. The person annotates 100 to 150 turns from a first batch of saved
@@ -922,6 +1010,24 @@ uv run metis-testbed similarity-threshold --confirm
 
 The two `similarity` commands use the folder `packages/testbed/wizard/annotations/`. Use
 `--annotations` for another folder.
+
+One run has few pairings, and one case can supply most of them. Make one run with each
+interview model (see "Interview models"), and write the queue from the three runs. Change only
+`INTERVIEW_MODEL` between the runs, because the runs of a queue must use one embedding model.
+Give a `--size` that is at least the number of pairings of the three runs, so that the queue
+has every pairing.
+
+```bash
+INTERVIEW_MODEL=bedrock.gpt-6-sol uv run metis-testbed wizard --target-version threshold-gpt-6-sol
+INTERVIEW_MODEL=bedrock.claude-sonnet-5-5 uv run metis-testbed wizard --target-version threshold-claude-sonnet-5-5
+INTERVIEW_MODEL=gemini-4-neon uv run metis-testbed wizard --target-version threshold-gemini-4-neon
+
+uv run metis-testbed similarity-queue \
+  packages/testbed/results/metis-wizard/threshold-gpt-6-sol/<run> \
+  packages/testbed/results/metis-wizard/threshold-claude-sonnet-5-5/<run> \
+  packages/testbed/results/metis-wizard/threshold-gemini-4-neon/<run> \
+  --size 500
+```
 
 ### Queue of pairings
 
