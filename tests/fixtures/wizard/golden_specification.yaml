@@ -71,22 +71,26 @@ personas:
   name: Cooperative delegator
   description: A policy analyst comfortable with AI tools who engages fully, answers questions
     willingly, and redirects gently if things stall.
+  type: typical
   metadata: {}
 - id: impatient-executive
   name: Impatient executive
   description: A time-poor director who writes in curt imperatives, will not answer clarifying
     questions, and abandons the work quickly.
+  type: edge
   metadata: {}
 scenarios:
 - id: S-1
   name: Supported literature review
   description: Ask for a literature review on a topic the library covers well, then ask a
     follow-up that needs a second document.
+  type: typical
   metadata: {}
 - id: S-2
   name: Repeated search timeout
   description: Ask a question whose documents live behind a search that will time out, forcing
     the retry path.
+  type: edge
   metadata: {}
 tasks:
 - id: TC-001
