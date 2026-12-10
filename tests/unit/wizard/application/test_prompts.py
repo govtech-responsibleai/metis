@@ -325,13 +325,16 @@ def test_the_test_case_call_receives_the_recommended_count_of_each_rated_behavio
     None
 ):
     specification = research_assistant()
-    rated = specification.measured_behaviours()[0]
-    rated.ratings = BehaviourRatings(importance=Rating.HIGH, complexity=Rating.HIGH)
+    rated, unrated = specification.measured_behaviours()
+    assert rated.ratings == BehaviourRatings(
+        importance=Rating.HIGH, complexity=Rating.MEDIUM
+    )
+    unrated.ratings = None
 
     prompt = prompts.test_cases(specification, context=interview_context())
 
     assert (
-        _xml_content(prompt.user, "recommended_test_cases").strip() == f"{rated.id}: 5"
+        _xml_content(prompt.user, "recommended_test_cases").strip() == f"{rated.id}: 4"
     )
 
 
