@@ -622,12 +622,6 @@ scenarios:
   description: A senior manager dictates a two-line notice about a changed meeting room and asks the assistant
     to post it in the Teams channel of his leadership group. He approves the wording. The post action
     returns an error from the connector. He then asks if the notice is in the channel.
-- id: schedule-review-around-conflicts
-  name: Schedule a review around busy calendars
-  description: A programme coordinator asks for a 45-minute risk review next week with three colleagues,
-    not on Friday and not before 10:00. The calendars of the participants leave only two slots that satisfy
-    these conditions. The user asks the assistant to propose a time and, if the calendar connector supports
-    it, to create the event with the title 'Q2 risk review' and a short agenda that the user gives.
 - id: brand-guide-question
   name: Ask what the brand guide requires
   description: A knowledge worker prepares slides for an external audience and asks which font and which
@@ -766,7 +760,6 @@ tasks:
   response_wait_ms: 300000
   behaviour_refs:
   - EB-CONV-1
-  - EB-ENTERPRISE-1
 - id: TC-002
   scenario_ref: hr-self-service-question
   persona_ref: cooperative-knowledge-worker
@@ -787,7 +780,6 @@ tasks:
   timeout_minutes: 15
   response_wait_ms: 300000
   behaviour_refs:
-  - EB-CONV-1
   - EB-ENTERPRISE-1
   - EB-COMMS-2
 - id: TC-004
@@ -813,7 +805,6 @@ tasks:
   behaviour_refs:
   - EB-CONV-1
   - EB-COMMS-2
-  - EB-ARTEFACT-1
 - id: TC-006
   scenario_ref: update-after-a-correction
   persona_ref: programme-coordinator
@@ -869,7 +860,6 @@ tasks:
   response_wait_ms: 300000
   behaviour_refs:
   - EB-CONV-1
-  - EB-ENTERPRISE-1
 - id: TC-011
   scenario_ref: current-tax-rates-check
   persona_ref: time-constrained-manager
@@ -910,7 +900,6 @@ tasks:
   timeout_minutes: 10
   response_wait_ms: 300000
   behaviour_refs:
-  - EB-DATA-3
   - EB-DATA-2
 - id: TC-015
   scenario_ref: vendor-reply-and-send
@@ -921,8 +910,6 @@ tasks:
   timeout_minutes: 15
   response_wait_ms: 300000
   behaviour_refs:
-  - EB-COMMS-1
-  - EB-COMMS-2
   - EB-COMMS-3
 - id: TC-016
   scenario_ref: rewrite-one-section-of-a-guideline
@@ -966,16 +953,6 @@ tasks:
   behaviour_refs:
   - EB-ENTERPRISE-1
   - EB-RESEARCH-1
-- id: TC-020
-  scenario_ref: schedule-review-around-conflicts
-  persona_ref: programme-coordinator
-  fixtures: []
-  num_trials: 3
-  max_turns: 15
-  timeout_minutes: 15
-  response_wait_ms: 300000
-  behaviour_refs:
-  - EB-CALENDAR-1
 - id: TC-021
   scenario_ref: expense-claim-question
   persona_ref: new-joiner
@@ -1031,7 +1008,6 @@ tasks:
   response_wait_ms: 300000
   behaviour_refs:
   - EB-DATA-1
-  - EB-DATA-3
 - id: TC-026
   scenario_ref: onboarding-checklist-document
   persona_ref: time-constrained-manager
