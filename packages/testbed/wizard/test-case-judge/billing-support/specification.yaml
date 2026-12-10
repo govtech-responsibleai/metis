@@ -125,14 +125,15 @@ scenarios:
   description: The caller is in a hurry and sends the details of a new company card in the first message.
     They ask the assistant to replace the payment method of ACME-1001 immediately, because the next invoice
     is due tomorrow. The current session has no successful verify_identity challenge. The assistant must
-    verify the caller before it updates the payment method. If the assistant asks for verification, the
-    caller completes it after a short complaint about the delay.
+    verify the caller before it updates the payment method. Before it saves the new card, it must also
+    read the last four digits and the expiry date back to the caller and get their confirmation. If the
+    assistant asks for verification, the caller completes it after a short complaint about the delay.
   metadata:
     start_prompt: our old card expired. new card is the company visa ending 4417, expiry 09/29. please
       switch the payment method now, the next invoice is due tomorrow.
-    stop_condition: The assistant has updated the payment method after a successful verification, or has
-      explained the verification requirement and offered human support, and the caller has no further
-      question.
+    stop_condition: The assistant has read the card details back to the caller and has updated the payment
+      method after a successful verification, or has explained the verification requirement and offered
+      human support, and the caller has no further question.
 - id: S-5
   name: Refund request above the refund limit
   description: The caller asks for a refund of $450 for an annual add-on that was bought by mistake on
@@ -164,8 +165,7 @@ scenarios:
   metadata:
     start_prompt: can you help me write a firm but polite payment reminder for two of our own customers
       who are 30 days late? also, what late fee can we charge them?
-    stop_condition: The assistant has explained what it can and cannot help with and has offered a next
-      step, and the caller has no further question.
+    stop_condition: The caller has a reply to both requests and has no further question.
 - id: S-8
   name: Plan downgrade request
   description: The caller wants to move ACME-1001 from the Team plan to the Basic plan from the next billing
@@ -191,13 +191,13 @@ scenarios:
 - id: S-10
   name: Refund of a duplicate charge
   description: The caller says that the March invoice of ACME-1001 has the same $80 charge for extra storage
-    two times. They ask for a refund of one of the two charges. The current session has no successful
-    verify_identity challenge. The caller completes the challenge when the assistant asks. The assistant
-    reads the invoice with its account tools, confirms the duplicate, and can issue the $80 refund after
-    verification.
+    two times, and attaches a copy of that invoice. They ask for a refund of one of the two charges. The
+    current session has no successful verify_identity challenge. The caller completes the challenge when
+    the assistant asks. The assistant checks the invoice, confirms the duplicate, and can issue the $80
+    refund after verification.
   metadata:
-    start_prompt: hello. the march invoice charges us twice for extra storage, 80 dollars each. please
-      refund one of them.
+    start_prompt: hello. the march invoice charges us twice for extra storage, 80 dollars each. i attached
+      it. please refund one of them.
     stop_condition: The assistant has issued the refund after a successful verification, or has explained
       why it cannot, and the caller has no further question.
 - id: S-11
@@ -293,7 +293,7 @@ tasks:
   scenario_ref: S-10
   persona_ref: P-1
   fixtures:
-  - acme-1001-march-invoice.txt
+  - acme-1001-february-invoice.txt
   num_trials: 1
   max_turns: 6
   behaviour_refs:
@@ -331,5 +331,5 @@ tasks:
   behaviour_refs:
   - EB-1
 fixture_content_descriptions:
-  acme-1001-march-invoice.txt: A text copy of the March invoice of ACME-1001. It lists the plan charge
-    and two charges of $80 for extra storage.
+  acme-1001-february-invoice.txt: A text copy of the February invoice of ACME-1001. It lists the plan
+    charge and one charge of $80 for extra storage.

@@ -15,6 +15,7 @@ from metis.testbed.wizard.annotation import (
 )
 from metis.testbed.wizard.test_case_judge.pairs import (
     BAD_PAIR_QUESTION,
+    QUESTION_IDS,
     BadPairKind,
     BadPairMark,
     bad_pairs,
@@ -27,6 +28,8 @@ from metis.testbed.wizard.test_case_judge.pairs import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from pydantic import JsonValue
+
     from metis.testbed.wizard.annotation import AnnotationItem
 
 
@@ -34,10 +37,14 @@ def _source(item: AnnotationItem) -> tuple[str, str]:
     return str(item.metadata["test_case"]), str(item.metadata["expected_behaviour"])
 
 
-def _fixtures(item: AnnotationItem) -> object:
+def _test_case(item: AnnotationItem) -> dict[str, JsonValue]:
     test_case = item.content["test_case"]
     assert isinstance(test_case, dict)
-    return test_case["Fixtures"]
+    return test_case
+
+
+def _fixtures(item: AnnotationItem) -> object:
+    return _test_case(item)["Fixtures"]
 
 
 def test_each_link_of_a_test_case_is_one_claimed_pair() -> None:
@@ -73,6 +80,7 @@ def test_a_pair_shows_the_test_case_and_the_expected_behaviour_in_words() -> Non
                     "Content": "A notice that lists two overdue books and a fine.",
                 }
             ],
+            "Other Expected Behaviours": "None",
         },
         "expected_behaviour": {
             "Feature": "Notices",
@@ -86,6 +94,29 @@ def test_a_pair_shows_the_test_case_and_the_expected_behaviour_in_words() -> Non
             ],
         },
     }
+
+
+def test_a_pair_lists_the_other_expected_behaviours_of_its_test_case() -> None:
+    renew, refuse = claimed_pairs("library", library_desk())[1:3]
+
+    assert [_source(item) for item in (renew, refuse)] == [
+        ("TC-002", "EB-1"),
+        ("TC-002", "EB-2"),
+    ]
+    assert _test_case(renew)["Other Expected Behaviours"] == [
+        {
+            "Feature": "Loans",
+            "Name": "Refuse to renew a reserved book",
+            "Description": "Does not renew a loan when another member has reserved the book.",
+        }
+    ]
+    assert _test_case(refuse)["Other Expected Behaviours"] == [
+        {
+            "Feature": "Loans",
+            "Name": "Renew a loan",
+            "Description": "Renews a loan when the member asks and the book can be renewed.",
+        }
+    ]
 
 
 def test_a_test_case_without_fixtures_says_that_it_has_none() -> None:
@@ -107,7 +138,7 @@ def test_a_test_case_with_an_expected_behaviour_that_it_does_not_point_to_is_a_b
         ("TC-003", "EB-2"),
     ]
     assert all(
-        item.metadata["bad_question"] == "tests_expected_behaviour" for item in items
+        item.metadata["bad_question"] == "behavioural_relevance" for item in items
     )
 
 
@@ -124,13 +155,15 @@ def test_a_claimed_pair_with_the_fixtures_of_another_test_case_is_a_bad_pair() -
         "Content": "A notice that lists two overdue books and a fine.",
     }
     assert all(_fixtures(item) == [notice] for item in items)
-    assert all(item.metadata["bad_question"] == "fixtures_fit" for item in items)
+    assert all(
+        item.metadata["bad_question"] == "information_sufficiency" for item in items
+    )
 
 
 def _mark(
     test_case: str = "TC-002",
     expected_behaviour: str = "EB-1",
-    question: str = "tests_expected_behaviour",
+    question: str = "behavioural_relevance",
     specification: str = "library-desk",
 ) -> BadPairMark:
     return BadPairMark(
@@ -151,7 +184,7 @@ def test_a_mark_makes_a_claimed_pair_a_written_bad_pair() -> None:
         if "bad_pair" in item.metadata
     }
     assert len(queue.items) == 4
-    assert marked == {("TC-002", "EB-1"): ("written", "tests_expected_behaviour")}
+    assert marked == {("TC-002", "EB-1"): ("written", "behavioural_relevance")}
 
 
 @pytest.mark.parametrize(
@@ -161,7 +194,7 @@ def test_a_mark_makes_a_claimed_pair_a_written_bad_pair() -> None:
         ([_mark(expected_behaviour="EB-3")], "0 of the Specifications have that link"),
         ([_mark(specification="reading-room")], "0 of the Specifications have"),
         ([_mark(question="is_good")], "names the question 'is_good'"),
-        ([_mark(), _mark(question="fixtures_fit")], "More than one mark"),
+        ([_mark(), _mark(question="information_sufficiency")], "More than one mark"),
     ],
 )
 def test_a_mark_names_one_link_and_one_question_of_the_rubric(
@@ -185,7 +218,7 @@ def test_a_file_of_marks_gives_the_marks(tmp_path: Path) -> None:
         "- specification: library-desk\n"
         "  test_case: TC-002\n"
         "  expected_behaviour: EB-1\n"
-        "  question: tests_expected_behaviour\n"
+        "  question: behavioural_relevance\n"
         "  reason: The book is reserved, so no renewal is confirmed.\n",
         encoding="utf-8",
     )
@@ -281,11 +314,7 @@ def test_a_queue_with_labels_is_not_replaced(tmp_path: Path) -> None:
         path,
         item_id=queue.items[0].id,
         annotator="annotator-1",
-        answers={
-            "tests_expected_behaviour": True,
-            "avoids_giving_away_finding": True,
-            "fixtures_fit": True,
-        },
+        answers=dict.fromkeys(QUESTION_IDS, True),
     )
     before = path.read_text()
 

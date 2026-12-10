@@ -16,11 +16,11 @@ body { margin: 0; background: var(--page); color: var(--text); font: 16px/1.6 Fi
 ::selection { background: var(--accent-line); }
 h1, h2, h3, h4, h5, h6, p, ul, ol, pre { margin: 0; }
 ul, ol { padding: 0; }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 14px; background: var(--page); cursor: pointer; white-space: nowrap; transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out; }
 button:hover:not(:disabled) { border-color: var(--accent-line); background: var(--muted); }
 button:disabled { opacity: .45; cursor: default; }
-input { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--page); caret-color: var(--accent); }
+input, textarea { width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--page); caret-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 kbd { min-width: 22px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; background: var(--page); color: var(--muted-text); font: 12px/1.5 var(--mono); text-align: center; }
 .icon { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -32,7 +32,7 @@ kbd { min-width: 22px; padding: 1px 6px; border: 1px solid var(--line); border-b
 .brand { align-self: center; font-size: 18px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
 .annotator { display: flex; align-items: center; gap: 8px; margin-left: auto; color: var(--muted-text); white-space: nowrap; }
 .annotator strong { color: var(--text); }
-.annotator button { min-height: 30px; padding: 2px 10px; font-size: 14px; }
+.annotator button, .reason button { min-height: 30px; padding: 2px 10px; font-size: 14px; }
 .start { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--muted); }
 .start-card { display: flex; flex-direction: column; width: min(440px, 100%); padding: 32px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--page); box-shadow: 0 12px 32px rgb(10 42 61 / .08); }
 .start-card .brand { align-self: flex-start; margin-bottom: 24px; color: var(--accent); }
@@ -127,6 +127,12 @@ h4.field-key { margin-bottom: 16px; color: var(--text); font-size: 17px; font-we
 /* A click keeps the detail open in the flow, so it does not cover the answers. */
 .help[aria-expanded='true'] + .tip { position: static; flex-basis: 100%; border: 0; border-radius: var(--radius-sm); background: var(--muted); box-shadow: none; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.reason { display: grid; gap: 8px; justify-items: start; }
+.reason textarea { display: block; line-height: 1.5; resize: vertical; }
+.tip dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
+.tip dt { font-weight: 700; }
+.tip dl, .tip dd { margin: 0; }
+.tip ul { display: grid; gap: 6px; margin-top: 12px; padding: 12px 0 0 18px; border-top: 1px solid var(--line); color: var(--muted-text); }
 .shortcuts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: auto; padding-top: 20px; color: var(--muted-text); font-size: 13px; list-style: none; }
 .shortcuts li { display: flex; align-items: center; gap: 5px; }
 .answers button { min-height: 48px; font-weight: 700; }

@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 from pydantic import BaseModel
 
 from metis.core.console import console
+from metis.testbed.wizard.annotation.checks import INSUFFICIENT_INFORMATION
 from metis.testbed.wizard.annotation.store import (
     QUEUE_SUFFIX,
     Label,
@@ -32,6 +33,7 @@ class LabelRequest(BaseModel):
     item_id: str
     annotator: str
     answers: dict[str, bool]
+    notes: dict[str, str] = {}
 
 
 def _queues(folder: Path) -> dict[str, Path]:
@@ -46,6 +48,11 @@ def tabs(folder: Path, annotator: str) -> list[dict[str, Any]]:
     result: list[dict[str, Any]] = []
     for name, path in _queues(folder).items():
         queue = read_queue(path)
+        labels = [
+            label
+            for label in read_labels(labels_path(path))
+            if label.annotator == annotator.strip()
+        ]
         result.append(
             {
                 "id": name,
@@ -53,11 +60,9 @@ def tabs(folder: Path, annotator: str) -> list[dict[str, Any]]:
                 "items": [
                     {"id": item.id, "content": item.content} for item in queue.items
                 ],
-                "answers": {
-                    label.item_id: label.answers
-                    for label in read_labels(labels_path(path))
-                    if label.annotator == annotator.strip()
-                },
+                "answers": {label.item_id: label.answers for label in labels},
+                "notes": {label.item_id: label.notes for label in labels},
+                "insufficient_information": INSUFFICIENT_INFORMATION,
             }
         )
     return result
@@ -74,6 +79,7 @@ def save(folder: Path, body: bytes) -> Label:
         item_id=request.item_id,
         annotator=request.annotator,
         answers=request.answers,
+        notes=request.notes,
     )
 
 

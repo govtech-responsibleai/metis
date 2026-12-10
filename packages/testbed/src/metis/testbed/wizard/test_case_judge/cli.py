@@ -12,7 +12,12 @@ from rich.progress import Progress
 from rich.table import Table
 
 from metis.core.console import console
-from metis.testbed.wizard.annotation import labels_path, read_labels, read_queue
+from metis.testbed.wizard.annotation import (
+    INSUFFICIENT_INFORMATION,
+    labels_path,
+    read_labels,
+    read_queue,
+)
 from metis.testbed.wizard.embeddings import read_specification, resolve_specification
 from metis.testbed.wizard.test_case_judge.agreement import Agreement, compare
 from metis.testbed.wizard.test_case_judge.judge import (
@@ -179,7 +184,7 @@ def compare_with_labels(queue: QueuePath = DEFAULT_QUEUE) -> None:
                 heading, justify="left" if heading == "Decision" else "right"
             )
         for question in QUESTIONS:
-            _row(table, question.text, annotator.questions[question.id])
+            _row(table, question.name, annotator.questions[question.id])
         table.add_section()
         _row(table, "Accept the pair", annotator.acceptance)
         console.print(table)
@@ -189,5 +194,21 @@ def compare_with_labels(queue: QueuePath = DEFAULT_QUEUE) -> None:
     for bad in comparison.bad_pairs:
         table.add_row(
             bad.kind, bad.question, bad.answered_by, str(bad.pairs), str(bad.caught)
+        )
+    console.print(table)
+    table = Table(title="No answers of the judge and of each person")
+    for heading in (
+        "Answered by",
+        "Question",
+        "No answers",
+        f'With the reason "{INSUFFICIENT_INFORMATION}"',
+    ):
+        table.add_column(heading)
+    for count in comparison.no_answers:
+        table.add_row(
+            count.answered_by,
+            count.question,
+            str(count.no),
+            str(count.insufficient_information),
         )
     console.print(table)
