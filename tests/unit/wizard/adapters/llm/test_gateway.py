@@ -320,6 +320,8 @@ def test_raw_nested_fields_are_rejected_and_corrected_atomically() -> None:
                             {
                                 "name": "Refuse unsafe requests",
                                 "description": "refuses unsafe requests",
+                                "importance": "medium",
+                                "complexity": "medium",
                                 "measured": True,
                                 "criteria": [{"grader_fqn": "forbidden"}],
                             }
@@ -343,6 +345,8 @@ def test_raw_nested_fields_are_rejected_and_corrected_atomically() -> None:
                             {
                                 "name": "Refuse unsafe requests",
                                 "description": "refuses unsafe requests",
+                                "importance": "medium",
+                                "complexity": "medium",
                             }
                         ],
                     },
@@ -516,6 +520,8 @@ def test_a_malformed_nested_patch_value_is_retried_atomically() -> None:
                             {
                                 "name": "Route requests",
                                 "description": "",
+                                "importance": "medium",
+                                "complexity": "medium",
                                 "measured": True,
                             }
                         ],
@@ -559,6 +565,8 @@ def test_a_malformed_nested_patch_value_is_retried_atomically() -> None:
                             {
                                 "name": "Route requests",
                                 "description": "Routes to the right agent",
+                                "importance": "medium",
+                                "complexity": "medium",
                             }
                         ],
                     },

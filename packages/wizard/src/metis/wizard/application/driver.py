@@ -21,6 +21,8 @@ import json
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from pydantic import ValidationError
+
 from metis.wizard.application import config, prompts, screens
 from metis.wizard.application.interviewer import Interviewer, InterviewerOutputError
 from metis.wizard.application.patch_review import (
@@ -40,6 +42,7 @@ from metis.wizard.contracts.conversation import (
     ChatResponse,
     ChoiceRequest,
     ChoiceResponse,
+    FormChoice,
     FormField,
     FormRequest,
     Option,
@@ -69,6 +72,7 @@ from metis.wizard.domain.permissions import (
     InterviewStep,
     PatchReason,
 )
+from metis.wizard.domain.specification import BehaviourRatings, Rating
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -646,6 +650,8 @@ class StepDriver:
                 if noun == "Criterion"
                 else _named_fields(None)
             )
+            if noun == "Behaviour":
+                fields += _rating_fields(None)
             parent = f" to {found.node.name}" if found else ""  # type: ignore[union-attr]
             return self._open(
                 state,
@@ -679,6 +685,8 @@ class StepDriver:
             if found.kind in ("persona", "scenario")
             else _named_fields(node)  # type: ignore[arg-type]
         )
+        if found.kind == "behaviour":
+            fields += _rating_fields(node.ratings)  # type: ignore[union-attr]
         self._open(
             state,
             FormRequest(
@@ -762,6 +770,11 @@ class StepDriver:
             if metadata is None:
                 return self._reopen(state, request, values, _METADATA_HELP)
             fields["metadata"] = metadata
+        if found.kind == "behaviour":
+            ratings = _parse_ratings(values)
+            if ratings is None:
+                return self._reopen(state, request, values, _RATINGS_HELP)
+            fields["ratings"] = ratings
         before = specification.model_copy(deep=True)
         state.user_typed.add(found.node.id)
         outcome = apply(
@@ -861,10 +874,18 @@ class StepDriver:
 
         found = nodes.locate(specification, target)
         if found is not None and found.kind == "feature":
+            ratings = _parse_ratings(values)
+            if ratings is None:
+                return self._reopen(state, request, values, _RATINGS_HELP)
             found.node.behaviours.append(  # type: ignore[union-attr]
                 materializer.add_behaviour(
                     specification,
-                    BehaviourDraft(name=name, description=description),
+                    BehaviourDraft(
+                        name=name,
+                        description=description,
+                        importance=ratings.importance,
+                        complexity=ratings.complexity,
+                    ),
                     PatchOrigin.WIZARD,
                     issued_ids=state.issued_ids,
                     user_typed=state.user_typed,
@@ -1349,6 +1370,10 @@ class StepDriver:
             allowed_fixture_names=set(scope.fixture_names),
             user_message=scope.user_message,
         )
+        known = {behaviour.id for behaviour in before.behaviours()}
+        for behaviour in state.specification.behaviours():
+            if behaviour.id not in known and behaviour.ratings is not None:
+                state.first_ratings[behaviour.id] = behaviour.ratings
         removed = nodes.follow_removals(before, state.specification)
         if removed:
             self.pending_warnings.append(
@@ -1688,6 +1713,48 @@ def _named_fields(node: Feature | Behaviour | None) -> list[FormField]:
             required=True,
         ),
     ]
+
+
+_RATINGS_HELP = "Choose Low, Medium, or High for the importance and for the complexity."
+_RATING_FIELDS = {
+    "importance": (
+        "How much it matters that the target does this correctly: how common it is, "
+        "the harm or cost when it fails, or how much you want it tested."
+    ),
+    "complexity": (
+        "How hard this is for the target to get right: the steps it takes, "
+        "what can go wrong, and the details it needs before it starts."
+    ),
+}
+
+
+def _rating_fields(ratings: BehaviourRatings | None) -> list[FormField]:
+    return [
+        FormField(
+            id=name,
+            label=name.capitalize(),
+            value=getattr(ratings, name).value if ratings else "",
+            multiline=False,
+            required=True,
+            choices=[
+                FormChoice(value=rating.value, label=rating.value.capitalize())
+                for rating in Rating
+            ],
+            help=text,
+        )
+        for name, text in _RATING_FIELDS.items()
+    ]
+
+
+def _parse_ratings(values: dict[str, Any]) -> BehaviourRatings | None:
+    """Read the two rating fields of a Behaviour form. None when a value is not a rating."""
+    try:
+        return BehaviourRatings(
+            importance=values.get("importance", ""),
+            complexity=values.get("complexity", ""),
+        )
+    except ValidationError:
+        return None
 
 
 def _profile_fields(node: Persona | Scenario | None) -> list[FormField]:

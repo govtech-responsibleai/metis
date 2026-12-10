@@ -30,6 +30,7 @@ from metis.wizard.contracts.interview_state import (
     Perspective,
 )
 from metis.wizard.domain.permissions import InterviewStep, PatchReason
+from metis.wizard.domain.recommended_test_cases import recommended_test_cases
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -72,7 +73,7 @@ _MODEL_CALL_PLACEHOLDERS: dict[str, frozenset[str]] = {
     "criteria": frozenset({"specification"}),
     "personas": frozenset({"specification"}),
     "scenarios": frozenset({"specification"}),
-    "test_cases": frozenset({"specification"}),
+    "test_cases": frozenset({"specification", "recommended_test_cases"}),
     "chat": frozenset({"specification", "step", "text", "scope"}),
 }
 _MATCH_GRADERS_PLACEHOLDERS = frozenset({"grader_library", "criteria"})
@@ -337,6 +338,15 @@ def _specification(specification: Specification) -> str:
     return json.dumps(specification.model_dump(mode="json"), indent=2)
 
 
+def _recommended_test_cases(specification: Specification) -> str:
+    """One line for each measured Behaviour that has ratings: its id and its count."""
+    return "\n".join(
+        f"{behaviour.id}: {recommended_test_cases(behaviour.ratings)}"
+        for behaviour in specification.measured_behaviours()
+        if behaviour.ratings is not None
+    )
+
+
 def _transcript(history: list[InterviewMessage]) -> str:
     return "\n".join(f"{t.role}: {t.text}" for t in history)
 
@@ -526,7 +536,10 @@ def test_cases(
 ) -> ModelPrompt:
     return _compose(
         "test_cases",
-        {"specification": _specification(specification)},
+        {
+            "specification": _specification(specification),
+            "recommended_test_cases": _recommended_test_cases(specification),
+        },
         context=context,
     )
 

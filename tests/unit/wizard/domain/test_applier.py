@@ -8,6 +8,7 @@ from metis.wizard.contracts import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain import cascade, materializer, paths
 from metis.wizard.domain.applier import apply, sanitise
 from metis.wizard.domain.permissions import InterviewStep, PatchReason, owner_of
+from metis.wizard.domain.specification import Rating
 from tests.fixtures.wizard.specifications import research_assistant
 
 EB1_MEASURED = "features[F-1].behaviours[EB-1].measured"
@@ -77,6 +78,8 @@ def test_strict_model_drafts_materialize_ids_and_scenario_defaults() -> None:
                             BehaviourDraft(
                                 name="Something",
                                 description="does something",
+                                importance=Rating.MEDIUM,
+                                complexity=Rating.MEDIUM,
                             )
                         ],
                     ),
@@ -102,6 +105,21 @@ def test_strict_model_drafts_materialize_ids_and_scenario_defaults() -> None:
     assert specification.features[-1].behaviours[0].measured is True
     assert specification.personas[-1].id == "impatient-executive-2"
     assert specification.scenarios[-1].id == "S-3"
+
+
+def test_a_behaviour_draft_without_ratings_is_refused() -> None:
+    from pydantic import ValidationError
+
+    from metis.wizard.contracts import StepResultPatch
+
+    with pytest.raises(ValidationError):
+        StepResultPatch.model_validate(
+            {
+                "op": "add",
+                "path": "features[F-1].behaviours",
+                "value": {"name": "Polite", "description": "Answers politely."},
+            }
+        )
 
 
 def test_model_whole_entity_set_is_refused() -> None:
@@ -475,7 +493,14 @@ def test_materializer_uses_dot_free_ids_for_every_specification_node() -> None:
         FeatureDraft(
             name="Answer",
             description="Answer well.",
-            behaviours=[BehaviourDraft(name="Cite", description="Cite sources.")],
+            behaviours=[
+                BehaviourDraft(
+                    name="Cite",
+                    description="Cite sources.",
+                    importance=Rating.MEDIUM,
+                    complexity=Rating.MEDIUM,
+                )
+            ],
         ),
         PatchOrigin.MODEL,
         issued_ids=issued,
@@ -534,7 +559,12 @@ def test_removed_highest_ids_are_not_reused() -> None:
 
     new_behaviour = materializer.add_behaviour(
         specification,
-        BehaviourDraft(name="New recovery", description="Recovers safely."),
+        BehaviourDraft(
+            name="New recovery",
+            description="Recovers safely.",
+            importance=Rating.MEDIUM,
+            complexity=Rating.MEDIUM,
+        ),
         PatchOrigin.WIZARD,
         issued_ids=issued,
         user_typed=typed,
@@ -575,7 +605,12 @@ def test_tree_regeneration_does_not_reuse_removed_ids() -> None:
             name="New feature",
             description="A regenerated feature.",
             behaviours=[
-                BehaviourDraft(name="New behaviour", description="A new behaviour.")
+                BehaviourDraft(
+                    name="New behaviour",
+                    description="A new behaviour.",
+                    importance=Rating.MEDIUM,
+                    complexity=Rating.MEDIUM,
+                )
             ],
         ),
         PatchOrigin.MODEL,
