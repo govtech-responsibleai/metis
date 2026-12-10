@@ -560,11 +560,11 @@ The scorer uses an embedding model to measure text similarity and match generate
 items to reference items. A cache made with a different model is embedded again.
 Matching is one-to-one and does not depend on item IDs or order.
 
-Only the testbed uses an embedding model. Set these variables in `.env` to change it:
+Only the testbed uses an embedding model. It has no default, so set the model in `.env`:
 
 | Setting | Variable | When not set |
 |---|---|---|
-| Model | `EMBEDDING_MODEL` | `text-embedding-3-large` |
+| Model | `EMBEDDING_MODEL` | The command stops with an error. |
 | API key | `EMBEDDING_API_KEY` | `OPENAI_API_KEY` |
 | Base URL | `EMBEDDING_BASE_URL` | `OPENAI_BASE_URL` |
 

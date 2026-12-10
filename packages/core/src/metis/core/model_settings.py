@@ -8,7 +8,7 @@ user agent variables. An empty value counts as unset.
 The model resolves in this order: the value that the caller gives (from the Specification),
 then ``<PREFIX>_MODEL``, then the default model. So one ``DEFAULT_MODEL`` line selects the model
 of every chat role. The embeddings role needs an
-embedding model, so it keeps its own default and skips ``DEFAULT_MODEL``. Keys and URLs come only
+embedding model, so it skips ``DEFAULT_MODEL`` and has no default: ``EMBEDDING_MODEL`` must be set. Keys and URLs come only
 from the environment.
 They never go in a Specification, and ``RoleSettings`` hides them from ``repr``.
 
@@ -77,8 +77,9 @@ class RoleSpec:
     label: str
     prefix: str
     affects_scores: bool
-    own_default: str | None = None
-    """A model that replaces ``DEFAULT_MODEL`` for this role. Only embeddings need one."""
+    own_model_only: bool = False
+    """The model comes only from ``model_var``, and it is empty when that is not set. True for
+    embeddings: a chat model cannot make them, and the user chooses the embedding model."""
     fallback_prefixes: tuple[str, ...] = ()
     """Prefixes to try after ``prefix`` and before ``OPENAI``, for the key and the URL."""
 
@@ -108,7 +109,7 @@ ROLES: dict[ModelRole, RoleSpec] = {
             "Embeddings",
             "EMBEDDING",
             False,
-            own_default="text-embedding-3-large",
+            own_model_only=True,
         ),
         RoleSpec(ModelRole.USER_AGENT, "User agent", "USER_AGENT", True),
         RoleSpec(
@@ -162,7 +163,8 @@ def resolve_role(
     ``model`` is the value from the Specification (the component, then the experiment
     default), which wins over ``<PREFIX>_MODEL``. ``default`` comes next. The runner agent
     needs it: its default is the user agent model of the Trial. Then a chat role uses
-    ``default_model``. The embeddings role uses its own default.
+    ``default_model``. The embeddings role has no default, so its model is empty when
+    ``EMBEDDING_MODEL`` is not set.
     """
     spec = ROLES[role]
     # The runner agent follows the user agent model, so one run uses one simulation model.
@@ -194,8 +196,8 @@ def _model_and_source(
     for name in follows:
         if env.get(name):
             return env[name], name
-    if spec.own_default:
-        return spec.own_default, "built-in default"
+    if spec.own_model_only:
+        return "", "not set"
     if env.get("DEFAULT_MODEL"):
         return env["DEFAULT_MODEL"], "DEFAULT_MODEL"
     return default_model(env), "built-in default"

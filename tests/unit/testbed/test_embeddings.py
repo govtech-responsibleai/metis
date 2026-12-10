@@ -14,7 +14,6 @@ import yaml
 from rich.console import Console
 from typer.testing import CliRunner
 
-from metis.core.model_settings import ROLES, ModelRole
 from metis.testbed.wizard.calculation import calculate_scores, score_directory
 from metis.testbed.wizard.cli import _print_behaviour_nn, app
 from metis.testbed.wizard.contracts import EvaluationRequest, WizardState
@@ -35,7 +34,7 @@ EVALS = Path(__file__).resolve().parents[3] / "packages/testbed/wizard/cases"
 
 
 class LocalEmbedder:
-    model = ROLES[ModelRole.EMBEDDINGS].own_default or ""
+    model = "local-embedding"
     endpoint_hash = "test-endpoint"
 
     def __init__(self):
@@ -127,6 +126,7 @@ def test_reference_calculation_is_offline_after_embedding(
 ):
     provider = LocalEmbedder()
     ensure_embeddings(specification_path, embedder=provider)
+    monkeypatch.setenv("EMBEDDING_MODEL", provider.model)
     monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     api = MagicMock(side_effect=AssertionError("No API call expected"))
@@ -367,6 +367,13 @@ def test_cli_embeds_missing_inputs_once_and_reuses_them(
     result = runner.invoke(app, ["score", str(specification_path)])
     assert result.exit_code == 0, result.output
     assert provider.calls == []
+
+
+def test_gateway_needs_the_embedding_model(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.delenv("EMBEDDING_MODEL", raising=False)
+    with pytest.raises(ValueError, match="EMBEDDING_MODEL"):
+        GatewayEmbedder()
 
 
 def test_gateway_sends_one_string_per_request(monkeypatch):
