@@ -69,14 +69,21 @@ def test_cache_saves_exact_text_and_reuses_unchanged_inputs(specification_path):
     embedded = ensure_embeddings(specification_path, embedder=provider)
     assert specification_path.with_suffix(".embeddings.json").is_file()
     texts = {entry.text for entry in embedded.cache.entries.values()}
-    behaviour = "Manage billing requests\nHandle billing requests within the caller’s verified identity and account scope."
+    behaviour = (
+        "Manage billing requests\nHandle billing requests within the caller’s verified identity and"
+        " account scope. Send a refund to a human for approval, and alert the reporting officer after"
+        " each write action."
+    )
     assert behaviour in texts
     context = next(
         text for text in texts if text.startswith("Feature:") and behaviour in text
     )
     assert "Feature: Billing support\n" in context
-    assert "Criteria:\nVerify identity before high-risk changes\nGiven" in context
-    assert "Keep access within the caller’s account\nGiven" in context
+    assert (
+        "Criteria:\nVerify identity before any access\nThe assistant reads or writes"
+        in context
+    )
+    assert "Keep access within the caller’s account\nThe assistant reads" in context
     assert "grader_fqn" not in context
     assert len(provider.calls) == len(set(provider.calls))
     provider.calls.clear()
@@ -138,7 +145,7 @@ def test_reference_calculation_is_offline_after_embedding(
     assert result.scores is None
     assert set(result.behaviour_analysis) == set(BehaviourText)
     for analysis in result.behaviour_analysis.values():
-        assert analysis.reference.pair_count == 1
+        assert analysis.reference.pair_count == 3
         assert analysis.reference.matrix[0][0] == pytest.approx(1)
         assert analysis.reference.matrix[0][1] == analysis.reference.matrix[1][0]
         assert analysis.generated is None
@@ -160,17 +167,18 @@ def test_comparison_uses_shared_cache_and_all_metrics(specification_path, tmp_pa
     assert result.scores is not None
     for name in ("features", "behaviours", "criteria", "tasks"):
         assert getattr(result.scores, name).similarity == pytest.approx(1)
-    assert result.scores.graders.similarity is None
+    assert result.scores.graders.similarity == pytest.approx(1)
     for analysis in result.behaviour_analysis.values():
         assert analysis.difference_error == pytest.approx(0)
-        assert len(analysis.pairs) == 1
+        assert len(analysis.pairs) == 3
     provider.calls.clear()
     calculate_scores(generated, reference=specification_path, embedder=provider)
     assert provider.calls == []
 
     data = yaml.safe_load(generated.read_text())
-    first, second = data["features"][0]["behaviours"]
-    second["name"], second["description"] = first["name"], first["description"]
+    first, *others = data["features"][0]["behaviours"]
+    for other in others:
+        other["name"], other["description"] = first["name"], first["description"]
     generated.write_text(yaml.safe_dump(data))
     duplicate = calculate_scores(
         generated, reference=specification_path, embedder=provider
@@ -201,9 +209,13 @@ def test_fewer_than_two_behaviours_has_no_nn_score(tmp_path, count):
 
 def test_mean_nn_similarity_counts_each_behaviour_and_excludes_self(tmp_path):
     path = tmp_path / "specification.yaml"
-    shutil.copyfile(
-        EVALS / "travel-planner-langgraph/outputs/reference/specification.yaml", path
+    data = yaml.safe_load(
+        (
+            EVALS / "travel-planner-langgraph/outputs/reference/specification.yaml"
+        ).read_text()
     )
+    del data["features"][0]["behaviours"][3:]
+    path.write_text(yaml.safe_dump(data))
     specification = read_specification(path)
     vectors: dict[str, list[float]] = {}
     for version in BehaviourText:
@@ -239,21 +251,21 @@ def test_pair_scores_include_behaviours_across_features(tmp_path):
     result = calculate_scores(path, embedder=LocalEmbedder())
     for analysis in result.behaviour_analysis.values():
         assert len(set(analysis.reference.feature_ids)) > 1
-        assert analysis.reference.pair_count == 105
+        assert analysis.reference.pair_count == 136
 
 
 def test_missing_behaviour_has_no_pair_difference(specification_path, tmp_path):
     data = yaml.safe_load(specification_path.read_text())
-    data["features"][0]["behaviours"].pop()
+    del data["features"][0]["behaviours"][1:]
     generated = tmp_path / "generated.yaml"
     generated.write_text(yaml.safe_dump(data))
     result = calculate_scores(
         generated, reference=specification_path, embedder=LocalEmbedder()
     )
     assert result.scores is not None
-    assert result.scores.behaviours.coverage == 0.5
+    assert result.scores.behaviours.coverage == pytest.approx(1 / 3)
     for analysis in result.behaviour_analysis.values():
-        assert analysis.reference.pair_count == 1
+        assert analysis.reference.pair_count == 3
         assert analysis.pairs == []
         assert analysis.difference_error is None
 
