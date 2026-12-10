@@ -197,8 +197,22 @@ def test_the_compare_command_reports_the_agreement_with_each_person(
             "2",
         ],
         ["Accept the pair", "8", "0.750", "0.500", "4", "0", "2", "2"],
-        ["other_expected_behaviour", "tests_expected_behaviour", "2", "0"],
-        ["other_fixtures", "fixtures_fit", "2", "2"],
+        [
+            "other_expected_behaviour",
+            "tests_expected_behaviour",
+            "Test Case judge",
+            "2",
+            "0",
+        ],
+        [
+            "other_expected_behaviour",
+            "tests_expected_behaviour",
+            "annotator-1",
+            "2",
+            "2",
+        ],
+        ["other_fixtures", "fixtures_fit", "Test Case judge", "2", "2"],
+        ["other_fixtures", "fixtures_fit", "annotator-1", "2", "2"],
     ]
 
 
