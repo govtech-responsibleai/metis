@@ -32,7 +32,7 @@ from metis.testbed.wizard.test_case_judge.pairs import (
 _WIZARD_DATA = Path(__file__).resolve().parents[5] / "wizard"
 DEFAULT_QUEUE = _WIZARD_DATA / "annotations/test-case-judge.queue.json"
 JUDGE_SET = _WIZARD_DATA / "test-case-judge"
-"""The Specifications that a person wrote for the queue, some Test Cases bad on purpose."""
+"""The Specifications that a model wrote for the queue, some Test Cases bad on purpose."""
 JUDGE_SET_MARKS = JUDGE_SET / "bad-pairs.yaml"
 
 app = typer.Typer(help="Build the queue of the Test Case judge, run it, and check it.")
