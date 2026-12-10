@@ -66,12 +66,18 @@ class AnnotatorAgreement(BaseModel):
     """The agreement on the decision to accept the pair: all answers are yes."""
 
 
+JUDGE = "Test Case judge"
+
+
 class BadPairsCaught(BaseModel):
-    """How many bad pairs of one kind get a no from the judge on their question."""
+    """How many bad pairs of one kind get a no on their question from one reader."""
 
     kind: str
     question: str
+    answered_by: str
+    """`JUDGE`, or the name of a person."""
     pairs: int
+    """The bad pairs that this reader answered."""
     caught: int
 
 
@@ -86,8 +92,9 @@ def compare(
     """Compare the judge with each person, by item id and question id.
 
     An item counts for a person when it has a label of that person and an answer of
-    the judge. A bad pair counts when it has an answer of the judge, and the judge
-    catches it with a no to the question that its metadata names.
+    the judge. A bad pair counts for the judge when the judge answered it, and for
+    a person when that person labelled it. Each of them catches it with a no to the
+    question that its metadata names.
     """
     judged = {answer.item_id: answer for answer in answers}
     questions = [
@@ -111,19 +118,34 @@ def compare(
                 person=label.answers[question], judge=answer.answers[question]
             )
         result.acceptance.add(person=all(label.answers.values()), judge=answer.accepted)
-    bad_pairs: dict[tuple[str, str], BadPairsCaught] = {}
+    readers: dict[str, dict[str, dict[str, bool]]] = {
+        JUDGE: {answer.item_id: answer.answers for answer in answers}
+    }
+    for label in labels:
+        readers.setdefault(label.annotator, {})[label.item_id] = label.answers
+    bad_pairs: dict[tuple[str, str, str], BadPairsCaught] = {}
     for item in queue.items:
         question = item.metadata.get("bad_question")
-        answer = judged.get(item.id)
-        if not isinstance(question, str) or answer is None:
+        if not isinstance(question, str):
             continue
         kind = str(item.metadata.get("bad_pair"))
-        caught = bad_pairs.setdefault(
-            (kind, question),
-            BadPairsCaught(kind=kind, question=question, pairs=0, caught=0),
-        )
-        caught.pairs += 1
-        caught.caught += not answer.answers[question]
+        for reader, answered in readers.items():
+            if item.id not in answered:
+                continue
+            caught = bad_pairs.setdefault(
+                (kind, question, reader),
+                BadPairsCaught(
+                    kind=kind, question=question, answered_by=reader, pairs=0, caught=0
+                ),
+            )
+            caught.pairs += 1
+            caught.caught += not answered[item.id][question]
     return JudgeComparison(
-        annotators=list(annotators.values()), bad_pairs=list(bad_pairs.values())
+        annotators=list(annotators.values()),
+        bad_pairs=[
+            bad_pairs[key]
+            for key in sorted(
+                bad_pairs, key=lambda key: (key[0], key[1], key[2] != JUDGE, key[2])
+            )
+        ],
     )

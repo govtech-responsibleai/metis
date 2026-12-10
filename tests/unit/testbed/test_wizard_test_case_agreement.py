@@ -137,16 +137,24 @@ def test_kappa_is_the_agreement_above_the_agreement_by_chance(
     assert agreement.kappa == pytest.approx(kappa)
 
 
-def test_the_judge_catches_a_bad_pair_with_a_no_to_its_question() -> None:
-    caught = {
-        item.kind: (item.question, item.pairs, item.caught)
+def test_the_judge_and_each_person_catch_a_bad_pair_with_a_no_to_its_question() -> None:
+    caught = [
+        (item.kind, item.question, item.answered_by, item.pairs, item.caught)
         for item in compare(QUEUE, PERSON, JUDGE).bad_pairs
-    }
+    ]
 
-    assert caught == {
-        "other_expected_behaviour": ("tests_expected_behaviour", 2, 1),
-        "other_fixtures": ("fixtures_fit", 1, 1),
-    }
+    assert caught == [
+        (
+            "other_expected_behaviour",
+            "tests_expected_behaviour",
+            "Test Case judge",
+            2,
+            1,
+        ),
+        ("other_expected_behaviour", "tests_expected_behaviour", "annotator-1", 2, 2),
+        ("other_fixtures", "fixtures_fit", "Test Case judge", 1, 1),
+        ("other_fixtures", "fixtures_fit", "annotator-1", 1, 1),
+    ]
 
 
 def test_each_person_is_compared_with_the_judge_separately() -> None:
@@ -165,4 +173,8 @@ def test_an_item_counts_only_with_a_label_and_an_answer_of_the_judge() -> None:
 
     (annotator,) = comparison.annotators
     assert annotator.acceptance.items == 2
-    assert sum(item.pairs for item in comparison.bad_pairs) == 3
+    assert {
+        item.answered_by: item.pairs
+        for item in comparison.bad_pairs
+        if item.kind == "other_expected_behaviour"
+    } == {"Test Case judge": 2, "annotator-1": 1}
