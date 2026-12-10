@@ -607,7 +607,12 @@ Without `--target-version`, the command uses the current Wizard Git tag or branc
 name. Results are saved under `packages/testbed/results/`, grouped by version and
 run time. Open `report.md` for the run summary and linked case reports.
 
-## Case files
+## Run the Interview Gym
+
+The Interview Gym runs one Interview between Wizard and an oracle user. The method is in
+"Experiment 2: Interview elicitation gym".
+
+### Case files
 
 A case has two initial inputs for the same product, and one reference Specification for both.
 
@@ -656,6 +661,113 @@ implicit_requirements:
 - The file has at least one implicit requirement. The method gives the usual size. The order of the
   file is the order of the logs.
 
+### Run one Interview
+
+One command runs one case with one oracle user. Configure the Wizard model as in "Run and
+compare versions". The oracle user has its own model settings.
+
+| Setting | Variable | When not set |
+|---|---|---|
+| Model | `ORACLE_MODEL` | `DEFAULT_MODEL`, then the built-in default model |
+| API key | `ORACLE_API_KEY` | `OPENAI_API_KEY` |
+| Base URL | `ORACLE_BASE_URL` | `OPENAI_BASE_URL` |
+
+```bash
+uv run metis-testbed gym billing-support
+```
+
+| Option | Meaning | When not set |
+|---|---|---|
+| `--question-budget` | The most questions that the oracle user answers. | 10 |
+| `--target-version` | The version name in the result folder. | The Wizard Git tag or the branch name. |
+
+The Interview stops when Wizard asks no more questions or when the question budget is used. The
+command then asks Wizard to finish, so that the run has a generated Specification. The command
+prints elicitation recall and the effective strategy ratio. Report them only after the human
+check of the oracle user.
+
+The decision step of an oracle user follows three rules. A question asks for an implicit
+requirement when a complete answer to the question must state it. A question asks for it
+directly when the question is about the specific point that the requirement settles. A question
+that names no subject, such as "Is there anything else?", asks for none. The oracle user then
+releases all the requirements that the question asks for.
+
+The reply step gets only the text of the released requirements. An unusable decision of the
+oracle model stops the run.
+
+### Saved run
+
+Each run writes one folder. It is run data, and Git does not track it.
+
+```text
+packages/testbed/results/gym/<target>/<target version>/<case>/<run time>/
+    conversation.json    The Interview: the initial input, each question, and each reply.
+    oracle-log.json      What the oracle user decided for each question.
+    candidate.json       The result of Wizard: its output, its outcome, and the operations.
+```
+
+`conversation.json` and `oracle-log.json` together replay a run one turn at a time. A turn has
+the same `turn` number in both files.
+
+```json
+{
+  "initial_input": {
+    "case_id": "library-helpdesk",
+    "description": "We run a chat assistant for the members of a public library.",
+    "documents": [["loan-rules.md", "A loan lasts three weeks."]]
+  },
+  "turns": [
+    {
+      "turn": 1,
+      "question": "What must the assistant never share?",
+      "reply": "It must never tell a member what another member has on loan."
+    }
+  ],
+  "ended_by": "wizard"
+}
+```
+
+`ended_by` is `wizard` when Wizard asked no more questions, and `question_budget` when the
+budget was used.
+
+```json
+{
+  "case_id": "library-helpdesk",
+  "oracle_model": "<model name>",
+  "question_budget": 10,
+  "implicit_requirements": [
+    {"id": "IR-1", "text": "The assistant must not tell a member which books another member has on loan."},
+    {"id": "IR-2", "text": "A member can renew a loan two times at most."}
+  ],
+  "turns": [
+    {
+      "turn": 1,
+      "asked_for": ["IR-1"],
+      "asked_directly": ["IR-1"],
+      "released": ["IR-1"],
+      "remaining": ["IR-2"]
+    }
+  ],
+  "ended_by": "wizard"
+}
+```
+
+| Field of a turn | Meaning |
+|---|---|
+| `asked_for` | The implicit requirements that the question asks for. This is the decision that the human check compares with the answer of a person. |
+| `asked_directly` | The part of `asked_for` that the question asks for directly. |
+| `released` | The implicit requirements that the oracle user gave in the reply. |
+| `remaining` | The implicit requirements that are not released after this turn. |
+
+The metrics are read from `oracle-log.json`.
+
+- Elicitation recall is 1 minus the `remaining` of the last turn, divided by
+  `implicit_requirements`. A run with no question has an elicitation recall of 0.
+- The effective strategy ratio is the turns with a `released` requirement, divided by the turns.
+
+Traceability to the final Profile is not computed. It needs a link from each Profile item to
+the Interview turn that is its source, and Wizard does not record that link.
+
 ## Test cases
 
 The suite contains four cases:
@@ -674,7 +786,8 @@ Interview Gym (see "Case files").
 ## Testing and interpreting results
 
 The testbed starts an Interview with each case's inputs, then asks Wizard to
-finish. It accepts an enabled final Scenario review once. The reference is used
+finish. When Wizard then shows the last Test Case review, the Wizard Target accepts
+it once, if it is ready. The Interview Gym finishes a run in the same way. The reference is used
 only for scoring; it is never sent to Wizard.
 
 Completion and similarity are separate results. `scored` means the Interview

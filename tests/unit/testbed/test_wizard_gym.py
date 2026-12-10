@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 from tests.fixtures.wizard.scripted import ScriptedInterviewer
+from typer.testing import CliRunner
 
+from metis.testbed.wizard.cli import app
 from metis.testbed.wizard.contracts import WizardInput, WizardState
 from metis.testbed.wizard.evaluation import (
     MetisWizardTarget,
@@ -253,3 +255,49 @@ def test_saved_run_gives_the_conversation_and_the_log_back(tmp_path: Path) -> No
     assert json.loads((folder / "candidate.json").read_text(encoding="utf-8"))[
         "output"
     ] == {"notes": ["Reply 1."]}
+
+
+def test_gym_command_runs_one_case_with_one_oracle_user_and_saves_the_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "metis.testbed.wizard.cli.GatewayInterviewer",
+        lambda: ScriptedInterviewer(clarify_questions=2),
+    )
+    monkeypatch.setattr(
+        "metis.testbed.wizard.cli.GatewayOracleModel",
+        lambda: FixedOracleModel((["IR-1"], ["IR-1"]), (["IR-2", "IR-3"], [])),
+    )
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "gym",
+            CASE,
+            "--target-version",
+            "feat/test",
+            "--cases",
+            str(CASES),
+            "--results",
+            str(tmp_path),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    (folder,) = (tmp_path / "gym/metis-wizard/feat-test" / CASE).iterdir()
+    conversation = Conversation.model_validate_json(
+        (folder / "conversation.json").read_text(encoding="utf-8")
+    )
+    log = OracleLog.model_validate_json(
+        (folder / "oracle-log.json").read_text(encoding="utf-8")
+    )
+    assert conversation.initial_input == _initial_input()
+    assert [turn.question for turn in conversation.turns] == [
+        "Question 1: what does it do?",
+        "Question 2: what does it do?",
+    ]
+    assert log.ended_by is EndedBy.WIZARD
+    assert [turn.released for turn in log.turns] == [["IR-1"], ["IR-2", "IR-3"]]
+    candidate = json.loads((folder / "candidate.json").read_text(encoding="utf-8"))
+    assert candidate["outcome"] == "done"
+    assert candidate["output"]["tasks"]

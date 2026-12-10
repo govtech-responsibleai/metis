@@ -26,7 +26,16 @@ from metis.testbed.wizard.evaluation import (
     OneShotInteraction,
     compare_versions,
     detect_target_version,
+    gym_run_folder,
+    load_gym_case,
     run_evaluation,
+)
+from metis.testbed.wizard.gym import (
+    GatewayOracleModel,
+    InterviewGym,
+    effective_strategy_ratio,
+    elicitation_recall,
+    save_gym_run,
 )
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
@@ -167,6 +176,79 @@ def wizard(
     console.print(f"Saved: {output}")
     if any(result.status.value != "scored" for result in record.cases):
         raise typer.Exit(code=1)
+
+
+@app.command()
+def gym(
+    case: Annotated[str, typer.Argument(help="Case folder in the cases folder.")],
+    question_budget: Annotated[
+        int,
+        typer.Option(min=1, help="The most questions that the oracle user answers."),
+    ] = 10,
+    target_version: Annotated[
+        str | None,
+        typer.Option(
+            "--target-version",
+            help="Version name saved with this Wizard Target result.",
+        ),
+    ] = None,
+    cases: Annotated[
+        Path,
+        typer.Option(exists=True, file_okay=False, help="Folder that holds the cases."),
+    ] = DEFAULT_CONFIG.parent,
+    results: Annotated[
+        Path,
+        typer.Option(file_okay=False, help="Directory for immutable results."),
+    ] = DEFAULT_RESULTS,
+) -> None:
+    """Run one Interview between the Wizard and one oracle user on one case."""
+    try:
+        version = target_version or detect_target_version(REPOSITORY_ROOT)
+        initial_input, implicit_requirements = load_gym_case(cases, case)
+        target = MetisWizardTarget(GatewayInterviewer())
+        driver = InterviewGym(
+            model=GatewayOracleModel(),
+            implicit_requirements=implicit_requirements,
+            question_budget=question_budget,
+        )
+    except FileNotFoundError as exc:
+        console.print(f"[red]Cannot start the Interview Gym.[/red] Not found: {exc}")
+        raise typer.Exit(code=2) from exc
+    except (InterviewerUnavailable, ValueError) as exc:
+        console.print(f"[red]Cannot start the Interview Gym.[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    with console.status(f"[bold]{case}[/bold] with the oracle user"):
+        run = driver.interview(target, initial_input)
+    output = save_gym_run(
+        run,
+        gym_run_folder(
+            results,
+            target=target.name,
+            target_version=version,
+            case_id=initial_input.case_id,
+        ),
+    )
+    released = sum(len(turn.released) for turn in run.log.turns)
+    ratio = effective_strategy_ratio(run.log)
+    table = Table(title=f"Interview Gym: {case}")
+    table.add_column("Measure")
+    table.add_column("Value", justify="right")
+    table.add_row("Questions", str(len(run.log.turns)))
+    table.add_row("Ended by", run.log.ended_by.replace("_", " "))
+    table.add_row(
+        "Implicit requirements released",
+        f"{released} of {len(run.log.implicit_requirements)}",
+    )
+    table.add_row("Elicitation recall", f"{elicitation_recall(run.log):.3f}")
+    table.add_row(
+        "Effective strategy ratio",
+        f"{ratio:.3f}" if ratio is not None else "no questions",
+    )
+    console.print(table)
+    console.print(
+        "Report these numbers only after a person has checked the oracle user."
+    )
+    console.print(f"Saved: {output}")
 
 
 @app.command()
