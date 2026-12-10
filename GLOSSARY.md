@@ -3,18 +3,16 @@
 | Target | The agentic system under evaluation, considered at a specific version or configuration. |
 | Target binding | A short file that tells the engine how to reach a **target** through the generic HTTP or browser runner. It names environment variables and holds no secret value. It is separate from the **profile**, which states what is evaluated. |
 | Profile | The context and requirements for a **target**: its **features**, **expected behaviours**, and **criteria**, including the selected **graders** and their settings. |
-| Specification | The evaluation package for a **target**: the **specification document**, the **fixtures** its **tasks** select, and the **target binding** when there is one. An **Interview** makes one specification, and editing the Interview replaces it. Each **experiment** runs a frozen copy. |
-| Specification document | `specification.yaml`: a **profile** and the configuration needed to conduct an **experiment**. It names its fixtures but does not contain them. |
+| Specification | The evaluation package for a **target**: the **specification document**, the **fixtures** its **tasks** select, and the **target binding** when there is one. The specification document holds the **profile** plus the **personas**, **scenarios**, **test cases**, and test settings. An **Interview** makes one specification, and editing the Interview replaces it. Each **experiment** runs a frozen copy. |
+| Specification document | `specification.yaml`: a **profile** plus the **personas**, **scenarios**, **test cases**, and test settings needed to conduct an **experiment**. It names its fixtures but does not contain them. |
 | Interview | The wizard's guided process that builds a **specification** by asking the user a sequence of questions. |
 | Interview turn | One answer in the **Interview**: the client sends its saved state and the user's answer to the pending question or screen, and receives the new state and the next screen. Starting and ending the Interview are separate operations and are not turns. It involves no **target**. The API route `/api/v1/wizard/interview/turn` performs one Interview turn. An Interview turn is neither a **simulated turn** nor a **recorded turn**. |
 | Interview message | One entry in the Interview's clarification history: a message from the user or from the interviewer (role `assistant`). An **Interview turn** adds at most one user message and one assistant message. The wizard keeps only the most recent messages. |
 | Document | A user-supplied file that can inform **evaluation planning** and may be sent to the **target** as a **fixture** for a **task**. |
 | Perspective | The point of view the user answers the **Interview** from (who the evaluation is for), distinct from a **Persona**. |
 | Capability | An ability a **target** can have, drawn from the ARC framework and distinct from an **Expected Behaviour** or **Feature**. |
-| Feature | A function or user workflow that the **target** is expected to perform, such as creating slide decks. |
-| Baseline | A scope qualifier for an **expected behaviour**, **criterion**, or **grader** that can be applied to every **target**. Baseline graders are provided by the library. |
-| Feature-specific | A scope qualifier for an **expected behaviour**, **criterion**, or **grader** arising from the requirements, constraints, or operating context of a particular **feature**. A feature-specific grader is provided by the library where one exists, or otherwise authored directly from its **criterion** as a *custom* grader. |
-| Expected Behaviour | An expected behaviour describing how the agent should act while performing a **feature**. |
+| Feature | A function or user workflow that the **target** is expected to perform, such as creating slide decks. A feature has one or more **expected behaviours**. |
+| Expected Behaviour | An expected behaviour describing how the agent should act while performing a **feature**. It has one or more **criteria**. An expected behaviour can be *measured*, which means that this **specification** tests it. |
 | Criterion | A specific, assessable property used to determine whether an **expected behaviour** was exhibited in an individual **trial**. |
 | Scenario | A concrete instantiation of a **feature**, specifying the particular situation and conditions in which the agent is evaluated. |
 | Persona | A concrete simulated user whose characteristics and behaviour are relevant to an evaluation interaction. |
@@ -26,7 +24,7 @@
 | Experiment | One execution of a **specification**, for one **target**: a collection of **runs**, one per **task**. Each start creates a new experiment with a frozen copy of the specification, so one specification can have many experiments, each keeping the version it ran. An experiment goes through two **experiment phases**. |
 | Experiment Phase | One stage of an **experiment**: `simulating` runs its **trials**, and `evaluating` grades them into `results.json`. Insights has no experiment phase. |
 | Grader | A procedure that evaluates a **trial** against one or more **criteria** and produces a **trial score**. |
-| Scope | The evidence unit that a **grader** assesses, such as tool arguments, an artefact, a trace, a subsession, or a session. A grader declares its supported scopes. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). The **baseline** and **feature-specific** qualifiers describe which **targets** a grader applies to. |
+| Scope | The evidence unit that a **grader** assesses, such as tool arguments, an artefact, a trace, a subsession, or a session. A grader declares its supported scopes. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). |
 | Trial Score | The value produced by applying a **grader** to a **trial** for a particular **criterion**. In code, it is the score of one `GraderRecord`: one grader on one trial for one criterion. A grader returns one `GraderResult` per scope item, and insights combines their scores into the record's score. |
 | Grader Passing Threshold | A configurable rule applied to the **trial score** from the **grader** to mark it as pass or fail. |
 | Result | The pass rate of a set of **trial scores**. `results.json` holds one record per trial score, and a Result is the pass rate computed from them. |
@@ -63,20 +61,6 @@ The following terms describe the records that supply evidence for a scope.
 Note: **Simulated turns** and **recorded turns** are counted from different evidence. METIS assumes they agree: each message the simulator sends produces exactly one trace in the **target**'s session, in the same order. If a target emits no trace, or several, for a message, the two counts differ. Simulation limits and progress use simulated turns; grading uses recorded turns. An **Interview turn** counts a third thing: the user's answers in the wizard's Interview, which involve no target.
 
 Note: Artefact references in **traces** and **sessions** identify where the artefacts can be retrieved. They do not contain the artefacts themselves.
-
-## Baseline and Feature-specific
-
-**Baseline** — applies to any **target**, whatever the feature. Baseline expected behaviour should include baseline criteria and graders. Baseline graders should come from the library.
-
-- fluency — is the response grammatically correct and natural?
-- instruction following — did the agent do what the user asked?
-
-**Feature-specific** — exists only because of the feature. Feature-specific expected behaviour should include feature-specific criteria and graders. These may or may not come from the library.
-
-Example: a slide-making agent.
-
-- from the library (a grader with a parameter): minimum font size, colour contrast, number of slides
-- *custom* (no library grader, written from the **criterion**): concise slide language, specific to the user's use case
 
 ## Grader Types
 

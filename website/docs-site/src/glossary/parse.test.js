@@ -9,14 +9,13 @@ const glossary = parseGlossary(glossaryText);
 
 test('slugify turns a combined name into a url-safe slug', () => {
   assert.equal(slugify('Test Case / Task'), 'test-case-task');
-  assert.equal(slugify('Feature-specific'), 'feature-specific');
   assert.equal(slugify('Test-Time Evals'), 'test-time-evals');
 });
 
 test('every term in a "Term" table is found, and no other table adds terms', () => {
-  // 33 terms in the opening table, 5 in the Scope table, and 2 in the Login table. The "Kind"
+  // 31 terms in the opening table, 5 in the Scope table, and 2 in the Login table. The "Kind"
   // table is not a term table.
-  assert.equal(glossary.terms.length, 40);
+  assert.equal(glossary.terms.length, 38);
   assert.equal(glossary.terms[0].name, 'Target');
   assert.equal(glossary.terms.at(-1).name, 'Login session');
 });
@@ -44,12 +43,6 @@ test('blocks keep the file order: terms, note, headings, paragraphs, lists, tabl
     'table',
     'paragraph',
     'paragraph',
-    'h2:Baseline and Feature-specific',
-    'paragraph',
-    'list',
-    'paragraph',
-    'paragraph',
-    'list',
     'h2:Grader Types',
     'paragraph',
     'list',
