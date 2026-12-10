@@ -56,9 +56,9 @@ def test_the_model_comes_from_the_first_place_that_has_a_value() -> None:
         assert (settings.model, settings.source) == (model, source)
 
 
-def test_embeddings_use_their_own_default_and_not_the_default_model() -> None:
+def test_embeddings_have_no_model_until_the_embedding_model_is_set() -> None:
     env = {"DEFAULT_MODEL": "team"}
-    assert resolve_role(ModelRole.EMBEDDINGS, env).model == "text-embedding-3-large"
+    assert resolve_role(ModelRole.EMBEDDINGS, env).model == ""
     env["EMBEDDING_MODEL"] = "custom-embedding"
     assert resolve_role(ModelRole.EMBEDDINGS, env).model == "custom-embedding"
 

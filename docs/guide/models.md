@@ -63,13 +63,14 @@ the simulation, and the grading do not use it, so a basic setup needs no change.
 
 | Setting | Variable | When not set |
 |---|---|---|
-| Model | `EMBEDDING_MODEL` | `text-embedding-3-large` |
+| Model | `EMBEDDING_MODEL` | The testbed stops with an error. |
 | API key | `EMBEDDING_API_KEY` | `OPENAI_API_KEY` |
 | Base URL | `EMBEDDING_BASE_URL` | `OPENAI_BASE_URL` |
 
-`DEFAULT_MODEL` does not change the embedding model, because a chat model cannot make
-embeddings. If your gateway serves `text-embedding-3-large`, the shared `OPENAI_API_KEY` is
-enough. If it does not, put the three variables in the same `.env` file:
+The embedding model has no default, and `DEFAULT_MODEL` does not set it, because a chat model
+cannot make embeddings. You choose the embedding model, and the similarity values depend on
+your choice. Make sure that your key can call that model. Put the model in the same `.env`
+file, with a key and a URL if the embedding model is on another gateway:
 
 ```dotenv
 EMBEDDING_MODEL=your-embedding-model
