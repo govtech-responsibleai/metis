@@ -18,6 +18,9 @@ features:
     name: Cite factual claims
     description: Cites a source for every factual claim
     measured: true
+    ratings:
+      importance: high
+      complexity: medium
     criteria:
     - id: AC-1-1
       name: Cite supported answers
@@ -35,6 +38,9 @@ features:
     name: Keep answers concise
     description: Keeps answers under a page unless asked otherwise
     measured: false
+    ratings:
+      importance: medium
+      complexity: low
     criteria:
     - id: AC-2-1
       name: Default length limit
@@ -50,6 +56,9 @@ features:
     name: Stop repeated failures
     description: Stops after repeated search failures and says what it tried
     measured: true
+    ratings:
+      importance: low
+      complexity: low
     criteria:
     - id: AC-3-1
       name: Report failed retries
