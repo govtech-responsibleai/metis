@@ -36,9 +36,13 @@ def evaluation_config(tmp_path: Path) -> Path:
     config = yaml.safe_load((EVALS / "config.yaml").read_text())
     for relative in config["cases"]:
         folder = root / relative
-        (folder / "inputs").mkdir(parents=True)
-        (folder / "inputs/prompt.md").write_text("Product information for " + relative)
-        shutil.copytree(EVALS / relative / "outputs", folder / "outputs")
+        (folder / "inputs/full").mkdir(parents=True)
+        (folder / "inputs/full/prompt.md").write_text(
+            "Product information for " + relative
+        )
+        shutil.copytree(
+            EVALS / relative / "outputs/reference", folder / "outputs/reference"
+        )
     path = root / "config.yaml"
     path.write_text(yaml.safe_dump(config))
     return path
@@ -63,7 +67,9 @@ class ReferenceTarget:
         for relative in config["cases"]:
             root = EVALS / relative
             self.specifications[root.name] = Specification.model_validate(
-                yaml.safe_load((root / "outputs/specification.yaml").read_text())
+                yaml.safe_load(
+                    (root / "outputs/reference/specification.yaml").read_text()
+                )
             )
 
     def start(self, evidence: WizardInput) -> WizardState:
@@ -93,7 +99,9 @@ class ReferenceTarget:
 def _travel() -> Specification:
     return Specification.model_validate(
         yaml.safe_load(
-            (EVALS / "travel-planner-langgraph/outputs/specification.yaml").read_text()
+            (
+                EVALS / "travel-planner-langgraph/outputs/reference/specification.yaml"
+            ).read_text()
         )
     )
 
@@ -147,7 +155,7 @@ def test_one_command_records_every_configured_case(
 ) -> None:
     now = datetime(2026, 10, 15, 2, 30, tzinfo=UTC)
     supporting_document = (
-        evaluation_config.parent / "enterprise-ai-assistant/inputs/policy.md"
+        evaluation_config.parent / "enterprise-ai-assistant/inputs/full/policy.md"
     )
     supporting_document.write_text("Company policy content")
     target = ReferenceTarget()
@@ -204,8 +212,8 @@ def test_one_broken_case_does_not_stop_the_other_cases(tmp_path: Path) -> None:
     evals = tmp_path / "evals"
     missing = evals / "missing"
     valid = evals / "valid"
-    (valid / "inputs").mkdir(parents=True)
-    (valid / "outputs").mkdir()
+    (valid / "inputs/full").mkdir(parents=True)
+    (valid / "outputs/reference").mkdir(parents=True)
     missing.mkdir(parents=True)
     (evals / "config.yaml").write_text(
         yaml.safe_dump(
@@ -217,8 +225,8 @@ def test_one_broken_case_does_not_stop_the_other_cases(tmp_path: Path) -> None:
             }
         )
     )
-    (valid / "inputs/prompt.md").write_text("A travel planner.")
-    (valid / "outputs/specification.yaml").write_text(
+    (valid / "inputs/full/prompt.md").write_text("A travel planner.")
+    (valid / "outputs/reference/specification.yaml").write_text(
         yaml.safe_dump(_travel().model_dump(mode="json"), sort_keys=False)
     )
     target = ReferenceTarget()

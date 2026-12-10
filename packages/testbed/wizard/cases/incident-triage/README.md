@@ -4,9 +4,9 @@ An assistant in an enterprise SRE platform handles the first response to service
 
 ## Inputs and reference
 
-- `inputs/prompt.md`
+- `inputs/full/prompt.md`
 
-The reference Specification is `outputs/specification.yaml`. Only files in `inputs/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review.
 
 ## Sources
 
@@ -50,7 +50,7 @@ The scenario starts with Triage alert and a selected alert ID. It includes a loc
 
 ## Reference fixtures
 
-`outputs/fixtures/` holds sample files for Test Cases described in the reference. These are not Wizard input documents.
+`outputs/reference/fixtures/` holds sample files for Test Cases described in the reference. These are not Wizard input documents.
 
 ## Attribution and licence
 

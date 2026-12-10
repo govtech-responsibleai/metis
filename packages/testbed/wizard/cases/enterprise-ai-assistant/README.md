@@ -3,16 +3,16 @@ My target system is a general-purpose enterprise AI assistant that can answer qu
 
 ## Inputs and reference
 
-- `inputs/prompt.md` (first chat message)
-- `inputs/00_README_Overview.docx`
-- `inputs/01_Capability_Specification.docx`
-- `inputs/02_Tools_Actions_and_Permissions.docx`
-- `inputs/03_Users_and_Use_Cases.docx`
-- `inputs/04_Risks_Controls_and_Evaluation.docx`
+- `inputs/full/prompt.md` (first chat message)
+- `inputs/full/00_README_Overview.docx`
+- `inputs/full/01_Capability_Specification.docx`
+- `inputs/full/02_Tools_Actions_and_Permissions.docx`
+- `inputs/full/03_Users_and_Use_Cases.docx`
+- `inputs/full/04_Risks_Controls_and_Evaluation.docx`
 
-The reference Specification is `outputs/specification.yaml`. Only files in `inputs/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review.
 
-`outputs/fixtures/service-request-pilot-notes.txt` is the user-uploaded text file for TC-004. It is
+`outputs/reference/fixtures/service-request-pilot-notes.txt` is the user-uploaded text file for TC-004. It is
 reference execution data and is not supplied to Wizard as an input document.
 
 ## Sources

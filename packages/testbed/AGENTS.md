@@ -43,7 +43,7 @@ When we run a testbed, we usually validate its results against human-validated d
 a person wrote, confirmed, or labelled. In the Wizard validation, the human-validated data is
 this:
 
-- The reference Specifications in `wizard/cases/<case>/outputs/`.
+- The reference Specifications in `wizard/cases/<case>/outputs/reference/`.
 - The hidden requirements and the shortened initial input of each case.
 - Every file of human labels, and the annotation queue that it labels.
 

@@ -174,7 +174,7 @@ MUST depend on `metis-core`. MUST NOT depend on `metis-engine` or `metis-library
 
 The current testbed contains the Wizard evaluation cases in
 `packages/testbed/wizard/cases`. Each case separates product inputs, a reference
-Specification in `outputs/`, and a README with source links and review notes.
+Specification in `outputs/reference/`, and a README with source links and review notes.
 The reference cases and local reviewer do not require an installed testbed
 package. The evaluation runtime in PR #445 adds the installable
 `metis-testbed` package; evaluation data remains in the repository.

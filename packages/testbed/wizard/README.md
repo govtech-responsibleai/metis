@@ -124,7 +124,7 @@ reply, which requirements the question asked for, which were released, and which
 
 | Metric | Definition |
 |---|---|
-| Elicitation recall | 1 minus the hidden requirements that remain when the Interview ends, divided by the hidden requirements. A hidden requirement leaves the list when the oracle user releases it. It is the implicit requirements elicitation ratio of ReqElicitGym. |
+| Elicitation recall | 1 minus the hidden requirements that remain when the Interview ends, divided by the hidden requirements. A hidden requirement leaves the list when the oracle user releases it. It is the hidden requirements elicitation ratio of ReqElicitGym. |
 | Traceability to the final Profile | The released requirements that an item of the final Profile links to, divided by the released requirements. |
 | Effective strategy ratio | The questions that release at least one requirement, divided by the questions. It is the effective strategy ratio of ReqElicitGym. |
 | Ranking of the interview styles across oracle users | Whether the ranking of the interview styles is the same for the three oracle users. |
@@ -517,7 +517,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
                                               drivers that play the user, and the scoring.
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
-    cases/                                    The cases, each with its inputs and its reference Specification.
+    cases/                                    The cases, each with its two initial inputs and its reference Specification.
     experiments/                              What each experiment runs, and its results.
     annotations/                              The human labels.
     reviewer/                                 The local page to review the cases.
@@ -588,8 +588,9 @@ The suite contains four cases:
 | [Billing Support](cases/billing-support/README.md) | An assistant for billing requests and account actions |
 | [Incident Triage](cases/incident-triage/README.md) | An assistant for assessing and routing incidents |
 
-Each case supplies `inputs/prompt.md` and supporting documents. Its
-`outputs/specification.yaml` is the reference.
+Each case supplies `inputs/full/prompt.md` and supporting documents. Its
+`outputs/reference/specification.yaml` is the reference. Its `inputs/short/` folder is for the
+Interview Gym (see "Case files").
 
 ## Testing and interpreting results
 
@@ -705,7 +706,7 @@ and stay Git-ignored.
 `cases/config.yaml` lists the case folders. Each case README records its sources,
 scope, and review decisions. Keep reference material outside `inputs/`; only the
 prompt and supporting documents go to Wizard. Store generated Specifications in
-`results/`, outside the reference outputs.
+`results/`, outside `outputs/reference/`.
 
 Review source coverage, assessable Criteria, and Task links. Different wording and
 Feature groupings can be valid. Record missing input as unresolved. A human must

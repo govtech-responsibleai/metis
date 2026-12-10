@@ -4,9 +4,9 @@ The assistant provides conversational support for a business billing product. It
 
 ## Inputs and reference
 
-- `inputs/prompt.md`
+- `inputs/full/prompt.md`
 
-The reference Specification is `outputs/specification.yaml`. Only files in `inputs/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review.
 
 ## Sources
 
