@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Annotation view for METIS</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="annotation.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to item</a>
+    <form id="start" class="start" hidden>
+      <div class="start-card">
+        <div class="brand">METIS-testbed</div>
+        <h1>Who is labelling?</h1>
+        <p>Each label is saved with your name. Use the same name each time, and the page opens where you stopped.</p>
+        <label for="annotator">Your name</label>
+        <input id="annotator" name="annotator" autocomplete="off" required>
+        <button type="submit" class="primary">Start<i data-icon="arrow-right"></i></button>
+      </div>
+    </form>
+    <div id="app" class="app" hidden>
+      <header class="topbar">
+        <div class="brand">METIS-testbed</div>
+        <div id="tab-list" role="tablist" aria-label="Human checks"></div>
+        <div class="annotator">
+          <i data-icon="user"></i>
+          <strong id="annotator-name"></strong>
+          <button id="change-name" type="button">Change</button>
+        </div>
+      </header>
+      <main>
+        <p id="message" class="empty" role="status"></p>
+        <div id="tab-panel" role="tabpanel" hidden>
+          <section class="instructions" aria-labelledby="instructions-title">
+            <header>
+              <i data-icon="info"></i>
+              <h2 id="instructions-title">Purpose</h2>
+              <button id="instructions-toggle" type="button" aria-controls="instructions-body">
+                <span id="instructions-toggle-text"></span><i data-icon="chevron-down"></i>
+              </button>
+            </header>
+            <div id="instructions-body">
+              <p id="purpose"></p>
+              <ul id="notes"></ul>
+            </div>
+          </section>
+          <nav class="navigation" aria-label="Items">
+            <div class="progress">
+              <div id="progress-bar" role="progressbar" aria-labelledby="progress-text" aria-valuemin="0"><span id="progress-fill"></span></div>
+              <span id="progress-text"></span>
+            </div>
+            <div class="navigation-buttons">
+              <button id="previous" class="step" type="button" aria-label="Previous item" title="Previous item" aria-keyshortcuts="ArrowLeft"><i data-icon="chevron-left"></i></button>
+              <span id="position"></span>
+              <button id="next" class="step" type="button" aria-label="Next item" title="Next item" aria-keyshortcuts="ArrowRight"><i data-icon="chevron-right"></i></button>
+              <button id="next-unlabelled" class="step" type="button" aria-label="Next item without a label" title="Next item without a label" aria-keyshortcuts="U"><i data-icon="skip-forward"></i></button>
+              <button id="map-toggle" class="step" type="button" aria-label="Item map" title="Item map" aria-controls="item-map"><i data-icon="layout-grid"></i></button>
+            </div>
+            <div id="item-map" hidden>
+              <ul class="legend">
+                <li><span class="cell" data-state="labelled"></span>Labelled</li>
+                <li><span class="cell"></span>Not labelled</li>
+                <li><span class="cell" data-state="current"></span>Current</li>
+              </ul>
+              <div id="map-cells"></div>
+            </div>
+          </nav>
+          <div class="workspace">
+            <div id="content" class="content" tabindex="-1"></div>
+            <aside class="dock" aria-labelledby="dock-title">
+              <h2 id="dock-title"><i data-icon="list-checks"></i>Your answers</h2>
+              <div id="questions"></div>
+              <p id="save-status" role="status"></p>
+              <ul class="shortcuts" aria-label="Keyboard shortcuts">
+                <li><kbd>Y</kbd>Yes</li>
+                <li><kbd>N</kbd>No</li>
+                <li><kbd>←</kbd><kbd>→</kbd>Move</li>
+                <li><kbd>U</kbd>Next without a label</li>
+              </ul>
+            </aside>
+          </div>
+        </div>
+      </main>
+    </div>
+    <script src="annotation.js"></script>
+  </body>
+</html>
