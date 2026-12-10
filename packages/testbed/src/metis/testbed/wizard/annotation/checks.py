@@ -6,12 +6,17 @@ from pydantic import BaseModel, ConfigDict
 
 
 class Question(BaseModel):
-    """One yes or no question about an item."""
+    """One yes or no question about an item.
+
+    `detail` says when to answer yes and when to answer no. The page shows it
+    only when the person asks for it.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     id: str
     text: str
+    detail: str = ""
 
 
 class Part(BaseModel):
@@ -43,8 +48,9 @@ class HumanCheck(BaseModel):
     The view shows the steps in order. It shows a step only after the person has
     answered every question of the step before it.
 
-    `purpose` says what the labels are for. `notes` are the things to note for
-    this check, such as what a yes and a no mean.
+    `purpose` says why a person labels this queue. `notes` are the few rules
+    for every item. Keep both short. What a yes and a no mean for one question
+    belongs in the `detail` of that question.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -76,25 +82,30 @@ SIMILARITY_PAIRS = HumanCheck(
     id="similarity_pairs",
     title="Similarity pairs",
     purpose=(
-        "Your labels set the similarity threshold. The threshold decides when a "
-        "generated item is a match for a reference item."
+        "A Wizard gets credit when it generates an item of the reference. A "
+        "similarity threshold decides which pairs count as a match, and your "
+        "labels set that threshold."
     ),
-    notes=(
-        "Answer yes when the two items describe the same thing. The words can be "
-        "different.",
-        "Answer no when the two items describe different things. Some of the words "
-        "can be the same.",
-        "An item can show its parent, for example the Feature of an Expected "
-        "Behaviour. The parent is context for the item.",
-        "Decide from the text only. The order of the pairs is random.",
-    ),
+    notes=("Decide from the text only.",),
     steps=(
         Step(
             parts=(
                 Part(key="reference", heading="Reference", icon="book-open"),
                 Part(key="generated", heading="Generated", icon="bot"),
             ),
-            questions=(Question(id="same_item", text="Are they the same item?"),),
+            questions=(
+                Question(
+                    id="same_item",
+                    text="Are they the same item?",
+                    detail=(
+                        "Answer yes when the two items describe the same thing. "
+                        "The words can be different. Answer no when they describe "
+                        "different things. Some of the words can be the same. A "
+                        "parent, such as the Feature of an Expected Behaviour, is "
+                        "context only."
+                    ),
+                ),
+            ),
         ),
     ),
 )
@@ -103,29 +114,13 @@ TEST_CASE_JUDGE = HumanCheck(
     id="test_case_judge",
     title="Test Case judge",
     purpose=(
-        "Your labels are the reference for the Test Case judge, an LLM that answers "
-        "the same three questions. The judge is used only after it agrees with your "
-        "labels."
+        "An LLM judge will check each Test Case that a Wizard writes. We can "
+        "trust the judge only if it agrees with a person, and your labels are "
+        "that reference."
     ),
     notes=(
-        "A simulated user reads the Persona and the Scenario and then talks to the "
-        "target. The target receives only the messages of the simulated user and "
-        "the fixtures.",
-        "Decide from the text only. Each question is independent of the others.",
-        "For the first question, answer yes when a session that follows the "
-        "Scenario puts the target in a situation where it must show the Expected "
-        "Behaviour. Answer no when the target can complete the session and the "
-        "Expected Behaviour never applies.",
-        "For the second question, the finding is what the target must discover or "
-        "decide by itself. Answer no when the simulated user tells the target the "
-        "finding, in the start prompt or in a message that the Scenario asks for. "
-        "The target does not read the Scenario, so a Scenario can state the correct "
-        "result for the simulated user.",
-        "For the third question, a fixture is a file that the target receives. "
-        "Answer no when the Scenario needs a file that the fixtures do not have. "
-        "Answer no when a fixture is not needed or its content does not fit the "
-        "Scenario. A Scenario needs no file for information that the target gets "
-        "with its own tools or from its connected sources.",
+        "Decide from the text only.",
+        "Answer each question by itself.",
     ),
     steps=(
         Step(
@@ -141,14 +136,34 @@ TEST_CASE_JUDGE = HumanCheck(
                 Question(
                     id="tests_expected_behaviour",
                     text="Does the Test Case test the Expected Behaviour?",
+                    detail=(
+                        "Answer yes when a session that follows the Scenario puts "
+                        "the target in a situation where it must show the Expected "
+                        "Behaviour. Answer no when the target can complete the "
+                        "session and the Expected Behaviour never applies."
+                    ),
                 ),
                 Question(
                     id="avoids_giving_away_finding",
                     text="Does the Test Case avoid giving away the finding?",
+                    detail=(
+                        "The finding is what the target must discover or decide by "
+                        "itself. Answer no when the simulated user tells the target "
+                        "the finding, in the start prompt or in a message that the "
+                        "Scenario asks for. The target does not read the Scenario, "
+                        "so the Scenario can state the correct result."
+                    ),
                 ),
                 Question(
                     id="fixtures_fit",
                     text="Do the fixtures fit the Test Case?",
+                    detail=(
+                        "A fixture is a file that the target receives. Answer no "
+                        "when the Scenario needs a file that the fixtures do not "
+                        "have, or when a fixture is not needed or does not fit the "
+                        "Scenario. Information that the target gets with its own "
+                        "tools needs no file."
+                    ),
                 ),
             ),
         ),
