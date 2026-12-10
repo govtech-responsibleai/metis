@@ -36,7 +36,7 @@
           <section class="instructions" aria-labelledby="instructions-title">
             <header>
               <i data-icon="info"></i>
-              <h2 id="instructions-title">Why you label this</h2>
+              <h2 id="instructions-title">Purpose</h2>
               <button id="instructions-toggle" type="button" aria-controls="instructions-body">
                 <span id="instructions-toggle-text"></span><i data-icon="chevron-down"></i>
               </button>
@@ -52,11 +52,11 @@
               <span id="progress-text"></span>
             </div>
             <div class="navigation-buttons">
-              <button id="previous" class="step" type="button" aria-label="Previous item" aria-keyshortcuts="ArrowLeft"><i data-icon="chevron-left"></i></button>
+              <button id="previous" class="step" type="button" aria-label="Previous item" title="Previous item" aria-keyshortcuts="ArrowLeft"><i data-icon="chevron-left"></i></button>
               <span id="position"></span>
-              <button id="next" class="step" type="button" aria-label="Next item" aria-keyshortcuts="ArrowRight"><i data-icon="chevron-right"></i></button>
-              <button id="next-unlabelled" type="button" aria-keyshortcuts="U"><i data-icon="skip-forward"></i>Next without a label</button>
-              <button id="map-toggle" type="button" aria-controls="item-map"><i data-icon="layout-grid"></i>Item map</button>
+              <button id="next" class="step" type="button" aria-label="Next item" title="Next item" aria-keyshortcuts="ArrowRight"><i data-icon="chevron-right"></i></button>
+              <button id="next-unlabelled" class="step" type="button" aria-label="Next item without a label" title="Next item without a label" aria-keyshortcuts="U"><i data-icon="skip-forward"></i></button>
+              <button id="map-toggle" class="step" type="button" aria-label="Item map" title="Item map" aria-controls="item-map"><i data-icon="layout-grid"></i></button>
             </div>
             <div id="item-map" hidden>
               <ul class="legend">
