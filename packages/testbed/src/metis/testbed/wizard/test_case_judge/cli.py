@@ -179,7 +179,7 @@ def compare_with_labels(queue: QueuePath = DEFAULT_QUEUE) -> None:
                 heading, justify="left" if heading == "Decision" else "right"
             )
         for question in QUESTIONS:
-            _row(table, question.text, annotator.questions[question.id])
+            _row(table, question.name, annotator.questions[question.id])
         table.add_section()
         _row(table, "Accept the pair", annotator.acceptance)
         console.print(table)

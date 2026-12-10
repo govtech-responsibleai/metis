@@ -97,9 +97,7 @@ def compare(
     question that its metadata names.
     """
     judged = {answer.item_id: answer for answer in answers}
-    questions = [
-        question.id for step in queue.human_check.steps for question in step.questions
-    ]
+    questions = [question.id for question in queue.human_check.questions]
     annotators: dict[str, AnnotatorAgreement] = {}
     for label in labels:
         answer = judged.get(label.item_id)

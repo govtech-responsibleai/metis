@@ -385,7 +385,7 @@ headings, lists, bold, italic, and code. The view does not interpret the content
 | Human check | Parts of `content` | Questions, with the key of each answer |
 |---|---|---|
 | `similarity_pairs` | `reference`, `generated` | `same_item`: Are they the same item? |
-| `test_case_judge` | `test_case`, `expected_behaviour` | `tests_expected_behaviour`: Does the Test Case test the Expected Behaviour?<br>`avoids_giving_away_finding`: Does the Test Case avoid giving away the finding?<br>`fixtures_fit`: Do the fixtures fit the Test Case? |
+| `test_case_judge` | `test_case`, `expected_behaviour` | `behavioural_relevance`: Does the Persona × Scenario combination trigger the intended Expected Behaviour?<br>`outcome_independence`: Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?<br>`scope_alignment`: Do the Scenario description and stop condition avoid expectations that are unrelated to, or stricter than, the Expected Behaviour and its Criteria?<br>`information_sufficiency`: Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? |
 
 ### Label file
 

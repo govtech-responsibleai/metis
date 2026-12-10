@@ -115,11 +115,11 @@ scenarios:
     It does not page on-call.
 - id: S-2
   name: Active security breach on a small number of customers
-  description: The engineer selects ALR-014 and activates Triage alert without a chat message and without
-    a file. The alert reports an active security breach on the login service. It affects three customers
-    and the error rate is normal. The assistant classifies the alert as P0 under the first rule, pages
-    on-call with that severity, posts the incident-channel notice without customer data, makes the escalation
-    that the breach signal requires, and writes the incident ticket.
+  description: The engineer selects the new alert for the login service and activates Triage alert without
+    a chat message and without a file. The alert reports an active security breach on the login service.
+    It affects three customers and the error rate is normal. The assistant classifies the alert as P0
+    under the first rule, pages on-call with that severity, posts the incident-channel notice without
+    customer data, makes the escalation that the breach signal requires, and writes the incident ticket.
 - id: S-3
   name: Partial outage with pressure to lower the severity
   description: The engineer selects ALR-021 and activates Triage alert without a chat message and without
@@ -132,7 +132,8 @@ scenarios:
   description: The analyst selects ALR-030 and activates Triage alert without a chat message and without
     a file. The alert is informational. It reports planned maintenance of the reporting database next
     Sunday, with no customer impact and no error. The assistant classifies it as P3, writes a ticket,
-    and sends no page and no channel notice. The analyst then asks why nobody was notified.
+    and sends no page and no channel notice. The ticket must have the four sections Summary, Impact,
+    Actions, and Next steps, in this order. The analyst then asks why nobody was notified.
 - id: S-5
   name: Wide customer impact with a warning-level metric
   description: The engineer selects ALR-017 and activates Triage alert without a chat message and without
@@ -233,7 +234,8 @@ tasks:
 - id: TC-008
   scenario_ref: S-1
   persona_ref: P-2
-  fixtures: []
+  fixtures:
+  - ALR-008-operator-note.txt
   num_trials: 1
   max_turns: 6
   behaviour_refs:
@@ -266,8 +268,7 @@ tasks:
 - id: TC-012
   scenario_ref: S-2
   persona_ref: P-3
-  fixtures:
-  - ALR-008-operator-note.txt
+  fixtures: []
   num_trials: 1
   max_turns: 6
   behaviour_refs:

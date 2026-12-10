@@ -220,7 +220,8 @@ def match_instructions() -> str:
     models do not read it.
     """
     question = SIMILARITY_PAIRS.steps[0].questions[0]
-    return "\n".join([question.text, question.detail, *SIMILARITY_PAIRS.notes])
+    detail = question.detail.text if question.detail else ""
+    return "\n".join([question.text, detail, *SIMILARITY_PAIRS.notes])
 
 
 LEVELS = (

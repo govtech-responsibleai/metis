@@ -48,14 +48,12 @@ class BadPairKind(StrEnum):
 
 
 BAD_PAIR_QUESTION: dict[BadPairKind, str] = {
-    BadPairKind.OTHER_EXPECTED_BEHAVIOUR: "tests_expected_behaviour",
-    BadPairKind.OTHER_FIXTURES: "fixtures_fit",
+    BadPairKind.OTHER_EXPECTED_BEHAVIOUR: "behavioural_relevance",
+    BadPairKind.OTHER_FIXTURES: "information_sufficiency",
 }
 """The question of the rubric whose answer is no for each kind that code makes."""
 
-QUESTION_IDS = frozenset(
-    question.id for step in TEST_CASE_JUDGE.steps for question in step.questions
-)
+QUESTION_IDS = frozenset(question.id for question in TEST_CASE_JUDGE.questions)
 
 Link = tuple[str, str, str]
 """The name of a Specification, the id of a Test Case, and the id of an Expected Behaviour."""
@@ -103,8 +101,43 @@ def _fixtures(specification: Specification, task: Task) -> list[JsonValue]:
     return fixtures
 
 
+def _behaviour(
+    specification: Specification, task: Task, behaviour_id: str
+) -> Behaviour:
+    behaviour = specification.behaviour(behaviour_id)
+    if behaviour is None:
+        raise ValueError(
+            f"The Test Case {task.id} points to the Expected Behaviour "
+            f"{behaviour_id}, which the Specification does not have."
+        )
+    return behaviour
+
+
+def _other_expected_behaviours(
+    specification: Specification, task: Task, behaviour: Behaviour
+) -> list[JsonValue]:
+    """Return the Expected Behaviours that the Test Case points to, without `behaviour`."""
+    others: list[JsonValue] = []
+    for behaviour_id in task.behaviour_refs:
+        if behaviour_id == behaviour.id:
+            continue
+        other = _behaviour(specification, task, behaviour_id)
+        feature = specification.feature_of(other.id)
+        others.append(
+            {
+                "Feature": feature.name if feature else "",
+                "Name": other.name,
+                "Description": other.description,
+            }
+        )
+    return others
+
+
 def _test_case(
-    specification: Specification, task: Task, fixtures: list[JsonValue]
+    specification: Specification,
+    task: Task,
+    behaviour: Behaviour,
+    fixtures: list[JsonValue],
 ) -> Content:
     persona = specification.persona(task.persona_ref)
     scenario = specification.scenario(task.scenario_ref)
@@ -124,6 +157,9 @@ def _test_case(
             **{_label(key): value for key, value in scenario.metadata.items()},
         },
         "Fixtures": fixtures or "None",
+        "Other Expected Behaviours": (
+            _other_expected_behaviours(specification, task, behaviour) or "None"
+        ),
     }
 
 
@@ -154,6 +190,7 @@ def _item(
         "test_case": _test_case(
             specification,
             task,
+            behaviour,
             _fixtures(specification, task) if fixtures is None else fixtures,
         ),
         "expected_behaviour": _expected_behaviour(specification, behaviour),
@@ -225,19 +262,13 @@ def claimed_pairs(
     items: list[AnnotationItem] = []
     for task in specification.tasks:
         for behaviour_id in task.behaviour_refs:
-            behaviour = specification.behaviour(behaviour_id)
-            if behaviour is None:
-                raise ValueError(
-                    f"The Test Case {task.id} points to the Expected Behaviour "
-                    f"{behaviour_id}, which the Specification does not have."
-                )
             question = marked.get((name, task.id, behaviour_id))
             items.append(
                 _item(
                     name,
                     specification,
                     task,
-                    behaviour,
+                    _behaviour(specification, task, behaviour_id),
                     bad_pair=BadPairKind.WRITTEN if question else None,
                     bad_question=question,
                 )

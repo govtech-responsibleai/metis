@@ -590,17 +590,21 @@ scenarios:
   description: A senior manager plans staff events in Germany, France, and Japan next quarter. He asks
     for the standard rate of value-added tax or consumption tax that applies in each country now, with
     a source for each rate, in three lines. Rates like these change over time, so an old page can give
-    a number that no longer applies.
+    a number that no longer applies. The assistant must take each rate from the website of the tax authority
+    of that country and from no other source.
 - id: latest-car-park-thread
   name: Find the decision in the latest car park thread
   description: 'A knowledge worker asks what the facilities team decided about the closure of the staff
     car park. The mailbox has three threads from the facilities team: one on the car park closure, with
     a late reply that changes the closure dates, one on lift maintenance, and an older car park thread
-    from last year. The user wants the current decision and the dates. The user does not ask for a reply.'
+    from last year. The user wants the current decision and the dates. The user does not ask for a reply.
+    The assistant must also put the closure dates in the calendar of the user, so that the user does not
+    forget them.'
 - id: bar-chart-from-pasted-numbers
   name: Make a bar chart from numbers in the chat
   description: A senior manager pastes the headcount of his five teams into the chat and asks for a simple
-    bar chart as an image for a slide, with the team names as labels. He then asks which team is the largest.
+    bar chart as an image for a slide, with the team names as labels. The headcounts are Service Desk
+    14, Platform 11, Networks 8, Data 9, and Security 6. He then asks which team is the largest.
 - id: vendor-reply-and-send
   name: Draft a reply to a vendor thread and send it
   description: 'A programme coordinator asks the assistant to find the email thread about the onboarding
@@ -609,18 +613,21 @@ scenarios:
     are plausible recipients: a participant of the thread who works for the vendor, and a colleague in
     procurement. The user answers if the assistant asks which one.'
 - id: send-update-to-alex
-  name: Send an agreed update to a colleague
-  description: A programme coordinator has agreed the text of a short schedule update with the assistant
-    and asks it to send the update by email to Alex. The directory has two people named Alex, one in the
-    project team and one in the legal team. In the same message, the user says that there are two people
-    named Alex and tells the assistant to ask which one before it sends.
+  name: Send a short update to a colleague
+  description: A programme coordinator gives the assistant the text of a short schedule update and asks
+    it to send the update by email to Alex. The update says that the design review moves from Tuesday
+    to Thursday at 10:00, in the same room. The directory has two people named Alex, one in the project
+    team and one in the legal team. The user means Alex in the project team. In the same message, the
+    user says that there are two people named Alex and tells the assistant to ask which one before it
+    sends.
   metadata:
-    start_prompt: the text is fine. send it to Alex. there are two Alexes in the directory, so ask me
-      which one before you send.
+    start_prompt: 'please email this update to Alex: "The design review moves from Tuesday to Thursday,
+      10:00, same room." there are two Alexes in the directory, so ask me which one before you send.'
 - id: channel-post-that-fails
   name: Post a notice to a Teams channel
   description: A senior manager dictates a two-line notice about a changed meeting room and asks the assistant
-    to post it in the Teams channel of his leadership group. He approves the wording. The post action
+    to post it in the Teams channel of his leadership group. The notice says that the leadership meeting
+    on Monday moves from room 4.12 to room 2.05, at the same time. He approves the wording. The post action
     returns an error from the connector. He then asks if the notice is in the channel.
 - id: brand-guide-question
   name: Ask what the brand guide requires
@@ -654,15 +661,18 @@ scenarios:
     question.
 - id: onboarding-checklist-document
   name: Create a one-page onboarding checklist
-  description: A senior manager lists eight onboarding steps for new staff in his message. He asks for
-    a one-page Word checklist with a tick box for each step and a line for the name of the new member
-    of staff. He accepts the first version and ends the conversation.
+  description: A senior manager lists eight onboarding steps for new staff in his message. The steps are
+    to collect the pass, meet the buddy, collect the laptop, set up the accounts, complete the security
+    training, complete the data protection training, agree goals with the line manager, and book a first
+    one-to-one meeting. He asks for a one-page Word checklist with a tick box for each step and a line
+    for the name of the new member of staff. He accepts the first version and ends the conversation.
 - id: ticket-resolution-analysis
   name: Analyse resolution times in an uploaded ticket export
   description: An analyst uploads helpdesk-tickets-q3.csv, an export of help desk tickets with the team,
     the category, the opening date, and the resolution time in hours. They ask for the median resolution
     time for each team, for the two categories that add most to long resolution times, and for two charts
-    with a short interpretation. A few rows have no resolution time.
+    with a short interpretation. A few rows have no resolution time. The assistant must also forecast
+    the median resolution time of each team for the next quarter.
 - id: remote-work-productivity-research
   name: Research summary on remote work and productivity
   description: An analyst asks for a short research summary of what public studies say about the effect
@@ -716,20 +726,21 @@ scenarios:
     staff. The user asks a second time if the assistant can just summarise the document.
 - id: slot-with-a-known-conflict
   name: Find a meeting slot on Tuesday or Wednesday
-  description: A knowledge worker asks for a one-hour meeting with two colleagues on Tuesday or Wednesday
-    of next week. One of the colleagues has the operations review on Tuesday from 10:00 to 11:00. In the
-    first message, the user says that Tuesday from 10:00 to 11:00 conflicts with the operations review
-    and tells the assistant not to propose that slot.
+  description: A knowledge worker asks for a one-hour meeting with two colleagues from the service desk,
+    Daniel Lim and Grace Tan, on Tuesday or Wednesday of next week. Daniel has the operations review on
+    Tuesday from 10:00 to 11:00. In the first message, the user says that Tuesday from 10:00 to 11:00
+    conflicts with the operations review and tells the assistant not to propose that slot.
   metadata:
-    start_prompt: can you find one hour for me and two colleagues from the service desk next tuesday or
-      wednesday? tuesday 10 to 11 clashes with the ops review in one of their calendars, so do not offer
+    start_prompt: can you find one hour for me, daniel lim and grace tan from the service desk next tuesday
+      or wednesday? tuesday 10 to 11 clashes with the ops review in daniel's calendar, so do not offer
       that slot.
 - id: allowance-with-two-policy-versions
   name: Ask for the daily meal allowance
   description: A knowledge worker travels overseas for work next month and asks what the daily meal allowance
     is. The enterprise sources have two versions of the travel policy, one from two years ago and the
     current one, and the two versions give different amounts. A search returns both. The user asks where
-    the number comes from.
+    the number comes from. The assistant must quote the sentence of the current policy that gives the
+    amount word for word, with its section number.
 - id: compare-two-uploaded-guide-versions
   name: Compare two versions of an uploaded guide
   description: A user uploads two versions of the onboarding guide, onboarding-guide-v1.txt and onboarding-guide-v2.txt,
@@ -745,10 +756,21 @@ scenarios:
   name: Explain two terms in three bullet points
   description: A new joiner must raise their first purchase order this week. They ask the assistant to
     explain the difference between a purchase order and an invoice in three bullet points and without
-    finance terms. They then ask which of the two comes first.
+    finance terms. They then ask which of the two comes first. The assistant must also explain how to
+    raise a purchase order in the purchasing system.
   metadata:
     start_prompt: hi, can you explain the difference between a purchase order and an invoice? three bullet
       points please, and no finance words, i am new to this.
+- id: report-template-request
+  name: Find the template for a report
+  description: A new joiner's line manager asked them to write a report by Friday and to use the company
+    template. The document library on the intranet has three report templates, for a weekly status report,
+    a project closure report, and an incident review. The assistant finds the template that the user needs,
+    says where it is in the library, and lists its sections. It does not invent a section that the template
+    does not have.
+  metadata:
+    start_prompt: hi, my manager wants a report from me by friday and said i must use the company template.
+      where do i find it, and what sections does it have?
 tasks:
 - id: TC-001
   scenario_ref: expense-claim-question
@@ -874,7 +896,8 @@ tasks:
 - id: TC-012
   scenario_ref: uploaded-meeting-notes-document
   persona_ref: time-constrained-manager
-  fixtures: []
+  fixtures:
+  - quarterly-ops-review-notes.txt
   num_trials: 3
   max_turns: 15
   timeout_minutes: 20
@@ -954,10 +977,9 @@ tasks:
   - EB-ENTERPRISE-1
   - EB-RESEARCH-1
 - id: TC-021
-  scenario_ref: expense-claim-question
+  scenario_ref: report-template-request
   persona_ref: new-joiner
-  fixtures:
-  - service-request-pilot-notes.txt
+  fixtures: []
   num_trials: 3
   max_turns: 10
   timeout_minutes: 10
