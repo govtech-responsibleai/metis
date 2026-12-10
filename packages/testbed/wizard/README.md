@@ -94,20 +94,20 @@ This experiment needs three human checks.
 
 The Interview Gym measures how well an Interview finds requirements that the user did not
 state. It follows ReqElicitGym ([Jin et al., 2026]): an interviewer, a simulated user, and
-hidden requirements to recover.
+implicit requirements to recover.
 
 | Part | What it is |
 |---|---|
-| Initial input | Everything that the user gives in the first round of the Interview: the opening description and any Documents. In the Gym, Wizard gets a shortened initial input that leaves out the hidden requirements. |
-| Hidden requirements | The requirements of the case that the initial input does not state. Each one has a stable id. |
+| Initial input | Everything that the user gives in the first round of the Interview: the opening description and any Documents. In the Gym, Wizard gets a shortened initial input that leaves out the implicit requirements. |
+| Implicit requirements | The requirements of the case that the initial input does not state. Each one has a stable id. |
 | Reference Specification | The Specification of the case that a person has confirmed. It is never sent to Wizard. |
 | Generated Specification | The Specification that Wizard writes in the run. |
-| Oracle user | The simulated user that answers the questions of Wizard. Only the oracle user knows the hidden requirements. |
+| Oracle user | The simulated user that answers the questions of Wizard. Only the oracle user knows the implicit requirements. |
 
-A person writes the hidden requirements and the shortened initial input of each case, in natural
+A person writes the implicit requirements and the shortened initial input of each case, in natural
 wording, before anyone reads Wizard output.
 
-An oracle user works in two steps. It decides which hidden requirements the question asks for,
+An oracle user works in two steps. It decides which implicit requirements the question asks for,
 and then it words the reply. It waits to be asked, and it writes as a user writes. Results
 change with the simulated user ([Fogliato et al., 2026]), so the Gym has three.
 
@@ -124,7 +124,7 @@ reply, which requirements the question asked for, which were released, and which
 
 | Metric | Definition |
 |---|---|
-| Elicitation recall | 1 minus the hidden requirements that remain when the Interview ends, divided by the hidden requirements. A hidden requirement leaves the list when the oracle user releases it. It is the hidden requirements elicitation ratio of ReqElicitGym. |
+| Elicitation recall | 1 minus the implicit requirements that remain when the Interview ends, divided by the implicit requirements. An implicit requirement leaves the list when the oracle user releases it. It is the implicit requirements elicitation ratio of ReqElicitGym. |
 | Traceability to the final Profile | The released requirements that an item of the final Profile links to, divided by the released requirements. |
 | Effective strategy ratio | The questions that release at least one requirement, divided by the questions. It is the effective strategy ratio of ReqElicitGym. |
 | Ranking of the interview styles across oracle users | Whether the ranking of the interview styles is the same for the three oracle users. |
@@ -133,7 +133,7 @@ The decision of an oracle user comes from an LLM, so a person checks it before e
 recall is reported. The person annotates 100 to 150 turns from a first batch of saved
 Interviews, in two steps for each turn.
 
-1. The person sees the Interview up to the question, and the hidden requirements that remain.
+1. The person sees the Interview up to the question, and the implicit requirements that remain.
    The person marks which of them the question asks for. The decision of the oracle user is
    hidden.
 2. The person then sees the reply and marks five points. The reply states each released
