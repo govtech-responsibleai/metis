@@ -21,24 +21,22 @@
       </div>
     </form>
     <div id="app" class="app" hidden>
-      <aside class="rail">
+      <header class="topbar">
         <div class="brand">METIS-testbed</div>
+        <div id="tab-list" role="tablist" aria-label="Human checks"></div>
         <div class="annotator">
           <i data-icon="user"></i>
-          <span class="annotator-text"><span>Labelling as</span><strong id="annotator-name"></strong></span>
+          <strong id="annotator-name"></strong>
           <button id="change-name" type="button">Change</button>
         </div>
-        <p class="rail-note">Your answers are saved as you go. You can close the page and come back.</p>
-        <h1>Annotation</h1>
-        <div id="tab-list" role="tablist" aria-orientation="vertical" aria-label="Human checks"></div>
-      </aside>
+      </header>
       <main>
         <p id="message" class="empty" role="status"></p>
         <div id="tab-panel" role="tabpanel" hidden>
-          <section class="instructions" aria-labelledby="check-title">
+          <section class="instructions" aria-labelledby="instructions-title">
             <header>
               <i data-icon="info"></i>
-              <h2 id="check-title"></h2>
+              <h2 id="instructions-title">Why you label this</h2>
               <button id="instructions-toggle" type="button" aria-controls="instructions-body">
                 <span id="instructions-toggle-text"></span><i data-icon="chevron-down"></i>
               </button>
@@ -54,10 +52,10 @@
               <span id="progress-text"></span>
             </div>
             <div class="navigation-buttons">
-              <button id="previous" type="button" aria-label="Previous item" aria-keyshortcuts="ArrowLeft"><i data-icon="chevron-left"></i><kbd>←</kbd></button>
+              <button id="previous" class="step" type="button" aria-label="Previous item" aria-keyshortcuts="ArrowLeft"><i data-icon="chevron-left"></i></button>
               <span id="position"></span>
-              <button id="next" type="button" aria-label="Next item" aria-keyshortcuts="ArrowRight"><kbd>→</kbd><i data-icon="chevron-right"></i></button>
-              <button id="next-unlabelled" type="button" aria-keyshortcuts="U"><i data-icon="skip-forward"></i>Next without a label<kbd>U</kbd></button>
+              <button id="next" class="step" type="button" aria-label="Next item" aria-keyshortcuts="ArrowRight"><i data-icon="chevron-right"></i></button>
+              <button id="next-unlabelled" type="button" aria-keyshortcuts="U"><i data-icon="skip-forward"></i>Next without a label</button>
               <button id="map-toggle" type="button" aria-controls="item-map"><i data-icon="layout-grid"></i>Item map</button>
             </div>
             <div id="item-map" hidden>
@@ -69,11 +67,20 @@
               <div id="map-cells"></div>
             </div>
           </nav>
-          <div id="content" class="content" tabindex="-1"></div>
-          <section class="dock" aria-label="Answers">
-            <div id="questions"></div>
-            <p id="save-status" role="status"></p>
-          </section>
+          <div class="workspace">
+            <div id="content" class="content" tabindex="-1"></div>
+            <aside class="dock" aria-labelledby="dock-title">
+              <h2 id="dock-title"><i data-icon="list-checks"></i>Your answers</h2>
+              <div id="questions"></div>
+              <p id="save-status" role="status"></p>
+              <ul class="shortcuts" aria-label="Keyboard shortcuts">
+                <li><kbd>Y</kbd>Yes</li>
+                <li><kbd>N</kbd>No</li>
+                <li><kbd>←</kbd><kbd>→</kbd>Move</li>
+                <li><kbd>U</kbd>Next without a label</li>
+              </ul>
+            </aside>
+          </div>
         </div>
       </main>
     </div>
