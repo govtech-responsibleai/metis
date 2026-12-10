@@ -132,8 +132,8 @@ JUDGE_MODEL=your-grading-model
 ```
 
 If you do not set `DEFAULT_MODEL` or the model of a role, that role uses `gpt-6-luna`. The
-embeddings role is different. It uses `text-embedding-3-large`, and `DEFAULT_MODEL` does not
-change it.
+embeddings role is different. Only the Wizard testbed uses it. It has no default, and
+`DEFAULT_MODEL` does not set it, so set `EMBEDDING_MODEL` before you use the testbed.
 
 Every METIS command reads this one file. A value that you export in the shell wins. Each model
 role can also have its own key and gateway. See `docs/guide/models.md` and `.env.example` in the

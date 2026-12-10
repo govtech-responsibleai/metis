@@ -185,17 +185,104 @@ on purpose. Groundedness is not shown until the judge agrees with these labels.
 
 #### Distinctness
 
-Do the Test Cases differ from each other? Distinctness is three Vendi scores
+Do the Test Cases differ from each other? Distinctness is two Vendi scores
 ([Friedman and Dieng, 2023]), each computed from text embeddings over the Test Cases.
 
 - One score on the Persona of each Test Case.
 - One score on the Scenario of each Test Case.
-- One score on the Persona and the Scenario together.
 
 Each score is reported as the effective number of distinct items, and as that number divided by
-the number of Test Cases. A pair of Persona and Scenario that repeats is reported.
+the number of Personas, or Scenarios, that the Test Cases use. A pair of Persona and Scenario
+that repeats is reported.
+
+Distinctness has no score on the Persona and the Scenario together. The text of the Persona had
+too much effect on such a score in a trial: Test Cases that share a Persona looked similar, also
+when their Scenarios differ.
 
 Distinctness needs no human check, because code computes it.
+
+#### How the Vendi scores are computed
+
+The code is in `packages/wizard/src/metis/wizard/metrics/`. It takes a loaded Specification and
+the embeddings of its texts. It has no embedding model and makes no model calls. The caller
+embeds the texts and passes a mapping from each text to its vector. The caller uses the
+embedding model of the testbed, which is set in `.env` (see [Metrics](#metrics)).
+
+| Module | Function | Result |
+|---|---|---|
+| `distinctness.py` | `distinctness(specification, embeddings)` | Distinctness: the two Vendi scores and the repeated pairs. |
+| `distinctness.py` | `distinctness_texts(specification)` | The texts that the caller embeds for Distinctness. |
+| `behaviour_vendi.py` | `behaviour_vendi(specification, embeddings)` | The Vendi score on the Expected Behaviours and the most similar pairs. |
+| `behaviour_vendi.py` | `behaviour_texts(specification)` | The texts that the caller embeds for the Expected Behaviours. |
+| `vendi.py` | `vendi_score(similarities)` | The Vendi score of a similarity matrix. |
+
+**The embedded text.** The text of a Persona, a Scenario, or an Expected Behaviour is its name,
+a line break, and its description. This is the text that the similarity scorer of the testbed
+already embeds, so one embedding serves both. The metadata is not part of the text. A type in
+the metadata is a label that many items share, and it would make those items look more similar.
+
+**The score.** The similarity of two texts is the cosine of their embeddings. For a set of n
+items, the similarity matrix is divided by n. The Vendi score is the exponential of the Shannon
+entropy of the eigenvalues of that matrix. It is 1 when all the items are the same, and n when
+no two items are similar. The Vendi score is the field `effective_number` of a result. Each
+result also has a ratio, which is described below for Distinctness and for the Expected
+Behaviours.
+
+**The formula.** For n items with the embeddings e(1) to e(n):
+
+```text
+s(i, j)           = (e(i) . e(j)) / (|e(i)| * |e(j)|)
+K                 = the n by n matrix of s(i, j), with each entry divided by n
+l(1) ... l(n)     = the eigenvalues of K
+effective_number  = exp(-(l(1) * ln(l(1)) + ... + l(n) * ln(l(n))))
+```
+
+`s(i, j)` is the cosine similarity, so `s(i, i)` is 1. The eigenvalues are 0 or more, and their
+sum is 1. An eigenvalue of 0 adds 0 to the sum in `effective_number`.
+
+A worked example with 3 Test Cases. Test Cases 1 and 2 use the same Persona. Test Case 3 uses a
+Persona that has a cosine similarity of 0 with it.
+
+```text
+s = | 1  1  0 |      K = | 1/3  1/3  0   |
+    | 1  1  0 |          | 1/3  1/3  0   |
+    | 0  0  1 |          | 0    0    1/3 |
+
+The eigenvalues of K are 2/3, 1/3, and 0.
+effective_number = exp(-(2/3 * ln(2/3) + 1/3 * ln(1/3))) = exp(0.6365) = 1.89
+```
+
+The 3 Test Cases are worth 1.89 distinct Personas. The value is below 2 because one Persona has
+two of the three Test Cases. Two Personas with the same number of Test Cases give exactly 2.
+
+**Distinctness.** Each of the two scores has one item for each Test Case, so n is the number
+of Test Cases. A Persona that four Test Cases use is four items. So the effective number falls
+when two Personas have similar text, and also when one Persona has more Test Cases than another.
+
+The ratio of a Distinctness score does not divide by n. A Specification has fewer Personas than
+Test Cases, and the reuse of a Persona is normal, so a ratio with n could not reach 1.
+
+```text
+distinct_items  = the number of different Personas that the Test Cases use
+ratio           = effective_number / distinct_items
+```
+
+The ratio is 1 when each Persona is fully different from the others and all Personas have the
+same number of Test Cases. The Scenario score has the same formula with the Scenarios. Each
+score has four fields: `test_cases` is n, and `distinct_items`, `effective_number`, and `ratio`
+are as above.
+
+In the worked example above, the 3 Test Cases use 2 Personas, so the ratio is 1.89 / 2 = 0.94.
+
+A pair of Persona and Scenario repeats when more than one Test Case refers to the same Persona
+id and the same Scenario id. Each repeated pair is reported with the ids of its Test Cases.
+
+**Expected Behaviours.** The score has one item for each Expected Behaviour of the Profile,
+measured or not. It has three fields: `count` is n, `effective_number` is the Vendi score, and
+`ratio` is `effective_number` divided by `count`. The result also lists the pairs of Expected Behaviours with the highest
+similarity, the most similar pair first. It lists 5 pairs unless the caller asks for another
+number. No similarity threshold decides which pair is a near duplicate, because no threshold
+is validated yet.
 
 ### Ratings and recommended Test Cases
 
@@ -521,11 +608,11 @@ The scorer uses an embedding model to measure text similarity and match generate
 items to reference items. A cache made with a different model is embedded again.
 Matching is one-to-one and does not depend on item IDs or order.
 
-Only the testbed uses an embedding model. Set these variables in `.env` to change it:
+Only the testbed uses an embedding model. It has no default, so set the model in `.env`:
 
 | Setting | Variable | When not set |
 |---|---|---|
-| Model | `EMBEDDING_MODEL` | `text-embedding-3-large` |
+| Model | `EMBEDDING_MODEL` | The command stops with an error. |
 | API key | `EMBEDDING_API_KEY` | `OPENAI_API_KEY` |
 | Base URL | `EMBEDDING_BASE_URL` | `OPENAI_BASE_URL` |
 
