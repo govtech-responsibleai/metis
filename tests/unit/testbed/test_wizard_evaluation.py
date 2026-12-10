@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from tests.fixtures.wizard.scripted import ScriptedInterviewer
 
 from metis.core.specification import Specification
 from metis.testbed.wizard.contracts import (
@@ -18,6 +19,7 @@ from metis.testbed.wizard.contracts import (
     WizardState,
 )
 from metis.testbed.wizard.evaluation import (
+    MetisWizardTarget,
     OneShotInteraction,
     compare_versions,
     run_evaluation,
@@ -76,7 +78,7 @@ class ReferenceTarget:
         self.evidence.append(evidence)
         return WizardState(
             raw=evidence.case_id,
-            specification=self.specifications[evidence.case_id],
+            output=self.specifications[evidence.case_id].model_dump(mode="json"),
             outcome="awaiting_response",
             stage="clarify",
             pending={"type": "chat"},
@@ -90,7 +92,7 @@ class ReferenceTarget:
     def end(self, state: WizardState) -> WizardState:
         return WizardState(
             raw=state.raw,
-            specification=state.specification,
+            output=state.output,
             outcome="done",
             stage="done",
         )
@@ -364,36 +366,25 @@ def test_incomplete_interview_keeps_scores_without_claiming_completion(
     )
 
 
-@pytest.mark.parametrize("enabled", [True, False])
-def test_one_shot_accepts_only_ready_final_review(enabled: bool) -> None:
-    from metis.wizard.contracts import ChoiceRequest, Option, OptionId
-
-    class ReviewTarget(ReferenceTarget):
-        def end(self, state):
-            state.stage = "scenarios"
-            state.pending = ChoiceRequest(
-                prompt="Review",
-                options=[
-                    Option(
-                        id=OptionId(action="continue"),
-                        label="Continue",
-                        enabled=enabled,
-                    ),
-                ],
-            ).model_dump(mode="json")
-            return state
-
-        def respond(self, state, response):
-            assert response == {"type": "choice", "selected": ["continue"]}
-            state.outcome = "done"
-            state.stage = "done"
-            state.pending = None
-            return state
-
+@pytest.mark.parametrize(
+    "documents",
+    [[], [("loan-rules.md", "A loan lasts three weeks.")]],
+    ids=["without a Document", "with a Document"],
+)
+def test_one_shot_on_the_metis_target_ends_with_a_finished_specification(
+    documents: list[tuple[str, str]],
+) -> None:
     candidate = OneShotInteraction().run(
-        ReviewTarget(), WizardInput(case_id="billing-support", description="Billing")
+        MetisWizardTarget(ScriptedInterviewer()),
+        WizardInput(
+            case_id="library-helpdesk",
+            description="A library assistant.",
+            documents=documents,
+        ),
     )
-    assert candidate.outcome == ("done" if enabled else "awaiting_response")
-    assert [event.operation for event in candidate.events] == (
-        ["start", "end", "accept_review"] if enabled else ["start", "end"]
-    )
+
+    assert candidate.outcome == "done"
+    assert candidate.events[-1].stage == "done"
+    assert [event.operation for event in candidate.events] == ["start", "end"]
+    assert isinstance(candidate.output, dict)
+    assert candidate.output["tasks"]

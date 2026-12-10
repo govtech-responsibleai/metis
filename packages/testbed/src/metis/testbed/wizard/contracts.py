@@ -9,13 +9,12 @@ from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
-from metis.core.specification import Specification
-
 
 class InteractionMode(StrEnum):
     """How a user or agent moves through a Wizard Interview."""
 
     ONE_SHOT = "one-shot"
+    GYM = "gym"
 
 
 class CaseStatus(StrEnum):
@@ -72,11 +71,13 @@ class WizardState(BaseModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
     raw: Any = Field(exclude=True)
-    specification: Specification
+    output: JsonValue
     outcome: str
     stage: str
     pending: dict[str, JsonValue] | None = None
-    raw_output: JsonValue | None = None
+    question: str | None = None
+    """The question that the Wizard asks the user now, as plain text. `None` when the
+    Wizard asks no question, for example when it shows a review screen."""
 
 
 class InteractionEvent(BaseModel):
@@ -90,12 +91,11 @@ class InteractionEvent(BaseModel):
 
 
 class Candidate(BaseModel):
-    """A generated Specification and the interaction that produced it."""
+    """The output of a Wizard and the interaction that produced it."""
 
-    specification: Specification
+    output: JsonValue
     outcome: str
     events: list[InteractionEvent]
-    raw_output: JsonValue | None = None
 
 
 class WizardTarget(Protocol):
@@ -105,7 +105,10 @@ class WizardTarget(Protocol):
 
     def start(self, evidence: WizardInput) -> WizardState: ...
 
-    def respond(self, state: WizardState, response: object) -> WizardState: ...
+    def respond(self, state: WizardState, response: object) -> WizardState:
+        """Answer the pending request. A `str` response is the reply of the user to
+        `state.question`. Any other response has the format of the Target."""
+        ...
 
     def end(self, state: WizardState) -> WizardState: ...
 

@@ -307,7 +307,7 @@ def test_evaluation_saves_embeddings_and_metric_reports(
         def start(self, evidence):
             return WizardState(
                 raw=None,
-                specification=specification,
+                output=specification.model_dump(mode="json"),
                 outcome="awaiting_response",
                 stage="clarify",
                 pending={"type": "chat"},
@@ -318,7 +318,10 @@ def test_evaluation_saves_embeddings_and_metric_reports(
 
         def end(self, state):
             return WizardState(
-                raw=None, specification=specification, outcome="done", stage="done"
+                raw=None,
+                output=specification.model_dump(mode="json"),
+                outcome="done",
+                stage="done",
             )
 
     record, output = run_evaluation(

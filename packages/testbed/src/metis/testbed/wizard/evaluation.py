@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 import yaml
-from pydantic import JsonValue, TypeAdapter
+from pydantic import TypeAdapter
 
 from metis.core.specification import Specification
 from metis.testbed.wizard.calculation import calculate_scores
@@ -45,6 +45,9 @@ from metis.testbed.wizard.use_cases import (
 from metis.wizard import (
     AnyResponse,
     CapabilityConfidence,
+    ChatRequest,
+    ChatResponse,
+    ChoiceResponse,
     InterviewDocument,
     InterviewEndRequest,
     InterviewFailure,
@@ -56,7 +59,8 @@ from metis.wizard import (
     handle_interview,
 )
 from metis.wizard.application.matching import GraderMatcher
-from metis.wizard.contracts.conversation import AnyRequest, options_of
+from metis.wizard.contracts.conversation import options_of
+from metis.wizard.domain.permissions import InterviewStep
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -101,15 +105,17 @@ class MetisWizardTarget:
             raise WizardTargetError(result)
         if not isinstance(result, InterviewSuccess):
             raise TypeError("The Wizard returned an unknown result.")
+        pending = result.state.pending
         return WizardState(
             raw=result.state,
-            specification=result.state.specification,
+            output=result.state.specification.model_dump(mode="json"),
             outcome=result.outcome,
             stage=str(result.stage),
-            pending=result.state.pending.model_dump(mode="json")
-            if result.state.pending is not None
+            pending=pending.model_dump(mode="json") if pending is not None else None,
+            question=pending.prompt
+            if isinstance(pending, ChatRequest)
+            and result.stage is InterviewStep.CLARIFY
             else None,
-            raw_output=result.state.specification.model_dump(mode="json"),
         )
 
     def start(self, evidence: WizardInput) -> WizardState:
@@ -132,6 +138,8 @@ class MetisWizardTarget:
         pending = state.raw.pending
         if pending is None or pending.request_id is None:
             raise ValueError("The Wizard has no pending request to answer.")
+        if isinstance(response, str):
+            response = ChatResponse(text=response)
         result = handle_interview(
             InterviewTurnRequest(
                 state=state.raw,
@@ -144,11 +152,30 @@ class MetisWizardTarget:
         return self._state(result)
 
     def end(self, state: WizardState) -> WizardState:
+        """Finish the Interview, so that the output is a finished Specification.
+
+        The Wizard shows the Test Case review before it confirms a Specification that has
+        Documents. The Target accepts that review once. It does not answer a question of the
+        Interview, and it does not pass a review that is not ready.
+        """
         result = handle_interview(
             InterviewEndRequest(state=state.raw),
             interviewer=self._interviewer,
             matcher=self._matcher,
         )
+        if (
+            isinstance(result, InterviewSuccess)
+            and result.outcome == "awaiting_response"
+            and result.stage is InterviewStep.TEST_CASES
+            and result.state.pending is not None
+        ):
+            ready = [
+                key
+                for key, option in options_of(result.state.pending).items()
+                if option.id.action == "continue" and option.enabled
+            ]
+            if len(ready) == 1:
+                return self.respond(self._state(result), ChoiceResponse(selected=ready))
         return self._state(result)
 
 
@@ -160,16 +187,13 @@ class OneShotInteraction:
     def run(self, target: WizardTarget, evidence: WizardInput) -> Candidate:
         events: list[InteractionEvent] = []
 
-        def record(
-            operation: str, state: WizardState, response: JsonValue = None
-        ) -> None:
+        def record(operation: str, state: WizardState) -> None:
             events.append(
                 InteractionEvent(
                     operation=operation,
                     outcome=state.outcome,
                     stage=state.stage,
                     request=state.pending,
-                    response=response,
                 )
             )
 
@@ -178,34 +202,11 @@ class OneShotInteraction:
             record("start", started)
             finished = target.end(started)
             record("end", finished)
-            # The evaluation policy accepts the generated Scenario review once. It does not
-            # invent clarification answers or bypass a disabled readiness gate.
-            if (
-                finished.outcome == "awaiting_response"
-                and finished.stage == "scenarios"
-                and finished.pending
-            ):
-                pending = TypeAdapter(AnyRequest).validate_python(finished.pending)
-                selected = [
-                    key
-                    for key, option in options_of(pending).items()
-                    if option.id.action == "continue" and option.enabled
-                ]
-                if len(selected) == 1:
-                    response: dict[str, JsonValue] = {
-                        "type": "choice",
-                        "selected": list(selected),
-                    }
-                    finished = target.respond(finished, response)
-                    record("accept_review", finished, response)
         except WizardTargetError as exc:
             exc.events = events
             raise
         return Candidate(
-            specification=finished.specification,
-            outcome=finished.outcome,
-            events=events,
-            raw_output=finished.raw_output,
+            output=finished.output, outcome=finished.outcome, events=events
         )
 
 
@@ -481,7 +482,8 @@ def run_evaluation(
             evidence = _evidence(case, root)
             report(case.id, index, "running Wizard")
             candidate = interaction.run(target, evidence)
-            generated[case.id] = candidate.specification
+            specification = Specification.model_validate(candidate.output)
+            generated[case.id] = specification
             report(case.id, index, "scoring")
             reference_path = (root / case.expected_output).resolve()
             if not reference_path.is_relative_to(root.resolve()):
@@ -496,7 +498,7 @@ def run_evaluation(
                 generated_path = case_root / "generated-specification.yaml"
                 generated_path.write_text(
                     yaml.safe_dump(
-                        candidate.specification.model_dump(mode="json"),
+                        candidate.output,
                         sort_keys=False,
                         allow_unicode=True,
                     ),
@@ -521,9 +523,7 @@ def run_evaluation(
                 )
             else:
                 reference = Specification.model_validate(_read_yaml(reference_path))
-                scores = compare_specifications(
-                    candidate.specification, reference, similarity
-                )
+                scores = compare_specifications(specification, reference, similarity)
             result = CaseResult(
                 case_id=case.id,
                 status=CaseStatus.SCORED
@@ -535,7 +535,7 @@ def run_evaluation(
                 behaviour_nn=behaviour_nn,
                 score_report=score_report,
                 events=candidate.events,
-                raw_output=candidate.raw_output,
+                raw_output=candidate.output,
                 generated_specification=(
                     f"cases/{_safe_segment(case.id)}/generated-specification.yaml"
                 ),
@@ -571,7 +571,7 @@ def run_evaluation(
                 lifecycle_outcome=candidate.outcome if candidate else None,
                 completed=candidate is not None and candidate.outcome == "done",
                 events=candidate.events if candidate else [],
-                raw_output=candidate.raw_output if candidate else None,
+                raw_output=candidate.output if candidate else None,
                 generated_specification=(
                     f"cases/{_safe_segment(case_id)}/generated-specification.yaml"
                     if case_id in generated
