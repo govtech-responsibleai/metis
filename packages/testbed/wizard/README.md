@@ -795,6 +795,19 @@ Each metric compares this information:
 | Grader | Exact Grader FQN and arguments for matched Criteria |
 | Task | Scenario, Persona, Behaviour references, fixtures, and execution settings |
 
+The scorer makes the pairings of the Profile levels in four steps.
+
+1. The text of an item is its name, a line break, and its description. The parent of the item
+   is not in the text.
+2. The embedding model gets one request for each text. The similarity of two items is the
+   cosine of their two vectors, limited to the range from 0 to 1.
+3. The scorer selects the one-to-one pairing with the highest total similarity (the Hungarian
+   method). It pairs Features across the Specification, Expected Behaviours inside each paired
+   Feature, and Criteria inside each paired Expected Behaviour.
+4. A pairing needs no minimum similarity. Each item of the smaller side gets a partner, also
+   when no item of the other side is close to it. The similarity threshold removes these
+   pairings later.
+
 Each level score is the sum of matched similarities divided by the larger item
 count. Missing or extra items lower the score. Higher scores mean closer agreement
 with the reference. Grader scores show `—` when the reference has no selected
@@ -995,7 +1008,7 @@ similarity of its two item texts is at or above the similarity threshold. A pers
 threshold from labels. Until then, a run reports no Profile recall and no Profile precision.
 
 ```bash
-# Write a queue of about 50 pairings from one or more saved runs.
+# Write a queue of pairings from one or more saved runs. Without --size, it is a sample of 50.
 uv run metis-testbed similarity-queue packages/testbed/results/metis-wizard/<version>/<run>
 
 # Label the queue in the tab "Similarity pairs".
@@ -1160,9 +1173,15 @@ like a validated result.
   reference item cannot match a generated item that Wizard put under another parent.
 - One threshold applies to the three levels. The table of the errors for each level shows
   whether one level has more errors than the others.
-- The error rate is the rate on the labelled sample. The sample takes equal parts from the
-  similarity range, so the rate over all the pairings of a run can differ.
-- The sample has only pairings of the scorer. The labels cannot show a reference item and a
+- When the queue is a sample, the error rate is the rate on that sample. The sample takes
+  equal parts from the similarity range, so the rate over all the pairings of a run can differ.
+- The threshold is proposed from the labels, and its error rate is counted on the same labels.
+  The error rate on new pairings can be higher.
+- The person sees the parent of each item as context. The scorer does not use the parent, so
+  the person can decide from information that the similarity does not have.
+- The labels of one annotator do not show how much two annotators agree.
+- A run does not record its interview model. The version name of the run is the only record.
+- The queue has only pairings of the scorer. The labels cannot show a reference item and a
   generated item that are the same item and that the scorer did not pair.
 
 ## Maintain reference cases
