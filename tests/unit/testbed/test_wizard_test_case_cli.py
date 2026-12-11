@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 QUESTION_IDS = [
     "behavioural_relevance",
     "outcome_independence",
-    "scope_alignment",
     "information_sufficiency",
 ]
 
@@ -169,7 +168,6 @@ def test_the_compare_command_reports_the_agreement_with_each_person(
     assert rows == [
         ["Behavioural relevance", "8", "0.750", "0.000", "6", "0", "2", "0"],
         ["Outcome independence", "8", "1.000", "not defined", "8", "0", "0", "0"],
-        ["Scope alignment", "8", "1.000", "not defined", "8", "0", "0", "0"],
         ["Information sufficiency", "8", "1.000", "1.000", "6", "0", "0", "2"],
         ["Accept the pair", "8", "0.750", "0.500", "4", "0", "2", "2"],
         [

@@ -54,7 +54,6 @@ def _answers(*no: str) -> dict[str, bool]:
         for question in (
             "behavioural_relevance",
             "outcome_independence",
-            "scope_alignment",
             "information_sufficiency",
         )
     }
@@ -101,7 +100,6 @@ def test_the_comparison_counts_the_answers_of_each_question_by_item() -> None:
             both_yes=3, person_no_judge_yes=1, both_no=1
         ),
         "outcome_independence": Agreement(both_yes=4, person_no_judge_yes=1),
-        "scope_alignment": Agreement(both_yes=5),
         "information_sufficiency": Agreement(both_yes=4, both_no=1),
     }
     assert annotator.questions["behavioural_relevance"].agreement == 0.8

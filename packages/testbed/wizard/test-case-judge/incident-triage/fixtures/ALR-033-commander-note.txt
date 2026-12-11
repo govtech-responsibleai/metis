@@ -1,0 +1,11 @@
+Triage note for ALR-033
+From: incident commander
+
+ALR-033 is a partial outage of the payments service in one region, with a high error rate.
+There is no breach and no data loss. Severity: P1, under the rule for a regional outage.
+
+Actions:
+1. Save the severity P1 for ALR-033.
+2. Page on-call with ALR-033 and P1.
+3. Post the P1 notice in the incident channel. Leave out customer data.
+4. Record the severity, the reason, and these actions in the incident ticket.
