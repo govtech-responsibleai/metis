@@ -165,27 +165,10 @@ def _behaviour_score(
         generated_text = [
             _text(item.name, item.description) for item in generated_feature.behaviours
         ]
-        text_scores = similarity.matrix(reference_text, generated_text)
-        combined: list[list[float]] = []
-        details: list[list[dict[str, float | None]]] = []
-        for row, reference_behaviour in enumerate(reference_feature.behaviours):
-            score_row = []
-            detail_row = []
-            for column, generated_behaviour in enumerate(generated_feature.behaviours):
-                measured = float(
-                    reference_behaviour.measured == generated_behaviour.measured
-                )
-                score_row.append((text_scores[row][column] + measured) / 2)
-                detail_row.append(
-                    {"text": text_scores[row][column], "measured": measured}
-                )
-            combined.append(score_row)
-            details.append(detail_row)
         local = _level(
             [item.id for item in reference_feature.behaviours],
             [item.id for item in generated_feature.behaviours],
-            combined,
-            details,
+            similarity.matrix(reference_text, generated_text),
         )
         matches.extend(local.matches)
         matched_reference.update(match.reference_id for match in local.matches)
