@@ -74,5 +74,10 @@ packages/wizard/docs/
 # Generated testbed evaluation results.
 /packages/testbed/results/
 
+# Human labels and their queues are held-out data. See "Labels stay out of the
+# repository" in packages/testbed/wizard/README.md.
+/packages/testbed/wizard/annotations/*.labels.jsonl
+/packages/testbed/wizard/annotations/*.queue.json
+
 # Generated embeddings are local caches.
 /packages/testbed/**/*.embeddings.json
