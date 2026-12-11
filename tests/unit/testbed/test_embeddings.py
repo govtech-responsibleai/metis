@@ -28,7 +28,7 @@ from metis.testbed.wizard.embeddings import (
     read_specification,
     text_hash,
 )
-from metis.testbed.wizard.evaluation import OneShotInteraction, run_evaluation
+from metis.testbed.wizard.evaluation import SkippedInterview, run_evaluation
 
 EVALS = Path(__file__).resolve().parents[3] / "packages/testbed/wizard/cases"
 
@@ -329,7 +329,7 @@ def test_evaluation_saves_embeddings_and_metric_reports(
             config_path=config, results_root=tmp_path / "results", target_version="test"
         ),
         target=Target(),
-        interaction=OneShotInteraction(),
+        interaction=SkippedInterview(),
     )
     assert record.cases[0].error is None
     assert record.cases[0].completed

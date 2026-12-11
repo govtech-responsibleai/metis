@@ -20,7 +20,7 @@ from metis.testbed.wizard.contracts import (
 )
 from metis.testbed.wizard.evaluation import (
     MetisWizardTarget,
-    OneShotInteraction,
+    SkippedInterview,
     compare_versions,
     run_evaluation,
 )
@@ -85,9 +85,7 @@ class ReferenceTarget:
         )
 
     def respond(self, state: WizardState, response: object) -> WizardState:
-        raise AssertionError(
-            "The one-shot interaction must not answer the first request."
-        )
+        raise AssertionError("A skipped Interview must not answer the first request.")
 
     def end(self, state: WizardState) -> WizardState:
         return WizardState(
@@ -173,7 +171,7 @@ def test_one_command_records_every_configured_case(
             target_version="v1.0.1",
         ),
         target=target,
-        interaction=OneShotInteraction(),
+        interaction=SkippedInterview(),
         similarity=ExactSimilarity(),
         clock=lambda: now,
         on_progress=progress.append,
@@ -245,7 +243,7 @@ def test_one_broken_case_does_not_stop_the_other_cases(tmp_path: Path) -> None:
             target_version="v1",
         ),
         target=target,
-        interaction=OneShotInteraction(),
+        interaction=SkippedInterview(),
         similarity=ExactSimilarity(),
         clock=lambda: datetime(2026, 10, 15, tzinfo=UTC),
     )
@@ -268,7 +266,7 @@ def test_saved_versions_compare_the_latest_execution(
                 target_version=version,
             ),
             target=target,
-            interaction=OneShotInteraction(),
+            interaction=SkippedInterview(),
             similarity=ExactSimilarity(),
             clock=lambda day=day: datetime(2026, 10, day, tzinfo=UTC),
         )
@@ -329,7 +327,7 @@ def test_structured_failure_is_saved_with_diagnostic_specification(
             target_version="failure",
         ),
         target=FailingTarget(),
-        interaction=OneShotInteraction(),
+        interaction=SkippedInterview(),
         similarity=ExactSimilarity(),
     )
     for case in record.cases:
@@ -355,7 +353,7 @@ def test_incomplete_interview_keeps_scores_without_claiming_completion(
             target_version="incomplete",
         ),
         target=IncompleteTarget(),
-        interaction=OneShotInteraction(),
+        interaction=SkippedInterview(),
         similarity=ExactSimilarity(),
     )
     assert all(
@@ -371,10 +369,10 @@ def test_incomplete_interview_keeps_scores_without_claiming_completion(
     [[], [("loan-rules.md", "A loan lasts three weeks.")]],
     ids=["without a Document", "with a Document"],
 )
-def test_one_shot_on_the_metis_target_ends_with_a_finished_specification(
+def test_a_skipped_interview_on_the_metis_target_ends_with_a_finished_specification(
     documents: list[tuple[str, str]],
 ) -> None:
-    candidate = OneShotInteraction().run(
+    candidate = SkippedInterview().run(
         MetisWizardTarget(ScriptedInterviewer()),
         WizardInput(
             case_id="library-helpdesk",

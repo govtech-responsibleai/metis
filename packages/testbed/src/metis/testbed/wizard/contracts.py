@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 class InteractionMode(StrEnum):
     """How a user or agent moves through a Wizard Interview."""
 
-    ONE_SHOT = "one-shot"
+    SKIPPED = "skipped"
     GYM = "gym"
 
 

@@ -23,7 +23,7 @@ from metis.testbed.wizard.embeddings import main as embed_folder
 from metis.testbed.wizard.evaluation import (
     LEVELS,
     MetisWizardTarget,
-    OneShotInteraction,
+    SkippedInterview,
     compare_versions,
     detect_target_version,
     gym_run_folder,
@@ -133,7 +133,7 @@ def wizard(
                 target_version=version,
             ),
             target=MetisWizardTarget(interviewer),
-            interaction=OneShotInteraction(),
+            interaction=SkippedInterview(),
             on_progress=show_progress,
         )
     table = Table(title=f"Wizard evaluation · {record.target_version}")

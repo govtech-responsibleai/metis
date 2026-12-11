@@ -185,10 +185,10 @@ class MetisWizardTarget:
         return self._state(result)
 
 
-class OneShotInteraction:
+class SkippedInterview:
     """Start an Interview and immediately ask the Target to finish it."""
 
-    mode = InteractionMode.ONE_SHOT
+    mode = InteractionMode.SKIPPED
 
     def run(self, target: WizardTarget, evidence: WizardInput) -> Candidate:
         events: list[InteractionEvent] = []
@@ -710,7 +710,7 @@ def compare_versions(
 __all__ = [
     "MetisWizardTarget",
     "MissingCaseInput",
-    "OneShotInteraction",
+    "SkippedInterview",
     "compare_versions",
     "detect_target_version",
     "gym_run_folder",
