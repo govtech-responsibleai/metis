@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field, field_validator
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, turns
+from metis.core.trace_processing import Handoff, Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
 from metis.library.scope import SCOPE_DEFINITIONS
@@ -92,7 +92,9 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
         if not any(
-            call.agent for turn in turns(input.traces) for call in turn.tool_calls
+            isinstance(event, Handoff)
+            for turn in turns(input.traces)
+            for event in turn.events
         ):
             return GradingOutput.skipped(
                 "The session records no agent delegation, so there is no coordination "
