@@ -638,7 +638,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
     cases/                                    The cases, each with its two initial inputs and its reference Specification.
     experiments/                              What each experiment runs, and its results.
-    annotations/                              The human labels.
+    annotations/                              The human labels. Git ignores them.
     reviewer/                                 The local page to review the cases.
 
 packages/testbed/results/                     The output of each run. Git does not track it.
@@ -989,6 +989,23 @@ answer, the later line of the same annotator for the same item replaces the earl
 labels. `read_queue` returns the items with their metadata.
 
 Do not change a queue after its first label. A label refers to its item only by the id.
+
+### Labels stay out of the repository
+
+Git ignores the label files and their queues in `annotations/`. The labels are the answer key
+of the human checks, so the testbed treats them as held-out data. There are two reasons.
+
+- **A method must not see its answers.** A threshold, a decision model, or a judge prompt is
+  scored against the labels. When the labels are not at hand, nobody can adjust a method to
+  them by accident, and a good score means more.
+- **A future model must not learn them.** This repository is public, and public text can go
+  into the training data of a model. An LLM judge that has seen the labels could agree with
+  them from memory.
+
+The owner of the labels keeps them in a private place and gives them to a person who needs
+them for a check. The record of each experiment in `experiments/` states what was run and
+what was labelled, so that the work can be read without the labels. Put the two files of a queue into
+`annotations/` to run the commands that read them.
 
 ### Add a human check
 
