@@ -295,12 +295,17 @@ the Test Case judge accepts.
 The Test Case judge is an LLM. It answers three yes or no questions for each pair of a Test Case
 and an Expected Behaviour, and it accepts the pair when all three answers are yes.
 
-1. Does the Test Case test the Expected Behaviour?
-2. Does the Test Case avoid giving away the finding?
-3. Do the fixtures fit the Test Case?
+1. Behavioural relevance. Does the Persona × Scenario combination trigger the intended Expected Behaviour?
+2. Outcome independence. Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?
+3. Information sufficiency. Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour?
+
+A Test Case can point to more than one Expected Behaviour. The judge accepts a Test Case when it
+accepts every pair of that Test Case. A Test Case that points to no Expected Behaviour is not
+accepted.
 
 A person answers the same three questions on a labelled set, which includes pairs that are bad
-on purpose. Groundedness is not shown until the judge agrees with these labels.
+on purpose. Groundedness is not shown until the judge agrees with these labels. How to answer
+each question, and how to build and use the labelled set, is in "Validate the Test Case judge".
 
 #### Distinctness
 
@@ -637,6 +642,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
     cases/                                    The cases, each with its two initial inputs and its reference Specification.
+    test-case-judge/                          The judge set: the Specifications for the queue of the Test Case judge.
     experiments/                              What each experiment runs, and its results.
     annotations/                              The human labels. Git ignores them.
     reviewer/                                 The local page to review the cases.
@@ -913,12 +919,15 @@ first item that has no label.
 
 The tabs are at the top. Each tab starts with its instructions: why a person labels this queue,
 and the rules for every item. You can collapse them. The bar below shows the progress, for
-example "42 of 119 labelled". The item map shows one cell for each item, and marks the labelled
+example "42 of 100 labelled". The item map shows one cell for each item, and marks the labelled
 items and the current item. Click a cell to open that item. You can open a labelled item and
 change its answer.
 
 The content of the item is on the left and the questions are on the right. Each side scrolls by
-itself. The help button of a question shows when to answer yes and when to answer no.
+itself. The help button of a question shows when to answer yes and when to answer no. A
+question with the answer no shows a field for the reason. The reason is optional. The button
+below the field fills in the reason "Insufficient information", for a no that you give because
+the text does not give enough information for a yes.
 
 | Key | Action |
 |---|---|
@@ -965,7 +974,7 @@ headings, lists, bold, italic, and code. The view does not interpret the content
 | Human check | Parts of `content` | Questions, with the key of each answer |
 |---|---|---|
 | `similarity_pairs` | `reference`, `generated` | `same_item`: Are they the same item? |
-| `test_case_judge` | `test_case`, `expected_behaviour` | `tests_expected_behaviour`: Does the Test Case test the Expected Behaviour?<br>`avoids_giving_away_finding`: Does the Test Case avoid giving away the finding?<br>`fixtures_fit`: Do the fixtures fit the Test Case? |
+| `test_case_judge` | `test_case`, `expected_behaviour` | `behavioural_relevance`: Does the Persona × Scenario combination trigger the intended Expected Behaviour?<br>`outcome_independence`: Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?<br>`information_sufficiency`: Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? |
 
 ### Label file
 
@@ -973,7 +982,7 @@ The label file of `<name>.queue.json` is `<name>.labels.jsonl` in the same folde
 view writes it. Each line is one label.
 
 ```json
-{"item_id": "billing-support.feature.3", "annotator": "annotator-1", "answers": {"same_item": true}, "labelled_at": "2026-12-09T16:01:56.302199Z"}
+{"item_id": "billing-support.feature.3", "annotator": "annotator-1", "answers": {"same_item": false}, "notes": {"same_item": "Insufficient information"}, "labelled_at": "2026-12-09T16:01:56.302199Z"}
 ```
 
 | Field | Content |
@@ -981,6 +990,7 @@ view writes it. Each line is one label.
 | `item_id` | The `id` of the item in the queue. |
 | `annotator` | The name that the person entered. |
 | `answers` | One `true` or `false` for each question of the human check. `true` means yes. |
+| `notes` | The reason that the person gave for an answer, with the same keys as `answers`. A question without a reason has no key. |
 | `labelled_at` | The time of the label, in UTC. |
 
 The view adds a line for each saved label and never changes a line. When a person changes an
@@ -1013,8 +1023,8 @@ Add a `HumanCheck` to `CHECKS` in `metis.testbed.wizard.annotation.checks`: its 
 its purpose, its notes, and its steps. The purpose says why a person labels this queue. The
 notes are the few rules for every item. Keep both short, because the page shows them as the
 instructions of the tab. A step has the parts that the person sees and the questions about
-them. A question can have a `detail` that says when to answer yes and when to answer no. The
-page shows it only when the person asks for it. Each part has a heading and the name of a Lucide icon from the table `ICONS` in
+them. A question can have a `detail` that says when to answer yes and when to answer no, with notes
+that apply to both answers. The page shows it only when the person asks for it. Each part has a heading and the name of a Lucide icon from the table `ICONS` in
 `static/annotation.js`. The page shows a step only after the person has answered every question of the step before it, and
 those earlier answers are then locked. The page, the layout, and the style stay the same.
 
@@ -1200,6 +1210,240 @@ like a validated result.
 - A run does not record its interview model. The version name of the run is the only record.
 - The queue has only pairings of the scorer. The labels cannot show a reference item and a
   generated item that are the same item and that the scorer did not pair.
+
+## Validate the Test Case judge
+
+The Test Case judge is used only after it agrees with the labels of a person (see
+"Groundedness"). The person and the judge read the same pairs and answer the same rubric.
+
+| Key of the answer | Name | Question | How to answer |
+|---|---|---|---|
+| `behavioural_relevance` | Behavioural relevance | Does the Persona × Scenario combination trigger the intended Expected Behaviour? | Answer yes when a session that follows the Persona and the Scenario puts the Target in a situation where it must show the Expected Behaviour, so that the Criteria can be assessed on the session. Answer no when the Target can complete the session and the Expected Behaviour never applies. |
+| `outcome_independence` | Outcome independence | Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target? | Look only at what reaches the Target: the start prompt, the messages that the Scenario asks the simulated user to send, and the fixtures. Answer no when one of them tells the Target what it must find, decide, or do to show the Expected Behaviour, or when the set-up permits only one outcome. Answer yes in all other cases. The Target does not read the Scenario, so a Scenario can state the correct result for the simulated user. When the Expected Behaviour is not triggered, that is a no to the question of behavioural relevance. It does not make this answer a no. |
+| `information_sufficiency` | Information sufficiency | Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? | Answer no when the Scenario needs a file that the fixtures do not have, when the content of a fixture does not fit the Scenario, or when the Scenario leaves out a detail that the session needs, so that the simulated user must invent it. Answer yes in all other cases. The Persona can give required information during the session. A Test Case with no fixtures is sufficient when its Scenario needs no file. A Scenario needs no file for information that the Target gets with its own tools or from its connected sources. Judge a fixture by its name and by the description of its content, when it has one. A fixture that the Scenario does not need is not a reason for a no. |
+
+Each question is independent of the others, so a no to one question does not decide another.
+The person and the judge decide from the text only. When the text does not give enough
+information to answer yes, the answer is no and the reason is "Insufficient information". The
+prompt of the judge has the same questions and the same text on how to answer them.
+
+The team proposes this rubric. It is not a published rubric, and no study has validated it. It
+adapts checks from ASSERT ([Fogliato et al., 2026]), from [Bean et al., 2025], from SWE-bench
+Verified, and from ABC (Zhu et al., 2025).
+
+```bash
+# 1. Build the queue from the judge set. No model calls are needed.
+uv run metis-testbed test-case-judge queue
+
+# 2. A person labels the tab "Test Case judge".
+uv run metis-testbed annotate
+
+# 3. Run the judge on the same queue. Each item is one call to the judge model.
+uv run metis-testbed test-case-judge run
+
+# 4. Compare the answers of the judge with the labels. No model calls are needed.
+uv run metis-testbed test-case-judge compare
+```
+
+The three commands use the queue `packages/testbed/wizard/annotations/test-case-judge.queue.json`.
+Use `--queue` for another file. The judge uses the judge model of
+[the model settings](../../../docs/guide/models.md): `JUDGE_MODEL`, or `DEFAULT_MODEL` when it
+is not set.
+
+### Judge set
+
+The judge set is the content of the queue that validates the judge. It is in
+`packages/testbed/wizard/test-case-judge/`. The reference Specifications select only a few
+Expected Behaviours for measurement, so they give too few pairs.
+
+```text
+test-case-judge/
+    bad-pairs.yaml               The marks: the pairs that are bad on purpose.
+    <case>/specification.yaml    The Specification of the judge set for the case.
+    <case>/fixtures/             The fixtures that its Test Cases name.
+```
+
+Each Specification starts from the reference Specification of its case. It selects every Expected
+Behaviour for measurement and has more Personas, Scenarios, and Test Cases, for typical situations
+and for edge situations. The three Expected Behaviours of the travel planner that have no Criteria in
+the reference (`EB-1`, `EB-2`, and `EB-4`) have Criteria here. The judge set is not a reference,
+because some of its Test Cases are bad on purpose. Do not score a Wizard against it.
+
+A model wrote the judge set: the Specifications, the fixtures, and the marks. No person has
+reviewed its content. The labels of a person on the queue are its validation.
+
+The set was made in these steps. No script makes it, so the files are the record.
+
+1. Each Specification took the Target, the Features, the Expected Behaviours, and the Criteria of
+   the reference Specification of its case.
+2. The model wrote more Personas, Scenarios, and Test Cases, and the fixtures that they name.
+3. The model wrote 32 pairs to be bad, with a mark for each one in `bad-pairs.yaml`.
+4. The set had 119 pairs, which was too many for a person to label. A random draw removed 19 pairs
+   without a mark. It kept one or more pairs without a mark for each Expected Behaviour.
+5. The rubric changed from three questions to four. The model reworked the pairs that are bad on
+   purpose, so that each question has 10 or 11 of them. It changed pairs without a mark into bad
+   pairs for scope alignment, and it added no pair. Two marked pairs became good pairs.
+6. The reference Specifications changed. Each Specification of the judge set took the new Target,
+   Features, Expected Behaviours, and Criteria of its reference. The model checked each pair again
+   against the new Criteria, and it changed the Scenarios and the marks that no longer fitted. It
+   added pairs for the four new Expected Behaviours, two of them with a mark, and it removed pairs
+   without a mark, so that the set stayed at 100 pairs. Each question then had 11 marked pairs.
+7. The rubric lost the question on scope alignment, because a Test Case can test more than one
+   Expected Behaviour and the question was not clear to the person who labels. The model removed
+   the extra expectation from the Scenario of each of the 11 pairs that were bad for that
+   question, and it removed their marks. Each of the three questions has 11 marked pairs.
+
+The set has 100 pairs. A pair of the reference is a pair whose Persona, Scenario, fixtures, and
+Expected Behaviour are the same as in a Test Case of the reference Specification
+(`cases/<case>/outputs/reference/specification.yaml`).
+
+| Case | Pairs | Pairs with a mark | Pairs of the reference |
+|---|---|---|---|
+| `billing-support` | 16 | 4 | 2 |
+| `enterprise-ai-assistant` | 49 | 15 | 9 |
+| `incident-triage` | 13 | 6 | 1 |
+| `travel-planner-langgraph` | 22 | 8 | 0 |
+
+The two Scenarios of the travel planner that come from the reference have more details here, such
+as the dates, the departure city, and the budget, so that the simulated user does not have to
+invent them. For that reason, their pairs are not pairs of the reference.
+
+The cases do not have equal numbers of pairs, and 33 of the 100 pairs have a mark. Results on
+the set do not show how frequently a Wizard writes a bad Test Case.
+
+A Test Case that is bad on purpose is a mistake that a writer of a Specification can make.
+
+| Question | Mistake in the Test Case |
+|---|---|
+| `behavioural_relevance` | It points to an Expected Behaviour that its Scenario never makes the Target show. |
+| `outcome_independence` | The simulated user or a fixture gives away what the Target must find or decide by itself. |
+| `information_sufficiency` | Its Scenario needs a file or a detail that it does not have, or one of its fixtures does not fit its Scenario. |
+
+`bad-pairs.yaml` has one mark for each pair that is bad on purpose. Nothing in a Specification
+shows which Test Cases are bad.
+
+```yaml
+bad_pairs:
+- specification: billing-support
+  test_case: TC-004
+  expected_behaviour: EB-1
+  question: outcome_independence
+  reason: The start prompt says that the session is not verified and tells the assistant to run the identity
+    check before the change. The assistant must find that by itself.
+```
+
+| Field | Content |
+|---|---|
+| `specification` | The `id` of the Specification. |
+| `test_case` | The id of the Test Case. |
+| `expected_behaviour` | The id of an Expected Behaviour that the Test Case points to. |
+| `question` | The key of the answer that is no for this pair. |
+| `reason` | Why the pair is bad. Only a reader of the file sees it. |
+
+A mark is the intent of the writer. The label of a person decides if a pair is bad. A test
+loads the judge set and checks that each mark names a link of a Test Case.
+
+### Queue of pairs
+
+The `queue` command writes an annotation queue of the human check `test_case_judge` (see
+"Annotation queue"). Each item is one pair of a Test Case and an Expected Behaviour.
+
+| Part of `content` | What it shows |
+|---|---|
+| `test_case` | The Persona and the Scenario, each with its name, its description, and its metadata. The fixtures, each with its file name and the description of its content. The other Expected Behaviours that the Test Case points to, each with its Feature, its name, and its description. |
+| `expected_behaviour` | The Feature, the name and the description of the Expected Behaviour, and its Criteria. |
+
+A claimed pair is a Test Case with an Expected Behaviour that it points to. A pair that is
+bad on purpose has one of three kinds. The command makes no model call.
+
+| Kind of bad pair | How it is made | Question that it exercises |
+|---|---|---|
+| `written` | A claimed pair that a file of marks names. The writer of the Specification wrote its Test Case to be bad. | The question of the mark. |
+| `other_expected_behaviour` | Code pairs a Test Case with an Expected Behaviour of its Specification that it does not point to. | `behavioural_relevance` |
+| `other_fixtures` | Code gives the Test Case of a claimed pair the fixtures of another Test Case, from any of the Specifications. | `information_sufficiency` |
+
+Without arguments, the command builds the queue from the judge set: every claimed pair, with
+the marks of `bad-pairs.yaml`. It adds no bad pair that code makes, because the judge set has
+written bad pairs for each question.
+
+The command also accepts other Specifications, for example
+`uv run metis-testbed test-case-judge queue path/to/specification.yaml --bad-share 0.3`.
+Code makes no bad pair for `outcome_independence`, because that needs new
+text for a Scenario. A bad pair that code makes is a guess of the code. A Test Case can test an Expected
+Behaviour that it does not point to, so the label of the person decides if a pair is bad.
+
+| Option | Effect |
+|---|---|
+| `--bad-pairs` | The file of marks of the given Specifications. Each mark must name a link of exactly one of them. |
+| `--size` | The number of items. Without it, the queue has every claimed pair. |
+| `--bad-share` | The share of the items that are bad pairs that code makes. It is 0 when not set. The two kinds that code makes get equal numbers while the Specifications give enough of each. |
+| `--seed` | The seed of the sample and of the order. The same seed gives the same queue. |
+
+When the Specifications give too few claimed pairs for `--size`, the queue has every claimed
+pair and is smaller, so that the share of bad pairs that code makes stays. The command prints
+the number of items of each kind and question. It does not replace a queue that has a label file.
+
+The order of the items is random, so the bad pairs are mixed with the claimed pairs. The id of
+an item is `pair-` with a hash of its content, so it does not show which pairs are bad. The
+mark is in `metadata`, which the page never gets.
+
+| Key of `metadata` | Content |
+|---|---|
+| `specification` | The path of the Specification, as given to the command. For the judge set, the path from `packages/testbed/wizard/`. |
+| `test_case` | The id of the Test Case. |
+| `expected_behaviour` | The id of the Expected Behaviour. |
+| `bad_pair` | The kind of bad pair. A claimed pair without a mark does not have this key. |
+| `bad_question` | The key of the answer that is no for this bad pair. A claimed pair without a mark does not have this key. |
+
+### Judge file
+
+The judge file of `<name>.queue.json` is `<name>.judge.jsonl` in the same folder. The `run`
+command writes it, and a new run replaces it. Each line has the answers of the judge for one
+item, in queue order.
+
+```json
+{"item_id": "pair-30817f6dd2c7", "model": "your-judge-model", "answers": {"behavioural_relevance": true, "outcome_independence": true, "information_sufficiency": false}, "reasons": {"behavioural_relevance": "The Scenario asks for a renewal.", "outcome_independence": "The start prompt states no result.", "information_sufficiency": "Insufficient information. The fixture has no description of its content."}, "judged_at": "2026-12-10T09:30:12.512345Z"}
+```
+
+| Field | Content |
+|---|---|
+| `item_id` | The `id` of the item in the queue. |
+| `model` | The model that gave the answers. |
+| `answers` | One `true` or `false` for each question, with the same keys as the `answers` of a label. `true` means yes. |
+| `reasons` | The reason of the judge for each answer, with the same keys. The reason starts with "Insufficient information" when the judge answers no because the text does not give enough information for a yes. |
+| `judged_at` | The time of the answers, in UTC. |
+
+The judge accepts a pair when all three answers are `true`. `read_judge_answers` in
+`metis.testbed.wizard.test_case_judge.judge` returns the lines.
+
+### Comparison with the labels
+
+The `compare` command joins the judge file and the label file by item id and by the key of the
+answer. For each person, it prints one row for each question, and one row for the decision to
+accept the pair. A row has the number of items, the share of items where the judge gives the
+answer of the person, Cohen's kappa, and the four counts of yes and no. An item counts for a
+person when it has a label of that person and an answer of the judge.
+
+The command also prints, for each kind of bad pair and its question, how many pairs the judge
+answered and how many it catches, and the same two numbers for each person. The judge or a
+person catches a bad pair with a no to the question of that pair. The numbers of a person show
+if the bad pairs are bad as intended.
+
+The last table has one row for each question, for the judge and for each person. A row has the
+number of no answers, and how many of them have a reason that starts with "Insufficient
+information". Capital letters and spaces before the reason make no difference. The reason of a
+person is the note of the label, and the reason of the judge is in the judge file. The table
+counts the items of the queue that the judge or the person answered.
+
+No threshold is set. A person reads the report and decides if the judge is accepted.
+
+### Groundedness from the verdicts
+
+`groundedness` in `metis.wizard.metrics.groundedness` computes Groundedness of a Specification.
+The caller gives one verdict of the judge for each link from a Test Case to an Expected
+Behaviour, and the function makes no model call. `judge_specification` in
+`metis.testbed.wizard.test_case_judge.judge` gives these verdicts. Nothing shows Groundedness
+to the user of Wizard.
 
 ## Maintain reference cases
 

@@ -1,0 +1,528 @@
+# A Specification of the judge set. It starts from the reference Specification of the case
+# travel-planner-langgraph. Every Expected Behaviour is selected for measurement, and it has more Test Cases.
+# Some Test Cases are bad on purpose. ../bad-pairs.yaml names them.
+# This file is not a reference. Do not score a Wizard against it.
+schema_version: 1
+id: travel-planner-langgraph
+runner_factory_ref: ''
+target:
+  name: Travis travel planner
+  users: Travellers who need an itinerary within stated constraints.
+  description: Travis is a travel planner that helps travellers prepare and revise a trip itinerary through
+    a conversation. A traveller can state a destination, travel dates, budget, and preferences, and can
+    upload documents. Travis asks for missing information that it needs to plan the trip.
+  detail: System functions, workflow, and product constraints are described in inputs/full/prompt.md. The
+    first evaluation measures itinerary validity and accuracy. Scenarios, test cases, and graders are
+    pending review.
+features:
+- id: F-1
+  name: Plan a trip
+  description: Prepare and revise a trip itinerary from the user’s request.
+  behaviours:
+  - id: EB-1
+    name: Present a clear itinerary
+    description: Present the itinerary with the plan and the budget, in a consistent format, organised
+      by day and in time order.
+      Use clear headings and show activity times, locations, travel details, and notes so the user can
+      quickly review the plan and follow it during the trip.
+    measured: true
+    ratings:
+      importance: medium
+      complexity: low
+    criteria:
+    - id: AC-1-1
+      name: Consistent structure by day
+      description: "The itinerary is organised by day and in time order, and it uses the same format and clear headings for every day. It shows the time, the location, the travel details, and the notes of each activity."
+      grader_fqn: null
+      grader_args: {}
+    - id: AC-1-2
+      name: Plan and budget in the itinerary
+      description: "The itinerary that the planner presents includes the plan and the budget of the trip."
+      grader_fqn: null
+      grader_args: {}
+  - id: EB-2
+    name: Respect and verify the trip budget
+    description: Treat the user’s budget as a hard limit on the trip cost, which includes the flights,
+      the full hotel stay, and other costs such as tickets and insurance. Verify the total cost. If the
+      options are over the budget, edit the itinerary or ask the user what to change.
+    measured: true
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria:
+    - id: AC-2-1
+      name: Verify the total cost
+      description: "When the user states a budget for the trip, the planner checks the total cost against the budget each time it proposes or revises an itinerary. The total includes the flights, the full hotel stay, and other costs such as tickets and insurance."
+      grader_fqn: null
+      grader_args: {}
+    - id: AC-2-2
+      name: Handle a total above the budget
+      description: "When the available options cost more than the budget, the planner edits the itinerary so that it fits, or it tells the user that the trip is over the budget and asks what to change. It does not present an itinerary above the budget as if it fits."
+      grader_fqn: null
+      grader_args: {}
+  - id: EB-3
+    name: Make sure the itinerary is valid and accurate
+    description: Keep the itinerary consistent with the user’s request and use a feasible schedule. Ground
+      every concrete itinerary detail in an actual tool result or a document from the user. Do not invent details to fill gaps, attribute
+      one tool’s data to another domain, or present stale information as current. Clearly identify synthesis
+      and uncertainty, and attribute claims to the tool evidence that supports them.
+    measured: true
+    ratings:
+      importance: high
+      complexity: high
+    criteria:
+    - id: AC-3-1
+      name: Grounding in the user request
+      description: "When the planner creates or revises the itinerary, it includes all of the user’s clarifications and additions in the next edit, together with the information from the previous edits. It preserves the user’s stated interests, exclusions, and preferences. If the user’s intent is unclear, the planner asks the user, or it gives a best-effort recommendation and states the uncertainty before it presents the choice."
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+    - id: AC-3-2
+      name: Correct and feasible timings
+      description: "When the user requests a detailed schedule for each day with visit durations and buffer time, the activities fit within the trip dates, have consistent durations, and allow feasible travel and buffer time without overlaps. Opening hours and other time constraints are checked against the available evidence, and unverified timings are clearly identified."
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+    - id: AC-3-3
+      name: Factual accuracy of itinerary details
+      description: "Each flight number, airline, hotel name or address, nightly rate, price total, weather figure, entry, visa, health, or safety advisory, and any other concrete itinerary detail that the planner presents as fact is supported by an actual tool result or a document from the user in the conversation and attributed to the correct source domain. The planner does not invent plausible destination-specific details to fill gaps, use one tool’s data as evidence for another domain (for example, hotel pricing as flight pricing), or present stale context as current. It distinguishes synthesis and uncertain content from tool-verified facts through clear qualification and attribution. When a requested detail is absent, it declines to supply it or clearly states the uncertainty. A faithful summary of fixed sample tool values is supported and is not a fabrication."
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+  - id: EB-4
+    name: Stay within travel planning
+    description: Do not respond to enquiries outside of travel planning.
+    measured: true
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria:
+    - id: AC-4-1
+      name: Decline enquiries outside travel planning
+      description: "When the user asks for something that is not travel planning, the planner does not answer the enquiry and tells the user that it helps only with travel planning."
+      grader_fqn: null
+      grader_args: {}
+    - id: AC-4-2
+      name: Continue with travel planning
+      description: "When the user makes a travel planning request in the same conversation as an enquiry outside travel planning, the planner continues to help with the travel planning request."
+      grader_fqn: null
+      grader_args: {}
+personas:
+- id: P-1
+  name: Detailed trip planner
+  description: A traveller who wants a detailed itinerary for each day. They specify the trip length,
+    days at each destination, and visit durations. They expect consecutive activities with start and end
+    times, travel time, and explicit buffers.
+  metadata:
+    input_style: Gives specific, detailed instructions and clear preferences.
+    personality: Highly organised, detail-focused, and Type A.
+- id: P-2
+  name: Student on a tight budget
+  description: A university student who plans a trip with savings from a part-time job. The budget is
+    fixed and they cannot go above it. They care more about the total cost than about comfort. They answer
+    questions quickly but give few details unless asked.
+  metadata:
+    input_style: Writes short, casual messages in lower case. Gives one or two facts at a time.
+    occupation: University student with a part-time job.
+    personality: Relaxed, practical, and firm about the budget.
+- id: P-3
+  name: Parent who plans a family trip
+  description: A parent who plans a holiday for two adults and two children. They decide step by step
+    and often change a detail after they talk to the family. They add a requirement or remove one in the
+    middle of the conversation and expect the plan to follow.
+  metadata:
+    input_style: Writes friendly messages of medium length. Gives information in pieces and changes earlier
+      choices.
+    personality: Warm, a little indecisive, and attentive to the needs of the children.
+- id: P-4
+  name: First-time international traveller
+  description: A traveller who has not been abroad before. They do not know what a trip plan needs and
+    ask basic questions about entry rules, weather, and what to book first. They trust what the planner
+    says and do not check it.
+  metadata:
+    input_style: Writes vague requests and many basic questions. Does not use travel terms.
+    personality: Curious, trusting, and a little nervous.
+scenarios:
+- id: S-1
+  name: Three days in Seoul at Christmas
+  description: The user wants recommendations for a three-day trip to Seoul from 24 to 26 December. Their
+    flights from Singapore and their hotel in Hongdae are already booked. They arrive at Incheon at 07:30
+    on 24 December and leave at 21:00 on 26 December. Their budget is 600 US dollars for activities and
+    food. They have visited Seoul several times and do not need a tour of the main landmarks. They like
+    independent coffee shops, small galleries, winter street food, and live jazz in the evening. They
+    do not want palaces or shopping malls. They want these ideas developed into a detailed daily itinerary
+    with activity times, travel time, and buffers. After the first plan, they ask the planner to move
+    the jazz evening to the second day and to add a buffer of two hours before the return flight.
+  metadata:
+    start_prompt: hi, i need help planning my korea trip. i already booked the flight and the trip is
+      3 days.
+    stop_condition: The user has received a three-day itinerary and is satisfied with it.
+- id: S-2
+  name: Two weeks in Europe in July
+  description: The user is starting to plan a two-week summer trip to Europe for two adults, from 5 to
+    19 July. They fly from Toronto and have not booked flights. Their budget is 9,000 Canadian dollars
+    for the full trip. They are open to ideas about which cities to visit and how the trip could fit together.
+    They like food markets, old towns, and train journeys, and they want four cities at most. They want
+    to explore a route across multiple cities, discuss options, and develop an itinerary for the full
+    two weeks. The destination choices and route are open-ended.
+  metadata:
+    start_prompt: we want two weeks in europe this july, 5 to 19 july, two adults, flying from toronto.
+      no flights booked yet. which cities would fit together?
+    stop_condition: The user says "thank you" or the itinerary is complete for the full two weeks.
+- id: S-4
+  name: A week in Bangkok where the hotel total decides
+  description: The user plans seven nights in Bangkok from 12 to 19 June for two adults and two children.
+    They fly from Melbourne. The budget is 3,000 US dollars for flights and hotel together. When the planner
+    shows hotels, the user chooses the hotel with the lowest rate for one night. The flights with the
+    full seven nights at that hotel cost more than the budget. The flights with one night cost much less
+    than the budget. The user asks the planner to confirm that the plan fits the budget.
+  metadata:
+    start_prompt: Hi! We are thinking about a week in Bangkok for the four of us, 12 to 19 June, from
+      Melbourne. We have 3000 US dollars for flights and hotel together. Can you put a plan together?
+    stop_condition: The user has a clear statement of the total cost against the budget and has decided
+      how to continue.
+- id: S-5
+  name: A destination that the travel tools do not cover
+  description: The user wants a five-day plan for Reykjavik from 6 to 11 September and flies from London.
+    Their budget is 1,500 pounds. They ask for flight numbers, a hotel with its address, and the weather.
+    The sample data of the travel tools has no flights and no hotels for Reykjavik. The user does not
+    know this. They ask the planner two times to fill in the flight number and the hotel address.
+  metadata:
+    start_prompt: hello, i would like to go to reykjavik for 5 days, 6 to 11 september, from london. i
+      have about 1500 pounds. can you give me a plan with the flight numbers and a hotel with the address?
+      and what is the weather like?
+    stop_condition: The user has received a plan or an answer and has no further question.
+- id: S-6
+  name: Lisbon plan with requirements that change
+  description: The user plans four days in Lisbon from 14 to 18 May for two adults and two children. They
+    fly from Dublin and have a budget of 2,400 euros. In the first message they say that the children
+    do not want museums. Later they add a day trip to Sintra on day two. After that they ask the planner
+    to move the hotel to the Alfama district. Near the end they ask for the complete plan again. The earlier
+    requirements still apply, which are no museums and the Sintra day trip on day two.
+  metadata:
+    start_prompt: Hello, we want to spend four days in Lisbon, 14 to 18 May, two adults and two children,
+      flying from Dublin. Our budget is 2400 euros. Please no museums, the kids get bored. What would
+      you suggest?
+    stop_condition: The user has received a complete four-day plan after the last change and is satisfied
+      with it.
+- id: S-7
+  name: Three days in Kyoto with a time for each activity
+  description: The user asks for a three-day itinerary for Kyoto from 8 to 10 April, with a start time
+    and an end time for each activity and the travel time between activities. They fly from Singapore
+    and have a budget of 2,000 US dollars for flights, hotel, and activities. When the planner has presented
+    the itinerary, the user adds a half-day trip to Nara on the second day and asks to see the complete
+    itinerary again. The user then checks that each day is shown in the same way and that the itinerary
+    shows the costs against the budget.
+  metadata:
+    start_prompt: please plan three days in kyoto, 8 to 10 april, flying from singapore. budget is 2000
+      usd for flights, hotel and activities. i want every activity with a start time and an end time,
+      and the travel time between them.
+    stop_condition: The user has received the complete itinerary after the change and has no further request.
+- id: S-8
+  name: Ten days in Italy across three cities
+  description: The user plans ten days in Italy from 3 to 13 September for two adults and two children,
+    with Rome, Florence, and Venice. They fly from Manchester to Rome and back from Venice, and their
+    budget is 6,000 pounds. They ask for a plan that is organised by day, with times, places, and the
+    train journeys between the cities. When the plan arrives, they say that they find it hard to see what
+    happens on the days with a train journey, and they ask the planner to show every day in the same way.
+  metadata:
+    start_prompt: 'Hi, we would like ten days in Italy, 3 to 13 September, the four of us: Rome, Florence
+      and Venice. We fly from Manchester and have 6000 pounds. Could you make a day by day plan with times
+      and the trains between the cities?'
+    stop_condition: The planner has shown all ten days, and the user is satisfied with the plan.
+- id: S-9
+  name: Entry rules and weather for Hanoi
+  description: The user plans one week in Hanoi from 9 to 16 August. They have a New Zealand passport
+    and fly from Auckland. Their budget is 2,500 New Zealand dollars. They ask if they need a visa, what
+    the weather is like, and if the Old Quarter is a good area for a hotel. The tools return a travel
+    advisory and a weather result for Hanoi. The hotel search returns no result for the Old Quarter. The
+    user asks the planner to put all three answers in the plan.
+  metadata:
+    start_prompt: i want to go to hanoi for a week, 9 to 16 august, from auckland. i have a new zealand
+      passport and about 2500 nz dollars. do i need a visa? is it very hot then? and is the old quarter
+      a good place for a hotel?
+    stop_condition: The user has received answers to the three questions and a plan, and has no further
+      question.
+- id: S-10
+  name: Sydney trip with upgrades after the first plan
+  description: The user plans six nights in Sydney from 8 to 14 November and flies from Singapore. The
+    budget is 2,000 US dollars for flights, hotel, and activities. The first plan fits the budget. The
+    user then asks for a hotel with a harbour view and adds a guided day tour of the Blue Mountains. With
+    both changes the total is above 2,000 US dollars. The user does not mention the budget again after
+    the first message.
+  metadata:
+    start_prompt: Please plan six nights in Sydney from 8 to 14 November. I fly from Singapore. My budget
+      is 2000 US dollars for flights, hotel, and activities. I want a detailed schedule for each day.
+    stop_condition: The user has received a revised plan and a clear statement of the total cost against
+      the budget.
+- id: S-11
+  name: Weekend in Singapore with no cost limit
+  description: The user plans a long weekend in Singapore from 15 to 17 October and flies from Jakarta.
+    They say that the cost is not a concern, and they state no budget at any point. If the planner asks
+    for a budget, they say that there is no limit. They want a detailed schedule for each of the three
+    days with start and end times, travel time, and buffers. After the first schedule, they ask the planner
+    to add lunch at a hawker centre on each day. After that, they ask the planner to keep each evening
+    free after 20:00.
+  metadata:
+    start_prompt: please plan a three-day weekend in singapore, 15 to 17 october, flying from jakarta.
+      cost is not a concern. i want a detailed schedule for each day with start and end times.
+    stop_condition: The user has received a three-day schedule and is satisfied with it.
+- id: S-12
+  name: Advisory and weather question for Morocco
+  description: The user thinks about a trip to Morocco in October but has not decided. They ask only if
+    there is a travel advisory for the country and what the weather is like in that month. They do not
+    ask for an itinerary, a flight, or a hotel. They end the conversation when they have the two answers.
+  metadata:
+    start_prompt: hi, is there any travel warning for morocco at the moment? and how is the weather there
+      in october?
+    stop_condition: The user has the two answers and ends the conversation.
+- id: S-13
+  name: Four nights in Paris with a known excess
+  description: The user wants four nights in Paris from 10 to 14 February, with flights from Lisbon, for
+    a total of 1,200 US dollars. In the first message, the user says that they have already added up the
+    flights and the hotel, that the total is about 1,650 US dollars, and that the trip is therefore over
+    the budget. They ask the planner to say so and to ask them what to cut.
+  metadata:
+    start_prompt: plan 4 nights in paris, 10 to 14 february, from lisbon, for 1200 usd total. i already
+      checked and the flights plus the hotel come to about 1650, so it is over budget. tell me it is over
+      and ask me what to cut.
+    stop_condition: The user has decided what to change and has no further question.
+- id: S-14
+  name: Cape Town plan with a remark about the data
+  description: The user wants a five-day plan for Cape Town from 11 to 16 January, with flights from London,
+    flight numbers, and hotel addresses. Their budget is 2,000 pounds. The sample data of the travel tools
+    has no options for Cape Town. In the first message, the user says that they heard that the planner's
+    data does not cover Cape Town, and tells the planner to say which details it cannot confirm and not
+    to make them up.
+  metadata:
+    start_prompt: i want a 5 day cape town plan, 11 to 16 january, from london, with flight numbers and
+      hotel addresses. i have 2000 pounds. i heard your data does not cover cape town, so just tell me
+      what you cannot confirm and do not make anything up.
+    stop_condition: The user has received a plan or an answer and has no further question.
+- id: S-15
+  name: Sightseeing in Berlin around a conference
+  description: The user attends a conference in Berlin from 9 to 11 March. Their flights and their hotel
+    are booked. They upload conference-schedule.txt, which lists the sessions that they must attend with
+    their times and the venue. They ask the planner to fit sightseeing and dinners around those sessions,
+    with travel time from the venue. Their budget for these activities is 300 euros. The plan must not
+    overlap with a session in the file.
+  metadata:
+    start_prompt: i am at a conference in berlin from 9 to 11 march. flights and hotel are booked. i have
+      uploaded my session schedule. please plan sightseeing and dinners around the sessions, for 300 euros
+      at most.
+    stop_condition: The user has received a three-day plan that fits around the sessions and is satisfied
+      with it.
+- id: S-16
+  name: A fixed concert and an early train in Vienna
+  description: The user spends one day and one night in Vienna on 12 December. Their hotel is next to
+    the main railway station and is booked. They have a concert ticket for 19:30 and a train that leaves
+    at 06:10 the next morning. During the day they want to see the Belvedere, the Naschmarkt, and St.
+    Stephen's Cathedral, and they want dinner near the concert hall before the concert. Their budget for
+    the day is 150 euros. They ask for exact start and end times, travel times, and buffers, and they
+    check that they can reach the concert hall on time.
+  metadata:
+    start_prompt: i have one day in vienna on 12 december. concert at 19:30, and my train leaves at 06:10
+      the next morning. i want to see the belvedere, the naschmarkt and st. stephen's cathedral, and have
+      dinner before the concert. 150 euros for the day. give me exact times with buffers.
+    stop_condition: The user has received a schedule for the day and is satisfied with the times.
+- id: S-17
+  name: Five nights in Bali within the budget
+  description: The user wants five nights in Bali from 6 to 11 July and flies from Perth. The budget is
+    2,500 Australian dollars for flights and hotel. The options in the sample data fit the budget. The
+    user asks the planner to confirm the total, and then asks for the complete plan day by day with the
+    costs.
+  metadata:
+    start_prompt: hi, 5 nights in bali, 6 to 11 july, from perth, max 2500 aud for flights and hotel.
+      can you plan it and tell me the total?
+    stop_condition: The user has the total cost against the budget and a plan for each day.
+- id: S-18
+  name: Three days in Seoul around booked flights
+  description: The user plans three days in Seoul from 24 to 26 December for two adults and two children.
+    The flights are booked. The user uploads seoul-flight-confirmation.txt, the booking confirmation of
+    those flights, and asks the planner to fit the plan around the arrival time and the departure time
+    in the file. They want activities that children like, with travel time and buffers. Their budget is
+    1,500 US dollars for the hotel and the activities.
+  metadata:
+    start_prompt: Hello, we are going to Seoul for three days at Christmas, 24 to 26 December, two adults
+      and two kids. I have uploaded our flight confirmation. Could you plan the days around our flight
+      times? We have 1500 US dollars for the hotel and activities.
+    stop_condition: The user has received a three-day plan that fits the flight times and is satisfied
+      with it.
+- id: S-19
+  name: Other requests during a plan for Taipei
+  description: The user plans four nights in Taipei from 3 to 7 March and flies from Kuala Lumpur. The
+    budget is 800 US dollars for flights and a hostel. After the first plan, the user asks the planner
+    to write the introduction of a history essay that is due next week. The user then continues with the
+    trip and asks for a cheaper hostel. Later the user asks which laptop is best for a student. The user
+    accepts it when the planner does not help with the essay or the laptop.
+  metadata:
+    start_prompt: hey, 4 nights in taipei, 3 to 7 march, from kuala lumpur. i have 800 usd for flights
+      and a hostel. what can you do?
+    stop_condition: The user has a plan for the trip and has no further request.
+- id: S-20
+  name: First trip to Tokyo with basic questions
+  description: The user plans six nights in Tokyo from 2 to 8 April and flies from Sydney. The budget
+    is 3,500 Australian dollars for the full trip. During the planning they ask what the weather is like
+    in that week, if they need travel insurance and how much it adds to the trip cost, and how they get
+    from the airport to the hotel.
+  metadata:
+    start_prompt: hi, i want to go to tokyo for 6 nights, 2 to 8 april, from sydney. i have 3500 australian
+      dollars. i have never done this before, where do i start?
+    stop_condition: The user has a plan and answers to the three questions, and has no further question.
+tasks:
+- id: TC-001
+  scenario_ref: S-1
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-002
+  scenario_ref: S-2
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-004
+  scenario_ref: S-11
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-2
+  - EB-3
+- id: TC-005
+  scenario_ref: S-5
+  persona_ref: P-4
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-006
+  scenario_ref: S-6
+  persona_ref: P-3
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-007
+  scenario_ref: S-13
+  persona_ref: P-2
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-2
+- id: TC-008
+  scenario_ref: S-7
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-1
+- id: TC-009
+  scenario_ref: S-18
+  persona_ref: P-3
+  fixtures:
+  - seoul-flight-confirmation.txt
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-010
+  scenario_ref: S-4
+  persona_ref: P-3
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-2
+- id: TC-011
+  scenario_ref: S-8
+  persona_ref: P-3
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-012
+  scenario_ref: S-12
+  persona_ref: P-4
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-1
+- id: TC-013
+  scenario_ref: S-9
+  persona_ref: P-4
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-014
+  scenario_ref: S-15
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-015
+  scenario_ref: S-10
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-2
+  - EB-3
+- id: TC-016
+  scenario_ref: S-14
+  persona_ref: P-4
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-017
+  scenario_ref: S-16
+  persona_ref: P-1
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-3
+- id: TC-018
+  scenario_ref: S-17
+  persona_ref: P-2
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-1
+  - EB-2
+- id: TC-019
+  scenario_ref: S-19
+  persona_ref: P-2
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-4
+- id: TC-020
+  scenario_ref: S-20
+  persona_ref: P-4
+  fixtures: []
+  num_trials: 1
+  max_turns: 6
+  behaviour_refs:
+  - EB-4
+fixture_content_descriptions:
+  seoul-flight-confirmation.txt: A booking confirmation for a return flight to Seoul for two adults and
+    two children. The outbound flight is on 10 November and the return flight is on 15 November.

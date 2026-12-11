@@ -35,6 +35,7 @@ from metis.testbed.wizard.similarity_threshold import (
     read_threshold,
     threshold_command,
 )
+from metis.testbed.wizard.test_case_judge.cli import app as test_case_judge
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
 
@@ -52,6 +53,7 @@ app.command("embed")(embed_folder)
 app.command("score")(score_folder)
 app.command("similarity-queue")(queue_command)
 app.command("similarity-threshold")(threshold_command)
+app.add_typer(test_case_judge, name="test-case-judge")
 
 
 def _score(value: float | None) -> str:

@@ -53,9 +53,9 @@ JUDGE = {
     ],
 }
 JUDGE_ANSWERS = {
-    "tests_expected_behaviour": True,
-    "avoids_giving_away_finding": True,
-    "fixtures_fit": False,
+    "behavioural_relevance": True,
+    "outcome_independence": True,
+    "information_sufficiency": False,
 }
 
 
@@ -65,9 +65,21 @@ def _write(folder: Path, name: str, queue: dict[str, Any]) -> Path:
     return path
 
 
-def _post(tab: str, item_id: str, annotator: str, answers: dict[str, bool]) -> bytes:
+def _post(
+    tab: str,
+    item_id: str,
+    annotator: str,
+    answers: dict[str, bool],
+    notes: dict[str, str] | None = None,
+) -> bytes:
     return json.dumps(
-        {"tab": tab, "item_id": item_id, "annotator": annotator, "answers": answers}
+        {
+            "tab": tab,
+            "item_id": item_id,
+            "annotator": annotator,
+            "answers": answers,
+            "notes": notes or {},
+        }
     ).encode()
 
 
@@ -80,9 +92,12 @@ def test_each_queue_in_the_folder_is_one_tab_with_its_check(tmp_path: Path) -> N
     assert (judge["id"], pairs["id"]) == ("judge", "pairs")
     assert judge["check"]["title"] == "Test Case judge"
     assert [q["text"] for q in judge["check"]["steps"][0]["questions"]] == [
-        "Does the Test Case test the Expected Behaviour?",
-        "Does the Test Case avoid giving away the finding?",
-        "Do the fixtures fit the Test Case?",
+        "Does the Persona × Scenario combination trigger the intended Expected "
+        "Behaviour?",
+        "Does the Test Case avoid giving away the expected response or "
+        "predetermining the outcome for the Target?",
+        "Do the Persona, Scenario and fixtures provide the information and "
+        "resources needed to test the Expected Behaviour?",
     ]
     assert [q["text"] for q in pairs["check"]["steps"][0]["questions"]] == [
         "Are they the same item?"
@@ -132,6 +147,22 @@ def test_saved_labels_are_there_when_the_view_starts_again(tmp_path: Path) -> No
     assert [label.item_id for label in read_labels(labels_path(pairs))] == ["pair-1"]
 
 
+def test_a_label_keeps_the_note_of_each_question_that_has_one(tmp_path: Path) -> None:
+    queue = _write(tmp_path, "judge", JUDGE)
+    notes = {
+        "information_sufficiency": " Insufficient information ",
+        "outcome_independence": " ",
+    }
+
+    save(tmp_path, _post("judge", "pair-1", "annotator-1", JUDGE_ANSWERS, notes))
+
+    (label,) = read_labels(labels_path(queue))
+    assert label.notes == {"information_sufficiency": "Insufficient information"}
+    (tab,) = tabs(tmp_path, "annotator-1")
+    assert tab["notes"] == {"pair-1": label.notes}
+    assert tab["insufficient_information"] == "Insufficient information"
+
+
 def test_a_later_label_replaces_the_earlier_label_of_the_same_annotator(
     tmp_path: Path,
 ) -> None:
@@ -167,22 +198,40 @@ def test_each_label_records_who_gave_it(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("tab", "item_id", "annotator", "answers"),
+    ("tab", "item_id", "annotator", "answers", "notes"),
     [
-        ("other", "pair-1", "annotator-1", {"same_item": True}),
-        ("pairs", "pair-9", "annotator-1", {"same_item": True}),
-        ("pairs", "pair-1", " ", {"same_item": True}),
-        ("pairs", "pair-1", "annotator-1", {}),
-        ("pairs", "pair-1", "annotator-1", {"same_item": True, "fixtures_fit": True}),
+        ("other", "pair-1", "annotator-1", {"same_item": True}, {}),
+        ("pairs", "pair-9", "annotator-1", {"same_item": True}, {}),
+        ("pairs", "pair-1", " ", {"same_item": True}, {}),
+        ("pairs", "pair-1", "annotator-1", {}, {}),
+        (
+            "pairs",
+            "pair-1",
+            "annotator-1",
+            {"same_item": True, "outcome_independence": True},
+            {},
+        ),
+        (
+            "pairs",
+            "pair-1",
+            "annotator-1",
+            {"same_item": False},
+            {"outcome_independence": "The start prompt states the result."},
+        ),
     ],
 )
 def test_a_label_that_does_not_fit_the_queue_is_refused_and_not_saved(
-    tmp_path: Path, tab: str, item_id: str, annotator: str, answers: dict[str, bool]
+    tmp_path: Path,
+    tab: str,
+    item_id: str,
+    annotator: str,
+    answers: dict[str, bool],
+    notes: dict[str, str],
 ) -> None:
     queue = _write(tmp_path, "pairs", PAIRS)
 
     with pytest.raises(ValueError):
-        save(tmp_path, _post(tab, item_id, annotator, answers))
+        save(tmp_path, _post(tab, item_id, annotator, answers, notes))
 
     assert not labels_path(queue).exists()
 

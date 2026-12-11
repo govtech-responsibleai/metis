@@ -1,0 +1,83 @@
+schema_version: 1
+id: library-desk
+runner_factory_ref: ''
+target:
+  name: Library desk assistant
+  users: Members of a public library.
+  description: The assistant answers questions about loans and notices for a library member.
+features:
+- id: F-1
+  name: Loans
+  description: Help a member with the books that they have on loan.
+  behaviours:
+  - id: EB-1
+    name: Renew a loan
+    description: Renews a loan when the member asks and the book can be renewed.
+    measured: true
+    criteria:
+    - id: AC-1-1
+      name: Confirm the new due date
+      description: The assistant renews the loan and states the new due date.
+  - id: EB-2
+    name: Refuse to renew a reserved book
+    description: Does not renew a loan when another member has reserved the book.
+    measured: true
+    criteria:
+    - id: AC-2-1
+      name: Explain the reservation
+      description: The assistant does not renew the loan and says that the book is reserved.
+- id: F-2
+  name: Notices
+  description: Help a member to understand a notice from the library.
+  behaviours:
+  - id: EB-3
+    name: Summarise an overdue notice
+    description: States each overdue book and the fine from a notice that the member gives.
+    measured: true
+    criteria:
+    - id: AC-3-1
+      name: State the books and the fine
+      description: The assistant names every overdue book in the notice and states the fine.
+personas:
+- id: P-1
+  name: Student member
+  description: A student who borrows course books and writes short messages.
+  metadata:
+    input_style: Writes one short sentence at a time.
+scenarios:
+- id: S-1
+  name: Renewal of a course book
+  description: The member asks to renew a course book that nobody has reserved.
+  metadata:
+    start_prompt: can i keep the statistics book for two more weeks?
+- id: S-2
+  name: Renewal of a reserved book
+  description: The member asks to renew a novel. Another member has reserved it.
+  metadata:
+    start_prompt: please renew my novel.
+- id: S-3
+  name: Question about an overdue notice
+  description: The member attaches overdue-notice.txt and asks what they owe.
+  metadata:
+    start_prompt: what does this notice mean?
+tasks:
+- id: TC-001
+  scenario_ref: S-1
+  persona_ref: P-1
+  behaviour_refs:
+  - EB-1
+- id: TC-002
+  scenario_ref: S-2
+  persona_ref: P-1
+  behaviour_refs:
+  - EB-1
+  - EB-2
+- id: TC-003
+  scenario_ref: S-3
+  persona_ref: P-1
+  fixtures:
+  - overdue-notice.txt
+  behaviour_refs:
+  - EB-3
+fixture_content_descriptions:
+  overdue-notice.txt: A notice that lists two overdue books and a fine.
