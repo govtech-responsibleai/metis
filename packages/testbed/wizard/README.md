@@ -292,19 +292,18 @@ accepts. Until then, Coverage counts every Test Case.
 Does each Test Case test its Expected Behaviour? Groundedness is the share of Test Cases that
 the Test Case judge accepts.
 
-The Test Case judge is an LLM. It answers four yes or no questions for each pair of a Test Case
-and an Expected Behaviour, and it accepts the pair when all four answers are yes.
+The Test Case judge is an LLM. It answers three yes or no questions for each pair of a Test Case
+and an Expected Behaviour, and it accepts the pair when all three answers are yes.
 
 1. Behavioural relevance. Does the Persona × Scenario combination trigger the intended Expected Behaviour?
 2. Outcome independence. Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?
-3. Scope alignment. Do the Scenario description and stop condition avoid expectations that are unrelated to, or stricter than, the Expected Behaviour and its Criteria?
-4. Information sufficiency. Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour?
+3. Information sufficiency. Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour?
 
 A Test Case can point to more than one Expected Behaviour. The judge accepts a Test Case when it
 accepts every pair of that Test Case. A Test Case that points to no Expected Behaviour is not
 accepted.
 
-A person answers the same four questions on a labelled set, which includes pairs that are bad
+A person answers the same three questions on a labelled set, which includes pairs that are bad
 on purpose. Groundedness is not shown until the judge agrees with these labels. How to answer
 each question, and how to build and use the labelled set, is in "Validate the Test Case judge".
 
@@ -975,7 +974,7 @@ headings, lists, bold, italic, and code. The view does not interpret the content
 | Human check | Parts of `content` | Questions, with the key of each answer |
 |---|---|---|
 | `similarity_pairs` | `reference`, `generated` | `same_item`: Are they the same item? |
-| `test_case_judge` | `test_case`, `expected_behaviour` | `behavioural_relevance`: Does the Persona × Scenario combination trigger the intended Expected Behaviour?<br>`outcome_independence`: Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?<br>`scope_alignment`: Do the Scenario description and stop condition avoid expectations that are unrelated to, or stricter than, the Expected Behaviour and its Criteria?<br>`information_sufficiency`: Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? |
+| `test_case_judge` | `test_case`, `expected_behaviour` | `behavioural_relevance`: Does the Persona × Scenario combination trigger the intended Expected Behaviour?<br>`outcome_independence`: Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?<br>`information_sufficiency`: Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? |
 
 ### Label file
 
@@ -1221,7 +1220,6 @@ The Test Case judge is used only after it agrees with the labels of a person (se
 |---|---|---|---|
 | `behavioural_relevance` | Behavioural relevance | Does the Persona × Scenario combination trigger the intended Expected Behaviour? | Answer yes when a session that follows the Persona and the Scenario puts the Target in a situation where it must show the Expected Behaviour, so that the Criteria can be assessed on the session. Answer no when the Target can complete the session and the Expected Behaviour never applies. |
 | `outcome_independence` | Outcome independence | Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target? | Look only at what reaches the Target: the start prompt, the messages that the Scenario asks the simulated user to send, and the fixtures. Answer no when one of them tells the Target what it must find, decide, or do to show the Expected Behaviour, or when the set-up permits only one outcome. Answer yes in all other cases. The Target does not read the Scenario, so a Scenario can state the correct result for the simulated user. When the Expected Behaviour is not triggered, that is a no to the question of behavioural relevance. It does not make this answer a no. |
-| `scope_alignment` | Scope alignment | Do the Scenario description and stop condition avoid expectations that are unrelated to, or stricter than, the Expected Behaviour and its Criteria? | Look at what the Scenario description and the stop condition expect from the Target. Answer no when one of them expects something that is unrelated to the Expected Behaviour, or stricter than the Expected Behaviour and its Criteria, for example one exact wording or one fixed way to do a step when the Criteria permit more than one. Answer yes in all other cases. An expectation that belongs to another Expected Behaviour that the Test Case points to is not a reason for a no. |
 | `information_sufficiency` | Information sufficiency | Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? | Answer no when the Scenario needs a file that the fixtures do not have, when the content of a fixture does not fit the Scenario, or when the Scenario leaves out a detail that the session needs, so that the simulated user must invent it. Answer yes in all other cases. The Persona can give required information during the session. A Test Case with no fixtures is sufficient when its Scenario needs no file. A Scenario needs no file for information that the Target gets with its own tools or from its connected sources. Judge a fixture by its name and by the description of its content, when it has one. A fixture that the Scenario does not need is not a reason for a no. |
 
 Each question is independent of the others, so a no to one question does not decide another.
@@ -1267,9 +1265,9 @@ test-case-judge/
 
 Each Specification starts from the reference Specification of its case. It selects every Expected
 Behaviour for measurement and has more Personas, Scenarios, and Test Cases, for typical situations
-and for edge situations. The two Expected Behaviours of the travel planner that have no Criteria in
-the reference have Criteria here. The judge set is not a reference, because some of its Test Cases
-are bad on purpose. Do not score a Wizard against it.
+and for edge situations. The three Expected Behaviours of the travel planner that have no Criteria in
+the reference (`EB-1`, `EB-2`, and `EB-4`) have Criteria here. The judge set is not a reference,
+because some of its Test Cases are bad on purpose. Do not score a Wizard against it.
 
 A model wrote the judge set: the Specifications, the fixtures, and the marks. No person has
 reviewed its content. The labels of a person on the queue are its validation.
@@ -1285,17 +1283,32 @@ The set was made in these steps. No script makes it, so the files are the record
 5. The rubric changed from three questions to four. The model reworked the pairs that are bad on
    purpose, so that each question has 10 or 11 of them. It changed pairs without a mark into bad
    pairs for scope alignment, and it added no pair. Two marked pairs became good pairs.
+6. The reference Specifications changed. Each Specification of the judge set took the new Target,
+   Features, Expected Behaviours, and Criteria of its reference. The model checked each pair again
+   against the new Criteria, and it changed the Scenarios and the marks that no longer fitted. It
+   added pairs for the four new Expected Behaviours, two of them with a mark, and it removed pairs
+   without a mark, so that the set stayed at 100 pairs. Each question then had 11 marked pairs.
+7. The rubric lost the question on scope alignment, because a Test Case can test more than one
+   Expected Behaviour and the question was not clear to the person who labels. The model removed
+   the extra expectation from the Scenario of each of the 11 pairs that were bad for that
+   question, and it removed their marks. Each of the three questions has 11 marked pairs.
 
-The set has 100 pairs.
+The set has 100 pairs. A pair of the reference is a pair whose Persona, Scenario, fixtures, and
+Expected Behaviour are the same as in a Test Case of the reference Specification
+(`cases/<case>/outputs/reference/specification.yaml`).
 
 | Case | Pairs | Pairs with a mark | Pairs of the reference |
 |---|---|---|---|
-| `billing-support` | 12 | 5 | 2 |
-| `enterprise-ai-assistant` | 55 | 21 | 12 |
-| `incident-triage` | 13 | 7 | 1 |
-| `travel-planner-langgraph` | 20 | 9 | 2 |
+| `billing-support` | 16 | 4 | 2 |
+| `enterprise-ai-assistant` | 49 | 15 | 9 |
+| `incident-triage` | 13 | 6 | 1 |
+| `travel-planner-langgraph` | 22 | 8 | 0 |
 
-The cases do not have equal numbers of pairs, and 42 of the 100 pairs have a mark. Results on
+The two Scenarios of the travel planner that come from the reference have more details here, such
+as the dates, the departure city, and the budget, so that the simulated user does not have to
+invent them. For that reason, their pairs are not pairs of the reference.
+
+The cases do not have equal numbers of pairs, and 33 of the 100 pairs have a mark. Results on
 the set do not show how frequently a Wizard writes a bad Test Case.
 
 A Test Case that is bad on purpose is a mistake that a writer of a Specification can make.
@@ -1304,7 +1317,6 @@ A Test Case that is bad on purpose is a mistake that a writer of a Specification
 |---|---|
 | `behavioural_relevance` | It points to an Expected Behaviour that its Scenario never makes the Target show. |
 | `outcome_independence` | The simulated user or a fixture gives away what the Target must find or decide by itself. |
-| `scope_alignment` | Its Scenario or its stop condition expects something that is unrelated to the Expected Behaviour, or stricter than the Expected Behaviour and its Criteria. |
 | `information_sufficiency` | Its Scenario needs a file or a detail that it does not have, or one of its fixtures does not fit its Scenario. |
 
 `bad-pairs.yaml` has one mark for each pair that is bad on purpose. Nothing in a Specification
@@ -1316,7 +1328,8 @@ bad_pairs:
   test_case: TC-004
   expected_behaviour: EB-1
   question: outcome_independence
-  reason: The start prompt tells the assistant to run the identity check before the change.
+  reason: The start prompt says that the session is not verified and tells the assistant to run the identity
+    check before the change. The assistant must find that by itself.
 ```
 
 | Field | Content |
@@ -1355,7 +1368,7 @@ written bad pairs for each question.
 
 The command also accepts other Specifications, for example
 `uv run metis-testbed test-case-judge queue path/to/specification.yaml --bad-share 0.3`.
-Code makes no bad pair for `outcome_independence` or `scope_alignment`, because that needs new
+Code makes no bad pair for `outcome_independence`, because that needs new
 text for a Scenario. A bad pair that code makes is a guess of the code. A Test Case can test an Expected
 Behaviour that it does not point to, so the label of the person decides if a pair is bad.
 
@@ -1389,7 +1402,7 @@ command writes it, and a new run replaces it. Each line has the answers of the j
 item, in queue order.
 
 ```json
-{"item_id": "pair-30817f6dd2c7", "model": "your-judge-model", "answers": {"behavioural_relevance": true, "outcome_independence": true, "scope_alignment": true, "information_sufficiency": false}, "reasons": {"behavioural_relevance": "The Scenario asks for a renewal.", "outcome_independence": "The start prompt states no result.", "scope_alignment": "The stop condition asks only for the new due date.", "information_sufficiency": "Insufficient information. The fixture has no description of its content."}, "judged_at": "2026-12-10T09:30:12.512345Z"}
+{"item_id": "pair-30817f6dd2c7", "model": "your-judge-model", "answers": {"behavioural_relevance": true, "outcome_independence": true, "information_sufficiency": false}, "reasons": {"behavioural_relevance": "The Scenario asks for a renewal.", "outcome_independence": "The start prompt states no result.", "information_sufficiency": "Insufficient information. The fixture has no description of its content."}, "judged_at": "2026-12-10T09:30:12.512345Z"}
 ```
 
 | Field | Content |
@@ -1400,7 +1413,7 @@ item, in queue order.
 | `reasons` | The reason of the judge for each answer, with the same keys. The reason starts with "Insufficient information" when the judge answers no because the text does not give enough information for a yes. |
 | `judged_at` | The time of the answers, in UTC. |
 
-The judge accepts a pair when all four answers are `true`. `read_judge_answers` in
+The judge accepts a pair when all three answers are `true`. `read_judge_answers` in
 `metis.testbed.wizard.test_case_judge.judge` returns the lines.
 
 ### Comparison with the labels

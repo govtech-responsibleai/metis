@@ -54,7 +54,6 @@ def _answers(*no: str) -> dict[str, bool]:
         for question in (
             "behavioural_relevance",
             "outcome_independence",
-            "scope_alignment",
             "information_sufficiency",
         )
     }
@@ -123,7 +122,6 @@ def test_the_comparison_counts_the_answers_of_each_question_by_item() -> None:
             both_yes=3, person_no_judge_yes=1, both_no=1
         ),
         "outcome_independence": Agreement(both_yes=4, person_no_judge_yes=1),
-        "scope_alignment": Agreement(both_yes=5),
         "information_sufficiency": Agreement(both_yes=4, both_no=1),
     }
     assert annotator.questions["behavioural_relevance"].agreement == 0.8
@@ -193,11 +191,9 @@ def test_the_no_answers_for_insufficient_information_are_counted_for_each_reader
     assert counts == {
         ("Test Case judge", "behavioural_relevance"): (1, 0),
         ("Test Case judge", "outcome_independence"): (0, 0),
-        ("Test Case judge", "scope_alignment"): (0, 0),
         ("Test Case judge", "information_sufficiency"): (1, 1),
         ("annotator-1", "behavioural_relevance"): (2, 1),
         ("annotator-1", "outcome_independence"): (1, 0),
-        ("annotator-1", "scope_alignment"): (0, 0),
         ("annotator-1", "information_sufficiency"): (1, 0),
     }
 
