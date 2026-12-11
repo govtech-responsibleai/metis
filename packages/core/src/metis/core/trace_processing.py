@@ -77,6 +77,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+from collections import Counter
 from datetime import datetime  # noqa: TC003
 from pathlib import Path
 from types import MappingProxyType
@@ -164,7 +165,8 @@ class Turn(BaseModel, frozen=True):
     target_errors: tuple[TargetError, ...]
     events: tuple[Event, ...] = ()
     """Everything between the user's message and the reply, in time order: system prompts,
-    model output, sub-agent handoffs, tool calls and errors on other observations."""
+    model output, tools a model chose, sub-agent handoffs, tool calls and errors on other
+    observations."""
 
     @property
     def trace_id(self) -> str:
@@ -172,10 +174,12 @@ class Turn(BaseModel, frozen=True):
 
 
 class ToolCallPart(BaseModel, frozen=True):
-    """A tool call the model asked for inside a message."""
+    """A tool the model chose, inside a message."""
 
     name: str
     arguments: dict[str, Any] | str | None = None
+    id: str | None = None
+    """The call's id, which the message holding its result gives as ``tool_call_id``."""
 
 
 class Message(BaseModel, frozen=True):
@@ -209,6 +213,24 @@ class Handoff(BaseModel, frozen=True):
     payload: Any
 
 
+class ToolChoice(BaseModel, frozen=True):
+    """A tool the model chose, in a ``GENERATION``'s output, when no ``TOOL`` observation
+    records the tool running.
+
+    The model chooses a tool, then the app runs it, which a ``ToolCall`` records. A choice is
+    not proof that the tool ran: a handoff to a sub-agent never runs, so it has no result. It
+    is not one of ``Turn.tool_calls``, so it is not counted as a tool call.
+    """
+
+    agent: str | None
+    name: str
+    arguments: dict[str, Any] | str | None
+    result: Any = None
+    """The result the app passed back to the model: the ``content`` of the ``role: tool``
+    message with the call's id, from a later ``GENERATION``'s input in the same trace.
+    ``None`` when no such message was found."""
+
+
 class ObservationError(BaseModel, frozen=True):
     """An error or warning Langfuse recorded on an observation that is not a tool call, such as
     a model call that the framework retried. The agent may never have seen it."""
@@ -220,7 +242,7 @@ class ObservationError(BaseModel, frozen=True):
     agent: str | None
 
 
-Event = SystemPrompt | ModelOutput | Handoff | ToolCall | ObservationError
+Event = SystemPrompt | ModelOutput | ToolChoice | Handoff | ToolCall | ObservationError
 """One thing the trace records in a turn, in time order."""
 
 
@@ -641,16 +663,23 @@ def render_session(
       A structured output that is not chat messages, such as a JSON action, is shown as the
       application recorded it. Output that repeats the reply or a sub-agent's answer is left
       out.
+    - ``Model (agent) called name: arguments`` for a tool the model chose in its output, when
+      no ``TOOL`` observation records the tool running. A choice is matched to a ``TOOL``
+      observation by name, so a call the trace records both ways is shown once, as a tool
+      call line.
     - ``Handoff to agent (from caller):`` and ``agent returned (to caller):`` for a sub-agent.
     - ``[error on TYPE name (agent): message]`` or ``[warning on …]`` for an error Langfuse
       recorded on an observation that is not a tool call.
 
     With ``tool_results``, each tool call line is followed by ``Tool result [status]: result``.
     The status is ``error`` or ``warning`` when Langfuse recorded that level on the call, with
-    the status message when there is one, else ``ok``. With ``max_chars``, an argument or
-    result longer than that ends in ``…[cut off]``. ``None`` cuts nothing, and the judge's
-    ``max_input_tokens`` limits the size. A ``Problem`` passes through unchanged, so a grader's
-    loop needs no branch for a turn that cannot be judged.
+    the status message when there is one, else ``ok``. A tool the model chose is followed by
+    ``Tool result: result`` when a later model call's input holds its result, with no status
+    because a result message records none, and by nothing when no result was found. Its
+    arguments are ``[unreadable: …]`` when they are neither a JSON object nor text. With
+    ``max_chars``, an argument or result longer than that ends in ``…[cut off]``. ``None``
+    cuts nothing, and the judge's ``max_input_tokens`` limits the size. A ``Problem`` passes
+    through unchanged, so a grader's loop needs no branch for a turn that cannot be judged.
     """
     if isinstance(turns, Problem):
         return turns
@@ -659,6 +688,21 @@ def render_session(
     for turn in turns:
         lines = [f"## Turn {turn.index + 1}", f"User: {_shown(turn.user)}"]
         for call in turn.events:
+            if isinstance(call, ToolChoice):
+                arguments = _shown_payload(
+                    Problem(
+                        kind="unsupported",
+                        detail="the arguments are neither a JSON object nor text",
+                    )
+                    if call.arguments is None
+                    else call.arguments,
+                    max_chars,
+                )
+                lines.append(f"Model{_by(call.agent)} called {call.name}: {arguments}")
+                if tool_results and call.result is not None:
+                    result = _shown_payload(call.result, max_chars)
+                    lines.append(f"Tool result: {result}")
+                continue
             if not isinstance(call, ToolCall):
                 lines.extend(_event_lines(call, shown_prompts, max_chars))
                 continue
@@ -1029,16 +1073,25 @@ def _content_text(content: object) -> str | None:
     return None
 
 
-def _openai_tool_calls(raw: object) -> tuple[ToolCallPart, ...]:
+def _tool_call_parts(raw: object) -> tuple[ToolCallPart, ...]:
+    """A message's ``tool_calls``, in OpenAI's shape (``id``, ``function.name``,
+    ``function.arguments``) or LangChain's (``id``, ``name``, ``args``)."""
     calls: list[ToolCallPart] = []
     for entry in raw if isinstance(raw, list) else []:
-        function = entry.get("function") if isinstance(entry, dict) else None
-        if isinstance(function, dict) and isinstance(function.get("name"), str):
-            arguments = function.get("arguments")
+        if not isinstance(entry, dict):
+            continue
+        function = entry.get("function")
+        if isinstance(function, dict):
+            name, arguments = function.get("name"), function.get("arguments")
+        else:
+            name, arguments = entry.get("name"), entry.get("args")
+        if isinstance(name, str):
+            call_id = entry.get("id")
             calls.append(
                 ToolCallPart(
-                    name=function["name"],
+                    name=name,
                     arguments=arguments if isinstance(arguments, (dict, str)) else None,
+                    id=call_id if isinstance(call_id, str) else None,
                 )
             )
     return tuple(calls)
@@ -1066,6 +1119,7 @@ def _message(raw: object) -> Message | None:
                 texts.append(part["content"])
             elif part.get("type") == "tool_call" and isinstance(part.get("name"), str):
                 arguments = part.get("arguments")
+                call_id = part.get("id")
                 known = True
                 calls.append(
                     ToolCallPart(
@@ -1073,6 +1127,7 @@ def _message(raw: object) -> Message | None:
                         arguments=arguments
                         if isinstance(arguments, (dict, str))
                         else None,
+                        id=call_id if isinstance(call_id, str) else None,
                     )
                 )
         if parts and not known:
@@ -1083,7 +1138,7 @@ def _message(raw: object) -> Message | None:
         if text is None:
             return None
         return Message(
-            role=role, text=text, tool_calls=_openai_tool_calls(raw.get("tool_calls"))
+            role=role, text=text, tool_calls=_tool_call_parts(raw.get("tool_calls"))
         )
     return None
 
@@ -1184,8 +1239,64 @@ def _events(
                     ),
                 )
             )
+    # Added after the other events, so the sort keeps a choice after the text that its
+    # model call wrote.
+    timed.extend(_tool_choices(trace, by_id))
     timed.sort(key=lambda entry: entry[0])
     return tuple(event for _, event in timed)
+
+
+def _tool_choices(
+    trace: Trace, by_id: dict[str, Observation]
+) -> list[tuple[tuple[bool, float], ToolChoice]]:
+    """The tools the trace's model calls chose that no ``TOOL`` observation records running,
+    each at the start time of the model call that chose it.
+
+    A choice and a ``TOOL`` observation are the same call when they have the same name, so
+    for each name the earliest choices are dropped, one for each ``TOOL`` observation with
+    that name. Names are compared rather than arguments or ids, because a ``TOOL``
+    observation often records its arguments in another form, such as Python syntax, and
+    rarely records the call's id.
+    """
+    generations = sorted(
+        (o for o in trace.observations if o.type == "GENERATION"),
+        key=lambda o: _when(o.start_time),
+    )
+    results: dict[str, Any] = {}
+    for observation in generations:
+        for raw in _raw_messages(observation.input):
+            call_id = raw.get("tool_call_id")
+            if raw.get("role") == "tool" and isinstance(call_id, str):
+                results[call_id] = raw.get("content")
+    recorded = Counter(o.name or "" for o in trace.observations if o.type == "TOOL")
+    choices: list[tuple[tuple[bool, float], ToolChoice]] = []
+    for observation in generations:
+        output = observation.output
+        messages = messages_of(output) if isinstance(output, (dict, list)) else ()
+        if isinstance(messages, Problem):
+            continue
+        for call in (
+            c for m in messages if m.role == "assistant" for c in m.tool_calls
+        ):
+            if recorded[call.name] > 0:
+                recorded[call.name] -= 1
+                continue
+            choice = ToolChoice(
+                agent=_agent_of(observation, by_id),
+                name=call.name,
+                arguments=call.arguments,
+                result=results.get(call.id) if call.id else None,
+            )
+            choices.append((_when(observation.start_time), choice))
+    return choices
+
+
+def _raw_messages(value: object) -> list[dict[str, Any]]:
+    """The message dicts in a generation's input, before they are read into ``Message``s,
+    which keep no ``tool_call_id``."""
+    if isinstance(value, dict):
+        value = value.get("messages")
+    return [m for m in value if isinstance(m, dict)] if isinstance(value, list) else []
 
 
 def _when(moment: datetime | None) -> tuple[bool, float]:

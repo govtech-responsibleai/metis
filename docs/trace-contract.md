@@ -133,7 +133,7 @@ Notes under a table add detail that does not fit in a cell.
 | T10 | MUST | Every generation records `usageDetails` with the `input` and `output` token counts that the model's provider returned for the call. | `usage_of()` | When no observation records usage, the resource-use graders return `errored`. When only some do, `usage_of()` sums those, so the total is too low. That case is the worse one, because nothing flags it. | Yes, when only some record it, or when the counts were estimated |
 | T11 | MUST | Every generation records the `model` it called. | `usage_of()`, which groups usage by model, and Langfuse's cost inference (T12) | That call's usage is grouped under no model, and Langfuse cannot infer its cost, which breaks T12. | Yes, for the grouping |
 | T12 | MUST | Every generation that records usage also has a cost, which METIS reads from `totalCost`. The application sends it, or Langfuse infers it. | `usage_of()`, into `Usage.cost` | When any counted call has tokens but no cost, the session's cost is unknown rather than a partial sum, and the monetary-cost grader returns `errored`. When a model definition prices only some of the usage keys sent, Langfuse prices those alone, so the cost is too low. | Yes, for partial pricing |
-| T13 | MUST | Each tool call is a `tool` observation. Its `input` is the call's arguments as a JSON object, and its `output` is the result. | `turns()`, into `Turn.tool_calls`; `tool_arguments()`; `tool_result()`; `tool_call_count()`; and `execution_step_count()` | A tool call recorded as a `span` is not shown to the judge and not counted, and graders that judge tool calls are skipped, as though the target made none. Arguments that are not a JSON object are shown as `[unreadable: …]`. | Yes, for a tool call recorded as a span |
+| T13 | MUST | Each tool call is a `tool` observation. Its `input` is the call's arguments as a JSON object, and its `output` is the result. | `turns()`, into `Turn.tool_calls`; `tool_arguments()`; `tool_result()`; `tool_call_count()`; and `execution_step_count()` | The tool call is not counted. Graders that check the tools that ran, such as robustness to tool failures, skip the session as though the target made none. Whether the judge sees the call depends on what else the trace records, as the note below explains. Arguments that are not a JSON object are shown as `[unreadable: …]`. | Yes, for a tool call recorded as a span |
 | T14 | SHOULD | A tool call nests under the `agent` or `span` observation that ran it, as a sibling of the generation that asked for it, and a generation nests under the agent that made it. | `turns()`, which names each step after its nearest enclosing `agent` observation | The transcript does not say which agent made a call. | |
 | T15 | SHOULD | Each sub-agent run is an `agent` observation nested under its caller, with the task it was given as `input` and what it returned as `output`. | `turns()`, which shows the run as `Handoff to …` and `… returned` lines; and `execution_step_count()` | The judge sees the sub-agent's steps but not the handoff, and the step count leaves out the run itself, though it still counts the steps inside it. | |
 | T16 | SHOULD | A generation records the tools the model was offered, as a `tools` list in its `input`, in OpenAI or Anthropic request format. | `tools_offered()`, which some judges are given as the list of available tools | Those judges know only the tools that were called. | |
@@ -177,6 +177,14 @@ Notes under a table add detail that does not fit in a cell.
   rather than on the application's code. Set up observability explains how to
   check it and add a model definition, in "Model prices in your Langfuse
   project".
+- *T13:* when the tool that ran is not recorded as a `tool` observation, what
+  the judge sees depends on the rest of the trace:
+  - *The tool chosen by the model is recorded,* in the `tool_calls` of the
+    generation that chose it. The judge sees the tool and its arguments as a
+    `Model … called …` line. It sees the result only when the app passed the
+    result back to the model in a later generation.
+  - *Nothing else is recorded,* for example when the tool that ran is a
+    `span`. The judge does not see the call at all.
 
 ### 3.4 Recommendations
 
@@ -210,6 +218,7 @@ The readers accept the shapes below. Anything else is reported as
 | A plain string | the root's `input` (T5) and `output` (T6); a generation's `output`; a tool's `output` |
 | `{"role", "content"}`, a list of these, or `{"messages": [...]}` of these, in OpenAI style. `content` is a string or a list of blocks, and blocks of type `text` are joined | the root's `input` and `output`; a generation's `input` (T9) and `output` |
 | `{"role", "parts": [...]}` or a list of these, in the OpenTelemetry GenAI style of `gen_ai.*.messages` | the same as the row above |
+| An assistant message's `tool_calls`, each in OpenAI style (`id`, `function.name`, `function.arguments`) or LangChain style (`id`, `name`, `args`), with each result as a `role: tool` message that has the call's `id` as `tool_call_id` | a generation's `output` for the calls, and a later generation's `input` in the same trace for the results (T13) |
 | A JSON object | the root's `output`, as a structured answer; a generation's `output`, as a structured action; a tool's `input` (T13) and `output` |
 | A JSON array that is not chat messages, such as a list of search hits | the root's `output`; a tool's `output` |
 
