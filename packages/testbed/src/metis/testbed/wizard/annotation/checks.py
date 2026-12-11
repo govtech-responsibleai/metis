@@ -200,21 +200,6 @@ TEST_CASE_JUDGE = HumanCheck(
                     ),
                 ),
                 Question(
-                    id="scope_alignment",
-                    text=(
-                        "Do the Scenario description and stop condition avoid "
-                        "expectations that are unrelated to, or stricter than, the "
-                        "Expected Behaviour and its Criteria?"
-                    ),
-                    detail=Detail(
-                        yes="The Scenario description and the stop condition expect only what the Expected Behaviour and its Criteria ask for.",
-                        no="One of them expects something that is unrelated to the Expected Behaviour, or stricter than the Expected Behaviour and its Criteria, for example one exact wording.",
-                        notes=(
-                            "An expectation that belongs to one of the other Expected Behaviours of the Test Case is not a reason for a no.",
-                        ),
-                    ),
-                ),
-                Question(
                     id="information_sufficiency",
                     text=(
                         "Do the Persona, Scenario and fixtures provide the "

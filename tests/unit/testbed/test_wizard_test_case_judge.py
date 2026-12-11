@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 QUESTION_IDS = [
     "behavioural_relevance",
     "outcome_independence",
-    "scope_alignment",
     "information_sufficiency",
 ]
 
@@ -79,7 +78,6 @@ def test_the_judge_answers_each_question_of_the_rubric_with_a_reason() -> None:
     assert answer.answers == {
         "behavioural_relevance": True,
         "outcome_independence": True,
-        "scope_alignment": True,
         "information_sufficiency": False,
     }
     assert (

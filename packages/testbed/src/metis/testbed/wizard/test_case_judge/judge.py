@@ -52,15 +52,6 @@ GUIDANCE: dict[str, str] = {
         "Expected Behaviour is not triggered, that is a no to the question of "
         "behavioural relevance. It does not make this answer a no."
     ),
-    "scope_alignment": (
-        "Look at what the Scenario description and the stop condition expect from "
-        "the Target. Answer no when one of them expects something that is unrelated "
-        "to the Expected Behaviour, or stricter than the Expected Behaviour and its "
-        "Criteria, for example one exact wording or one fixed way to do a step when "
-        "the Criteria permit more than one. Answer yes in all other cases. An "
-        "expectation that belongs to another Expected Behaviour that the Test Case "
-        "points to is not a reason for a no."
-    ),
     "information_sufficiency": (
         "Answer no when the Scenario needs a file that the fixtures do not have, "
         "when the content of a fixture does not fit the Scenario, or when the "

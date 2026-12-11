@@ -55,7 +55,6 @@ JUDGE = {
 JUDGE_ANSWERS = {
     "behavioural_relevance": True,
     "outcome_independence": True,
-    "scope_alignment": True,
     "information_sufficiency": False,
 }
 
@@ -97,8 +96,6 @@ def test_each_queue_in_the_folder_is_one_tab_with_its_check(tmp_path: Path) -> N
         "Behaviour?",
         "Does the Test Case avoid giving away the expected response or "
         "predetermining the outcome for the Target?",
-        "Do the Scenario description and stop condition avoid expectations that "
-        "are unrelated to, or stricter than, the Expected Behaviour and its Criteria?",
         "Do the Persona, Scenario and fixtures provide the information and "
         "resources needed to test the Expected Behaviour?",
     ]
@@ -154,7 +151,7 @@ def test_a_label_keeps_the_note_of_each_question_that_has_one(tmp_path: Path) ->
     queue = _write(tmp_path, "judge", JUDGE)
     notes = {
         "information_sufficiency": " Insufficient information ",
-        "scope_alignment": " ",
+        "outcome_independence": " ",
     }
 
     save(tmp_path, _post("judge", "pair-1", "annotator-1", JUDGE_ANSWERS, notes))
@@ -211,7 +208,7 @@ def test_each_label_records_who_gave_it(tmp_path: Path) -> None:
             "pairs",
             "pair-1",
             "annotator-1",
-            {"same_item": True, "scope_alignment": True},
+            {"same_item": True, "outcome_independence": True},
             {},
         ),
         (
@@ -219,7 +216,7 @@ def test_each_label_records_who_gave_it(tmp_path: Path) -> None:
             "pair-1",
             "annotator-1",
             {"same_item": False},
-            {"scope_alignment": "The stop condition asks for one exact wording."},
+            {"outcome_independence": "The start prompt states the result."},
         ),
     ],
 )
