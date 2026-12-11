@@ -701,7 +701,7 @@ Each metric compares this information:
 | Metric | Compared information |
 |---|---|
 | Feature | Name and description |
-| Expected Behaviour | Name, description, parent Feature, and measurement selection |
+| Expected Behaviour | Name and description within matched Features |
 | Criterion | Name and complete description within matched Behaviours |
 | Grader | Exact Grader FQN and arguments for matched Criteria |
 | Task | Scenario, Persona, Behaviour references, fixtures, and execution settings |
