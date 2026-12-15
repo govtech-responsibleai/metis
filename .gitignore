@@ -55,6 +55,7 @@ openspec/
 .codex/
 .agents/skills/*
 !.agents/skills/metis-frontend-style/
+!.agents/skills/check-eval-ready-observability/
 
 # Interviews, Specifications, Experiments, and the API store database (generated at runtime)
 /evaluations/
