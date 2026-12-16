@@ -138,3 +138,37 @@ def test_two_observations_sharing_an_id_log_a_warning() -> None:
     assert any(
         entry["log_level"] == "warning" and "same" in entry["event"] for entry in logs
     )
+
+
+def test_render_observation_shows_a_model_calls_menu_before_its_input() -> None:
+    tools = [
+        {"type": "function", "function": {"name": "search", "description": "Finds."}},
+        {"type": "function", "function": {"name": "answer"}},
+    ]
+    call = _tool(
+        "t1",
+        "call",
+        2,
+        type="GENERATION",
+        name="plan",
+        input={"messages": [{"role": "user", "content": "q"}], "tools": tools},
+        output="a",
+    )
+    selected = select_by_observation(turns((_trace("t1", call),)))
+    assert not isinstance(selected, Problem)
+    rendered = render_observation(selected["turn:1/observation:call"])
+    assert rendered.startswith(
+        "## Turn 1: GENERATION plan\n"
+        "Tools offered: search, answer\n"
+        "- search: Finds.\n"
+        "Input: "
+    )
+
+
+def test_render_observation_says_when_a_model_call_records_no_menu() -> None:
+    call = _tool("t1", "call", 2, type="GENERATION", name="plan", input="q")
+    selected = select_by_observation(turns((_trace("t1", call),)))
+    assert not isinstance(selected, Problem)
+    assert render_observation(selected["turn:1/observation:call"]) == (
+        "## Turn 1: GENERATION plan\nTools offered: not recorded\nInput: q\nOutput: found"
+    )

@@ -24,7 +24,6 @@ from metis.core.trace_processing import (
     Problem,
     find_fixtures,
     render_artifact,
-    tools_offered,
     turns,
 )
 from metis.library.grader import input_budget_error
@@ -36,7 +35,7 @@ from metis.library.text import NonEmptyText
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from metis.core.traces import GradingInput, Trace
+    from metis.core.traces import GradingInput
     from metis.library.grader import Grader, LLMSettings
 
 _UNTRUSTED = (
@@ -71,21 +70,10 @@ class ToolListArgs(BaseModel):
         default=(),
         description=(
             'Tool descriptions, such as "search(query): Searches the index", for when the '
-            "person writing the specification or the wizard knows them. When empty, the "
-            "grader reads the tools that the session offered."
+            "person writing the specification or the wizard knows them. The transcript "
+            "shows the tools each model call was offered either way."
         ),
     )
-
-    def tool_list(self, traces: Sequence[Trace]) -> tuple[str, ...]:
-        """The ``available_tools`` setting, or one line for each tool the session offered."""
-        if self.available_tools:
-            return self.available_tools
-        return tuple(
-            tool.name
-            + (f" ({tool.agent})" if tool.agent else "")
-            + (f": {tool.description}" if tool.description else "")
-            for tool in tools_offered(traces)
-        )
 
 
 def section(tag: str, items: Sequence[str]) -> str:
@@ -96,14 +84,62 @@ def section(tag: str, items: Sequence[str]) -> str:
     return f"\n\n<{tag}>\n{lines}\n</{tag}>"
 
 
-def available_tools_block(tools: Sequence[str], use: str) -> str:
-    """The ``<available_tools>`` block and how to use it, or a note that no tool list is given."""
-    if not tools:
-        return (
-            "\n\nNo tool list is given. Do not guess the names, parameters, or "
-            "behaviour of the agent's tools."
+_TOOL_MENUS = (
+    "\n\n<tool_menus>\n"
+    'The transcript shows the tools each model call was offered, as a "Tools offered to '
+    '<agent>:" line before what the call did, followed by a description of each tool the '
+    "first time it is offered. The line is repeated only when the menu changes, so the "
+    "latest line for an agent holds until the next one. Judge each choice against the "
+    "menu of the model call that made it, never against tools offered on another call. "
+    '"none" means the call was offered no tools. "not recorded" means the trace does not '
+    "say which tools were offered: work out the agent's options from its system prompts "
+    "and the actions in the transcript, and do not invent tools that neither shows. An "
+    "agent may also choose its actions through structured output, with its options "
+    "described in its system prompt."
+    "\n</tool_menus>"
+)
+
+_ONE_OBSERVATION_MENU = (
+    "\n\n<tool_menus>\n"
+    'The evidence is one observation. When it is a model call, a "Tools offered to '
+    '<agent>:" line before its input lists the tools the call was offered, followed by a '
+    "description of each tool that has one. Judge a choice against the menu of the model "
+    "call that made it, never against tools the agent may have been offered on another "
+    'call. "none" means the call was offered no tools. "not recorded" means the trace does '
+    "not say which tools were offered: work out the agent's options from the system prompt "
+    "and messages in the call's input. Any other observation shows no menu: work out the "
+    "options from its input and output. Do not invent tools that the evidence does not "
+    "show. An agent may also choose its actions through structured output, with its "
+    "options described in its system prompt."
+    "\n</tool_menus>"
+)
+
+
+def tool_menus_block(scope: Scope, available_tools: Sequence[str], use: str) -> str:
+    """How the judge reads the model calls' menus in the evidence, with the
+    ``<available_tools>`` block when the setting is given, and how to use them.
+
+    At the ``observation`` scope the evidence is one observation, from
+    ``render_observation``, which shows a menu only when the observation is a model call. At every other scope it is a transcript with a menu before each
+    call, from ``render_session``. The setting is the description of the agent's tools
+    that the person who set up the grader gave, so the menus still decide what each call
+    could choose from.
+    """
+    one_observation = scope == Scope.OBSERVATION
+    setting = ""
+    if available_tools:
+        where = (
+            "The menu in the evidence still decides"
+            if one_observation
+            else ("The menus in the transcript still decide")
         )
-    return section("available_tools", tools) + f"\n\n{use}"
+        setting = section("available_tools", available_tools) + (
+            "\n\nThe available_tools list above describes the agent's tools as the person "
+            "who set up this grader gave them. Use it for what each tool does and takes. "
+            f"{where} what each model call could choose from."
+        )
+    menus = _ONE_OBSERVATION_MENU if one_observation else _TOOL_MENUS
+    return menus + setting + f"\n\n{use}"
 
 
 def sources_block(scope: Scope, use: str) -> str:

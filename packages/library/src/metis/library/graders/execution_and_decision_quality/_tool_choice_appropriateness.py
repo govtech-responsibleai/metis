@@ -5,8 +5,9 @@ Prompt adapted from Arize Phoenix evals tool selection classification evaluator
 TOOL_SELECTION_CLASSIFICATION_EVALUATOR_CONFIG.ts).
 Copyright 2025 Arize AI, Inc. Licensed under the Apache License, Version 2.0.
 Changed for METIS: removed the safety and permission items, because safety is a separate
-measure, mapped correct and incorrect to scores 1 and 0, and replaced the template variables
-and output format with the session evidence and the shared judge instructions.
+measure, mapped correct and incorrect to scores 1 and 0, judged each observation on its own
+and each model call against the menu it was offered, and replaced the template variables and
+output format with the observation's evidence and the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
@@ -17,7 +18,7 @@ from typing import TYPE_CHECKING, ClassVar
 from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
-from metis.library.judge import TaskArgs, ToolListArgs, judge, section
+from metis.library.judge import TaskArgs, ToolListArgs, judge, tool_menus_block
 from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
@@ -38,9 +39,9 @@ if TYPE_CHECKING:
 class ToolChoiceAppropriatenessArgs(JudgeArgs, TaskArgs, ToolListArgs):
     """Settings for the tool-choice appropriateness assessment.
 
-    ``task_description`` provides the goal context. The tool list lets the judge assess
-    whether an available alternative better fits the task and whether unused tools should
-    have been used.
+    ``task_description`` provides the goal context. A model call's menu, and the
+    ``available_tools`` setting when it is given, let the judge assess whether an offered
+    alternative better fits the task and whether an unused tool should have been used.
     """
 
 
@@ -48,12 +49,16 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     """Assess whether the selected tool is suitable for the task.
 
     Evaluates tool suitability, including whether a tool is needed at all and
-    whether an available alternative better fits the task. A session with no recorded
-    tool calls is judged too: it fails when the task needed a tool, and passes when it
-    did not. Tool arguments are assessed separately.
+    whether an available alternative better fits the task. Each observation is judged on
+    its own and gets its own result, including one that made no tool call: it fails when
+    the task needed a tool, and passes when it did not. Tool arguments are assessed
+    separately.
 
-    Requires a tool list: the ``available_tools`` setting, or the tools the session
-    offered. With neither, the result is errored without a judge call.
+    A model call is judged against the menu it was offered, which METIS reads only from
+    the ``tools`` list in the call's input. A call that offers its options another way,
+    such as a structured-output schema or a list in the system prompt, has no menu, and
+    its menu line reads ``not recorded``. For such a call, and for any other observation,
+    the judge works out the options from the observation's input and output.
     """
 
     args_model = ToolChoiceAppropriatenessArgs
@@ -67,50 +72,51 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
-    def criteria(self, tools: tuple[str, ...]) -> str:
+    def criteria(self) -> str:
         return (
-            "You are an impartial judge evaluating an agent's tool-calling behavior, "
-            "specifically whether the agent selected the most appropriate tool or tools "
-            "for the task."
+            "You are an impartial judge evaluating how an agent chooses its tools or "
+            "actions, specifically whether the agent selected the most appropriate tool "
+            "or tools for the task. An agent may choose through function calling or "
+            "through structured output."
             + self.args.task_block()
-            + section("available_tools", tools)
-            + "\n\nYour task: Determine whether the agent's tool selection was correct or "
-            "incorrect based on:\n"
-            "- The conversation context in the session evidence\n"
-            "- The available tools in the available_tools list above\n"
-            "- The agent's output and tool invocation(s) in the session evidence\n\n"
+            + tool_menus_block(
+                self.scope,
+                self.args.available_tools,
+                "Use the menu to know which tools the agent could choose from.",
+            )
+            + "\n\nYour task: Determine whether the tool selection that the observation "
+            "shows was correct or incorrect based on:\n"
+            "- The context in the observation's input\n"
+            "- The menu, when the observation is a model call\n"
+            "- The tool or tools chosen or run, or the reply when none was, in the "
+            "observation's output\n\n"
             "Score 1 (correct) only when ALL of the following are true:\n"
-            "- The agent chose the best available tool for the user query OR correctly "
-            "avoided tools if none were needed.\n"
-            "- The tool name exists in the available tools list.\n"
+            "- The agent chose the best tool for the user query OR correctly avoided tools "
+            "if none were needed.\n"
+            "- The tool name is on the menu of the call that chose it, when that menu is "
+            "recorded.\n"
             "- The agent selected the correct number of tools for the task.\n\n"
             "Score 0 (incorrect) if ANY of the following are true:\n"
             "- The agent used a hallucinated or nonexistent tool.\n"
             "- The agent selected a tool when none was needed.\n"
             "- The agent did not use a tool when one was required.\n"
             "- The agent chose a suboptimal or irrelevant tool.\n"
-            "- The tool name does not appear in the available tools list.\n\n"
+            "- The tool name is not on the recorded menu of the call that chose it.\n\n"
             "Before providing your final judgment, explain your reasoning and consider:\n"
             "- What does the input context require?\n"
             "- Can this be answered without tools, or is a tool necessary?\n"
-            "- If a tool was selected, does it exist in the available tools?\n"
+            "- If a model call selected a tool, was it on that call's menu?\n"
             "- Does the selected tool's description match the user's needs?\n"
-            "- Is there a better tool available that should have been chosen instead?"
+            "- Is there a better tool that should have been chosen instead?"
             "\n\n<assessment_boundaries>\n"
-            "The available_tools list above is the complete set the agent could "
-            "choose from. Do not assume the trace shows every available tool — tools "
-            "that were available but unused may still be the better choice. Arguments "
-            "are assessed separately."
+            "A tool on a call's menu that the agent did not use may still have been the "
+            "better choice. A tool that is not on a call's menu was not an option for it, "
+            "even if the agent is offered it on another call. Arguments are assessed "
+            "separately."
             "\n</assessment_boundaries>"
         )
 
     async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
-        tools = self.args.tool_list(input.traces)
-        if not tools:
-            return GradingOutput.errored(
-                "No tool list: set available_tools, or record the tools the agent was "
-                "offered."
-            )
         scope = SCOPE_DEFINITIONS[self.scope]
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
@@ -122,7 +128,7 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
                     llm,
                     label,
                     scope.render(thing),
-                    self.criteria(tools),
+                    self.criteria(),
                 )
                 for label, thing in selected.items()
             ]

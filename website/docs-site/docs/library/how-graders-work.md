@@ -46,6 +46,43 @@ Each grader page lists its own settings. These also shape how a grader judges:
 
 An unknown setting, or a value that the grader does not support, stops the run before it starts.
 
+## How the tool graders see the tools on offer
+
+Four graders judge the agent's tool choices against the tools it could choose from:
+
+- [Tool choice appropriateness](tool-choice-appropriateness.mdx)
+- [Action choice appropriateness](action-choice-appropriateness.mdx)
+- [Tool argument correctness](tool-argument-correctness.mdx)
+- [Appropriate handling of capability limits](appropriate-handling-of-capability-limits.mdx)
+
+Each model call in your trace is a `GENERATION` observation. When your app uses function
+calling, it sends the model a `tools` list with the request, and Langfuse records that list in
+the observation's input. METIS reads it as the call's menu and shows it to the judge as one
+line before the call's input:
+
+```text
+Tools offered to coordinator: answer, clarify, route_rag
+```
+
+The judge grades each choice against the menu of the call that made it, so a tool offered only
+on another call does not count as an option.
+
+METIS reads the menu only from that `tools` list. When your agent picks its actions another
+way, there is no menu line, and the line reads `not recorded` instead. Two common cases are:
+
+- *Structured output*: the options are a JSON schema, such as an `action` field that must be
+  one of `answer`, `clarify` or `route_rag`.
+- *Options in the system prompt*: the prompt lists the actions, such as "Reply with one of:
+  answer, clarify, route_rag".
+
+The judge still sees those options, because the call's full input is shown below the menu
+line, and it is told to work out the options from the system prompt and messages there. This
+is less reliable than a recorded menu, because the judge relies on reading the input and METIS
+cannot check that a chosen action was one of the options. When you can, record the options as a
+`tools` list.
+
+The `available_tools` setting describes what each tool does. It never adds tools to a menu.
+
 ## How graders are used
 
 <FlowSteps>
@@ -67,7 +104,7 @@ Each result has one of four outcomes:
 | Passed | The score is at or above `threshold`. | The reply answers the user's question. |
 | Failed | The score is below `threshold`. | The reply ignores the user's question. |
 | Skipped | The criterion does not apply to the session. | A tool argument grader on a session with no tool calls. |
-| Errored | METIS could not grade the session. The evidence cannot be read or found, a setting is missing or not valid, or the judge call failed. | The session has no recorded turns. The tool list is not set. The model provider failed. |
+| Errored | METIS could not grade the session. The evidence cannot be read or found, a setting is missing or not valid, or the judge call failed. | The session has no recorded turns. The model provider failed. |
 
 Skipped and errored results have no score. They are not failures, and the report leaves them
 out of the pass rate. Each one has a reason that says why.
