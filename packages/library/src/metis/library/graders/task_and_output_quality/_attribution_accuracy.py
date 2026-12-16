@@ -18,7 +18,7 @@ from pydantic import Field
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class AttributionAccuracyArgs(JudgeArgs, TraceArgs):
     """Settings for the attribution-accuracy assessment.
 
     ``citation_required`` controls behaviour when no citations are found:
@@ -58,23 +58,28 @@ class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
 class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
     """Assess whether citations correctly identify evidence that supports claims.
 
-    The sources are the content the user gave the agent or the agent retrieved, and the
-    files the user gave the target. Claims can be supported but incorrectly cited. When
-    ``citation_required=True`` (default), missing citations is a scored failure. When False,
-    evidence with no citations is skipped, with the judge's reason. Correct source naming is
-    distinct from claim support. A session with no sources (only the reply, and no source
-    file) is left to the judge, which returns not applicable, so the result is skipped with
-    its reason.
+    The judge reads one reply. The sources are the content the user gave the agent or the
+    agent retrieved in that turn and the turns before it, and the files the user gave the
+    target. Claims can be supported but incorrectly cited. When ``citation_required=True``
+    (default), missing citations is a scored failure. When False, evidence with no citations
+    is skipped, with the judge's reason. Correct source naming is distinct from claim
+    support. A session with no sources (only the reply, and no source file) is left to the
+    judge, which returns not applicable, so the result is skipped with its reason.
+
+    The grader judges replies only. Citations inside a file the target produced are not
+    checked, because no target yet delivers cited documents as files. The evidence window
+    is cumulative because a reply can rightly cite a source from an earlier turn, and a
+    later turn cannot support it.
     """
 
     args_model = AttributionAccuracyArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.ATTRIBUTION_ACCURACY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

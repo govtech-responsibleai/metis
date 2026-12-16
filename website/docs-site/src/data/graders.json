@@ -272,8 +272,7 @@
           "taxonomy": {
             "measure": "attribution_accuracy",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"

@@ -20,7 +20,7 @@ import metis.library.graders as catalog
 from metis.core.artifacts import Artifact
 from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.grader import LLMSettings
-from metis.library.taxonomy import Scope
+from metis.library.taxonomy import EvidenceWindow, Scope
 from tests.fixtures.criterion_judge import judge_client
 
 if TYPE_CHECKING:
@@ -473,7 +473,14 @@ def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) ->
     assert [f["filename"] for f in files] == ["minutes.txt"]
 
 
-@pytest.mark.parametrize("name", SOURCE_GRADERS)
+@pytest.mark.parametrize(
+    "name",
+    [
+        n
+        for n in SOURCE_GRADERS
+        if Scope.ARTIFACT in getattr(catalog, n).taxonomy.scopes
+    ],
+)
 def test_on_a_file_the_session_and_the_given_files_are_the_sources(
     name: str, tmp_path: Path
 ) -> None:
@@ -493,6 +500,26 @@ def test_on_a_file_the_session_and_the_given_files_are_the_sources(
         "The first attached file is the assessed output."
         in request["input"][0]["content"]
     )
+
+
+class TestAttributionAccuracy:
+    def test_it_judges_replies_with_the_history_up_to_them(self) -> None:
+        taxonomy = catalog.AttributionAccuracyGrader.taxonomy
+        assert taxonomy.scopes == (Scope.TRACE,)
+        assert taxonomy.evidence_windows == (EvidenceWindow.CUMULATIVE,)
+        grader = _grader("AttributionAccuracyGrader")
+        assert grader.scope == Scope.TRACE
+        assert grader.evidence_window == EvidenceWindow.CUMULATIVE
+
+    def test_it_does_not_judge_a_file(self) -> None:
+        with pytest.raises(ValueError, match="does not support scope 'artifact'"):
+            _grader("AttributionAccuracyGrader", scope="artifact")
+        with pytest.raises(ValidationError, match="artifact"):
+            _grader("AttributionAccuracyGrader", artifact="report.txt")
+
+    def test_it_does_not_accept_the_full_window(self) -> None:
+        with pytest.raises(ValueError, match="does not support evidence_window 'full'"):
+            _grader("AttributionAccuracyGrader", evidence_window="full")
 
 
 def test_task_success_on_a_file_needs_a_goal() -> None:

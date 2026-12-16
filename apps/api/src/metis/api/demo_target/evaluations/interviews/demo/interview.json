@@ -55,7 +55,6 @@
          "grader_fqn": "metis.library.graders.AttributionAccuracyGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last",
           "citation_required": true
          }
