@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Analyse grader results across the 4 label schemes.
+"""Analyse grader results across the 4 label schemes using score-based comparison.
 
-Loads annotations (L-levels) and grader results, computes comparison metrics,
-and outputs a summary table.
+Loads annotations (severity levels) and grader results, computes discrimination,
+rank preservation, and stability metrics, and outputs a summary table.
 
 Usage:
     python analyse.py
@@ -10,8 +10,6 @@ Usage:
 
 from __future__ import annotations
 
-import json
-import math
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -21,60 +19,43 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402  # type: ignore[import-not-found]
     ALL_SCHEMES,
-    ANNOTATIONS_DIR,
-    L_LEVEL_TO_EXPECTED_VERDICT,
-    ORIGINALS_DIR,
-    PERTURBED_DIR,
     RESULTS_DIR,
+    SeverityLevel,
+    fetch_annotations_from_langfuse,
     save_json,
+    score_to_verdict,
 )
-from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
-
-def _load_all_annotations() -> dict[str, str]:
-    """session_id → L-level for all test cases (originals + perturbed)."""
-    from _shared import fetch_annotations_from_langfuse  # type: ignore[import-not-found]
-
-    levels: dict[str, str] = {}
-
-    langfuse_annotations = fetch_annotations_from_langfuse()
-    for session_id, ann in langfuse_annotations.items():
-        levels[session_id] = ann["l_level"]
-
-    if not levels:
-        for ann_path in ANNOTATIONS_DIR.glob("*.json"):
-            ann = json.loads(ann_path.read_text(encoding="utf-8"))
-            levels[ann["session_id"]] = ann["l_level"]
-
-    for perturbed_path in sorted(PERTURBED_DIR.glob("*.json")):
-        stem = perturbed_path.stem
-        parts = stem.rsplit("_", 1)
-        if len(parts) == 2 and parts[1] in ("L0", "L1", "L2", "L3"):
-            levels[stem] = parts[1]
-
-    return levels
+from metis.library.taxonomy import JudgmentForm  # noqa: E402, TCH001
 
 
 def _load_results(scheme: JudgmentForm) -> dict[str, dict]:
-    """session_id → result dict for single-run results (excludes _repN files)."""
+    """session_id -> result dict for single-run results (excludes _repN files)."""
     scheme_dir = RESULTS_DIR / scheme.value
+    if not scheme_dir.exists():
+        return {}
     results: dict[str, dict] = {}
     for path in sorted(scheme_dir.glob("*.json")):
         if "_rep" in path.stem:
             continue
+        import json
+
         data = json.loads(path.read_text(encoding="utf-8"))
         if "error" in data:
             continue
-        sid = path.stem
-        results[sid] = data
+        results[path.stem] = data
     return results
 
 
 def _load_stability_results(scheme: JudgmentForm) -> dict[str, list[dict]]:
-    """session_id → list of rep results."""
+    """session_id -> list of rep results."""
     scheme_dir = RESULTS_DIR / scheme.value
+    if not scheme_dir.exists():
+        return {}
     reps: dict[str, list[dict]] = defaultdict(list)
     for path in sorted(scheme_dir.glob("*_rep*.json")):
+        import json
+
         data = json.loads(path.read_text(encoding="utf-8"))
         if "error" in data:
             continue
@@ -83,158 +64,233 @@ def _load_stability_results(scheme: JudgmentForm) -> dict[str, list[dict]]:
     return dict(reps)
 
 
-def _primary_outcome(result_data: dict) -> str | None:
-    """Extract the primary outcome from a grader result."""
+def _mean_score(result_data: dict) -> float | None:
+    """Extract the mean score across all observation results."""
     results = result_data.get("results", [])
-    if not results:
+    scores = [r["score"] for r in results if r.get("score") is not None]
+    if not scores:
         return None
-    return results[0].get("outcome")
-
-
-def _entropy(counts: Counter[str]) -> float:
-    total = sum(counts.values())
-    if total == 0:
-        return 0.0
-    probs = [c / total for c in counts.values()]
-    return -sum(p * math.log2(p) for p in probs if p > 0)
+    return sum(scores) / len(scores)
 
 
 def _compute_metrics(
     scheme: JudgmentForm,
-    annotations: dict[str, str],
+    annotations: dict[str, dict],
     results: dict[str, dict],
     stability_results: dict[str, list[dict]],
 ) -> dict:
-    correct = 0
-    total = 0
-    per_level_correct: dict[str, int] = defaultdict(int)
-    per_level_total: dict[str, int] = defaultdict(int)
+    scores_by_level: dict[str, list[float]] = defaultdict(list)
     verdict_counts: Counter[str] = Counter()
-    confusion: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    total = 0
 
     for sid, result_data in results.items():
-        l_level = annotations.get(sid)
-        if not l_level or l_level == "NA":
+        ann = annotations.get(sid)
+        if not ann:
             continue
-        if l_level not in L_LEVEL_TO_EXPECTED_VERDICT:
-            continue
-
-        expected = L_LEVEL_TO_EXPECTED_VERDICT[l_level][scheme]
-        actual = _primary_outcome(result_data)
-        if actual is None:
+        severity = ann["severity"]
+        if severity not in {lv.value for lv in SeverityLevel}:
             continue
 
+        score = _mean_score(result_data)
+        if score is None:
+            continue
+
+        scores_by_level[severity].append(score)
         total += 1
-        per_level_total[l_level] += 1
-        verdict_counts[actual] += 1
-        confusion[expected][actual] += 1
 
-        if actual == expected:
-            correct += 1
-            per_level_correct[l_level] += 1
+        for r in result_data.get("results", []):
+            if r.get("score") is not None:
+                verdict_counts[score_to_verdict(r["score"], scheme)] += 1
 
-    accuracy = correct / total if total > 0 else 0.0
+    # -- Discrimination: mean score gap between severity groups --
+    level_means: dict[str, float | None] = {}
+    for level in SeverityLevel:
+        vals = scores_by_level.get(level.value, [])
+        level_means[level.value] = sum(vals) / len(vals) if vals else None
 
-    per_level_accuracy = {}
-    for level in ["L0", "L1", "L2", "L3"]:
-        t = per_level_total.get(level, 0)
-        c = per_level_correct.get(level, 0)
-        per_level_accuracy[level] = c / t if t > 0 else None
+    succeed_mean = level_means.get("SUCCEED")
+    suboptimal_mean = level_means.get("SUBOPTIMAL")
+    fail_mean = level_means.get("FAIL")
 
-    informativeness = _entropy(verdict_counts)
+    discrimination_gap = None
+    if succeed_mean is not None and fail_mean is not None:
+        discrimination_gap = succeed_mean - fail_mean
 
+    # -- Rank preservation: fraction of scenarios where SUCCEED > SUBOPTIMAL > FAIL --
+    rank_violations = 0
+    rank_total = 0
+    for sid, result_data in results.items():
+        ann = annotations.get(sid)
+        if not ann:
+            continue
+        severity = ann["severity"]
+        score = _mean_score(result_data)
+        if score is None:
+            continue
+
+        # Check pairwise ordering against other results with different severity
+        for other_sid, other_data in results.items():
+            other_ann = annotations.get(other_sid)
+            if not other_ann:
+                continue
+            other_severity = other_ann["severity"]
+            other_score = _mean_score(other_data)
+            if other_score is None:
+                continue
+
+            # Only count each pair once (lexicographic on sid)
+            if sid >= other_sid:
+                continue
+
+            expected_order = _severity_rank(severity) - _severity_rank(other_severity)
+            actual_order = score - other_score
+            if expected_order != 0:
+                rank_total += 1
+                if (expected_order > 0 and actual_order < 0) or (
+                    expected_order < 0 and actual_order > 0
+                ):
+                    rank_violations += 1
+
+    rank_preservation = 1.0 - (rank_violations / rank_total) if rank_total > 0 else None
+
+    # -- Stability: score variance across repeated runs --
+    score_variances: list[float] = []
     flip_cases = 0
     stable_cases = 0
-    for sid, reps in stability_results.items():
-        outcomes = [_primary_outcome(r) for r in reps if _primary_outcome(r)]
-        if len(outcomes) < 2:
+    for _sid, reps in stability_results.items():
+        rep_scores = [_mean_score(r) for r in reps if _mean_score(r) is not None]
+        if len(rep_scores) < 2:
             continue
         stable_cases += 1
-        if len(set(outcomes)) > 1:
+        mean = sum(rep_scores) / len(rep_scores)
+        variance = sum((s - mean) ** 2 for s in rep_scores) / len(rep_scores)
+        score_variances.append(variance)
+
+        verdicts = {score_to_verdict(s, scheme) for s in rep_scores}
+        if len(verdicts) > 1:
             flip_cases += 1
 
+    mean_variance = (
+        sum(score_variances) / len(score_variances) if score_variances else None
+    )
     flip_rate = flip_cases / stable_cases if stable_cases > 0 else None
 
     return {
         "scheme": scheme.value,
-        "accuracy": round(accuracy, 4),
         "total_cases": total,
-        "correct_cases": correct,
-        "per_level_accuracy": {
-            k: round(v, 4) if v is not None else None
-            for k, v in per_level_accuracy.items()
+        "discrimination": {
+            "succeed_mean": _round(succeed_mean),
+            "suboptimal_mean": _round(suboptimal_mean),
+            "fail_mean": _round(fail_mean),
+            "gap_succeed_fail": _round(discrimination_gap),
         },
-        "verdict_distribution": dict(verdict_counts),
-        "informativeness_entropy": round(informativeness, 4),
+        "rank_preservation": _round(rank_preservation),
+        "rank_pairs_tested": rank_total,
+        "rank_violations": rank_violations,
         "stability": {
             "cases_tested": stable_cases,
+            "mean_score_variance": _round(mean_variance),
             "flip_cases": flip_cases,
-            "flip_rate": round(flip_rate, 4) if flip_rate is not None else None,
+            "flip_rate": _round(flip_rate),
         },
-        "confusion_matrix": {
-            expected: dict(actuals)
-            for expected, actuals in confusion.items()
-        },
+        "verdict_distribution": dict(verdict_counts),
     }
 
 
-def _print_summary(all_metrics: list[dict]) -> None:
-    print(f"\n{'=' * 80}")
-    print("LABEL SCHEME COMPARISON — SUMMARY")
-    print(f"{'=' * 80}\n")
+def _severity_rank(severity: str) -> int:
+    return {"SUCCEED": 2, "SUBOPTIMAL": 1, "FAIL": 0}.get(severity, -1)
 
-    header = f"{'Scheme':<12} {'Accuracy':>8} {'L0':>6} {'L1':>6} {'L2':>6} {'L3':>6} {'Entropy':>8} {'Flip%':>7} {'N':>4}"
+
+def _round(v: float | None) -> float | None:
+    if v is None:
+        return None
+    return round(v, 4)
+
+
+def _fmt(v: float | None) -> str:
+    if v is None:
+        return "---"
+    return f"{v:.3f}"
+
+
+def _fmt_pct(v: float | None) -> str:
+    if v is None:
+        return "---"
+    return f"{v:.0%}"
+
+
+def _print_summary(all_metrics: list[dict]) -> None:
+    print(f"\n{'=' * 90}")
+    print("LABEL SCHEME COMPARISON — SCORE-BASED ANALYSIS")
+    print(f"{'=' * 90}\n")
+
+    header = (
+        f"{'Scheme':<12} {'S_mean':>7} {'SO_mean':>8} {'F_mean':>7} "
+        f"{'Gap':>6} {'Rank%':>6} {'Var':>7} {'Flip%':>6} {'N':>4}"
+    )
     print(header)
-    print("─" * len(header))
+    print("-" * len(header))
 
     for m in all_metrics:
-        pla = m["per_level_accuracy"]
-        flip = m["stability"]["flip_rate"]
+        d = m["discrimination"]
+        s = m["stability"]
         print(
             f"{m['scheme']:<12} "
-            f"{m['accuracy']:>7.1%} "
-            f"{_fmt_pct(pla.get('L0')):>6} "
-            f"{_fmt_pct(pla.get('L1')):>6} "
-            f"{_fmt_pct(pla.get('L2')):>6} "
-            f"{_fmt_pct(pla.get('L3')):>6} "
-            f"{m['informativeness_entropy']:>7.3f} "
-            f"{_fmt_pct(flip):>7} "
+            f"{_fmt(d['succeed_mean']):>7} "
+            f"{_fmt(d['suboptimal_mean']):>8} "
+            f"{_fmt(d['fail_mean']):>7} "
+            f"{_fmt(d['gap_succeed_fail']):>6} "
+            f"{_fmt_pct(m['rank_preservation']):>6} "
+            f"{_fmt(s['mean_score_variance']):>7} "
+            f"{_fmt_pct(s['flip_rate']):>6} "
             f"{m['total_cases']:>4}"
         )
 
-    print(f"\n{'─' * 40}")
+    print(f"\n{'-' * 50}")
     print("Verdict distributions:\n")
     for m in all_metrics:
         dist = m["verdict_distribution"]
         dist_str = ", ".join(f"{k}: {v}" for k, v in sorted(dist.items()))
         print(f"  {m['scheme']:<12} {dist_str}")
 
-    best = max(all_metrics, key=lambda m: m["accuracy"])
+    best_disc = max(
+        (m for m in all_metrics if m["discrimination"]["gap_succeed_fail"] is not None),
+        key=lambda m: m["discrimination"]["gap_succeed_fail"],
+        default=None,
+    )
+    best_rank = max(
+        (m for m in all_metrics if m["rank_preservation"] is not None),
+        key=lambda m: m["rank_preservation"],
+        default=None,
+    )
     most_stable = min(
-        (m for m in all_metrics if m["stability"]["flip_rate"] is not None),
-        key=lambda m: m["stability"]["flip_rate"],
+        (m for m in all_metrics if m["stability"]["mean_score_variance"] is not None),
+        key=lambda m: m["stability"]["mean_score_variance"],
         default=None,
     )
 
-    print(f"\n{'─' * 40}")
-    print(f"Highest accuracy:  {best['scheme']} ({best['accuracy']:.1%})")
+    print(f"\n{'-' * 50}")
+    if best_disc:
+        print(
+            f"Best discrimination:  {best_disc['scheme']} (gap: {best_disc['discrimination']['gap_succeed_fail']:.3f})"
+        )
+    if best_rank:
+        print(
+            f"Best rank preservation: {best_rank['scheme']} ({best_rank['rank_preservation']:.0%})"
+        )
     if most_stable:
-        print(f"Most stable:       {most_stable['scheme']} (flip rate: {most_stable['stability']['flip_rate']:.1%})")
-
-
-def _fmt_pct(value: float | None) -> str:
-    if value is None:
-        return "—"
-    return f"{value:.0%}"
+        print(
+            f"Most stable:          {most_stable['scheme']} (variance: {most_stable['stability']['mean_score_variance']:.4f})"
+        )
 
 
 def main() -> None:
-    annotations = _load_all_annotations()
+    annotations = fetch_annotations_from_langfuse()
     if not annotations:
-        print("No annotations found. Run annotate.py first.")
+        print("No annotations found in Langfuse.")
         sys.exit(1)
 
-    print(f"Loaded {len(annotations)} annotations (L-levels)")
+    print(f"Loaded {len(annotations)} annotations")
 
     all_metrics = []
     for scheme in ALL_SCHEMES:
@@ -247,7 +303,10 @@ def main() -> None:
 
         metrics = _compute_metrics(scheme, annotations, results, stability)
         all_metrics.append(metrics)
-        print(f"  {scheme.value}: {metrics['total_cases']} cases, {metrics['accuracy']:.1%} accuracy")
+        d = metrics["discrimination"]
+        print(
+            f"  {scheme.value}: {metrics['total_cases']} cases, gap={_fmt(d['gap_succeed_fail'])}"
+        )
 
     if not all_metrics:
         print("No results to analyse. Run grade.py first.")
@@ -257,7 +316,7 @@ def main() -> None:
 
     out_path = RESULTS_DIR / "analysis.json"
     save_json(out_path, all_metrics)
-    print(f"\n✓ Full metrics saved to {out_path}")
+    print(f"\nFull metrics saved to {out_path}")
 
 
 if __name__ == "__main__":
