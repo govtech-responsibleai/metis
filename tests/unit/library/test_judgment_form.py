@@ -218,7 +218,9 @@ class TestGraduatedVerdict:
     def test_each_verdict_maps_to_correct_score(
         self, verdict: GraduatedVerdict, expected_score: float
     ) -> None:
-        result = GraduatedJudgment(status="scored", verdict=verdict, reason="test reason")
+        result = GraduatedJudgment(
+            status="scored", verdict=verdict, reason="test reason"
+        )
         assert result.score == expected_score
 
     def test_score_is_overridden_by_verdict(self) -> None:
