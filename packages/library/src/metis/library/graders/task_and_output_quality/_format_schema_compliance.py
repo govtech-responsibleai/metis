@@ -11,7 +11,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs):
     """Settings for the format-and-schema-compliance assessment.
 
     At least one of ``format_requirements`` or ``json_schema_spec`` must be provided.
@@ -134,11 +134,15 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
     args_model = FormatSchemaComplianceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.FORMAT_AND_SCHEMA_COMPLIANCE,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM, GraderType.DETERMINISTIC),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(
+            EvidenceWindow.SINGLE,
+            EvidenceWindow.CUMULATIVE,
+            EvidenceWindow.FULL,
+        ),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

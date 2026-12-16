@@ -141,8 +141,8 @@ def system_and_evidence(request: dict[str, Any]) -> tuple[str, str]:
 
 
 def criteria_sent(grader_cls, **settings: Any) -> str:
-    _, [request] = grade(grader_cls, two_turn_session(), **settings)
-    system, evidence = system_and_evidence(request)
+    _, requests = grade(grader_cls, two_turn_session(), **settings)
+    system, evidence = system_and_evidence(requests[0])
     for value in settings.values():
         assert value not in evidence
     return system.split("<criteria>\n")[1].split("\n</criteria>")[0]
@@ -155,13 +155,19 @@ def test_declares_its_measure_and_scopes(grader_cls) -> None:
     )
     assert grader_cls.taxonomy.model_dump() == {
         "measure": MEASURES[grader_cls],
-        "scopes": (Scope.SESSION, Scope.SUBSESSION)
+        "scopes": (Scope.SUBSESSION,)
         if grader_cls in WITH_SUBSESSION
         else (Scope.SESSION,),
         "grader_types": (GraderType.LLM,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
-        "evidence_windows": (EvidenceWindow.FULL,),
+        "evidence_windows": (
+            EvidenceWindow.SINGLE,
+            EvidenceWindow.CUMULATIVE,
+            EvidenceWindow.FULL,
+        )
+        if grader_cls in WITH_SUBSESSION
+        else (EvidenceWindow.FULL,),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
 
@@ -170,7 +176,7 @@ def test_each_grader_sends_its_own_criteria() -> None:
     assert len({criteria_sent(grader_cls) for grader_cls in GRADERS}) == len(GRADERS)
 
 
-@pytest.mark.parametrize("grader_cls", GRADERS)
+@pytest.mark.parametrize("grader_cls", SESSION_ONLY)
 def test_the_default_is_one_session_result_on_every_turn(grader_cls) -> None:
     [result], [request] = grade(grader_cls, two_turn_session())
 
@@ -178,6 +184,17 @@ def test_the_default_is_one_session_result_on_every_turn(grader_cls) -> None:
     system, evidence = system_and_evidence(request)
     assert SCOPE_DEFINITIONS[Scope.SESSION].instructions in system
     assert "## Turn 1" in evidence and "## Turn 2" in evidence
+
+
+@pytest.mark.parametrize("grader_cls", WITH_SUBSESSION)
+def test_the_default_is_subsession_results(grader_cls) -> None:
+    results, requests = grade(grader_cls, two_turn_session())
+
+    assert [r.scope for r in results] == ["turns:1-1", "turns:1-2"]
+    first, second = (system_and_evidence(r) for r in requests)
+    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions in first[0]
+    assert "## Turn 2" not in first[1]
+    assert "## Turn 1" in second[1] and "## Turn 2" in second[1]
 
 
 @pytest.mark.parametrize("grader_cls", WITH_SUBSESSION)
@@ -255,8 +272,8 @@ def test_each_setting_adds_to_its_graders_criteria(grader_cls) -> None:
 def test_each_grader_shows_the_evidence_its_measure_needs(
     grader_cls, shows_tools, shows_user
 ) -> None:
-    _, [request] = grade(grader_cls, two_turn_session())
-    _, evidence = system_and_evidence(request)
+    _, requests = grade(grader_cls, two_turn_session())
+    _, evidence = system_and_evidence(requests[-1])
 
     assert "I found the figures." in evidence
     assert ("search" in evidence) is shows_tools
@@ -287,9 +304,9 @@ def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None
 )
 def test_a_session_without_the_event_is_skipped(grader_cls) -> None:
     reply = {"status": "not_applicable", "score": None, "reason": "None found."}
-    [result], _ = grade(grader_cls, two_turn_session(), reply)
+    results, _ = grade(grader_cls, two_turn_session(), reply)
 
-    assert (result.status, result.reason) == ("skipped", "None found.")
+    assert all((r.status, r.reason) == ("skipped", "None found.") for r in results)
     assert "return status not_applicable" in criteria_sent(grader_cls)
 
 
@@ -331,10 +348,20 @@ def test_a_session_outside_the_measure_is_skipped_without_a_judge_call(
     assert requests == []
 
 
-@pytest.mark.parametrize("grader_cls", GRADERS)
+@pytest.mark.parametrize("grader_cls", SESSION_ONLY)
 def test_judges_the_helpdesk_session(grader_cls) -> None:
     [result], [request] = grade(grader_cls, load_session())
 
     assert result.status == "scored"
     _, evidence = system_and_evidence(request)
     assert evidence.count("## Turn ") == 5
+
+
+@pytest.mark.parametrize("grader_cls", WITH_SUBSESSION)
+def test_judges_the_helpdesk_session_at_subsession_scope(grader_cls) -> None:
+    results, requests = grade(grader_cls, load_session())
+
+    assert all(r.status == "scored" for r in results)
+    assert len(results) == 5
+    _, last_evidence = system_and_evidence(requests[-1])
+    assert last_evidence.count("## Turn ") == 5

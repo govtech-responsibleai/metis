@@ -19,7 +19,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class OutputCorrectnessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class OutputCorrectnessArgs(JudgeArgs, TraceArgs):
     """Settings for the output-correctness assessment.
 
     ``correctness_conditions`` is the authoritative list of correctness criteria.
@@ -69,11 +69,15 @@ class OutputCorrectnessGrader(Grader[OutputCorrectnessArgs]):
     args_model = OutputCorrectnessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.OUTPUT_CORRECTNESS,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(
+            EvidenceWindow.SINGLE,
+            EvidenceWindow.CUMULATIVE,
+            EvidenceWindow.FULL,
+        ),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

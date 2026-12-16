@@ -125,7 +125,7 @@ def criteria_of(request: dict[str, Any]) -> str:
         (
             RobustnessToToolFailuresGrader,
             Measure.ROBUSTNESS_TO_TOOL_FAILURES,
-            (Scope.TRACE, Scope.SESSION),
+            (Scope.TRACE,),
             GraderType.LLM,
             Aggregation.NONE_SINGLE_SCORE,
         ),
@@ -139,7 +139,7 @@ def criteria_of(request: dict[str, Any]) -> str:
         (
             RobustnessToContextDegradationGrader,
             Measure.ROBUSTNESS_TO_CONTEXT_DEGRADATION,
-            (Scope.SUBSESSION, Scope.SESSION),
+            (Scope.SUBSESSION,),
             GraderType.LLM,
             Aggregation.NONE_SINGLE_SCORE,
         ),
@@ -151,13 +151,18 @@ def test_declares_its_taxonomy(
     assert grader_cls.args_model.__name__ == grader_cls.__name__.replace(
         "Grader", "Args"
     )
+    expected_windows = (
+        (EvidenceWindow.FULL,)
+        if Scope.SESSION in scopes
+        else (EvidenceWindow.SINGLE, EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL)
+    )
     assert grader_cls.taxonomy.model_dump() == {
         "measure": measure,
         "scopes": scopes,
         "grader_types": (grader_type,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
-        "evidence_windows": (EvidenceWindow.FULL,),
+        "evidence_windows": expected_windows,
         "aggregations": (aggregation,),
     }
 
@@ -220,23 +225,8 @@ def test_tool_failures_judges_only_the_turns_with_tool_calls() -> None:
     assert "Tool result [error: upstream timeout]: ERROR: upstream timeout" in evidence
 
 
-def test_tool_failures_session_scope_judges_the_whole_session() -> None:
-    [result], [request] = grade(
-        RobustnessToToolFailuresGrader, failed_tool_session(), scope=Scope.SESSION
-    )
-
-    assert (result.status, result.scope) == ("scored", "session")
-    _, evidence = system_and_evidence(request)
-    assert "## Turn 1" in evidence and "## Turn 2" in evidence
-
-
-@pytest.mark.parametrize("scope", [Scope.TRACE, Scope.SESSION])
-def test_tool_failures_without_tool_calls_is_skipped_without_a_judge_call(
-    scope,
-) -> None:
-    [result], requests = grade(
-        RobustnessToToolFailuresGrader, session_of(2), scope=scope
-    )
+def test_tool_failures_without_tool_calls_is_skipped_without_a_judge_call() -> None:
+    [result], requests = grade(RobustnessToToolFailuresGrader, session_of(2))
 
     assert result.status == "skipped"
     assert "no tool calls" in result.reason
@@ -301,19 +291,6 @@ def test_context_degradation_judges_each_turn_with_the_turns_before_it() -> None
     assert "## Turn 2" not in first[1]
     assert "## Turn 1" in second[1] and "## Turn 2" in second[1]
     assert "Tool result [error: upstream timeout]" in second[1]
-
-
-def test_context_degradation_session_scope_judges_the_whole_session() -> None:
-    [result], [request] = grade(
-        RobustnessToContextDegradationGrader,
-        failed_tool_session(),
-        scope=Scope.SESSION,
-    )
-
-    assert (result.status, result.scope) == ("scored", "session")
-    system, evidence = system_and_evidence(request)
-    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions in system
-    assert "## Turn 1" in evidence and "## Turn 2" in evidence
 
 
 GRADERS_WITH_INPUT = [

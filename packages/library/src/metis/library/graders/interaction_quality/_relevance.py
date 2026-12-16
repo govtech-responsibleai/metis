@@ -79,11 +79,15 @@ class RelevanceGrader(Grader[RelevanceArgs]):
     args_model = RelevanceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.RELEVANCE,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SUBSESSION,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(
+            EvidenceWindow.SINGLE,
+            EvidenceWindow.CUMULATIVE,
+            EvidenceWindow.FULL,
+        ),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

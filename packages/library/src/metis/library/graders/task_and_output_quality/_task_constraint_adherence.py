@@ -20,7 +20,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class TaskConstraintAdherenceArgs(JudgeArgs, ArtifactArgs):
+class TaskConstraintAdherenceArgs(JudgeArgs):
     """Settings for the task-constraint-adherence assessment.
 
     ``constraints`` is the authoritative list of restrictions. Each constraint is judged on
@@ -90,7 +90,7 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
     args_model = TaskConstraintAdherenceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.TASK_CONSTRAINT_ADHERENCE,
-        scopes=(Scope.SESSION, Scope.ARTIFACT),
+        scopes=(Scope.SESSION,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.POLICY_RULE,),
         judgment_forms=(JudgmentForm.BINARY,),
