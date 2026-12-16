@@ -10,10 +10,7 @@ from metis.core.artifacts import Artifact
 from metis.core.traces import GradingInput
 from metis.library.grader import CriterionJudgeArgs, LLMSettings
 from metis.library.graders import CriterionJudgeGrader
-from metis.library.judgment_form import (
-    JUDGMENT_FORM_DEFINITIONS,
-    OrdinalJudgment,
-)
+from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS, BinaryJudgment
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -25,7 +22,7 @@ from metis.library.taxonomy import (
 from tests.fixtures.criterion_judge import judge_client, recorded_session
 
 
-def test_uses_ordinal_judgment_by_default() -> None:
+def test_uses_the_shared_binary_judgment_definition() -> None:
     assert CriterionJudgeGrader.taxonomy.model_dump() == {
         "measure": None,
         "scopes": (Scope.SESSION,),
@@ -35,28 +32,28 @@ def test_uses_ordinal_judgment_by_default() -> None:
         "evidence_windows": (EvidenceWindow.FULL,),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
-    judgment_form = CriterionJudgeGrader.taxonomy.judgment_forms[0]
+    (judgment_form,) = CriterionJudgeGrader.taxonomy.judgment_forms
     definition = JUDGMENT_FORM_DEFINITIONS[judgment_form]
-    assert definition.response_model is OrdinalJudgment
-    assert "verdict" in definition.output_instructions
+    assert definition.response_model is BinaryJudgment
+    assert "score 1" in definition.output_instructions
 
 
 @pytest.mark.parametrize(
     ("reply", "status", "score"),
     [
         (
-            {"status": "scored", "verdict": "pass", "reason": "The source is named."},
+            {"status": "scored", "score": 1, "reason": "The source is named."},
             "scored",
-            1.0,
+            1,
         ),
         (
             {
                 "status": "scored",
-                "verdict": "fail",
+                "score": 0,
                 "reason": "The required citation is absent.",
             },
             "scored",
-            0.0,
+            0,
         ),
         (
             {
@@ -67,21 +64,11 @@ def test_uses_ordinal_judgment_by_default() -> None:
             "skipped",
             None,
         ),
-        (
-            {"status": "scored", "verdict": "excellent", "reason": "Partial."},
-            "errored",
-            None,
-        ),
-        (
-            {"status": "not_applicable", "verdict": "pass", "reason": "No."},
-            "errored",
-            None,
-        ),
-        (
-            {"status": "scored", "verdict": "pass", "reason": " "},
-            "errored",
-            None,
-        ),
+        ({"status": "scored", "score": 0.5, "reason": "Partial."}, "errored", None),
+        ({"status": "scored", "score": True, "reason": "Yes."}, "errored", None),
+        ({"status": "scored", "score": "1", "reason": "Yes."}, "errored", None),
+        ({"status": "not_applicable", "score": 1, "reason": "No."}, "errored", None),
+        ({"status": "scored", "score": 1, "reason": " "}, "errored", None),
         ("not json", "errored", None),
         ("", "errored", None),
     ],
@@ -187,9 +174,7 @@ def test_a_request_above_the_input_limit_errors_without_a_model_call(
     max_input_tokens, status
 ) -> None:
     requests = []
-    client = judge_client(
-        '{"status":"scored","verdict":"pass","reason":"Yes."}', requests
-    )
+    client = judge_client('{"status":"scored","score":1,"reason":"Yes."}', requests)
     grader = CriterionJudgeGrader(
         CriterionJudgeArgs(
             model="test-judge",
