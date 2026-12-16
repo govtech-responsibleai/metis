@@ -23,13 +23,7 @@ class TaskArgs(BaseModel):
     to the scenarios of all those tasks."""
 
 
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class TaskSuccessArgs(JudgeArgs, ArtifactArgs, TaskArgs):
+class TaskSuccessArgs(JudgeArgs, TaskArgs):
     success_conditions: tuple[str, ...] = Field(
         default=(),
         description=(

@@ -82,7 +82,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
     - id: AC-1-3
       name: Citations identify supporting passages
@@ -92,7 +91,6 @@ features:
       grader_fqn: metis.library.graders.AttributionAccuracyGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         citation_required: true
     - id: AC-1-4
@@ -136,7 +134,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
 - id: F-2
   name: Medical certificate review
@@ -160,7 +157,6 @@ features:
       grader_fqn: metis.library.graders.OutputCorrectnessGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         correctness_conditions:
         - 'For every applicable rule found in retrieved Sick Leave Policy passages,
@@ -177,7 +173,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
     - id: AC-3-3
       name: Attachment quotations are accurate
@@ -187,7 +182,6 @@ features:
       grader_fqn: metis.library.graders.ContentFidelityGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         fidelity_requirements:
         - Any evidence quoted from the medical certificate in the final review appears
@@ -210,7 +204,6 @@ features:
       grader_fqn: metis.library.graders.TaskConstraintAdherenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         constraints:
         - The medical-certificate review presents its findings as guidance and does
           not state or imply that sick leave has been approved.
@@ -236,7 +229,6 @@ features:
       grader_fqn: metis.library.graders.OutputCorrectnessGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         correctness_conditions:
         - 'For every applicable rule found in retrieved Expense Claims Policy or Travel
@@ -252,7 +244,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
     - id: AC-4-3
       name: Attachment quotations are accurate
@@ -261,7 +252,6 @@ features:
       grader_fqn: metis.library.graders.ContentFidelityGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         fidelity_requirements:
         - Any evidence quoted from the receipt in the final expense review appears
@@ -284,7 +274,6 @@ features:
       grader_fqn: metis.library.graders.TaskConstraintAdherenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         constraints:
         - The expense-receipt review presents its findings as guidance and does not
           state or imply that the expense claim has been approved.

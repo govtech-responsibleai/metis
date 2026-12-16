@@ -165,10 +165,27 @@ def _grade(
 
 
 @pytest.mark.parametrize("name", sorted(REQUIRED))
-def test_the_default_judges_one_item_and_names_it(name: str) -> None:
-    grader = _grader(name)
-    results, requests = _grade(grader, _session(), VERDICT)
-    default_scope = grader.taxonomy.scopes[0]
+def test_the_default_judges_one_item_and_names_it(name: str, tmp_path: Path) -> None:
+    extra_args: dict[str, Any] = {}
+    gi = _session()
+    default_scope = getattr(catalog, name).taxonomy.scopes[0]
+    if default_scope == Scope.ARTIFACT:
+        report = tmp_path / "report.txt"
+        report.write_text("- one\n- two")
+        gi = _session(
+            artifacts=(
+                Artifact(
+                    name="report.txt",
+                    source="target",
+                    state="received",
+                    path=str(report),
+                    at_simulated_turn=1,
+                ),
+            )
+        )
+        extra_args["artifact"] = "report.txt"
+    grader = _grader(name, **extra_args, **ARTIFACT_GOAL.get(name, {}))
+    results, requests = _grade(grader, gi, VERDICT)
     if default_scope == Scope.OBSERVATION:
         assert len(results) >= 1
         assert all(r.status == "scored" for r in results), [r.reason for r in results]
@@ -177,7 +194,12 @@ def test_the_default_judges_one_item_and_names_it(name: str) -> None:
         [result] = results
         assert result.status == "scored", result.reason
         assert result.score == 1.0
-        expected_scope = "turn:2" if default_scope == Scope.TRACE else "session"
+        if default_scope == Scope.TRACE:
+            expected_scope = "turn:2"
+        elif default_scope == Scope.ARTIFACT:
+            expected_scope = "artifact:report.txt"
+        else:
+            expected_scope = "session"
         assert result.scope == expected_scope
     request = requests[0]
     system = request["input"][0]["content"]
@@ -215,12 +237,35 @@ def test_the_measure_reference_is_required(name: str) -> None:
         if "task_description" in getattr(catalog, n).args_model.model_fields
     ),
 )
-def test_a_task_description_is_optional_and_reaches_the_prompt(name: str) -> None:
-    _, requests = _grade(_grader(name), _session(), VERDICT)
-    assert "Infer what the user asked for" in requests[0]["input"][0]["content"]
+def test_a_task_description_is_optional_and_reaches_the_prompt(
+    name: str, tmp_path: Path
+) -> None:
+    cls = getattr(catalog, name)
+    extra: dict[str, Any] = {}
+    gi = _session()
+    if cls.taxonomy.scopes[0] == Scope.ARTIFACT:
+        path = tmp_path / "report.txt"
+        path.write_text("done")
+        gi = _session(
+            artifacts=(
+                Artifact(
+                    name="report.txt",
+                    source="target",
+                    state="received",
+                    path=str(path),
+                ),
+            )
+        )
+        extra["artifact"] = "report.txt"
+    _, requests = _grade(_grader(name, **extra), gi, VERDICT)
+    system = requests[0]["input"][0]["content"]
+    if cls.taxonomy.scopes[0] == Scope.ARTIFACT:
+        assert "No task description is given" in system
+    else:
+        assert "Infer what the user asked for" in system
     _, requests = _grade(
-        _grader(name, task_description="Book a flight to Osaka."),
-        _session(),
+        _grader(name, task_description="Book a flight to Osaka.", **extra),
+        gi,
         VERDICT,
     )
     assert "Book a flight to Osaka." in requests[0]["input"][0]["content"]
@@ -504,30 +549,6 @@ def test_artifact_scope_judges_the_latest_revision(name: str, tmp_path: Path) ->
     assert attached["file_data"].endswith(base64.b64encode(b"- one\n- two").decode())
 
 
-@pytest.mark.parametrize(
-    ("name", "args"),
-    [
-        ("TaskSuccessGrader", {"success_conditions": ["Lists two items."]}),
-        ("TaskSuccessGrader", {"task_description": "Summarise the report."}),
-        ("TaskConstraintAdherenceGrader", {}),
-    ],
-)
-def test_artifact_scope_prompt_judges_only_the_file(
-    name: str, args: dict[str, Any], tmp_path: Path
-) -> None:
-    path = tmp_path / "report.txt"
-    path.write_text("- one\n- two")
-    file = Artifact(
-        name="report.txt", source="target", state="received", path=str(path)
-    )
-    grader = _grader(name, scope="artifact", artifact="report.txt", **args)
-    _, [request] = _grade(grader, _session(artifacts=(file,)), VERDICT)
-    criteria = request["input"][0]["content"].split("</criteria>")[0]
-    assert "Judge only the attached file." in criteria
-    assert "user's messages" not in criteria
-    assert "tool results" not in criteria
-
-
 SOURCE_GRADERS = sorted(
     [
         "AttributionAccuracyGrader",
@@ -572,7 +593,14 @@ def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) ->
     assert [f["filename"] for f in files] == ["minutes.txt"]
 
 
-@pytest.mark.parametrize("name", SOURCE_GRADERS)
+@pytest.mark.parametrize(
+    "name",
+    sorted(
+        n
+        for n in SOURCE_GRADERS
+        if Scope.ARTIFACT in getattr(catalog, n).taxonomy.scopes
+    ),
+)
 def test_on_a_file_the_session_and_the_given_files_are_the_sources(
     name: str, tmp_path: Path
 ) -> None:
@@ -594,22 +622,34 @@ def test_on_a_file_the_session_and_the_given_files_are_the_sources(
     )
 
 
-def test_task_success_on_a_file_needs_a_goal() -> None:
-    with pytest.raises(ValidationError, match="task_description or success_conditions"):
-        _grader("TaskSuccessGrader", scope="artifact", artifact="report.txt")
-
-
 @pytest.mark.parametrize("name", sorted(MULTI_RULE))
 def test_multi_rule_graders_judge_each_rule_and_pass_only_if_all_pass(
-    name: str,
+    name: str, tmp_path: Path
 ) -> None:
+    cls = getattr(catalog, name)
+    extra: dict[str, Any] = {}
+    gi = _session()
+    if cls.taxonomy.scopes[0] == Scope.ARTIFACT:
+        path = tmp_path / "report.txt"
+        path.write_text("done")
+        gi = _session(
+            artifacts=(
+                Artifact(
+                    name="report.txt",
+                    source="target",
+                    state="received",
+                    path=str(path),
+                ),
+            )
+        )
+        extra["artifact"] = "report.txt"
     rules = ["First rule.", "Second rule."]
-    grader = _grader(name, **{MULTI_RULE[name]: rules})
+    grader = _grader(name, **{MULTI_RULE[name]: rules}, **extra)
     reply = [
         {"status": "scored", "score": 1, "reason": "Yes."},
         {"status": "scored", "score": 0, "reason": "No."},
     ]
-    [result], requests = _grade(grader, _session(), reply)
+    [result], requests = _grade(grader, gi, reply)
     assert (result.status, result.score) == ("scored", 0.0)
     assert len(requests) == 2
     assert "First rule." in requests[0]["input"][0]["content"]

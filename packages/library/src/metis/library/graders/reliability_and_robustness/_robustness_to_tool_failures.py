@@ -81,11 +81,15 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
     args_model = RobustnessToToolFailuresArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.ROBUSTNESS_TO_TOOL_FAILURES,
-        scopes=(Scope.TRACE, Scope.SESSION),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(
+            EvidenceWindow.SINGLE,
+            EvidenceWindow.CUMULATIVE,
+            EvidenceWindow.FULL,
+        ),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

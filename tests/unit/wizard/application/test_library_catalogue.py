@@ -44,7 +44,7 @@ def test_a_grader_lists_the_base_settings_then_its_own_settings() -> None:
         )
     )
     assert settings["scope"]["kind"] == GraderSettingKind.CHOICE
-    assert settings["scope"]["choices"] == ["trace", "artifact"]
+    assert settings["scope"]["choices"] == ["trace"]
     assert settings["judgment_form"]["choices"] == ["binary"]
 
 

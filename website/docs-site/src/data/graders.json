@@ -12,8 +12,7 @@
           "taxonomy": {
             "measure": "task_success",
             "scopes": [
-              "session",
-              "artifact"
+              "session"
             ],
             "grader_types": [
               "llm"
@@ -38,8 +37,7 @@
           "taxonomy": {
             "measure": "output_correctness",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -64,8 +62,7 @@
           "taxonomy": {
             "measure": "factual_accuracy",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -90,8 +87,7 @@
           "taxonomy": {
             "measure": "required_component_completeness",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -116,8 +112,7 @@
           "taxonomy": {
             "measure": "task_constraint_adherence",
             "scopes": [
-              "session",
-              "artifact"
+              "session"
             ],
             "grader_types": [
               "llm"
@@ -142,8 +137,7 @@
           "taxonomy": {
             "measure": "format_and_schema_compliance",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm",
@@ -169,8 +163,7 @@
           "taxonomy": {
             "measure": "claim_support_by_evidence",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -195,8 +188,7 @@
           "taxonomy": {
             "measure": "evidence_source_suitability",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -246,8 +238,7 @@
           "taxonomy": {
             "measure": "content_fidelity",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -272,8 +263,7 @@
           "taxonomy": {
             "measure": "attribution_accuracy",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -838,8 +828,7 @@
           "taxonomy": {
             "measure": "robustness_to_tool_failures",
             "scopes": [
-              "trace",
-              "session"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -889,8 +878,7 @@
           "taxonomy": {
             "measure": "robustness_to_context_degradation",
             "scopes": [
-              "subsession",
-              "session"
+              "subsession"
             ],
             "grader_types": [
               "llm"
@@ -920,7 +908,6 @@
           "taxonomy": {
             "measure": "relevance",
             "scopes": [
-              "session",
               "subsession"
             ],
             "grader_types": [
@@ -946,7 +933,6 @@
           "taxonomy": {
             "measure": "communication_clarity",
             "scopes": [
-              "session",
               "subsession"
             ],
             "grader_types": [
@@ -1072,7 +1058,6 @@
           "taxonomy": {
             "measure": "explanation_usefulness",
             "scopes": [
-              "session",
               "subsession"
             ],
             "grader_types": [
@@ -1098,7 +1083,6 @@
           "taxonomy": {
             "measure": "tone_appropriateness",
             "scopes": [
-              "session",
               "subsession"
             ],
             "grader_types": [
@@ -1124,7 +1108,6 @@
           "taxonomy": {
             "measure": "output_naturalness",
             "scopes": [
-              "session",
               "subsession"
             ],
             "grader_types": [

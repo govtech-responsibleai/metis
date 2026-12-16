@@ -21,7 +21,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class TaskSuccessArgs(JudgeArgs, ArtifactArgs, TaskArgs):
+class TaskSuccessArgs(JudgeArgs, TaskArgs):
     """Settings for the task-success assessment.
 
     ``task_description`` and ``success_conditions`` are the assessment criteria, set in the
@@ -89,7 +89,7 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
     args_model = TaskSuccessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.TASK_SUCCESS,
-        scopes=(Scope.SESSION, Scope.ARTIFACT),
+        scopes=(Scope.SESSION,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
