@@ -1,13 +1,8 @@
 """What a grader returns, and what the orchestrator records from it.
 
 A grader reaches a verdict by returning a ``score`` in [0, 1]; it never decides pass or fail.
-The orchestrator applies the criterion's threshold (for binary and scalar judgment forms) or
-maps fixed ordinal scores to their corresponding outcome labels, and stores a
-``RecordedResult``.
-
-The five scored outcomes are ``passed``, ``borderline_passed``, ``unsure``,
-``borderline_failed``, and ``failed``. Binary and scalar judgment forms produce only
-``passed`` and ``failed``; ordinal adds the three intermediate levels.
+The orchestrator applies the criterion's threshold and stores a ``RecordedResult``, so every
+grader follows the same rule and a grader cannot return an outcome that contradicts its score.
 
 A result that has no verdict is ``skipped`` or ``errored``. ``skipped`` means that the
 grading worked, but the criterion does not apply to the session: the session can be read, and
@@ -86,27 +81,12 @@ class GradingOutput(BaseModel):
         return cls(results=[GraderResult(status="skipped", reason=reason)])
 
 
-_SCORED_OUTCOMES = frozenset(
-    {"passed", "borderline_passed", "unsure", "borderline_failed", "failed"}
-)
-
-Outcome = Literal[
-    "passed",
-    "borderline_passed",
-    "unsure",
-    "borderline_failed",
-    "failed",
-    "skipped",
-    "errored",
-]
-
-
 class RecordedResult(BaseModel):
     """One ``GraderResult`` after the orchestrator has applied the threshold."""
 
-    outcome: Outcome
+    outcome: Literal["passed", "failed", "skipped", "errored"]
     score: float | None = Field(default=None, ge=0, le=1)
-    """Set for scored outcomes; ``None`` for skipped and errored."""
+    """Set for passed and failed; ``None`` for skipped and errored."""
     reason: str
     scope: str | None = None
     """Carried through from ``GraderResult.scope``."""
@@ -117,9 +97,9 @@ class RecordedResult(BaseModel):
 
     @model_validator(mode="after")
     def _score_matches_outcome(self) -> Self:
-        scored = self.outcome in _SCORED_OUTCOMES
-        if scored and self.score is None:
+        verdict = self.outcome in ("passed", "failed")
+        if verdict and self.score is None:
             raise ValueError(f"a {self.outcome} result needs a score")
-        if not scored and self.score is not None:
+        if not verdict and self.score is not None:
             raise ValueError(f"a {self.outcome} result must not carry a score")
         return self
