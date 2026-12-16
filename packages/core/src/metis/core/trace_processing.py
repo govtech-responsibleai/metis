@@ -34,7 +34,7 @@ Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=
 A recorded turn and those before it           ``select_by_window(turns, size, last_only=...)``
 The whole session (session scope)             ``select_session(turns)``
 The latest revision of a file (artifact)      ``select_by_artifact(input, name)``
-Each observation on its own (observation)     ``select_by_observation(turns, type=, name=)``
+Each observation on its own (observation)     ``select_by_observation(turns)``
 **3. Render it for the judge**
 Turns: everything the trace records           ``render_session(turns, tool_results=...)``
 Turns: only what the user reads               ``render_dialogue(turns, assistant_only=...)``
@@ -766,17 +766,17 @@ def select_by_artifact(
 
 
 def select_by_observation(
-    turns: tuple[Turn, ...], *, type: str | None = None, name: str | None = None
+    turns: tuple[Turn, ...],
 ) -> dict[str, tuple[Turn, Observation]] | Problem:
     """Observation scope: each observation of each turn on its own, oldest first, labelled
     ``turn:N/observation:<id>``.
 
-    With ``type`` or ``name``, only the observations with that Langfuse type, such as
-    ``GENERATION`` or ``TOOL`` in any case, or with that name. An ``EVALUATOR`` observation
-    is never selected, because it records a score about the target, not the target's work.
-    The value pairs the observation with its turn, so the render can say which turn it is
-    from. The observation is the typed one from ``Turn.observations``, so a model call is a
-    ``GenerationObservation`` and a tool run a ``ToolObservation``. A session with no turns, or with no observation that matches, is a ``Problem``.
+    Every observation is selected, whatever its Langfuse type, except an ``EVALUATOR`` one,
+    because it records a score about the target, not the target's work. The value pairs the
+    observation with its turn, so the render can say which turn it is from. The observation
+    is the typed one from ``Turn.observations``, so a model call is a
+    ``GenerationObservation`` and a tool run a ``ToolObservation``. A session with no turns,
+    or with no observation to judge, is a ``Problem``.
 
     Two observations in one trace that share an id share a label, so only the later one is
     judged, and a warning names the id. Langfuse gives every observation its own id, so
@@ -784,19 +784,11 @@ def select_by_observation(
     """
     if not turns:
         return _NO_TURNS
-    wanted_type = type.upper() if type is not None else None
     selected: dict[str, tuple[Turn, Observation]] = {}
     for turn in turns:
         ordered = sorted(turn.observations, key=lambda o: _when(o.start_time))
         for observation in ordered:
             if observation.type in _NON_TARGET_TYPES:
-                continue
-            if (
-                wanted_type is not None
-                and (observation.type or "").upper() != wanted_type
-            ):
-                continue
-            if name is not None and observation.name != name:
                 continue
             label = f"turn:{turn.index + 1}/observation:{observation.id}"
             if label in selected:
@@ -808,12 +800,9 @@ def select_by_observation(
                 )
             selected[label] = (turn, observation)
     if not selected:
-        wanted = " ".join(
-            part
-            for part in (type, "observation", f"named {name!r}" if name else None)
-            if part
+        return Problem(
+            kind="no_match", detail="The session has no observation to judge."
         )
-        return Problem(kind="no_match", detail=f"The session has no {wanted}.")
     return selected
 
 

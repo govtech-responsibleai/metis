@@ -6,7 +6,8 @@ scope, the trace processor function that selects what to judge, and the one that
 selected piece. A grader judges each piece and returns one result for each.
 
 The ``*Args`` classes here are the settings a scope reads. A grader's args model inherits the
-ones for its declared scopes, as ``SCOPE_SETTINGS`` lists; ``Grader`` checks that they match.
+ones for its declared scopes, as ``SCOPE_SETTINGS`` lists, and ``Grader`` checks that they
+match. The session and observation scopes have no settings, so they have no entry there.
 """
 
 from __future__ import annotations
@@ -66,24 +67,13 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
-class ObservationArgs(BaseModel):
-    """The settings of the ``observation`` scope. With neither set, every observation in the
-    session is judged, each on its own."""
-
-    observation_type: NonEmptyText | None = None
-    """Judge only observations of this Langfuse type, such as ``GENERATION`` or ``TOOL``, in
-    any case."""
-    observation_name: NonEmptyText | None = None
-    """Judge only observations with this name, such as a tool's name."""
-
-
 SCOPE_SETTINGS: dict[Scope, type[BaseModel]] = {
     Scope.TRACE: TraceArgs,
     Scope.SUBSESSION: SubsessionArgs,
     Scope.ARTIFACT: ArtifactArgs,
-    Scope.OBSERVATION: ObservationArgs,
 }
-"""The settings class that a grader's args model inherits for each scope it declares."""
+"""The settings class that a grader's args model inherits for each scope it declares. A scope
+with no settings has no entry, so a grader that declares it inherits nothing for it."""
 
 
 EVIDENCE_WINDOW_DEFINITIONS: frozenset[EvidenceWindow] = frozenset(EvidenceWindow)
@@ -143,14 +133,11 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
     ),
     Scope.OBSERVATION: ScopeDefinition(
         instructions=(
-            "Judge only the one recorded step in the evidence, from what it received and "
-            "what it returned. It is one step of a larger conversation that is not shown."
+            "Judge only the one observation in the evidence, from what it received and "
+            "what it returned. It is one observation of a larger conversation that is not "
+            "shown."
         ),
-        select=lambda input, args: select_by_observation(
-            turns(input.traces),
-            type=args.observation_type,
-            name=args.observation_name,
-        ),
+        select=lambda input, _: select_by_observation(turns(input.traces)),
         render=render_observation,
     ),
 }

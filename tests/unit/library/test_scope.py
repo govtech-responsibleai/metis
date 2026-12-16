@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 
 from metis.core.trace_processing import Problem
 from metis.core.traces import GradingInput, Observation, Trace
-from metis.library.scope import SCOPE_DEFINITIONS, ObservationArgs
+from metis.library.grader import GraderArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import Scope
 
 
@@ -35,14 +36,17 @@ def _input() -> GradingInput:
     return GradingInput(session_id="s", traces=(trace,))
 
 
-def test_the_observation_scope_selects_with_its_settings() -> None:
-    scope = SCOPE_DEFINITIONS[Scope.OBSERVATION]
-    every = scope.select(_input(), ObservationArgs())
-    assert not isinstance(every, Problem)
-    assert len(every) == 3
-    tools = scope.select(_input(), ObservationArgs(observation_type="TOOL"))
-    assert not isinstance(tools, Problem)
-    assert list(tools) == ["turn:1/observation:tool"]
-    named = scope.select(_input(), ObservationArgs(observation_name="plan"))
-    assert not isinstance(named, Problem)
-    assert list(named) == ["turn:1/observation:call"]
+def test_the_observation_scope_selects_every_observation() -> None:
+    selected = SCOPE_DEFINITIONS[Scope.OBSERVATION].select(_input(), GraderArgs())
+    assert not isinstance(selected, Problem)
+    assert list(selected) == [
+        "turn:1/observation:call",
+        "turn:1/observation:tool",
+        "turn:1/observation:root",
+    ]
+
+
+def test_the_observation_scope_tells_the_judge_it_sees_one_observation() -> None:
+    instructions = SCOPE_DEFINITIONS[Scope.OBSERVATION].instructions
+    assert "the one observation in the evidence" in instructions
+    assert "step" not in instructions

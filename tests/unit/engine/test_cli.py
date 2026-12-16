@@ -261,6 +261,24 @@ def test_invalid_grader_args_name_the_criterion_and_field(
     assert message in out
 
 
+@pytest.mark.parametrize(
+    "grader",
+    ["CoordinationQualityGrader", "ToolChoiceAppropriatenessGrader"],
+)
+@pytest.mark.parametrize("setting", ["observation_type", "observation_name"])
+def test_the_observation_scope_has_no_filter_settings(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], grader: str, setting: str
+):
+    # The observation scope judges every observation, so a spec cannot filter them.
+    out = _error(
+        tmp_path,
+        capsys,
+        _with_grader(f"metis.library.graders.{grader}", f"{{{setting}: TOOL}}"),
+    )
+    assert "Criterion 'AC-1-1' has invalid grader_args" in out
+    assert f"{setting}: Extra inputs are not permitted" in out
+
+
 def test_check_setup_errors_are_reported(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):

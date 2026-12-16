@@ -382,10 +382,10 @@ def test_a_typed_observation_keeps_the_row_as_the_app_recorded_it() -> None:
 
 
 def test_the_observation_scope_gives_the_judge_the_typed_observation() -> None:
-    selected = select_by_observation((_rejected_search(),), type="TOOL")
+    selected = select_by_observation((_rejected_search(),))
 
     assert not isinstance(selected, Problem)
-    ((_, observation),) = selected.values()
+    _, observation = selected["turn:1/observation:run"]
     assert isinstance(observation, ToolObservation)
     assert observation.requested_by == "exec-2"
 

@@ -70,20 +70,14 @@ def test_select_by_observation_gives_each_observation_in_time_order() -> None:
     assert (turn.index, observation.id) == (1, "other")
 
 
-def test_select_by_observation_keeps_only_the_type_and_name_asked_for() -> None:
-    session = turns(_two_turns())
-    tools = select_by_observation(session, type="TOOL")
-    assert not isinstance(tools, Problem)
-    assert list(tools) == ["turn:1/observation:late", "turn:2/observation:other"]
-    plans = select_by_observation(session, name="plan")
-    assert not isinstance(plans, Problem)
-    assert list(plans) == ["turn:1/observation:early"]
-
-
-def test_no_matching_observation_is_a_problem() -> None:
-    missing = select_by_observation(turns(_two_turns()), type="AGENT", name="x")
-    assert missing == Problem(
-        kind="no_match", detail="The session has no AGENT observation named 'x'."
+def test_a_session_with_no_observation_to_judge_is_a_problem() -> None:
+    only_score = Trace(
+        id="t1",
+        session_id="s",
+        observations=(Observation(id="e", trace_id="t1", type="EVALUATOR"),),
+    )
+    assert select_by_observation(turns((only_score,))) == Problem(
+        kind="no_match", detail="The session has no observation to judge."
     )
     assert select_by_observation(()) == Problem(
         kind="no_match", detail="The session has no turns."
@@ -100,7 +94,7 @@ def test_render_observation_shows_its_turn_input_and_output() -> None:
         start_time=_t(1),
     )
     tool = _tool("t1", "tool", 2, parent_observation_id="agent")
-    selected = select_by_observation(turns((_trace("t1", agent, tool),)), type="TOOL")
+    selected = select_by_observation(turns((_trace("t1", agent, tool),)))
     assert not isinstance(selected, Problem)
     assert render_observation(selected["turn:1/observation:tool"]) == (
         '## Turn 1: TOOL search (researcher)\nInput: {"q": "x"}\nOutput: found'
@@ -118,7 +112,7 @@ def test_render_observation_marks_empty_payloads_media_and_errors() -> None:
         level="ERROR",
         status_message="timed out",
     )
-    selected = select_by_observation(turns((_trace("t1", tool),)), type="TOOL")
+    selected = select_by_observation(turns((_trace("t1", tool),)))
     assert not isinstance(selected, Problem)
     assert render_observation(selected["turn:1/observation:tool"]) == (
         "## Turn 1: TOOL (no name)\n"
@@ -129,14 +123,8 @@ def test_render_observation_marks_empty_payloads_media_and_errors() -> None:
     )
 
 
-def test_the_type_is_matched_whatever_its_case() -> None:
-    tools = select_by_observation(turns(_two_turns()), type="tool")
-    assert not isinstance(tools, Problem)
-    assert list(tools) == ["turn:1/observation:late", "turn:2/observation:other"]
-
-
 def test_an_evaluator_observation_is_never_selected() -> None:
-    # An evaluator step is a score Langfuse recorded about the target, not the target's work.
+    # An EVALUATOR observation is a score Langfuse recorded about the target, not the target's work.
     trace = _trace("t1", _tool("t1", "score", 1, type="EVALUATOR", name="judge"))
     selected = select_by_observation(turns((trace,)))
     assert not isinstance(selected, Problem)
