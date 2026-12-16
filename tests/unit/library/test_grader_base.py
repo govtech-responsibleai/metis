@@ -341,7 +341,7 @@ class TestTaxonomyDeclarationCheck:
             class _Undefined(Grader[TwoScopeArgs]):
                 args_model = TwoScopeArgs
                 taxonomy: ClassVar[GraderTaxonomy] = _taxonomy(
-                    judgment_forms=(JudgmentForm.ORDINAL,)
+                    judgment_forms=(JudgmentForm.CATEGORICAL,)
                 )
 
 
