@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from enum import StrEnum
 from pathlib import Path
 
@@ -12,14 +13,19 @@ from metis.core.traces import SessionTraces
 from metis.library.taxonomy import JudgmentForm
 
 EXPERIMENT_DIR = Path(__file__).parent
+TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
+MAPPING_HTML_PATH = TESTBED_LIBRARY_DIR / "northstar-evals-grader-mapping.html"
+MAPPING_JSON_PATH = EXPERIMENT_DIR / "mapping.json"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 PERTURBED_DIR = EXPERIMENT_DIR / "traces" / "perturbed"
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
 
 
 class SeverityLevel(StrEnum):
     SUCCEED = "SUCCEED"
     SUBOPTIMAL = "SUBOPTIMAL"
-    FAIL = "FAIL"
+    FAILED = "FAILED"
 
 
 ALL_LEVELS = list(SeverityLevel)
@@ -30,6 +36,192 @@ ALL_SCHEMES = [
     JudgmentForm.GRADUATED,
     JudgmentForm.ORDINAL,
 ]
+
+
+# ---------------------------------------------------------------------------
+# Mapping parser
+# ---------------------------------------------------------------------------
+
+
+def parse_grader_mapping(
+    html_path: Path,
+    grader_name: str,
+) -> dict:
+    """Parse the grader mapping HTML and return structured data.
+
+    Returns::
+
+        {
+            "grader": "ToolChoiceAppropriatenessGrader",
+            "category": "Policy",
+            "task_count": 8,
+            "tasks": {
+                "TC-101": {
+                    "sessions": {"1": "2bd9b7aa-...", "2": "25220057-...", "3": "29a101f1-..."},
+                    "recommended": true
+                },
+                ...
+            },
+            "recommended_tasks": ["TC-101", "TC-102", ...],
+            "all_sessions": [{"task": "TC-101", "trial": "1", "session_id": "...", "recommended": true}, ...]
+        }
+    """
+    text = html_path.read_text(encoding="utf-8")
+
+    idx = text.find(f"<code>{grader_name}</code>")
+    if idx < 0:
+        raise ValueError(f"Grader {grader_name!r} not found in {html_path}")
+
+    row_start = text.rfind("<tr", 0, idx)
+    row_end = text.find("</tr>", idx)
+    row = text[row_start : row_end + 5]
+
+    cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL)
+    category = re.sub(r"<[^>]+>", "", cells[1]).strip() if len(cells) > 1 else ""
+    task_count = int(re.sub(r"<[^>]+>", "", cells[2]).strip()) if len(cells) > 2 else 0
+
+    last_cell = cells[-1] if cells else ""
+    all_links = re.findall(
+        r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", last_cell
+    )
+
+    rec_split = last_cell.find("not recommended")
+    rec_section = last_cell[:rec_split] if rec_split > 0 else last_cell
+    rec_links = re.findall(
+        r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", rec_section
+    )
+    recommended_task_ids = list(dict.fromkeys(label for _, label, _ in rec_links))
+
+    tasks: dict[str, dict] = {}
+    all_sessions: list[dict] = []
+
+    for session_id, task_id, trial in all_links:
+        is_recommended = task_id in recommended_task_ids
+        if task_id not in tasks:
+            tasks[task_id] = {"sessions": {}, "recommended": is_recommended}
+        tasks[task_id]["sessions"][trial] = session_id
+        all_sessions.append(
+            {
+                "task": task_id,
+                "trial": trial,
+                "session_id": session_id,
+                "recommended": is_recommended,
+            }
+        )
+
+    return {
+        "grader": grader_name,
+        "category": category,
+        "task_count": task_count,
+        "tasks": tasks,
+        "recommended_tasks": recommended_task_ids,
+        "all_sessions": all_sessions,
+    }
+
+
+def parse_all_graders(html_path: Path) -> list[str]:
+    """Return all grader names found in the mapping HTML."""
+    text = html_path.read_text(encoding="utf-8")
+    return list(dict.fromkeys(re.findall(r"<code>(\w+Grader)</code>", text)))
+
+
+def get_recommended_sessions(mapping: dict) -> list[dict]:
+    """Return the sessions for the recommended tasks (all trials)."""
+    return [
+        s for s in mapping["all_sessions"] if s["task"] in mapping["recommended_tasks"]
+    ]
+
+
+def save_mapping(mapping: dict, path: Path | None = None) -> Path:
+    """Save the mapping to JSON."""
+    out = path or MAPPING_JSON_PATH
+    save_json(out, mapping)
+    return out
+
+
+def load_mapping(path: Path | None = None) -> dict:
+    """Load a previously saved mapping."""
+    p = path or MAPPING_JSON_PATH
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+# ---------------------------------------------------------------------------
+# Langfuse helpers
+# ---------------------------------------------------------------------------
+
+
+def get_langfuse_api_client():  # noqa: ANN201, ANN202
+    """Build the low-level Langfuse API client from VALIDATION_LANGFUSE_* env vars."""
+    from langfuse.api.client import FernLangfuse
+
+    public_key = os.environ.get("VALIDATION_LANGFUSE_PUBLIC_KEY", "")
+    secret_key = os.environ.get("VALIDATION_LANGFUSE_SECRET_KEY", "")
+    base_url = os.environ.get("VALIDATION_LANGFUSE_BASE_URL", "")
+
+    if not all([public_key, secret_key, base_url]):
+        raise OSError(
+            "Set VALIDATION_LANGFUSE_PUBLIC_KEY, VALIDATION_LANGFUSE_SECRET_KEY, "
+            "and VALIDATION_LANGFUSE_BASE_URL."
+        )
+
+    return FernLangfuse(
+        base_url=base_url,
+        username=public_key,
+        password=secret_key,
+    )
+
+
+def get_langfuse_base_url() -> str:
+    return os.environ.get("VALIDATION_LANGFUSE_BASE_URL", "")
+
+
+def get_langfuse_project_id() -> str:
+    """Extract the project ID from the base URL or env."""
+    return os.environ.get("VALIDATION_LANGFUSE_PROJECT_ID", "")
+
+
+def fetch_annotations(score_config_name: str) -> dict[str, str]:
+    """Fetch human annotations from Langfuse.
+
+    Returns ``{session_id: label}`` where label is SUCCEED / SUBOPTIMAL / FAILED.
+    """
+    api = get_langfuse_api_client()
+
+    annotations: dict[str, str] = {}
+    page = 1
+
+    while True:
+        from langfuse.api.resources.commons.types.score_source import ScoreSource
+
+        response = api.score.list(
+            name=score_config_name,
+            source=ScoreSource.ANNOTATION,
+            page=page,
+            limit=100,
+        )
+
+        scores = response.data
+        if not scores:
+            break
+
+        for score in scores:
+            session_id = getattr(score, "observation_id", None) or score.trace_id or ""
+            label = getattr(score, "string_value", None) or str(
+                getattr(score, "value", "")
+            )
+            if label in {lv.value for lv in SeverityLevel}:
+                annotations[session_id] = label
+
+        if len(scores) < 100:
+            break
+        page += 1
+
+    return annotations
+
+
+# ---------------------------------------------------------------------------
+# Trace helpers
+# ---------------------------------------------------------------------------
 
 
 def load_trace(path: Path) -> SessionTraces:
@@ -48,93 +240,6 @@ def get_judge_model() -> str:
     return os.environ.get("JUDGE_MODEL") or os.environ.get(
         "DEFAULT_MODEL", "gpt-6-luna"
     )
-
-
-SEVERITY_SCORE_NAME = "behavior_levels"
-
-
-def get_langfuse_client():  # noqa: ANN201, ANN202
-    """Build a high-level Langfuse client from environment variables."""
-    from langfuse import Langfuse
-
-    return Langfuse(
-        public_key=os.environ.get("LANGFUSE_PUBLIC_KEY"),
-        secret_key=os.environ.get("LANGFUSE_SECRET_KEY"),
-        host=os.environ.get("LANGFUSE_BASE_URL") or os.environ.get("LANGFUSE_HOST"),
-    )
-
-
-def _get_langfuse_api_client():  # noqa: ANN201, ANN202
-    """Build a low-level Langfuse API client for score reading."""
-    from langfuse.api.client import FernLangfuse
-
-    public_key = os.environ.get("LANGFUSE_PUBLIC_KEY", "")
-    secret_key = os.environ.get("LANGFUSE_SECRET_KEY", "")
-    base_url = os.environ.get("LANGFUSE_BASE_URL") or os.environ.get(
-        "LANGFUSE_HOST", ""
-    )
-
-    return FernLangfuse(
-        base_url=base_url,
-        username=public_key,
-        password=secret_key,
-    )
-
-
-def fetch_annotations_from_langfuse() -> dict[str, dict]:
-    """Fetch human annotations from Langfuse scores API.
-
-    Returns {session_id: {"severity": "SUCCEED", "rationale": "...", "trace_id": "..."}}
-    """
-    try:
-        api = _get_langfuse_api_client()
-    except Exception:
-        return {}
-
-    annotations: dict[str, dict] = {}
-
-    page = 1
-    while True:
-        try:
-            from langfuse.api.resources.commons.types.score_source import ScoreSource
-
-            response = api.score_v_2.get(
-                name=SEVERITY_SCORE_NAME,
-                source=ScoreSource.ANNOTATION,
-                page=page,
-                limit=100,
-            )
-        except Exception:
-            break
-
-        scores = response.data
-        if not scores:
-            break
-
-        for score in scores:
-            trace_id = score.trace_id or ""
-            severity = getattr(score, "string_value", None) or str(
-                getattr(score, "value", "")
-            )
-            comment = getattr(score, "comment", "") or ""
-
-            if trace_id not in annotations:
-                annotations[trace_id] = {
-                    "trace_id": trace_id,
-                    "severity": severity,
-                    "rationale": comment,
-                    "source": "langfuse",
-                }
-            else:
-                annotations[trace_id]["severity"] = severity
-                if comment:
-                    annotations[trace_id]["rationale"] = comment
-
-        if len(scores) < 100:
-            break
-        page += 1
-
-    return annotations
 
 
 def save_json(path: Path, data: dict | list) -> None:

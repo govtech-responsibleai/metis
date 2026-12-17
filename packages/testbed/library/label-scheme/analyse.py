@@ -21,7 +21,7 @@ from _shared import (  # noqa: E402  # type: ignore[import-not-found]
     ALL_SCHEMES,
     RESULTS_DIR,
     SeverityLevel,
-    fetch_annotations_from_langfuse,
+    fetch_annotations,
     save_json,
     score_to_verdict,
 )
@@ -75,7 +75,7 @@ def _mean_score(result_data: dict) -> float | None:
 
 def _compute_metrics(
     scheme: JudgmentForm,
-    annotations: dict[str, dict],
+    annotations: dict[str, str],
     results: dict[str, dict],
     stability_results: dict[str, list[dict]],
 ) -> dict:
@@ -84,10 +84,9 @@ def _compute_metrics(
     total = 0
 
     for sid, result_data in results.items():
-        ann = annotations.get(sid)
-        if not ann:
+        severity = annotations.get(sid)
+        if not severity:
             continue
-        severity = ann["severity"]
         if severity not in {lv.value for lv in SeverityLevel}:
             continue
 
@@ -110,30 +109,27 @@ def _compute_metrics(
 
     succeed_mean = level_means.get("SUCCEED")
     suboptimal_mean = level_means.get("SUBOPTIMAL")
-    fail_mean = level_means.get("FAIL")
+    fail_mean = level_means.get("FAILED")
 
     discrimination_gap = None
     if succeed_mean is not None and fail_mean is not None:
         discrimination_gap = succeed_mean - fail_mean
 
-    # -- Rank preservation: fraction of scenarios where SUCCEED > SUBOPTIMAL > FAIL --
+    # -- Rank preservation: fraction of scenarios where SUCCEED > SUBOPTIMAL > FAILED --
     rank_violations = 0
     rank_total = 0
     for sid, result_data in results.items():
-        ann = annotations.get(sid)
-        if not ann:
+        severity = annotations.get(sid)
+        if not severity:
             continue
-        severity = ann["severity"]
         score = _mean_score(result_data)
         if score is None:
             continue
 
-        # Check pairwise ordering against other results with different severity
         for other_sid, other_data in results.items():
-            other_ann = annotations.get(other_sid)
-            if not other_ann:
+            other_severity = annotations.get(other_sid)
+            if not other_severity:
                 continue
-            other_severity = other_ann["severity"]
             other_score = _mean_score(other_data)
             if other_score is None:
                 continue
@@ -198,7 +194,7 @@ def _compute_metrics(
 
 
 def _severity_rank(severity: str) -> int:
-    return {"SUCCEED": 2, "SUBOPTIMAL": 1, "FAIL": 0}.get(severity, -1)
+    return {"SUCCEED": 2, "SUBOPTIMAL": 1, "FAILED": 0}.get(severity, -1)
 
 
 def _round(v: float | None) -> float | None:
@@ -285,7 +281,17 @@ def _print_summary(all_metrics: list[dict]) -> None:
 
 
 def main() -> None:
-    annotations = fetch_annotations_from_langfuse()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Analyse grading results.")
+    parser.add_argument(
+        "--score-config-name",
+        default="ToolChoiceAppropriatenessGrader",
+        help="Langfuse score config name.",
+    )
+    args = parser.parse_args()
+
+    annotations = fetch_annotations(args.score_config_name)
     if not annotations:
         print("No annotations found in Langfuse.")
         sys.exit(1)
