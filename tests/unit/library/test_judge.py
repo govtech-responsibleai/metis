@@ -19,7 +19,6 @@ from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs, LLMSettings
 from metis.library.judge import judge, judge_against_sources, sources_block
-from metis.library.scope import ObservationArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -286,18 +285,16 @@ def test_the_text_budget_ignores_a_file(tmp_path: Path) -> None:
     assert requests == []
 
 
-def test_the_sources_block_names_the_steps_output_under_the_observation_scope() -> None:
+def test_the_sources_block_names_the_observations_output_under_the_observation_scope() -> (
+    None
+):
     block = sources_block(Scope.OBSERVATION, "Match each claim.")
-    assert "The assessed output is the step's output in the evidence." in block
+    assert "The assessed output is the observation's output in the evidence." in block
     assert "last turn" not in block
 
 
-class _StepArgs(JudgeArgs, ObservationArgs):
-    pass
-
-
-class _StepGrader(Grader[_StepArgs]):
-    args_model = _StepArgs
+class _ObservationGrader(Grader[JudgeArgs]):
+    args_model = JudgeArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=None,
         scopes=(Scope.OBSERVATION,),
@@ -334,16 +331,21 @@ def test_judge_against_sources_sends_no_earlier_turns_under_the_observation_scop
     )
     requests: list[dict[str, Any]] = []
     client = judge_client(json.dumps(_reply(1)), requests)
-    args = _StepArgs(model="test-judge", observation_type="TOOL")
+    args = JudgeArgs(model="test-judge")
 
     async def run() -> GradingOutput:
         async with client:
             return await judge_against_sources(
-                _StepGrader(args), LLMSettings(client), grading_input, "Check it."
+                _ObservationGrader(args),
+                LLMSettings(client),
+                grading_input,
+                "Check it.",
             )
 
     asyncio.run(run())
-    [request] = requests
-    texts = [p for p in request["input"][1]["content"] if p["type"] == "input_text"]
-    assert len(texts) == 1
-    assert "## Turn 1" not in texts[0]["text"]
+    # One request for each observation, and each shows only its own turn's heading.
+    assert len(requests) == 3
+    for request in requests:
+        content = request["input"][1]["content"]
+        [text] = [p["text"] for p in content if p["type"] == "input_text"]
+        assert text.count("## Turn ") == 1

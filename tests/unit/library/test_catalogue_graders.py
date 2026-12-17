@@ -361,15 +361,6 @@ def test_tool_choice_judges_a_session_with_no_tool_calls() -> None:
     assert "Tools offered" not in _evidence(request)
 
 
-def test_the_observation_type_narrows_tool_choice_to_model_calls() -> None:
-    results, _ = _grade(
-        _grader("ToolChoiceAppropriatenessGrader", observation_type="GENERATION"),
-        _session(),
-        VERDICT,
-    )
-    assert [r.scope for r in results] == ["turn:2/observation:g2"]
-
-
 def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
     """The toyapp's coordinator is offered ``route_analysis`` only on turn 2, so the judge
     of turn 3's ``clarify`` must not be told that it could have routed to analysis."""

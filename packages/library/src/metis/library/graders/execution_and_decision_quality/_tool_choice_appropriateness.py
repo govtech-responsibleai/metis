@@ -19,7 +19,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, ToolListArgs, judge, tool_menus_block
-from metis.library.scope import SCOPE_DEFINITIONS, ObservationArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class ToolChoiceAppropriatenessArgs(JudgeArgs, TaskArgs, ToolListArgs, ObservationArgs):
+class ToolChoiceAppropriatenessArgs(JudgeArgs, TaskArgs, ToolListArgs):
     """Settings for the tool-choice appropriateness assessment.
 
     ``task_description`` provides the goal context. A model call's menu, and the
@@ -51,9 +51,8 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     Evaluates tool suitability, including whether a tool is needed at all and
     whether an available alternative better fits the task. Each observation is judged on
     its own and gets its own result, including one that made no tool call: it fails when
-    the task needed a tool, and passes when it did not. ``observation_type`` and
-    ``observation_name`` narrow which observations are judged. Tool arguments are
-    assessed separately.
+    the task needed a tool, and passes when it did not. Tool arguments are assessed
+    separately.
 
     A model call is judged against the menu it was offered, which METIS reads only from
     the ``tools`` list in the call's input. A call that offers its options another way,

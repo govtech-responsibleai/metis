@@ -155,8 +155,8 @@ def sources_block(scope: Scope, use: str) -> str:
         )
     elif scope == Scope.OBSERVATION:
         layout = (
-            "The assessed output is the step's output in the evidence. Its input and any "
-            "attached files are sources only."
+            "The assessed output is the observation's output in the evidence. Its input "
+            "and any attached files are sources only."
         )
     else:
         layout = (
@@ -179,8 +179,8 @@ async def judge_against_sources(
     Each file the user gave the target is attached. Under the trace scope, the earlier recorded
     turns of the session come before the judged recorded turn. Under the artifact scope, the
     whole session comes before the file. Under the observation scope, nothing comes before the
-    step, because its instructions tell the judge that the rest of the conversation is not
-    shown. A source file that cannot be read errors the run.
+    observation, because its instructions tell the judge that the rest of the conversation is
+    not shown. A source file that cannot be read errors the run.
     """
     fixtures = [
         render_artifact(Path(fixture.path))
