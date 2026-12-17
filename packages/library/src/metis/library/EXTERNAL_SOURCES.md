@@ -41,7 +41,6 @@ The module paths are relative to `metis/library/graders/`.
 - Source revision: `d6cd78ac44da4623ff07c73310dfca474c212068`
 - Used in: `task_and_output_quality/_attribution_accuracy.py`,
   `task_and_output_quality/_claim_support_by_evidence.py`,
-  `task_and_output_quality/_speech_recognition_accuracy.py`,
   `task_and_output_quality/_task_success.py`,
   `execution_and_decision_quality/_planning_quality.py`,
   `execution_and_decision_quality/_use_of_prior_information.py`,

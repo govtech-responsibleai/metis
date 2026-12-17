@@ -36,7 +36,6 @@ TASK_AND_OUTPUT_QUALITY = {
     "FormatSchemaComplianceGrader",
     "OutputCorrectnessGrader",
     "RequiredComponentCompletenessGrader",
-    "SpeechRecognitionAccuracyGrader",
     "TaskConstraintAdherenceGrader",
     "TaskSuccessGrader",
 }

@@ -125,9 +125,6 @@ from .task_and_output_quality import (
     RequiredComponentCompletenessGrader as RequiredComponentCompletenessGrader,
 )
 from .task_and_output_quality import (
-    SpeechRecognitionAccuracyGrader as SpeechRecognitionAccuracyGrader,
-)
-from .task_and_output_quality import (
     TaskConstraintAdherenceGrader as TaskConstraintAdherenceGrader,
 )
 from .task_and_output_quality import (

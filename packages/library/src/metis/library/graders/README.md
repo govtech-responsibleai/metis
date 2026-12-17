@@ -23,7 +23,6 @@ for METIS.
 | `FormatSchemaComplianceGrader` | METIS |
 | `ClaimSupportByEvidenceGrader` | [DeepEval Faithfulness](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/faithfulness/templates/generate_claims.txt), [Braintrust Faithfulness](https://github.com/braintrustdata/autoevals/blob/586cc167eb625d84b11581936b1e11619ec0d15a/py/autoevals/ragas.py) |
 | `EvidenceSourceSuitabilityGrader` | METIS |
-| `SpeechRecognitionAccuracyGrader` | [DeepEval Transcription Accuracy](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/transcription_accuracy/templates/generate_verdicts.txt) |
 | `ContentFidelityGrader` | METIS |
 | `AttributionAccuracyGrader` | [DeepEval Citation Faithfulness](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/community/citation_faithfulness/template.py) |
 
