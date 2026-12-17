@@ -92,4 +92,4 @@ results/analysis.json Final comparison metrics
 - Issue: #306
 - Annotation pipeline: #309
 - Trace coverage: #412
-- Methodology: `dec-planning/grader-validation-methodology.md`
+- Methodology: `packages/testbed/library/grader-validation-methodology.md`

@@ -18,13 +18,13 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import get_langfuse_client  # noqa: E402  # type: ignore[import-not-found]
 
 MAPPING_HTML = (
-    Path(__file__).resolve().parents[2]
+    Path(__file__).resolve().parents[4]
     / "grader-validation"
     / "northstar-evals-grader-mapping.html"
 )
