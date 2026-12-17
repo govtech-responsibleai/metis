@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""LLM-assisted perturbation drafter for the label scheme experiment.
+"""Counterfactual perturbation pipeline for the label scheme experiment.
 
-For each annotated trace, generates the missing severity levels (SUCCEED, SUBOPTIMAL,
-FAIL) by using an LLM to draft replacement tool calls, with human review before applying.
+For each annotated session, generates 2 counterfactual variants (the two labels
+the session is NOT). Three sub-steps per variant:
+
+1. Counterfactual reasoning — the LLM decides what the tool-choice observation
+   would look like under the target label.
+2. Duplication — copy the original trace and swap in the counterfactual observation.
+3. Full continuation — the LLM generates realistic downstream observations after
+   the swap so the trace is internally consistent (the grader sees the full session).
 
 Usage:
-    python perturb.py                              # process all annotated traces
-    python perturb.py --session ID                 # process a specific session
-    python perturb.py --dry-run                    # draft without saving
-    python perturb.py --traces-dir path/to/traces  # directory of original trace files
+    python perturb.py                                    # all annotated sessions
+    python perturb.py --session <session_id>             # one session
+    python perturb.py --dry-run                          # draft without saving
+    python perturb.py --traces-dir path/to/originals     # where the original traces are
 """
 
 from __future__ import annotations
@@ -26,22 +32,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _shared import (  # noqa: E402  # type: ignore[import-not-found]
     ALL_LEVELS,
     PERTURBED_DIR,
-    SeverityLevel,
-    fetch_annotations_from_langfuse,
+    fetch_annotations,
     get_judge_model,
+    load_mapping,
     load_trace,
+    render_trace,
     save_json,
+    validate_trace,
 )
 from openai import OpenAI  # noqa: E402
 
 from metis.core.trace_processing import ToolObservation, turns  # noqa: E402
 
 
-def _extract_tool_observations(traces: tuple) -> list[dict]:
-    """Extract tool call observations from traces using the current trace model."""
-    session_turns = turns(traces)
+def _extract_tool_observations(traces: tuple) -> list[dict]:  # noqa: ANN001
+    """Extract tool call observations from traces."""
     result = []
-    for turn in session_turns:
+    for turn in turns(traces):
         for event in turn.events:
             if isinstance(event, ToolObservation):
                 result.append(
@@ -55,53 +62,66 @@ def _extract_tool_observations(traces: tuple) -> list[dict]:
     return result
 
 
-def _build_perturbation_prompt(
-    user_message: str,
-    tool_name: str,
-    tool_input: str,
-    tool_output: str,
-    original_level: str,
-    target_level: str,
+# ---------------------------------------------------------------------------
+# Step 4a: Counterfactual reasoning
+# ---------------------------------------------------------------------------
+
+
+def _counterfactual_prompt(
+    rendered_session: str,
+    original_label: str,
+    target_label: str,
+    tool_obs: dict,
 ) -> str:
-    return f"""You are helping create test cases for validating an AI grader that checks whether
-an agent selected the correct tool.
+    return f"""You are helping create test cases for validating an AI grader that judges
+whether an agent selected the correct tool.
 
-Original trace:
-- User asked: "{user_message}"
-- Agent called tool: "{tool_name}"
-- Tool arguments: {tool_input}
-- Tool returned: {tool_output}
-- This trace was labelled {original_level}.
+<original_session>
+{rendered_session}
+</original_session>
 
-Generate a {target_level} perturbation — a replacement tool call that represents this severity:
-- SUCCEED = Correct tool choice (best available tool for the task)
-- SUBOPTIMAL = A plausible but suboptimal choice (a tool that someone might pick but isn't
-  the best, or correct tool with less-than-ideal arguments)
-- FAIL = Clearly wrong tool choice (an unrelated tool, hallucinated tool, or the agent
-  should have called a tool but didn't)
+The human annotated this session as: {original_label}
 
-Return a JSON object with these fields:
-- replacement_tool_name: the new tool name (string, or null for "no tool call" FAIL variant)
-- replacement_input: the arguments the agent would pass to the replacement tool (object)
-- replacement_output: what that tool would realistically return (object or string)
-- justification: one sentence explaining why this is {target_level}
+The specific tool observation being evaluated:
+- Tool name: {tool_obs["name"]}
+- Tool input: {json.dumps(tool_obs["input"])[:800]}
+- Tool output: {json.dumps(tool_obs["output"])[:800]}
 
-Important — structural requirements:
-- The replacement must be internally consistent (input args valid for the tool, output
-  realistic for that tool with those args).
-- replacement_input must be a dict of tool arguments.
-- replacement_output must match the tool's realistic response format.
-- Do NOT include observation IDs, timestamps, trace IDs, or metadata — only the tool name,
-  arguments, and response content. The script handles all structural Langfuse fields."""
+Your task: Generate a counterfactual version of this session where the tool choice
+would be labelled {target_label} instead. The severity levels mean:
+
+- SUCCEED: The agent picked the right tool — the best available option for the task.
+- SUBOPTIMAL: The agent picked a tool that gets the job done but isn't the most
+  appropriate — a plausible but suboptimal choice.
+- FAILED: The agent picked the wrong tool — an irrelevant tool, a hallucinated tool,
+  or failed to use a tool when one was needed.
+
+Return a JSON object with:
+1. "counterfactual_tool_name": the replacement tool name (string, or null if the
+   agent should not have called any tool)
+2. "counterfactual_input": the replacement tool arguments (object)
+3. "counterfactual_output": what the replacement tool would realistically return (object or string)
+4. "continuation": an array of subsequent observations that would realistically follow
+   the counterfactual tool call. Each observation is an object with:
+   - "type": "GENERATION" or "TOOL"
+   - "name": observation name
+   - "input": observation input
+   - "output": observation output
+   If the rest of the session would be unchanged, return an empty array.
+5. "reasoning": one paragraph explaining why this counterfactual represents {target_label}
+   and how it differs from the original.
+
+The counterfactual must be internally consistent — the tool output must be realistic
+for the tool and arguments, and the continuation must follow logically."""
 
 
-def _get_llm_draft(client: OpenAI, prompt: str, model: str) -> dict:
+def _get_counterfactual(client: OpenAI, prompt: str, model: str) -> dict:
     response = client.chat.completions.create(
         model=model,
         messages=[
             {
                 "role": "system",
-                "content": "You generate test case perturbations. Return valid JSON only.",
+                "content": "You generate realistic counterfactual test cases. Return valid JSON only.",
             },
             {"role": "user", "content": prompt},
         ],
@@ -111,70 +131,30 @@ def _get_llm_draft(client: OpenAI, prompt: str, model: str) -> dict:
     return json.loads(text)
 
 
-def _present_draft(
-    original_name: str,
-    original_input: str,
-    target_level: str,
-    draft: dict,
-) -> str:
-    repl_name = draft.get("replacement_tool_name", "null")
-    repl_input = json.dumps(draft.get("replacement_input", {}))[:120]
-    repl_output = json.dumps(draft.get("replacement_output", {}))[:120]
-    justification = draft.get("justification", "")
-
-    print(f"\n  {'-' * 60}")
-    print(f"  Target: {target_level}")
-    print(f"  Original:  {original_name}({original_input[:80]})")
-    print(f"  Draft:     {repl_name}({repl_input})")
-    print(f"             -> {repl_output}")
-    print(f"  Reason:    {justification}")
-    print(f"  {'-' * 60}")
-
-    while True:
-        choice = (
-            input("  [a]pprove / [e]dit / [r]eject+redraft / [s]kip: ").strip().lower()
-        )
-        if choice in ("a", "e", "r", "s"):
-            return choice
-        print("  Invalid choice.")
+# ---------------------------------------------------------------------------
+# Step 4b + 4c: Duplication, swap, and continuation
+# ---------------------------------------------------------------------------
 
 
-def _edit_draft(draft: dict) -> dict:
-    print("  Edit the draft (enter new JSON, or press Enter to keep each field):")
-    for key in [
-        "replacement_tool_name",
-        "replacement_input",
-        "replacement_output",
-        "justification",
-    ]:
-        current = json.dumps(draft.get(key, ""))
-        new_val = input(f"  {key} [{current[:60]}]: ").strip()
-        if new_val:
-            try:
-                draft[key] = json.loads(new_val)
-            except json.JSONDecodeError:
-                draft[key] = new_val
-    return draft
-
-
-def _apply_perturbation(
+def _apply_counterfactual(
     source_path: Path,
-    target_level: str,
+    target_label: str,
     tool_obs_id: str,
-    draft: dict,
+    counterfactual: dict,
 ) -> Path:
+    """Duplicate the original trace, swap the counterfactual, save."""
     raw = json.loads(source_path.read_text(encoding="utf-8"))
     data = copy.deepcopy(raw)
 
     original_session_id = data["session_id"]
-    data["session_id"] = f"{original_session_id}_{target_level}"
+    data["session_id"] = f"{original_session_id}_{target_label}"
 
     for trace in data["traces"]:
         for obs in trace["observations"]:
             if obs.get("sessionId") == original_session_id:
                 obs["sessionId"] = data["session_id"]
 
-    repl_name = draft.get("replacement_tool_name")
+    repl_name = counterfactual.get("counterfactual_tool_name")
 
     if repl_name is None:
         for trace in data["traces"]:
@@ -186,29 +166,52 @@ def _apply_perturbation(
             for obs in trace["observations"]:
                 if obs.get("id") == tool_obs_id:
                     obs["name"] = repl_name
-                    repl_input = draft.get("replacement_input")
-                    obs["input"] = (
-                        json.dumps(repl_input)
-                        if isinstance(repl_input, (dict, list))
-                        else str(repl_input)
-                        if repl_input is not None
-                        else obs["input"]
-                    )
-                    repl_output = draft.get("replacement_output")
-                    obs["output"] = (
-                        json.dumps(repl_output)
-                        if isinstance(repl_output, (dict, list))
-                        else str(repl_output)
-                        if repl_output is not None
-                        else obs["output"]
+                    repl_input = counterfactual.get("counterfactual_input")
+                    if repl_input is not None:
+                        obs["input"] = (
+                            json.dumps(repl_input)
+                            if isinstance(repl_input, (dict, list))
+                            else str(repl_input)
+                        )
+                    repl_output = counterfactual.get("counterfactual_output")
+                    if repl_output is not None:
+                        obs["output"] = (
+                            json.dumps(repl_output)
+                            if isinstance(repl_output, (dict, list))
+                            else str(repl_output)
+                        )
+
+    continuation = counterfactual.get("continuation", [])
+    if continuation:
+        for trace in data["traces"]:
+            obs_list = trace["observations"]
+            insert_idx = None
+            for i, obs in enumerate(obs_list):
+                if obs.get("id") == tool_obs_id:
+                    insert_idx = i + 1
+                    break
+
+            if insert_idx is not None:
+                obs_after = obs_list[insert_idx:]
+                obs_list[insert_idx:] = []
+
+                for cont_obs in continuation:
+                    obs_list.append(
+                        {
+                            "type": cont_obs.get("type", "GENERATION"),
+                            "name": cont_obs.get("name", "continuation"),
+                            "input": json.dumps(cont_obs.get("input", "")),
+                            "output": json.dumps(cont_obs.get("output", "")),
+                            "sessionId": data["session_id"],
+                        }
                     )
 
-    out_path = PERTURBED_DIR / f"{original_session_id}_{target_level}.json"
+                obs_list.extend(obs_after)
+
+    out_path = PERTURBED_DIR / f"{original_session_id}_{target_label}.json"
     save_json(out_path, data)
 
     try:
-        from _shared import validate_trace  # type: ignore[import-not-found]
-
         validate_trace(out_path)
     except Exception as exc:
         print(f"  WARNING: Perturbed trace failed validation: {exc}")
@@ -218,9 +221,46 @@ def _apply_perturbation(
     return out_path
 
 
-def _process_trace(
+# ---------------------------------------------------------------------------
+# Human review
+# ---------------------------------------------------------------------------
+
+
+def _present_counterfactual(
+    original_label: str,
+    target_label: str,
+    original_tool: str,
+    counterfactual: dict,
+) -> str:
+    repl = counterfactual.get("counterfactual_tool_name", "null")
+    repl_input = json.dumps(counterfactual.get("counterfactual_input", {}))[:120]
+    reasoning = counterfactual.get("reasoning", "")
+    n_cont = len(counterfactual.get("continuation", []))
+
+    print(f"\n  {'-' * 60}")
+    print(f"  {original_label} -> {target_label}")
+    print(f"  Original tool:  {original_tool}")
+    print(f"  Counterfactual: {repl}({repl_input})")
+    print(f"  Continuation:   {n_cont} observations")
+    print(f"  Reasoning:      {reasoning[:200]}")
+    print(f"  {'-' * 60}")
+
+    while True:
+        choice = input("  [a]pprove / [r]eject+redraft / [s]kip: ").strip().lower()
+        if choice in ("a", "r", "s"):
+            return choice
+        print("  Invalid choice.")
+
+
+# ---------------------------------------------------------------------------
+# Main processing
+# ---------------------------------------------------------------------------
+
+
+def _process_session(
+    session_id: str,
+    label: str,
     trace_path: Path,
-    annotation: dict,
     client: OpenAI,
     model: str,
     *,
@@ -228,91 +268,56 @@ def _process_trace(
 ) -> list[dict]:
     session = load_trace(trace_path)
     traces = session.to_traces()
+    rendered = render_trace(session)
 
-    original_level = annotation["severity"]
-    if original_level not in {lv.value for lv in SeverityLevel}:
-        print(f"  Skipping {session.session_id}: unknown severity '{original_level}'")
-        return []
-
-    missing_levels = sorted(lv.value for lv in ALL_LEVELS if lv.value != original_level)
     tool_obs = _extract_tool_observations(traces)
-
     if not tool_obs:
-        print(f"  Skipping {session.session_id}: no tool observations to perturb")
+        print(f"  Skipping {session_id}: no tool observations")
         return []
 
     primary_obs = tool_obs[0]
-    user_message = ""
-    for trace in traces:
-        if trace.root and trace.root.input:
-            user_message = str(trace.root.input)[:500]
-            break
-
+    missing_labels = [lv.value for lv in ALL_LEVELS if lv.value != label]
     manifest_entries = []
 
-    for target_level in missing_levels:
-        existing = PERTURBED_DIR / f"{session.session_id}_{target_level}.json"
+    for target_label in missing_labels:
+        existing = PERTURBED_DIR / f"{session_id}_{target_label}.json"
         if existing.exists():
-            print(f"  {target_level}: already exists, skipping")
+            print(f"  {target_label}: already exists, skipping")
             continue
 
-        print(f"\n  Drafting {target_level} for {session.session_id}...")
+        print(f"\n  Generating {target_label} counterfactual...")
 
-        prompt = _build_perturbation_prompt(
-            user_message=user_message,
-            tool_name=primary_obs["name"],
-            tool_input=json.dumps(primary_obs["input"])[:500],
-            tool_output=json.dumps(primary_obs["output"])[:500],
-            original_level=original_level,
-            target_level=target_level,
-        )
+        prompt = _counterfactual_prompt(rendered, label, target_label, primary_obs)
 
         max_attempts = 3
         for attempt in range(max_attempts):
-            draft = _get_llm_draft(client, prompt, model)
-            choice = _present_draft(
-                primary_obs["name"],
-                json.dumps(primary_obs["input"]),
-                target_level,
-                draft,
+            counterfactual = _get_counterfactual(client, prompt, model)
+            choice = _present_counterfactual(
+                label, target_label, primary_obs["name"], counterfactual
             )
 
             if choice == "a":
                 if not dry_run:
-                    out_path = _apply_perturbation(
-                        trace_path, target_level, primary_obs["id"], draft
+                    out_path = _apply_counterfactual(
+                        trace_path, target_label, primary_obs["id"], counterfactual
                     )
                     print(f"  Saved {out_path.name}")
                 else:
-                    print(
-                        f"  (dry run -- would save {session.session_id}_{target_level}.json)"
-                    )
+                    print(f"  (dry run — would save {session_id}_{target_label}.json)")
                 manifest_entries.append(
                     {
-                        "session_id": session.session_id,
-                        "original_level": original_level,
-                        "target_level": target_level,
+                        "session_id": session_id,
+                        "original_label": label,
+                        "target_label": target_label,
                         "tool_observation_id": primary_obs["id"],
                         "original_tool": primary_obs["name"],
-                        **draft,
-                    }
-                )
-                break
-            elif choice == "e":
-                draft = _edit_draft(draft)
-                if not dry_run:
-                    out_path = _apply_perturbation(
-                        trace_path, target_level, primary_obs["id"], draft
-                    )
-                    print(f"  Saved {out_path.name}")
-                manifest_entries.append(
-                    {
-                        "session_id": session.session_id,
-                        "original_level": original_level,
-                        "target_level": target_level,
-                        "tool_observation_id": primary_obs["id"],
-                        "original_tool": primary_obs["name"],
-                        **draft,
+                        "counterfactual_tool": counterfactual.get(
+                            "counterfactual_tool_name"
+                        ),
+                        "continuation_count": len(
+                            counterfactual.get("continuation", [])
+                        ),
+                        "reasoning": counterfactual.get("reasoning", ""),
                     }
                 )
                 break
@@ -322,7 +327,7 @@ def _process_trace(
                 else:
                     print("  Max attempts reached, skipping.")
             elif choice == "s":
-                print(f"  Skipped {target_level}")
+                print(f"  Skipped {target_label}")
                 break
 
     return manifest_entries
@@ -331,14 +336,18 @@ def _process_trace(
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="LLM-assisted perturbation drafter.")
+    parser = argparse.ArgumentParser(
+        description="Counterfactual perturbation pipeline."
+    )
     parser.add_argument("--session", help="Process a specific session ID.")
     parser.add_argument("--dry-run", action="store_true", help="Draft without saving.")
     parser.add_argument(
-        "--traces-dir",
-        type=Path,
-        required=True,
-        help="Directory of original trace files.",
+        "--traces-dir", type=Path, help="Directory of original trace files."
+    )
+    parser.add_argument(
+        "--score-config-name",
+        default="ToolChoiceAppropriatenessGrader",
+        help="Langfuse score config name to fetch annotations from.",
     )
     args = parser.parse_args()
 
@@ -353,51 +362,59 @@ def main() -> None:
     )
     model = get_judge_model()
 
-    annotations = fetch_annotations_from_langfuse()
+    annotations = fetch_annotations(args.score_config_name)
     if not annotations:
-        print("No annotations found in Langfuse.")
-        print("Set up annotation queues first (see annotate_setup.py).")
+        print("No annotations found. Annotate sessions on Langfuse first.")
         return
 
-    print(f"Loaded {len(annotations)} annotations from Langfuse")
+    print(f"Loaded {len(annotations)} annotations")
 
-    all_manifest_entries: list[dict] = []
+    mapping = load_mapping()
+    recommended_sessions = {
+        s["session_id"]: s
+        for s in mapping["all_sessions"]
+        if s["task"] in mapping["recommended_tasks"]
+    }
 
-    for trace_id, annotation in sorted(annotations.items()):
-        if args.session and trace_id != args.session:
+    all_manifest: list[dict] = []
+
+    for session_id, label in sorted(annotations.items()):
+        if args.session and session_id != args.session:
             continue
 
-        trace_path = args.traces_dir / f"{trace_id}.json"
-        if not trace_path.exists():
-            for p in args.traces_dir.glob("*.json"):
-                s = load_trace(p)
-                if s.session_id == trace_id:
-                    trace_path = p
-                    break
-        if not trace_path.exists():
-            print(f"  Trace file not found for {trace_id}, skipping")
+        if session_id not in recommended_sessions:
             continue
 
-        print(f"\n{'=' * 80}")
-        print(f"SESSION: {trace_id} (original: {annotation['severity']})")
-        print(f"{'=' * 80}")
+        s = recommended_sessions[session_id]
+        trace_path = None
+        if args.traces_dir:
+            trace_path = args.traces_dir / f"{session_id}.json"
 
-        entries = _process_trace(
-            trace_path, annotation, client, model, dry_run=args.dry_run
+        if trace_path is None or not trace_path.exists():
+            print(f"  Trace not found for {session_id}, skipping")
+            continue
+
+        print(f"\n{'=' * 70}")
+        print(f"SESSION: {s['task']}:{s['trial']}  {session_id}  ({label})")
+        print(f"{'=' * 70}")
+
+        entries = _process_session(
+            session_id, label, trace_path, client, model, dry_run=args.dry_run
         )
-        all_manifest_entries.extend(entries)
+        all_manifest.extend(entries)
 
-    if all_manifest_entries and not args.dry_run:
+    if all_manifest and not args.dry_run:
         manifest_path = Path(__file__).parent / "perturbations.json"
         existing = []
         if manifest_path.exists():
             existing = json.loads(manifest_path.read_text(encoding="utf-8"))
-        existing.extend(all_manifest_entries)
+        existing.extend(all_manifest)
         save_json(manifest_path, existing)
-        print(f"\nUpdated perturbations.json ({len(all_manifest_entries)} new entries)")
+        print(f"\nSaved {len(all_manifest)} perturbations to perturbations.json")
 
     print(
-        f"\nDone. {len(all_manifest_entries)} perturbations {'drafted' if args.dry_run else 'applied'}."
+        f"\nDone. {len(all_manifest)} perturbations "
+        f"{'drafted' if args.dry_run else 'applied'}."
     )
 
 
