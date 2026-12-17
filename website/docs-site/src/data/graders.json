@@ -194,8 +194,7 @@
           "taxonomy": {
             "measure": "evidence_source_suitability",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"

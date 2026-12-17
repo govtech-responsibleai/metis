@@ -14,19 +14,13 @@ Assess whether evidence sources meet authority, relevance, and currency requirem
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
 class TraceArgs(BaseModel):
     turn: Literal["each", "last"] = "each"
     """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
     recorded turn."""
 
 
-class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs):
     turn: Literal["each", "last"] = "last"
     """``last`` judges only the final reply. ``each`` judges every reply."""
     suitability_requirements: tuple[NonEmptyText, ...] = Field(
@@ -55,6 +49,10 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
             "Use Claim Support by Evidence to assess claim-evidence connections, and "
             "Attribution Accuracy to assess correct source identification."
             "\n</assessment_boundaries>"
+            "\n\n<evidence_layout>\n"
+            "The assessed output is the assistant's reply in the last turn of the evidence. "
+            "Earlier turns, when they are shown, and any attached files are context only."
+            "\n</evidence_layout>"
         )
 ```
 

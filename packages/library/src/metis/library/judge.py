@@ -27,6 +27,7 @@ from metis.core.trace_processing import (
     tools_offered,
     turns,
 )
+from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import input_budget_error
 from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS
 from metis.library.scope import SCOPE_DEFINITIONS
@@ -136,7 +137,10 @@ def sources_block(scope: Scope, use: str) -> str:
 
 
 async def judge_against_sources(
-    grader: Grader[Any], llm: LLMSettings, input: GradingInput, criteria: str
+    grader: Grader[Any],
+    llm: LLMSettings,
+    input: GradingInput,
+    criteria: str | Sequence[str],
 ) -> GradingOutput:
     """Judge each selected piece against the sources in the session (``sources_block``).
 
@@ -145,7 +149,11 @@ async def judge_against_sources(
     whole session comes before the file. Under the observation scope, nothing comes before the
     step, because its instructions tell the judge that the rest of the conversation is not
     shown. A source file that cannot be read errors the run.
+
+    A multi-rule grader passes one criteria text for each rule. Each piece is judged once for
+    each rule, and the grader's aggregation rule combines those results into one.
     """
+    rules = [criteria] if isinstance(criteria, str) else list(criteria)
     fixtures = [
         render_artifact(Path(fixture.path))
         for fixture in find_fixtures(input)
@@ -159,6 +167,7 @@ async def judge_against_sources(
     selected = scope.select(input, grader.args)
     if isinstance(selected, Problem):
         return GradingOutput.errored(selected.detail)
+    combine = AGGREGATION_DEFINITIONS[grader.aggregation]
     session = turns(input.traces)
     results = []
     for label, thing in selected.items():
@@ -169,17 +178,20 @@ async def judge_against_sources(
         else:
             earlier = session[: thing[0].index]
         context = SCOPE_DEFINITIONS[Scope.SESSION].render(earlier) if earlier else None
-        results.append(
+        evidence = scope.render(thing)
+        per_rule = [
             await judge(
                 grader,
                 llm,
                 label,
-                scope.render(thing),
-                criteria,
+                evidence,
+                rule,
                 context_files=files,
                 context_text=context if isinstance(context, str) else None,
             )
-        )
+            for rule in rules
+        ]
+        results.append(combine(per_rule, label))
     return GradingOutput(results=results)
 
 

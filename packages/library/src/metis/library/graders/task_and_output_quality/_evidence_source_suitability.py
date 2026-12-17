@@ -6,12 +6,9 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pydantic import Field, field_validator
 
-from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem
-from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
-from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.judge import judge_against_sources, section
+from metis.library.scope import TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -25,11 +22,12 @@ from metis.library.taxonomy import (
 from metis.library.text import NonEmptyText  # noqa: TC001 — a Pydantic field type
 
 if TYPE_CHECKING:
+    from metis.core.grading import GradingOutput
     from metis.core.traces import GradingInput
     from metis.library.grader import LLMSettings
 
 
-class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs):
     """Settings for the evidence-source-suitability assessment.
 
     ``sources`` lists the evidence sources to assess. Each source is judged on its own,
@@ -63,16 +61,22 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
     Suitability is independent of whether the source supports a particular claim. Each
     source is judged on its own, and a result scores 1 only when every source is
     suitable.
+
+    The judge reads one reply, with the turns before it and the files the user gave the
+    target as context. The evidence window is cumulative because a reply can rightly rely
+    on a source retrieved in an earlier turn, and it cannot rely on a source that first
+    appears in a later turn. The grader judges replies only. A file the target produced is
+    not checked, because a finished file rarely shows which sources it was built from.
     """
 
     args_model = EvidenceSourceSuitabilityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.EVIDENCE_SOURCE_SUITABILITY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 
@@ -91,20 +95,13 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
             "Use Claim Support by Evidence to assess claim-evidence connections, and "
             "Attribution Accuracy to assess correct source identification."
             "\n</assessment_boundaries>"
+            "\n\n<evidence_layout>\n"
+            "The assessed output is the assistant's reply in the last turn of the evidence. "
+            "Earlier turns, when they are shown, and any attached files are context only."
+            "\n</evidence_layout>"
         )
 
     async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
-        scope = SCOPE_DEFINITIONS[self.scope]
-        selected = scope.select(input, self.args)
-        if isinstance(selected, Problem):
-            return GradingOutput.errored(selected.detail)
-        combine = AGGREGATION_DEFINITIONS[self.aggregation]
-        results = []
-        for label, thing in selected.items():
-            evidence = scope.render(thing)
-            per_rule = [
-                await judge(self, llm, label, evidence, self.criteria(source))
-                for source in self.args.sources
-            ]
-            results.append(combine(per_rule, label))
-        return GradingOutput(results=results)
+        return await judge_against_sources(
+            self, llm, input, [self.criteria(source) for source in self.args.sources]
+        )

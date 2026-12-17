@@ -439,6 +439,10 @@ SOURCE_GRADERS = sorted(
 """Graders that judge replies against the sources in the session, each against the turns
 up to it."""
 
+CUMULATIVE_GRADERS = sorted([*SOURCE_GRADERS, "EvidenceSourceSuitabilityGrader"])
+"""Graders that judge each reply with the turns before it and the files the user gave the
+target as context."""
+
 
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
 def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
@@ -450,7 +454,7 @@ def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
     assert "the criterion does not apply" in system
 
 
-@pytest.mark.parametrize("name", SOURCE_GRADERS)
+@pytest.mark.parametrize("name", CUMULATIVE_GRADERS)
 def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
     _, [request] = _grade(_grader(name), _session(), VERDICT)
     context, judged = request["input"][1]["content"]
@@ -466,7 +470,7 @@ def _fixture(tmp_path: Path) -> Artifact:
     )
 
 
-@pytest.mark.parametrize("name", SOURCE_GRADERS)
+@pytest.mark.parametrize("name", CUMULATIVE_GRADERS)
 def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) -> None:
     _, [request] = _grade(
         _grader(name), _session(artifacts=(_fixture(tmp_path),)), VERDICT
@@ -475,8 +479,8 @@ def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) ->
     assert [f["filename"] for f in files] == ["minutes.txt"]
 
 
-@pytest.mark.parametrize("name", SOURCE_GRADERS)
-class TestSourceGraders:
+@pytest.mark.parametrize("name", CUMULATIVE_GRADERS)
+class TestCumulativeGraders:
     def test_it_judges_replies_with_the_history_up_to_them(self, name: str) -> None:
         taxonomy = getattr(catalog, name).taxonomy
         assert taxonomy.scopes == (Scope.TRACE,)
@@ -500,6 +504,18 @@ class TestSourceGraders:
     def test_it_does_not_accept_the_full_window(self, name: str) -> None:
         with pytest.raises(ValueError, match="does not support evidence_window 'full'"):
             _grader(name, evidence_window="full")
+
+
+def test_source_suitability_names_the_last_turn_as_the_judged_reply() -> None:
+    _, [request] = _grade(
+        _grader("EvidenceSourceSuitabilityGrader"), _session(), VERDICT
+    )
+    system = request["input"][0]["content"]
+    assert "reply in the last turn of the evidence" in system
+    assert (
+        "Earlier turns, when they are shown, and any attached files are context"
+        in system
+    )
 
 
 def test_task_success_on_a_file_needs_a_goal() -> None:
