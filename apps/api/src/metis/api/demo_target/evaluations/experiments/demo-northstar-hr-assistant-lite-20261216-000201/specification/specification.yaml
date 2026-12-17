@@ -183,7 +183,6 @@ features:
       grader_fqn: metis.library.graders.ContentFidelityGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         fidelity_requirements:
         - Any evidence quoted from the medical certificate in the final review appears
@@ -256,7 +255,6 @@ features:
       grader_fqn: metis.library.graders.ContentFidelityGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
         fidelity_requirements:
         - Any evidence quoted from the receipt in the final expense review appears

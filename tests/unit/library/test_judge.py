@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 
+from metis.core.artifacts import Artifact
 from metis.core.grading import GraderResult
 from metis.core.trace_processing import (
     Problem,
@@ -19,7 +20,7 @@ from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs, LLMSettings
 from metis.library.judge import judge, judge_against_sources, sources_block
-from metis.library.scope import ObservationArgs
+from metis.library.scope import ArtifactArgs, ObservationArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -347,3 +348,69 @@ def test_judge_against_sources_sends_no_earlier_turns_under_the_observation_scop
     texts = [p for p in request["input"][1]["content"] if p["type"] == "input_text"]
     assert len(texts) == 1
     assert "## Turn 1" not in texts[0]["text"]
+
+
+class _FileArgs(JudgeArgs, ArtifactArgs):
+    pass
+
+
+class _FileGrader(Grader[_FileArgs]):
+    args_model = _FileArgs
+    taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
+        measure=None,
+        scopes=(Scope.ARTIFACT,),
+        grader_types=(GraderType.LLM,),
+        reference_types=(ReferenceType.RUBRIC_BASED,),
+        judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
+        aggregations=(Aggregation.NONE_SINGLE_SCORE,),
+    )
+
+    async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
+        raise NotImplementedError
+
+
+def test_judge_against_sources_sends_the_session_and_the_given_files_with_a_file(
+    tmp_path: Path,
+) -> None:
+    # No catalogue grader judges a file against sources yet, so a test grader covers it.
+    report = tmp_path / "report.txt"
+    report.write_text("Friday.")
+    minutes = tmp_path / "minutes.txt"
+    minutes.write_text("The meeting moved to Friday.")
+    root = Observation(id="r", trace_id="t1", input="hi", output="hello")
+    grading_input = GradingInput(
+        session_id="s",
+        traces=(Trace(id="t1", session_id="s", observations=(root,)),),
+        artifacts=(
+            Artifact(
+                name="report.txt", source="target", state="received", path=str(report)
+            ),
+            Artifact(
+                name="minutes.txt",
+                source="fixture",
+                state="received",
+                path=str(minutes),
+            ),
+        ),
+    )
+    requests: list[dict[str, Any]] = []
+    client = judge_client(json.dumps(_reply(1)), requests)
+    grader = _FileGrader(_FileArgs(model="test-judge", artifact="report.txt"))
+    criteria = sources_block(Scope.ARTIFACT, "Compare the file with the sources.")
+
+    async def run() -> GradingOutput:
+        async with client:
+            return await judge_against_sources(
+                grader, LLMSettings(client), grading_input, criteria
+            )
+
+    asyncio.run(run())
+    [request] = requests
+    parts = request["input"][1]["content"]
+    assert parts[0]["text"].startswith("## Turn 1\nUser: hi")
+    assert [p.get("filename") for p in parts[1:]] == ["report.txt", "minutes.txt"]
+    assert (
+        "The first attached file is the assessed output."
+        in request["input"][0]["content"]
+    )

@@ -436,6 +436,8 @@ SOURCE_GRADERS = sorted(
         "ContentFidelityGrader",
     ]
 )
+"""Graders that judge replies against the sources in the session, each against the turns
+up to it."""
 
 
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
@@ -473,41 +475,8 @@ def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) ->
     assert [f["filename"] for f in files] == ["minutes.txt"]
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        n
-        for n in SOURCE_GRADERS
-        if Scope.ARTIFACT in getattr(catalog, n).taxonomy.scopes
-    ],
-)
-def test_on_a_file_the_session_and_the_given_files_are_the_sources(
-    name: str, tmp_path: Path
-) -> None:
-    path = tmp_path / "report.txt"
-    path.write_text("Friday.")
-    output = Artifact(
-        name="report.txt", source="target", state="received", path=str(path)
-    )
-    grader = _grader(name, scope="artifact", artifact="report.txt")
-    _, [request] = _grade(
-        grader, _session(artifacts=(output, _fixture(tmp_path))), VERDICT
-    )
-    parts = request["input"][1]["content"]
-    assert parts[0]["text"].startswith("## Turn 1\nUser: hi")
-    assert [p.get("filename") for p in parts[1:]] == ["report.txt", "minutes.txt"]
-    assert (
-        "The first attached file is the assessed output."
-        in request["input"][0]["content"]
-    )
-
-
-REPLY_SOURCE_GRADERS = ["AttributionAccuracyGrader", "ClaimSupportByEvidenceGrader"]
-"""Source graders that judge replies only, each against the turns up to it."""
-
-
-@pytest.mark.parametrize("name", REPLY_SOURCE_GRADERS)
-class TestReplySourceGraders:
+@pytest.mark.parametrize("name", SOURCE_GRADERS)
+class TestSourceGraders:
     def test_it_judges_replies_with_the_history_up_to_them(self, name: str) -> None:
         taxonomy = getattr(catalog, name).taxonomy
         assert taxonomy.scopes == (Scope.TRACE,)

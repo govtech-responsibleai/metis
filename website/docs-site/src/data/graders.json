@@ -245,8 +245,7 @@
           "taxonomy": {
             "measure": "content_fidelity",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"

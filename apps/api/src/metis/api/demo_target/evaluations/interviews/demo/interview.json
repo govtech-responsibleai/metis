@@ -148,7 +148,6 @@
          "grader_fqn": "metis.library.graders.ContentFidelityGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last",
           "fidelity_requirements": [
            "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text."
@@ -227,7 +226,6 @@
          "grader_fqn": "metis.library.graders.ContentFidelityGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last",
           "fidelity_requirements": [
            "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text."

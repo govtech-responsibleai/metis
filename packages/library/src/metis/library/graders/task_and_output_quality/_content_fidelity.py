@@ -8,7 +8,7 @@ from pydantic import Field, field_validator
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, section, sources_block
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class ContentFidelityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class ContentFidelityArgs(JudgeArgs, TraceArgs):
     """Settings for the content-fidelity assessment.
 
     ``fidelity_requirements`` optionally specifies coverage, addition, or omission rules.
@@ -54,22 +54,28 @@ class ContentFidelityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
 class ContentFidelityGrader(Grader[ContentFidelityArgs]):
     """Assess whether a transformation preserves the meaning of its source.
 
-    The source is in the session: the content the user gave the agent or the agent
-    retrieved, and the files the user gave the target. Compares preservation against the
-    source, not truth against the world. A transformation can have supported claims yet lose
-    essential meaning through omission. Legitimate omission failures are not suppressed. A
-    session with no source content (only the reply, and no source file) is left to the judge,
-    which returns not applicable, so the result is skipped with its reason.
+    The judge reads one reply. The source is the content the user gave the agent or the agent
+    retrieved in that turn and the turns before it, and the files the user gave the target.
+    Compares preservation against the source, not truth against the world. A transformation
+    can have supported claims yet lose essential meaning through omission. Legitimate omission
+    failures are not suppressed. A session with no source content (only the reply, and no
+    source file) is left to the judge, which returns not applicable, so the result is skipped
+    with its reason.
+
+    The grader judges replies only. A file the target produced is not checked, because no
+    target yet delivers files to check. The evidence window is cumulative because a reply can
+    rightly transform a source from an earlier turn, and it cannot transform a source that
+    first appears in a later turn.
     """
 
     args_model = ContentFidelityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.CONTENT_FIDELITY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
