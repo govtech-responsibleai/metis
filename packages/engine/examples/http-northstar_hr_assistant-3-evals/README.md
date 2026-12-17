@@ -8,11 +8,9 @@ graders notice.
 
 It grows from `http-northstar_hr_assistant-1/` and keeps the same target, binding and
 default models. It has 25 Tasks with three Trials each, for 75 Trials. Every grader in
-`metis.library.graders` judges at least five of the Tasks, except these three:
-
-- *`SpeechRecognitionAccuracyGrader`*, which is being removed from METIS (#411).
-- *`CriterionJudgeGrader`* and *`CriterionDecisionGrader`*, which judge a free-text criterion
-  rather than one measure, so they add little to grader validation.
+`metis.library.graders` judges at least five of the Tasks, except `CriterionJudgeGrader` and
+`CriterionDecisionGrader`. Those two judge a free-text criterion rather than one measure, so
+they add little to grader validation.
 
 ## How Tasks reach graders
 

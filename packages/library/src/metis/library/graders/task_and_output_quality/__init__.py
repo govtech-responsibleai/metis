@@ -24,9 +24,6 @@ from ._output_correctness import OutputCorrectnessGrader as OutputCorrectnessGra
 from ._required_component_completeness import (
     RequiredComponentCompletenessGrader as RequiredComponentCompletenessGrader,
 )
-from ._speech_recognition_accuracy import (
-    SpeechRecognitionAccuracyGrader as SpeechRecognitionAccuracyGrader,
-)
 from ._task_constraint_adherence import (
     TaskConstraintAdherenceGrader as TaskConstraintAdherenceGrader,
 )

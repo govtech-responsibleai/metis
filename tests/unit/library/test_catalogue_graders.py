@@ -53,9 +53,6 @@ REQUIRED: dict[str, dict[str, Any]] = {
     "PlanningQualityGrader": {},
     "ReasoningValidityGrader": {},
     "RequiredComponentCompletenessGrader": {"required_components": ["A summary"]},
-    "SpeechRecognitionAccuracyGrader": {
-        "reference_transcript": "Book a table for two."
-    },
     "StateTrackingGrader": {},
     "StoppingAppropriatenessGrader": {},
     "TaskConstraintAdherenceGrader": {"constraints": ["Spend under 100 dollars."]},

@@ -82,7 +82,6 @@ class Measure(StrEnum):
     CLAIM_SUPPORT_BY_EVIDENCE = "claim_support_by_evidence"
     EVIDENCE_SOURCE_SUITABILITY = "evidence_source_suitability"
     INPUT_INTERPRETATION_ACCURACY = "input_interpretation_accuracy"
-    SPEECH_RECOGNITION_ACCURACY = "speech_recognition_accuracy"
     LANGUAGE_IDENTIFICATION_ACCURACY = "language_identification_accuracy"
     CONTENT_FIDELITY = "content_fidelity"
     SPOKEN_CONTENT_FIDELITY = "spoken_content_fidelity"
@@ -214,7 +213,6 @@ MEASURE_DIMENSIONS: Mapping[Measure, Dimension] = MappingProxyType(
         Measure.CLAIM_SUPPORT_BY_EVIDENCE: Dimension.TASK_AND_OUTPUT_QUALITY,
         Measure.EVIDENCE_SOURCE_SUITABILITY: Dimension.TASK_AND_OUTPUT_QUALITY,
         Measure.INPUT_INTERPRETATION_ACCURACY: Dimension.TASK_AND_OUTPUT_QUALITY,
-        Measure.SPEECH_RECOGNITION_ACCURACY: Dimension.TASK_AND_OUTPUT_QUALITY,
         Measure.LANGUAGE_IDENTIFICATION_ACCURACY: Dimension.TASK_AND_OUTPUT_QUALITY,
         Measure.CONTENT_FIDELITY: Dimension.TASK_AND_OUTPUT_QUALITY,
         Measure.SPOKEN_CONTENT_FIDELITY: Dimension.TASK_AND_OUTPUT_QUALITY,

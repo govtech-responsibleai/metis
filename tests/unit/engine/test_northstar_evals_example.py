@@ -49,7 +49,6 @@ RIGHT_ANSWER_GRADERS = frozenset(
 """Graders whose arguments hold the right answer for one Task."""
 OUT_OF_SCOPE = frozenset(
     {
-        "SpeechRecognitionAccuracyGrader",
         "CriterionJudgeGrader",
         "CriterionDecisionGrader",
     }
