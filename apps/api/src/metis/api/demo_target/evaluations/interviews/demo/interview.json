@@ -44,7 +44,6 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last"
          }
         },
@@ -99,7 +98,6 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last"
          }
         }
@@ -140,7 +138,6 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last"
          }
         },
@@ -220,7 +217,6 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "turn": "last"
          }
         },

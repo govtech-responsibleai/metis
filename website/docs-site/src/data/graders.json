@@ -169,8 +169,7 @@
           "taxonomy": {
             "measure": "claim_support_by_evidence",
             "scopes": [
-              "trace",
-              "artifact"
+              "trace"
             ],
             "grader_types": [
               "llm"

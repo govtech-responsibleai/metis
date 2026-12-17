@@ -79,7 +79,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
     - id: AC-1-3
       name: Citations identify supporting passages
@@ -131,7 +130,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
 - id: F-2
   name: Medical certificate review
@@ -170,7 +168,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
     - id: AC-3-3
       name: Attachment quotations are accurate
@@ -242,7 +239,6 @@ features:
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
       grader_args:
         threshold: 0.8
-        artifact: null
         turn: last
     - id: AC-4-3
       name: Attachment quotations are accurate

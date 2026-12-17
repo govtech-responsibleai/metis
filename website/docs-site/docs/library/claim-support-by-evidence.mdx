@@ -16,19 +16,13 @@ Adapted from [DeepEval Faithfulness](https://github.com/confident-ai/deepeval/bl
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
 class TraceArgs(BaseModel):
     turn: Literal["each", "last"] = "each"
     """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
     recorded turn."""
 
 
-class ClaimSupportByEvidenceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class ClaimSupportByEvidenceArgs(JudgeArgs, TraceArgs):
     turn: Literal["each", "last"] = "last"
     """``last`` judges only the final reply. ``each`` judges every reply."""
 

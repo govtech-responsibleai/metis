@@ -502,24 +502,35 @@ def test_on_a_file_the_session_and_the_given_files_are_the_sources(
     )
 
 
-class TestAttributionAccuracy:
-    def test_it_judges_replies_with_the_history_up_to_them(self) -> None:
-        taxonomy = catalog.AttributionAccuracyGrader.taxonomy
+REPLY_SOURCE_GRADERS = ["AttributionAccuracyGrader", "ClaimSupportByEvidenceGrader"]
+"""Source graders that judge replies only, each against the turns up to it."""
+
+
+@pytest.mark.parametrize("name", REPLY_SOURCE_GRADERS)
+class TestReplySourceGraders:
+    def test_it_judges_replies_with_the_history_up_to_them(self, name: str) -> None:
+        taxonomy = getattr(catalog, name).taxonomy
         assert taxonomy.scopes == (Scope.TRACE,)
         assert taxonomy.evidence_windows == (EvidenceWindow.CUMULATIVE,)
-        grader = _grader("AttributionAccuracyGrader")
+        grader = _grader(name)
         assert grader.scope == Scope.TRACE
         assert grader.evidence_window == EvidenceWindow.CUMULATIVE
 
-    def test_it_does_not_judge_a_file(self) -> None:
-        with pytest.raises(ValueError, match="does not support scope 'artifact'"):
-            _grader("AttributionAccuracyGrader", scope="artifact")
-        with pytest.raises(ValidationError, match="artifact"):
-            _grader("AttributionAccuracyGrader", artifact="report.txt")
+    def test_a_later_turn_is_not_a_source(self, name: str) -> None:
+        _, requests = _grade(_grader(name, turn="each"), _session(), [VERDICT, VERDICT])
+        first = json.dumps(requests[0]["input"][1]["content"])
+        assert "User: hi" in first
+        assert "find x" not in first
 
-    def test_it_does_not_accept_the_full_window(self) -> None:
+    def test_it_does_not_judge_a_file(self, name: str) -> None:
+        with pytest.raises(ValueError, match="does not support scope 'artifact'"):
+            _grader(name, scope="artifact")
+        with pytest.raises(ValidationError, match="artifact"):
+            _grader(name, artifact="report.txt")
+
+    def test_it_does_not_accept_the_full_window(self, name: str) -> None:
         with pytest.raises(ValueError, match="does not support evidence_window 'full'"):
-            _grader("AttributionAccuracyGrader", evidence_window="full")
+            _grader(name, evidence_window="full")
 
 
 def test_task_success_on_a_file_needs_a_goal() -> None:

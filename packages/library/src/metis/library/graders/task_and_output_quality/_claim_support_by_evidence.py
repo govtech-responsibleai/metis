@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import TraceArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -40,7 +40,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class ClaimSupportByEvidenceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class ClaimSupportByEvidenceArgs(JudgeArgs, TraceArgs):
     """Settings for the claim-support-by-evidence assessment."""
 
     turn: Literal["each", "last"] = "last"
@@ -50,21 +50,27 @@ class ClaimSupportByEvidenceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
 class ClaimSupportByEvidenceGrader(Grader[ClaimSupportByEvidenceArgs]):
     """Assess whether claims in the output are supported by the evidence in the session.
 
-    The evidence is the content the user gave the agent or the agent retrieved, and the files
-    the user gave the target. Support by evidence is independent of whether the claims are
-    true in the world and of whether the evidence source is suitable. Output with no factual
-    claims to check, or a session with no evidence (only the reply, and no source file), is
-    left to the judge, which returns not applicable, so the result is skipped with its reason.
+    The judge reads one reply. The evidence is the content the user gave the agent or the
+    agent retrieved in that turn and the turns before it, and the files the user gave the
+    target. Support by evidence is independent of whether the claims are true in the world and
+    of whether the evidence source is suitable. Output with no factual claims to check, or a
+    session with no evidence (only the reply, and no source file), is left to the judge, which
+    returns not applicable, so the result is skipped with its reason.
+
+    The grader judges replies only. Claims inside a file the target produced are not checked,
+    because no target yet delivers files to check. The evidence window is cumulative because
+    a reply can rightly rest on evidence from an earlier turn, and a later turn cannot
+    support it.
     """
 
     args_model = ClaimSupportByEvidenceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.CLAIM_SUPPORT_BY_EVIDENCE,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
