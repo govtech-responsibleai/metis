@@ -68,11 +68,7 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(
-            EvidenceWindow.FULL,
-            EvidenceWindow.CUMULATIVE,
-            EvidenceWindow.SINGLE,
-        ),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
