@@ -40,7 +40,8 @@ class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     """Settings for the attribution-accuracy assessment.
 
     ``citation_required`` controls behaviour when no citations are found:
-    - True (default): missing citations is a scored failure (score 0).
+    - True (default): factual claims without citations are a scored failure (score 0).
+      If there are no factual claims and no citations, the result is skipped.
     - False: with no citations the criterion does not apply, and the result is skipped.
     """
 
@@ -49,8 +50,9 @@ class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     citation_required: bool = Field(
         default=True,
         description=(
-            "Whether attribution is required. True: missing citations is a scored "
-            "failure. False: with no citations the criterion does not apply."
+            "Whether attribution is required for factual claims. True: factual claims "
+            "without citations are a scored failure; outputs with neither claims nor "
+            "citations are skipped. False: with no citations the criterion does not apply."
         ),
     )
 
@@ -60,9 +62,10 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
 
     The sources are the content the user gave the agent or the agent retrieved, and the
     files the user gave the target. Claims can be supported but incorrectly cited. When
-    ``citation_required=True`` (default), missing citations is a scored failure. When False,
-    evidence with no citations is skipped, with the judge's reason. Correct source naming is
-    distinct from claim support. A session with no sources (only the reply, and no source
+    ``citation_required=True`` (default), missing citations is a scored failure only for
+    output that makes factual claims. Output with neither claims nor citations is skipped.
+    When False, evidence with no citations is skipped, with the judge's reason. Correct source
+    naming is distinct from claim support. A session with no sources (only the reply, and no source
     file) is left to the judge, which returns not applicable, so the result is skipped with
     its reason.
     """
@@ -80,8 +83,11 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
 
     def criteria(self) -> str:
         citation_policy = (
-            "Attribution is REQUIRED. If the assessed output contains no citations "
-            "or source attributions, score 0 — missing required citations is a failure."
+            "Attribution is REQUIRED for factual claims. If the output has no citations "
+            "or source attributions and makes no factual claims (for example, a greeting "
+            "or a clarifying question), the criterion does not apply, even if source "
+            "content is available. If the output makes factual claims without citations "
+            "or source attributions and sources are available, score 0."
             if self.args.citation_required
             else "Attribution is OPTIONAL. If the assessed output contains no citations "
             "or source attributions, the criterion does not apply."
