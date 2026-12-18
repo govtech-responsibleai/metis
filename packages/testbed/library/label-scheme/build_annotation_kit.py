@@ -131,11 +131,215 @@ h2 { font-size: 1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5re
 }
 .tool-item { font-family: var(--mono); font-size: 0.75rem; padding: 0.125rem 0; }
 .trace-render {
-  font-family: var(--mono); font-size: 0.75rem; line-height: 1.6;
-  white-space: pre-wrap; word-break: break-word; color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.8125rem; line-height: 1.6;
+  word-break: break-word; color: var(--text);
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 1rem; margin-top: 1rem;
 }
+.trace-render .turn-card {
+  border-left: 2px solid var(--border); padding: 0.75rem 0 0.75rem 0.75rem;
+  margin-bottom: 1rem;
+}
+.trace-render .turn-card:last-child { margin-bottom: 0; }
+.trace-render .turn-heading {
+  font-weight: 700; color: var(--accent); display: block;
+  font-size: 0.8125rem; margin-bottom: 0.5rem;
+}
+.trace-render .obs-block {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.625rem 0.75rem;
+  margin-bottom: 0.5rem; white-space: pre-wrap;
+}
+.trace-render .obs-block:last-child { margin-bottom: 0; }
+.trace-render .obs-block-label {
+  font-family: var(--mono); font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 0.25rem; display: block; opacity: 0.7;
+}
+.trace-render .obs-block-user .obs-block-label { color: #f5f0e8; }
+.trace-render .obs-block-user { border-left: 3px solid #f5f0e8; color: #f5f0e8; font-weight: 500; }
+.trace-render .obs-block-assistant .obs-block-label { color: #93c5fd; }
+.trace-render .obs-block-assistant { border-left: 3px solid #93c5fd; color: #93c5fd; }
+.trace-render .obs-block-system .obs-block-label { color: #8b8fa3; }
+.trace-render .obs-block-system { border-left: 3px solid #555; color: #8b8fa3; font-size: 0.75rem; }
+.trace-render .obs-block-menu .obs-block-label { color: #a78bfa; }
+.trace-render .obs-block-menu { border-left: 3px solid #a78bfa; color: #a78bfa; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-menu .menu-item { color: #8b7fc7; display: block; }
+.trace-render .obs-block-tool-call .obs-block-label { color: #eab308; }
+.trace-render .obs-block-tool-call { border-left: 3px solid #eab308; color: #eab308; font-weight: 600; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-tool-result .obs-block-label { color: #6ee7b7; }
+.trace-render .obs-block-tool-result { border-left: 3px solid #6ee7b7; color: #6ee7b7; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-model .obs-block-label { color: #8b8fa3; }
+.trace-render .obs-block-model { border-left: 3px solid #555; color: var(--muted); }
+.trace-render .obs-block-handoff .obs-block-label { color: #8b8fa3; }
+.trace-render .obs-block-handoff { border-left: 3px solid #555; color: var(--muted); font-size: 0.75rem; }
+.trace-render .obs-block-error { border-left: 3px solid #ef4444; color: #ef4444; font-weight: 500; }
+.trace-render .obs-block.highlight-obs {
+  background: var(--highlight); border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.trace-render details { display: inline; }
+.trace-render details summary {
+  cursor: pointer; color: var(--muted); font-size: 0.6875rem;
+  display: inline; user-select: none;
+}
+.trace-render details summary:hover { color: var(--text); }
+.trace-render details[open] > .collapsed-content {
+  display: block; white-space: pre-wrap; padding: 0.25rem 0;
+}
+.timer-widget {
+  position: fixed; bottom: 1rem; left: 1rem; z-index: 100;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.5rem 0.75rem;
+  display: flex; align-items: center; gap: 0.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.timer-display {
+  font-family: var(--mono); font-size: 1rem; font-weight: 700;
+  color: var(--text); min-width: 5.5rem; text-align: center;
+}
+.timer-display.running { color: #22c55e; }
+.timer-display.paused { color: #eab308; }
+.timer-btn {
+  padding: 0.25rem 0.5rem; border-radius: var(--radius);
+  font-size: 0.6875rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); text-transform: uppercase;
+}
+.timer-btn:hover { background: var(--border); }
+.timer-btn-start { border-color: #22c55e; color: #22c55e; }
+.timer-btn-start:hover { background: #22c55e; color: #000; }
+.timer-btn-pause { border-color: #eab308; color: #eab308; }
+.timer-btn-pause:hover { background: #eab308; color: #000; }
+.timer-btn-stop { border-color: #ef4444; color: #ef4444; }
+.timer-btn-stop:hover { background: #ef4444; color: #000; }
+"""
+
+_TRACE_JS = """\
+function escapeHtml(text) {
+  var d = document.createElement('div');
+  d.textContent = text;
+  return d.innerHTML;
+}
+var BLOCK_STARTERS = [
+  { re: /^User: /,                type: 'user',        label: 'User' },
+  { re: /^Assistant: /,           type: 'assistant',   label: 'Assistant' },
+  { re: /^System prompt /,        type: 'system',      label: 'System prompt' },
+  { re: /^Tools offered to /,     type: 'menu',        label: 'Tools offered' },
+  { re: /^Model .* called /,      type: 'tool-call',   label: 'Tool call' },
+  { re: /^Tool \\S.* \\(/,        type: 'tool-call',   label: 'Tool call' },
+  { re: /^Tool result/,           type: 'tool-result', label: 'Tool result' },
+  { re: /^Model /,                type: 'model',       label: 'Model' },
+  { re: /^Handoff to /,           type: 'handoff',     label: 'Handoff' },
+  { re: /^\\S+ returned \\(/,     type: 'handoff',     label: 'Return' },
+  { re: /^\\[error[ :]/,          type: 'error',       label: 'Error' },
+  { re: /^\\[target error/,       type: 'error',       label: 'Error' },
+  { re: /^\\[warning[ :]/,        type: 'error',       label: 'Warning' }
+];
+function classifyStart(line) {
+  for (var i = 0; i < BLOCK_STARTERS.length; i++) {
+    if (BLOCK_STARTERS[i].re.test(line)) return BLOCK_STARTERS[i];
+  }
+  return null;
+}
+function isMenuItemLine(line) { return /^  - \\S+/.test(line); }
+function collapseLong(escaped, maxLen) {
+  if (escaped.length <= maxLen) return escaped;
+  var cut = escaped.lastIndexOf(' ', maxLen);
+  var breakAt = cut > maxLen * 0.5 ? cut : maxLen;
+  var visible = escaped.substring(0, breakAt);
+  var rest = escaped.substring(breakAt);
+  return visible + '<details><summary> &#9656; expand</summary>'
+    + '<span class="collapsed-content">' + rest + '</span></details>';
+}
+function parseBlocks(lines) {
+  var blocks = [], current = null;
+  function flush() { if (current) blocks.push(current); current = null; }
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (/^## Turn \\d+/.test(line)) { flush(); blocks.push({type:'turn-heading',lines:[line]}); continue; }
+    if (current && current.type === 'menu' && isMenuItemLine(line)) { current.lines.push(line); continue; }
+    var starter = classifyStart(line);
+    if (starter) { flush(); current = {type:starter.type, label:starter.label, lines:[line]}; }
+    else if (current) { current.lines.push(line); }
+    else { blocks.push({type:'default',lines:[line]}); }
+  }
+  flush();
+  return blocks;
+}
+function renderBlock(block, highlightObsName) {
+  if (block.type === 'turn-heading') return '<span class="turn-heading">' + escapeHtml(block.lines[0]) + '</span>';
+  var text = block.lines.map(function(l){return escapeHtml(l);}).join('\\n');
+  var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
+  var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
+  var hl = highlightObsName && isTC && block.lines[0].indexOf(' called ' + highlightObsName + ':') >= 0;
+  var cls = 'obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '');
+  return '<div class="' + cls + '"><span class="obs-block-label">' + escapeHtml(block.label||'') + '</span>' + content + '</div>';
+}
+function renderTraceText(text, highlightObsName) {
+  var lines = text.split('\\n');
+  var turnGroups = [], cur = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (/^## Turn \\d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
+    else { cur.push(lines[i]); }
+  }
+  if (cur.length) turnGroups.push(cur);
+  var html = '';
+  for (var g = 0; g < turnGroups.length; g++) {
+    var tl = turnGroups[g];
+    var isHeaded = /^## Turn \\d+/.test(tl[0]);
+    var blocks = parseBlocks(tl);
+    var cardHtml = blocks.map(function(b){return renderBlock(b, highlightObsName);}).join('');
+    if (highlightObsName) {
+      for (var j = 0; j < blocks.length - 1; j++) {
+        if (blocks[j].type === 'tool-call' && blocks[j].lines[0].indexOf(' called ' + highlightObsName + ':') >= 0 && blocks[j+1].type === 'tool-result') {
+          cardHtml = cardHtml.replace('obs-block obs-block-tool-result">', 'obs-block obs-block-tool-result highlight-obs">');
+          break;
+        }
+      }
+    }
+    html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
+  }
+  return html;
+}
+
+var timerState = { elapsed: 0, interval: null, running: false };
+function fmtTime(secs) {
+  var h = String(Math.floor(secs / 3600)).padStart(2, '0');
+  var m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+  var s = String(secs % 60).padStart(2, '0');
+  return h + ':' + m + ':' + s;
+}
+function updateTimerDisplay() {
+  var el = document.getElementById('timer-display');
+  if (!el) return;
+  el.textContent = fmtTime(timerState.elapsed);
+  el.classList.toggle('running', timerState.running);
+  el.classList.toggle('paused', !timerState.running && timerState.elapsed > 0);
+}
+function timerStart() {
+  if (timerState.running) return;
+  timerState.running = true;
+  timerState.interval = setInterval(function() {
+    timerState.elapsed++;
+    updateTimerDisplay();
+  }, 1000);
+  updateTimerDisplay();
+}
+function timerPause() {
+  if (!timerState.running) return;
+  timerState.running = false;
+  clearInterval(timerState.interval);
+  timerState.interval = null;
+  updateTimerDisplay();
+}
+function timerStop() {
+  timerPause();
+  timerState.elapsed = 0;
+  updateTimerDisplay();
+}
+function initTimer() { updateTimerDisplay(); }
 """
 
 
@@ -182,10 +386,15 @@ def _render_trace_html(trace_id: str, session_data: dict) -> str:
         obs_html_parts.append(card)
 
     cumulative_render = ""
+    last_obs_name = ""
     if obs_list:
         last_obs = obs_list[-1]
         renders = last_obs.get("renders", {})
         cumulative_render = renders.get("cumulative", renders.get("full", ""))
+        last_obs_name = last_obs.get("name", "")
+
+    trace_data_json = json.dumps(cumulative_render)
+    highlight_json = json.dumps(last_obs_name)
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -205,7 +414,22 @@ def _render_trace_html(trace_id: str, session_data: dict) -> str:
 {"".join(obs_html_parts)}
 
 <h2>Cumulative session context</h2>
-<div class="trace-render">{_escape_html(cumulative_render)}</div>
+<div class="trace-render" id="context-render"></div>
+
+<script>
+{_TRACE_JS}
+const traceText = {trace_data_json};
+const highlightName = {highlight_json};
+document.getElementById('context-render').innerHTML = renderTraceText(traceText, highlightName);
+initTimer();
+</script>
+
+<div class="timer-widget">
+  <span class="timer-display" id="timer-display">00:00:00</span>
+  <button class="timer-btn timer-btn-start" onclick="timerStart()">Start</button>
+  <button class="timer-btn timer-btn-pause" onclick="timerPause()">Pause</button>
+  <button class="timer-btn timer-btn-stop" onclick="timerStop()">Stop</button>
+</div>
 </body>
 </html>"""
 
