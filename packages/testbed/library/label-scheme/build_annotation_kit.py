@@ -34,7 +34,6 @@ from _shared import (  # noqa: E402
     session_id_from_path,
 )
 
-
 # ---------------------------------------------------------------------------
 # Scheme ordering (Latin square)
 # ---------------------------------------------------------------------------
@@ -359,9 +358,11 @@ def _render_trace_html(trace_id: str, session_data: dict) -> str:
     obs_html_parts = []
     for obs in obs_list:
         obs_type = obs.get("type", "UNKNOWN")
-        type_cls = "obs-type-generation" if obs_type == "GENERATION" else "obs-type-tool"
+        type_cls = (
+            "obs-type-generation" if obs_type == "GENERATION" else "obs-type-tool"
+        )
 
-        card = f'<div class="obs-card">'
+        card = '<div class="obs-card">'
         card += f'<span class="obs-type {type_cls}">{_escape_html(obs_type)}</span>'
         card += f'<span class="obs-name">{_escape_html(obs.get("name", ""))}</span>'
 
@@ -601,9 +602,7 @@ def main() -> None:
         }
         for e in trace_map
     ]
-    key_path.write_text(
-        json.dumps(key_data, indent=2) + "\n", encoding="utf-8"
-    )
+    key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
     print(f"Saved key to {key_path}")
 
     # Build one zip per annotator
