@@ -54,7 +54,7 @@ body {
 }
 .window-tab {
   padding: 0.25rem 0.625rem; border-radius: var(--radius);
-  font-size: 0.6875rem; font-weight: 600; cursor: pointer;
+  font-size: 0.75rem; font-weight: 600; cursor: pointer;
   background: transparent; color: var(--muted); border: 1px solid transparent;
   text-transform: uppercase; letter-spacing: 0.03em;
 }
@@ -63,17 +63,68 @@ body {
 
 /* -- Rendered trace -- */
 .trace-render {
-  font-family: var(--mono); font-size: 0.75rem; line-height: 1.6;
-  white-space: pre-wrap; word-break: break-word; color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.8125rem; line-height: 1.6;
+  word-break: break-word; color: var(--text);
 }
+
+/* Turn cards */
+.trace-render .turn-card {
+  border-left: 2px solid var(--border); padding: 0.75rem 0 0.75rem 0.75rem;
+  margin-bottom: 1rem;
+}
+.trace-render .turn-card:last-child { margin-bottom: 0; }
 .trace-render .turn-heading {
-  font-weight: 700; color: var(--accent); margin-top: 1rem;
-  display: block; font-size: 0.8125rem;
+  font-weight: 700; color: var(--accent); display: block;
+  font-size: 0.8125rem; margin-bottom: 0.5rem;
 }
-.trace-render .turn-heading:first-child { margin-top: 0; }
-.trace-render .highlight-obs {
-  background: var(--highlight); border-left: 3px solid var(--accent);
-  padding: 0.5rem; margin: 0.25rem -0.5rem; border-radius: 0 var(--radius) var(--radius) 0;
+
+/* Observation blocks — visual grouping within a turn */
+.trace-render .obs-block {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.625rem 0.75rem;
+  margin-bottom: 0.5rem; white-space: pre-wrap;
+}
+.trace-render .obs-block:last-child { margin-bottom: 0; }
+.trace-render .obs-block-label {
+  font-family: var(--mono); font-size: 0.75rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 0.25rem; display: block; opacity: 0.7;
+}
+.trace-render .obs-block-user .obs-block-label { color: #f5f0e8; }
+.trace-render .obs-block-user { border-left: 3px solid #f5f0e8; color: #f5f0e8; font-weight: 500; }
+.trace-render .obs-block-assistant .obs-block-label { color: #93c5fd; }
+.trace-render .obs-block-assistant { border-left: 3px solid #93c5fd; color: #93c5fd; }
+.trace-render .obs-block-system .obs-block-label { color: #8b8fa3; }
+.trace-render .obs-block-system { border-left: 3px solid #555; color: #8b8fa3; font-size: 0.75rem; }
+.trace-render .obs-block-menu .obs-block-label { color: #a78bfa; }
+.trace-render .obs-block-menu { border-left: 3px solid #a78bfa; color: #a78bfa; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-menu .menu-item { color: #8b7fc7; display: block; }
+.trace-render .obs-block-tool-call .obs-block-label { color: #eab308; }
+.trace-render .obs-block-tool-call { border-left: 3px solid #eab308; color: #eab308; font-weight: 600; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-tool-result .obs-block-label { color: #6ee7b7; }
+.trace-render .obs-block-tool-result { border-left: 3px solid #6ee7b7; color: #6ee7b7; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-model .obs-block-label { color: #8b8fa3; }
+.trace-render .obs-block-model { border-left: 3px solid #555; color: var(--muted); }
+.trace-render .obs-block-handoff .obs-block-label { color: #8b8fa3; }
+.trace-render .obs-block-handoff { border-left: 3px solid #555; color: var(--muted); font-size: 0.75rem; }
+.trace-render .obs-block-error { border-left: 3px solid #ef4444; color: #ef4444; font-weight: 500; }
+
+/* Highlighted observation */
+.trace-render .obs-block.highlight-obs {
+  background: var(--highlight); border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Collapsible long content */
+.trace-render details { display: inline; }
+.trace-render details summary {
+  cursor: pointer; color: var(--muted); font-size: 0.75rem;
+  display: inline; user-select: none;
+}
+.trace-render details summary:hover { color: var(--text); }
+.trace-render details[open] > .collapsed-content {
+  display: block; white-space: pre-wrap; padding: 0.25rem 0;
 }
 
 /* -- Observation card -- */
@@ -86,20 +137,20 @@ body {
   flex-wrap: wrap;
 }
 .obs-type {
-  font-size: 0.6875rem; font-weight: 700; padding: 0.125rem 0.5rem;
+  font-size: 0.75rem; font-weight: 700; padding: 0.125rem 0.5rem;
   border-radius: 999px; text-transform: uppercase;
 }
 .obs-type-generation { background: rgba(99,102,241,0.15); color: var(--accent); }
 .obs-type-tool { background: rgba(234,179,8,0.15); color: #eab308; }
 .obs-name { font-size: 0.8125rem; font-weight: 600; }
-.obs-turn { font-size: 0.6875rem; color: var(--muted); }
+.obs-turn { font-size: 0.75rem; color: var(--muted); }
 
 .tools-offered, .tools-chosen {
   font-size: 0.75rem; margin: 0.5rem 0; padding: 0.5rem;
   background: var(--bg); border-radius: var(--radius);
 }
 .tools-offered h4, .tools-chosen h4 {
-  font-size: 0.6875rem; color: var(--muted); text-transform: uppercase;
+  font-size: 0.75rem; color: var(--muted); text-transform: uppercase;
   margin-bottom: 0.25rem;
 }
 .tool-item { font-family: var(--mono); font-size: 0.75rem; padding: 0.125rem 0; }
@@ -121,6 +172,8 @@ body {
 .label-btn-correct:hover, .label-btn-correct.selected { background: var(--correct); color: #000; }
 .label-btn-incorrect { border-color: var(--incorrect); }
 .label-btn-incorrect:hover, .label-btn-incorrect.selected { background: var(--incorrect); color: #000; }
+.label-btn-skipped { border-color: var(--muted); }
+.label-btn-skipped:hover, .label-btn-skipped.selected { background: var(--muted); color: #000; }
 
 .rationale-row { display: flex; gap: 0.5rem; }
 .rationale-input {
@@ -169,20 +222,48 @@ body {
 .sidebar-item:hover { background: var(--surface2); }
 .sidebar-item.active { background: var(--highlight); border-left: 3px solid var(--accent); }
 .sidebar-task { font-weight: 600; }
-.sidebar-count { color: var(--muted); font-size: 0.6875rem; }
+.sidebar-count { color: var(--muted); font-size: 0.75rem; }
 
 .badge {
   display: inline-block; padding: 0.0625rem 0.375rem; border-radius: 999px;
-  font-size: 0.625rem; font-weight: 700; text-transform: uppercase;
+  font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
 }
 .badge-correct { background: rgba(34,197,94,0.15); color: var(--correct); }
 .badge-incorrect { background: rgba(239,68,68,0.15); color: var(--incorrect); }
-.badge-pending { background: rgba(139,143,163,0.15); color: var(--muted); }
+.badge-skipped { background: rgba(139,143,163,0.15); color: var(--muted); }
+.badge-pending { background: rgba(139,143,163,0.08); color: var(--muted); font-style: italic; }
 
 .empty-state {
   display: flex; align-items: center; justify-content: center;
   height: 100%; color: var(--muted); font-size: 0.875rem;
 }
+
+/* -- Timer -- */
+.timer-widget {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin-left: auto; padding-left: 0.75rem;
+  border-left: 1px solid var(--border);
+}
+.timer-display {
+  font-family: var(--mono); font-size: 1rem; font-weight: 700;
+  color: var(--text); min-width: 5.5rem; text-align: center;
+  letter-spacing: 0.05em;
+}
+.timer-display.running { color: var(--correct); }
+.timer-display.paused { color: #eab308; }
+.timer-btn {
+  padding: 0.25rem 0.5rem; border-radius: var(--radius);
+  font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface2);
+  color: var(--text); text-transform: uppercase; letter-spacing: 0.03em;
+}
+.timer-btn:hover { background: var(--border); }
+.timer-btn-start { border-color: var(--correct); color: var(--correct); }
+.timer-btn-start:hover { background: var(--correct); color: #000; }
+.timer-btn-pause { border-color: #eab308; color: #eab308; }
+.timer-btn-pause:hover { background: #eab308; color: #000; }
+.timer-btn-stop { border-color: var(--incorrect); color: var(--incorrect); }
+.timer-btn-stop:hover { background: var(--incorrect); color: #000; }
 </style>
 </head>
 <body>
@@ -210,6 +291,7 @@ body {
           <div class="label-buttons">
             <button class="label-btn label-btn-correct" data-label="CORRECT">CORRECT</button>
             <button class="label-btn label-btn-incorrect" data-label="INCORRECT">INCORRECT</button>
+            <button class="label-btn label-btn-skipped" data-label="SKIPPED">SKIPPED</button>
           </div>
           <div class="rationale-row">
             <input class="rationale-input" id="rationale" placeholder="Rationale (optional)">
@@ -240,6 +322,12 @@ body {
       <div class="nav-info" id="nav-info">—</div>
       <button class="nav-btn" id="next-btn" disabled>Next &rarr;</button>
       <button class="nav-btn" id="skip-btn" disabled>Skip</button>
+      <div class="timer-widget">
+        <span class="timer-display" id="timer-display">00:00:00</span>
+        <button class="timer-btn timer-btn-start" onclick="timerStart()">Start</button>
+        <button class="timer-btn timer-btn-pause" onclick="timerPause()">Pause</button>
+        <button class="timer-btn timer-btn-stop" onclick="timerStop()">Stop</button>
+      </div>
     </div>
   </div>
 </div>
@@ -272,16 +360,157 @@ function escapeHtml(text) {
   return d.innerHTML;
 }
 
-function renderTraceText(text, highlightObsId) {
-  let html = escapeHtml(text);
-  html = html.replace(/^(## .+)$/gm, '<span class="turn-heading">$1</span>');
+const BLOCK_STARTERS = [
+  { re: /^User: /,                type: 'user',        label: 'User' },
+  { re: /^Assistant: /,           type: 'assistant',   label: 'Assistant' },
+  { re: /^System prompt /,        type: 'system',      label: 'System prompt' },
+  { re: /^Tools offered to /,     type: 'menu',        label: 'Tools offered' },
+  { re: /^Model .* called /,      type: 'tool-call',   label: 'Tool call' },
+  { re: /^Tool \S.* \(/,          type: 'tool-call',   label: 'Tool call' },
+  { re: /^Tool result/,           type: 'tool-result', label: 'Tool result' },
+  { re: /^Model /,                type: 'model',       label: 'Model' },
+  { re: /^Handoff to /,           type: 'handoff',     label: 'Handoff' },
+  { re: /^\S+ returned \(/,       type: 'handoff',     label: 'Return' },
+  { re: /^\[error[ :]/,           type: 'error',       label: 'Error' },
+  { re: /^\[target error/,        type: 'error',       label: 'Error' },
+  { re: /^\[warning[ :]/,         type: 'error',       label: 'Warning' },
+];
+
+function classifyStart(line) {
+  for (const s of BLOCK_STARTERS) {
+    if (s.re.test(line)) return s;
+  }
+  return null;
+}
+
+function isMenuItemLine(line) {
+  return /^  - \S+/.test(line);
+}
+
+function collapseLong(escaped, maxLen) {
+  if (escaped.length <= maxLen) return escaped;
+  const cut = escaped.lastIndexOf(' ', maxLen);
+  const breakAt = cut > maxLen * 0.5 ? cut : maxLen;
+  const visible = escaped.substring(0, breakAt);
+  const rest = escaped.substring(breakAt);
+  return visible + '<details><summary> &#9656; expand</summary>'
+    + '<span class="collapsed-content">' + rest + '</span></details>';
+}
+
+function parseBlocks(lines) {
+  const blocks = [];
+  let current = null;
+
+  function flush() {
+    if (current) blocks.push(current);
+    current = null;
+  }
+
+  for (const line of lines) {
+    if (/^## Turn \d+/.test(line)) {
+      flush();
+      blocks.push({ type: 'turn-heading', lines: [line] });
+      continue;
+    }
+
+    if (current && current.type === 'menu' && isMenuItemLine(line)) {
+      current.lines.push(line);
+      continue;
+    }
+
+    const starter = classifyStart(line);
+    if (starter) {
+      flush();
+      current = { type: starter.type, label: starter.label, lines: [line] };
+    } else if (current) {
+      current.lines.push(line);
+    } else {
+      blocks.push({ type: 'default', lines: [line] });
+    }
+  }
+  flush();
+  return blocks;
+}
+
+function renderBlock(block, highlightObsName) {
+  if (block.type === 'turn-heading') {
+    return `<span class="turn-heading">${escapeHtml(block.lines[0])}</span>`;
+  }
+
+  const text = block.lines.map(l => escapeHtml(l)).join('\n');
+  const cls = `obs-block obs-block-${block.type}`;
+  const label = block.label || '';
+
+  const isToolCall = block.type === 'tool-call';
+  const isToolResult = block.type === 'tool-result';
+  const shouldCollapse = (isToolCall || isToolResult) && text.length > 200;
+  const content = shouldCollapse ? collapseLong(text, 200) : text;
+
+  const shouldHighlight = highlightObsName && isToolCall
+    && block.lines[0].includes(` called ${highlightObsName}:`);
+  const hlCls = shouldHighlight ? ' highlight-obs' : '';
+
+  return `<div class="${cls}${hlCls}">`
+    + `<span class="obs-block-label">${escapeHtml(label)}</span>`
+    + content + '</div>';
+}
+
+function renderTraceText(text, highlightObsName) {
+  const lines = text.split('\n');
+
+  // Split into turns first
+  const turnGroups = [];
+  let currentTurn = [];
+  for (const line of lines) {
+    if (/^## Turn \d+/.test(line)) {
+      if (currentTurn.length) turnGroups.push(currentTurn);
+      currentTurn = [line];
+    } else {
+      currentTurn.push(line);
+    }
+  }
+  if (currentTurn.length) turnGroups.push(currentTurn);
+
+  let html = '';
+  for (const turnLines of turnGroups) {
+    const isHeaded = /^## Turn \d+/.test(turnLines[0]);
+    const blocks = parseBlocks(turnLines);
+
+    if (!isHeaded) {
+      html += blocks.map(b => renderBlock(b, highlightObsName)).join('');
+      continue;
+    }
+
+    let cardHtml = blocks.map(b => renderBlock(b, highlightObsName)).join('');
+
+    // If a tool-call is highlighted, also highlight the next tool-result
+    if (highlightObsName) {
+      for (let i = 0; i < blocks.length - 1; i++) {
+        if (blocks[i].type === 'tool-call'
+            && blocks[i].lines[0].includes(` called ${highlightObsName}:`)
+            && blocks[i + 1].type === 'tool-result') {
+          const resultBlock = blocks[i + 1];
+          const resultText = resultBlock.lines.map(l => escapeHtml(l)).join('\n');
+          const resultContent = resultText.length > 200 ? collapseLong(resultText, 200) : resultText;
+          cardHtml = cardHtml.replace(
+            `<div class="obs-block obs-block-tool-result">`,
+            `<div class="obs-block obs-block-tool-result highlight-obs">`
+          );
+          break;
+        }
+      }
+    }
+
+    html += `<div class="turn-card">${cardHtml}</div>`;
+  }
   return html;
 }
 
 function badge(label) {
   if (!label) return '<span class="badge badge-pending">pending</span>';
   const cls = label === 'CORRECT' ? 'badge-correct'
-    : label === 'INCORRECT' ? 'badge-incorrect' : 'badge-pending';
+    : label === 'INCORRECT' ? 'badge-incorrect'
+    : label === 'SKIPPED' ? 'badge-skipped' : 'badge-pending';
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
@@ -402,7 +631,7 @@ function updateContext() {
   if (!currentSession) return;
   const obs = currentSession.observations[currentObsIndex];
   const render = obs.renders[activeWindow] || obs.renders.single;
-  document.getElementById('context-render').innerHTML = renderTraceText(render, obs.id);
+  document.getElementById('context-render').innerHTML = renderTraceText(render, obs.name);
 }
 
 function updateNav() {
@@ -471,12 +700,60 @@ document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.key === '1') document.querySelector('.label-btn-correct')?.click();
   if (e.key === '2') document.querySelector('.label-btn-incorrect')?.click();
+  if (e.key === '3') document.querySelector('.label-btn-skipped')?.click();
   if (e.key === 'ArrowLeft') document.getElementById('prev-btn')?.click();
   if (e.key === 'ArrowRight') document.getElementById('next-btn')?.click();
   if (e.key === 'Enter' && !e.metaKey) document.getElementById('save-btn')?.click();
 });
 
 loadSessions();
+
+// -- Timer --
+const timerState = { elapsed: 0, interval: null, running: false };
+
+function fmtTime(secs) {
+  const h = String(Math.floor(secs / 3600)).padStart(2, '0');
+  const m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
+  const s = String(secs % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  el.textContent = fmtTime(timerState.elapsed);
+  el.classList.toggle('running', timerState.running);
+  el.classList.toggle('paused', !timerState.running && timerState.elapsed > 0);
+}
+
+function timerStart() {
+  if (timerState.running) return;
+  timerState.running = true;
+  timerState.interval = setInterval(() => {
+    timerState.elapsed++;
+    updateTimerDisplay();
+  }, 1000);
+  updateTimerDisplay();
+}
+
+function timerPause() {
+  if (!timerState.running) return;
+  timerState.running = false;
+  clearInterval(timerState.interval);
+  timerState.interval = null;
+  updateTimerDisplay();
+}
+
+function timerStop() {
+  timerPause();
+  if (timerState.elapsed > 0) {
+    const time = fmtTime(timerState.elapsed);
+    console.log(`Annotation time: ${time} (${timerState.elapsed}s)`);
+  }
+  timerState.elapsed = 0;
+  updateTimerDisplay();
+}
+
+updateTimerDisplay();
 </script>
 </body>
 </html>
