@@ -2469,7 +2469,7 @@ export interface components {
          * @description Result forms that a grader can produce for one scope item.
          * @enum {string}
          */
-        JudgmentForm: "binary" | "categorical" | "scalar" | "ordinal" | "pairwise_preference" | "rationale_judgement" | "diagnostic_labels" | "structured_multi_field_judgement";
+        JudgmentForm: "binary" | "categorical" | "scalar" | "ordinal" | "ternary" | "graduated" | "pairwise_preference" | "rationale_judgement" | "diagnostic_labels" | "structured_multi_field_judgement";
         /**
          * Limits
          * @description The target's rate limits, as the runner agent should pace itself.
