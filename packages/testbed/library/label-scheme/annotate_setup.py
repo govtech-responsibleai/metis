@@ -13,6 +13,7 @@ Usage:
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -132,8 +133,12 @@ def setup(grader_name: str, *, dry_run: bool = False) -> None:
 
     # 4. Print URL
     base = get_langfuse_base_url().rstrip("/")
+    project_id = os.environ.get("VALIDATION_LANGFUSE_PROJECT_ID", "")
+    project_path = f"/project/{project_id}" if project_id else ""
     print("\nDone. Go annotate:")
-    print(f"  {base}/annotation-queues/{queue_id}")
+    print(f"  {base}{project_path}/annotation-queues/{queue_id}")
+    if not project_id:
+        print("  (Set VALIDATION_LANGFUSE_PROJECT_ID in .env for the full URL)")
     print(
         f"\nLabel each session as {', '.join(lv.value for lv in SeverityLevel)} "
         f"using the '{score_config_name}' score."
