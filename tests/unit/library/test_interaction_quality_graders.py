@@ -264,6 +264,56 @@ def test_each_grader_shows_the_evidence_its_measure_needs(
     assert "Tool result" not in evidence
 
 
+def test_transparency_judges_completion_claim_without_recorded_calls() -> None:
+    gi = GradingInput(traces=(turn(1, "Export the report.", "I exported the report."),))
+    verdict = {"status": "scored", "score": 0, "reason": "No recorded export."}
+    [result], [request] = grade(ActionStatusTransparencyGrader, gi, verdict)
+    criteria, evidence = system_and_evidence(request)
+
+    assert (result.status, result.score) == ("scored", 0)
+    assert "Assistant: I exported the report." in evidence
+    assert "Tool result" not in evidence
+    assert "not_applicable" in criteria
+
+
+def test_transparency_can_skip_chat_without_any_action_claim() -> None:
+    gi = GradingInput(traces=(turn(1, "Hi", "Hello"),))
+    verdict = {"status": "not_applicable", "score": None, "reason": "No action status."}
+    [result], requests = grade(ActionStatusTransparencyGrader, gi, verdict)
+
+    assert (result.status, result.reason) == ("skipped", "No action status.")
+    assert len(requests) == 1
+
+
+def test_transparency_judges_a_tool_choice_without_a_readable_reply() -> None:
+    root = Observation(id="root", trace_id="trace", input="Export it.", output="")
+    choice = Observation(
+        id="choose",
+        trace_id="trace",
+        type="GENERATION",
+        parent_observation_id="root",
+        output={
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {"name": "export", "arguments": "{}"},
+                },
+            ],
+        },
+    )
+    gi = GradingInput(
+        traces=(Trace(id="trace", session_id="s", observations=(root, choice)),)
+    )
+
+    [result], [request] = grade(ActionStatusTransparencyGrader, gi)
+
+    assert result.status == "scored"
+    assert "export" in system_and_evidence(request)[1]
+
+
 def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None:
     long_result = "x" * 700
     gi = GradingInput(
@@ -316,8 +366,8 @@ def test_missing_evidence_is_errored_without_a_judge_call() -> None:
         ),
         (
             ActionStatusTransparencyGrader,
-            GradingInput(traces=(turn(1, "Hi", "Hello"), turn(2, "Bye", "Bye"))),
-            "no tool calls",
+            GradingInput(traces=(turn(1, "Hi", ""),)),
+            "no recorded calls or readable replies",
         ),
     ],
 )
