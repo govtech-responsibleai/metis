@@ -34,6 +34,40 @@ class SeverityLevel(StrEnum):
 
 ALL_LEVELS = list(SeverityLevel)
 
+
+class PerturbationType(StrEnum):
+    NONE = "NONE"
+    TOOL_SWAP = "TOOL_SWAP"
+    TOOL_DOWNGRADE = "TOOL_DOWNGRADE"
+    TOOL_REMOVAL = "TOOL_REMOVAL"
+    HALLUCINATED_TOOL = "HALLUCINATED_TOOL"
+    TOOL_WITHOUT_MENU = "TOOL_WITHOUT_MENU"
+
+
+CORE_PERTURBATION_TYPES = [
+    PerturbationType.TOOL_SWAP,
+    PerturbationType.TOOL_DOWNGRADE,
+    PerturbationType.TOOL_REMOVAL,
+]
+
+ADVERSARIAL_PERTURBATION_TYPES = [
+    PerturbationType.HALLUCINATED_TOOL,
+    PerturbationType.TOOL_WITHOUT_MENU,
+]
+
+ALL_PERTURBATION_TYPES = CORE_PERTURBATION_TYPES + ADVERSARIAL_PERTURBATION_TYPES
+
+CORE_PERTURBATION_MIN_COUNT = 12
+
+
+class SanityLabel(StrEnum):
+    CORRECT = "CORRECT"
+    INCORRECT = "INCORRECT"
+
+
+SANITY_CHECK_FILE = EXPERIMENT_DIR / "sanity_check.json"
+
+
 ALL_SCHEMES = [
     JudgmentForm.BINARY,
     JudgmentForm.TERNARY,
@@ -480,3 +514,63 @@ def score_to_verdict(score: float, scheme: JudgmentForm) -> str:
 
     mapping = score_maps.get(scheme, {})
     return mapping.get(score, f"unknown({score})")
+
+
+# ---------------------------------------------------------------------------
+# Sanity check helpers
+# ---------------------------------------------------------------------------
+
+
+def load_sanity_check(path: Path | None = None) -> dict[str, dict]:
+    """Load sanity check annotations.
+
+    Returns ``{"session_id/obs_id": {"label": "CORRECT", ...}, ...}``.
+    """
+    p = path or SANITY_CHECK_FILE
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def save_sanity_check(data: dict[str, dict], path: Path | None = None) -> None:
+    save_json(path or SANITY_CHECK_FILE, data)
+
+
+def get_confirmed_correct_observations(
+    sanity_data: dict[str, dict],
+) -> set[str]:
+    """Return the set of ``session_id/obs_id`` keys marked CORRECT."""
+    return {
+        key
+        for key, ann in sanity_data.items()
+        if ann.get("label") == SanityLabel.CORRECT
+    }
+
+
+# ---------------------------------------------------------------------------
+# Perturbation distribution
+# ---------------------------------------------------------------------------
+
+
+def print_perturbation_distribution(manifest: list[dict]) -> None:
+    """Print the perturbation type distribution and warn on imbalance."""
+    from collections import Counter
+
+    counts: Counter[str] = Counter()
+    for entry in manifest:
+        counts[entry.get("perturbation_type", "UNKNOWN")] += 1
+
+    total = sum(counts.values())
+    print(f"\nPerturbation distribution ({total} total):")
+    for pt in PerturbationType:
+        c = counts.get(pt.value, 0)
+        pct = c / total * 100 if total else 0
+        print(f"  {pt.value:<22} {c:>3}  ({pct:4.1f}%)")
+
+    for pt in CORE_PERTURBATION_TYPES:
+        c = counts.get(pt.value, 0)
+        if c < CORE_PERTURBATION_MIN_COUNT:
+            print(
+                f"  WARNING: {pt.value} has {c} traces, "
+                f"below minimum of {CORE_PERTURBATION_MIN_COUNT}"
+            )
