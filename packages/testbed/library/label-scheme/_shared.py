@@ -371,6 +371,96 @@ def load_sessions_from_dir(
     return result
 
 
+_LANGFUSE_FIELDS = "core,basic,time,io,metadata,model,usage"
+
+
+def fetch_session_from_langfuse(session_id: str) -> SessionTraces | None:
+    """Fetch a session's traces from Langfuse and return as SessionTraces."""
+    from metis.core.traces import Observation, Trace
+
+    api = get_langfuse_api_client()
+
+    all_obs: list[dict] = []
+    cursor: str | None = None
+    obs_filter = json.dumps(
+        [
+            {
+                "type": "string",
+                "column": "sessionId",
+                "operator": "=",
+                "value": session_id,
+            }
+        ]
+    )
+
+    while True:
+        kwargs: dict = {
+            "fields": _LANGFUSE_FIELDS,
+            "filter": obs_filter,
+            "limit": 100,
+        }
+        if cursor:
+            kwargs["cursor"] = cursor
+        response = api.observations_v_2.get_many(**kwargs)
+        all_obs.extend(response.data)
+        new_cursor = (
+            getattr(response.meta, "cursor", None)
+            if hasattr(response, "meta")
+            else None
+        )
+        if not new_cursor:
+            break
+        cursor = new_cursor
+
+    if not all_obs:
+        return None
+
+    trace_groups: dict[str, list[dict]] = {}
+    for raw in all_obs:
+        tid = (
+            raw.get("traceId", "")
+            if isinstance(raw, dict)
+            else getattr(raw, "trace_id", "")
+        )
+        trace_groups.setdefault(tid, []).append(raw)
+
+    traces = []
+    for trace_id, obs_list in trace_groups.items():
+        observations = []
+        root_obs = None
+        for raw in obs_list:
+            obs = Observation.model_validate(raw)
+            observations.append(obs)
+            if not raw.get("parentObservationId"):
+                root_obs = obs
+
+        traces.append(
+            Trace(
+                id=trace_id,
+                session_id=session_id,
+                observations=tuple(observations),
+                root=root_obs,
+            )
+        )
+
+    return SessionTraces.from_traces(session_id, traces)
+
+
+def load_sessions_from_langfuse(
+    session_ids: list[str],
+) -> dict[str, dict]:
+    """Fetch sessions from Langfuse and process them for annotation.
+
+    Returns ``{session_id: processed_data}``.
+    """
+    result: dict[str, dict] = {}
+    for sid in session_ids:
+        session = fetch_session_from_langfuse(sid)
+        if session:
+            result[sid] = process_session_for_annotation(session)
+    return result
+
+
 def score_to_verdict(score: float, scheme: JudgmentForm) -> str:
     """Map a numeric score back to the verdict label for the given scheme."""
     from metis.library.judgment_form import (
