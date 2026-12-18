@@ -20,6 +20,7 @@ import csv
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -35,8 +36,8 @@ from _shared import (  # noqa: E402
     session_id_from_path,
 )
 
-from metis.library.taxonomy import JudgmentForm  # noqa: E402
-
+if TYPE_CHECKING:
+    from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Perturbation type lookup
@@ -396,9 +397,7 @@ def _compute_metrics(
             "flip_rate": _round(flip_rate),
         },
         "verdict_distribution": dict(verdict_counts),
-        "adversarial": {
-            pt: dict(v) for pt, v in adversarial_verdicts.items()
-        },
+        "adversarial": {pt: dict(v) for pt, v in adversarial_verdicts.items()},
         "human": {
             "krippendorff_alpha": _round(human_alpha),
             "grader_agreement": _round(human_grader_agreement),
@@ -450,7 +449,7 @@ def _print_summary(all_metrics: list[dict]) -> None:
         print(row)
 
     # Score gaps from NONE
-    print(f"\nScore gaps from NONE baseline:\n")
+    print("\nScore gaps from NONE baseline:\n")
     header = f"{'Scheme':<12}"
     for pt in PerturbationType:
         if pt == PerturbationType.NONE:
@@ -469,7 +468,7 @@ def _print_summary(all_metrics: list[dict]) -> None:
         print(row)
 
     # Rank preservation + stability
-    print(f"\nRank preservation and stability:\n")
+    print("\nRank preservation and stability:\n")
     header = f"{'Scheme':<12} {'Rank%':>7} {'Var':>8} {'Flip%':>7} {'N':>4}"
     print(header)
     print("-" * len(header))
@@ -486,20 +485,20 @@ def _print_summary(all_metrics: list[dict]) -> None:
     # Adversarial
     has_adversarial = any(m["adversarial"] for m in all_metrics)
     if has_adversarial:
-        print(f"\nAdversarial sanity check (verdict distribution):\n")
+        print("\nAdversarial sanity check (verdict distribution):\n")
         for m in all_metrics:
             if m["adversarial"]:
                 print(f"  {m['scheme']}:")
                 for pt, verdicts in m["adversarial"].items():
-                    dist_str = ", ".join(f"{k}: {v}" for k, v in sorted(verdicts.items()))
+                    dist_str = ", ".join(
+                        f"{k}: {v}" for k, v in sorted(verdicts.items())
+                    )
                     print(f"    {pt}: {dist_str}")
 
     # Human metrics
-    has_human = any(
-        m["human"]["krippendorff_alpha"] is not None for m in all_metrics
-    )
+    has_human = any(m["human"]["krippendorff_alpha"] is not None for m in all_metrics)
     if has_human:
-        print(f"\nHuman annotation metrics:\n")
+        print("\nHuman annotation metrics:\n")
         header = f"{'Scheme':<12} {'Alpha':>7} {'Agreement':>10}"
         print(header)
         print("-" * len(header))
@@ -578,7 +577,9 @@ def main() -> None:
         )
         all_metrics.append(metrics)
         none_mean = metrics["discrimination"]["none_mean"]
-        print(f"  {scheme.value}: {metrics['total_cases']} cases, NONE mean={_fmt(none_mean)}")
+        print(
+            f"  {scheme.value}: {metrics['total_cases']} cases, NONE mean={_fmt(none_mean)}"
+        )
 
     if not all_metrics:
         print("No results to analyse. Run grade.py first.")

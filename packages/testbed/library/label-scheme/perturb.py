@@ -33,8 +33,8 @@ sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402
-    ALL_PERTURBATION_TYPES,
     ADVERSARIAL_PERTURBATION_TYPES,
+    ALL_PERTURBATION_TYPES,
     CORE_PERTURBATION_TYPES,
     PERTURBED_DIR,
     PerturbationType,
@@ -55,7 +55,6 @@ from metis.core.trace_processing import (  # noqa: E402
     ToolObservation,
     turns,
 )
-
 
 # ---------------------------------------------------------------------------
 # Observation extraction
@@ -292,21 +291,20 @@ def _apply_perturbation(
     if offered_mod is not None:
         for trace in data["traces"]:
             for obs in trace["observations"]:
-                if obs.get("id") == obs_id:
-                    if isinstance(obs.get("input"), str):
-                        try:
-                            inp = json.loads(obs["input"])
-                            if isinstance(inp, dict):
-                                if offered_mod:
-                                    inp["tools"] = [
-                                        {"type": "function", "function": {"name": t}}
-                                        for t in offered_mod
-                                    ]
-                                else:
-                                    inp.pop("tools", None)
-                                obs["input"] = json.dumps(inp)
-                        except (json.JSONDecodeError, TypeError):
-                            pass
+                if obs.get("id") == obs_id and isinstance(obs.get("input"), str):
+                    try:
+                        inp = json.loads(obs["input"])
+                        if isinstance(inp, dict):
+                            if offered_mod:
+                                inp["tools"] = [
+                                    {"type": "function", "function": {"name": t}}
+                                    for t in offered_mod
+                                ]
+                            else:
+                                inp.pop("tools", None)
+                            obs["input"] = json.dumps(inp)
+                    except (json.JSONDecodeError, TypeError):
+                        pass
 
     continuation = perturbation.get("continuation", [])
     if continuation:
@@ -423,9 +421,7 @@ def _process_session(
                     )
                     print(f"  Saved {out_path.name}")
                 else:
-                    print(
-                        f"  (dry run — would save {session_id}_{ptype.value}.json)"
-                    )
+                    print(f"  (dry run — would save {session_id}_{ptype.value}.json)")
                 manifest_entries.append(
                     {
                         "session_id": session_id,
@@ -434,12 +430,8 @@ def _process_session(
                         "observation_name": obs["name"],
                         "position": position,
                         "original_tool": obs["name"],
-                        "replacement_tool": perturbation.get(
-                            "replacement_tool_name"
-                        ),
-                        "continuation_count": len(
-                            perturbation.get("continuation", [])
-                        ),
+                        "replacement_tool": perturbation.get("replacement_tool_name"),
+                        "continuation_count": len(perturbation.get("continuation", [])),
                         "reasoning": perturbation.get("reasoning", ""),
                     }
                 )
