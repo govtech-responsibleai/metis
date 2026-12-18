@@ -8,9 +8,13 @@ import re
 from enum import StrEnum
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 from metis.core.trace_processing import render_session, turns
 from metis.core.traces import SessionTraces
-from metis.library.taxonomy import JudgmentForm
+
+load_dotenv(override=False)
+from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
 EXPERIMENT_DIR = Path(__file__).parent
 TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
@@ -267,6 +271,104 @@ def collect_trace_files(originals_dir: Path) -> list[Path]:
 
 def session_id_from_path(path: Path) -> str:
     return path.stem
+
+
+def process_session_for_annotation(session: SessionTraces) -> dict:
+    """Process a SessionTraces into structured data for the annotation UI.
+
+    Returns a dict with session metadata, list of observations (each with its
+    three evidence window renderings), and the full session rendering.
+    """
+    from metis.core.trace_processing import (
+        GenerationObservation,
+        ToolObservation,
+        render_observation,
+        select_by_observation,
+    )
+
+    traces = session.to_traces()
+    session_turns = turns(traces)
+
+    full_render = render_session(session_turns, tool_results=True)
+    if not isinstance(full_render, str):
+        full_render = f"[Problem: {full_render.detail}]"
+
+    selected = select_by_observation(session_turns)
+    if not isinstance(selected, dict):
+        return {
+            "session_id": session.session_id,
+            "observations": [],
+            "full_session": full_render,
+            "turn_count": len(session_turns),
+        }
+
+    observations = []
+    for label, (turn, obs) in selected.items():
+        obs_type = (
+            "GENERATION"
+            if isinstance(obs, GenerationObservation)
+            else (
+                "TOOL" if isinstance(obs, ToolObservation) else (obs.type or "UNKNOWN")
+            )
+        )
+
+        single_render = render_observation((turn, obs))
+
+        cumulative_turns = tuple(t for t in session_turns if t.index <= turn.index)
+        cumulative_render = render_session(cumulative_turns, tool_results=True)
+        if not isinstance(cumulative_render, str):
+            cumulative_render = single_render
+
+        offered_tools = None
+        chosen_tools = None
+        if isinstance(obs, GenerationObservation):
+            if obs.offered_tools is not None:
+                offered_tools = [t.name for t in obs.offered_tools]
+            chosen_tools = [t.name for t in obs.chosen_tools]
+
+        observations.append(
+            {
+                "id": obs.id,
+                "label": label,
+                "type": obs_type,
+                "name": obs.name or "(no name)",
+                "turn_index": turn.index,
+                "offered_tools": offered_tools,
+                "chosen_tools": chosen_tools,
+                "renders": {
+                    "single": single_render,
+                    "cumulative": cumulative_render,
+                    "full": full_render,
+                },
+            }
+        )
+
+    return {
+        "session_id": session.session_id,
+        "observations": observations,
+        "full_session": full_render,
+        "turn_count": len(session_turns),
+    }
+
+
+def load_sessions_from_dir(
+    traces_dir: Path,
+    session_ids: list[str] | None = None,
+) -> dict[str, dict]:
+    """Load and process SessionTraces files from a directory.
+
+    Returns ``{session_id: processed_data}`` for each session found.
+    """
+    result: dict[str, dict] = {}
+    for path in sorted(traces_dir.glob("*.json")):
+        try:
+            session = SessionTraces.load_file(path)
+        except Exception:
+            continue
+        if session_ids and session.session_id not in session_ids:
+            continue
+        result[session.session_id] = process_session_for_annotation(session)
+    return result
 
 
 def score_to_verdict(score: float, scheme: JudgmentForm) -> str:

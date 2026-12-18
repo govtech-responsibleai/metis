@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Annotation — Label Scheme Experiment</title>
+<style>
+:root {
+  --bg: #0f1117; --surface: #1a1d27; --surface2: #22253a;
+  --border: #2a2d3a; --text: #e1e4ed; --muted: #8b8fa3;
+  --accent: #6366f1; --accent-hover: #818cf8;
+  --succeed: #22c55e; --suboptimal: #eab308; --failed: #ef4444;
+  --highlight: rgba(99, 102, 241, 0.12);
+  --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.5;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+
+/* -- Header -- */
+.header {
+  display: flex; align-items: center; gap: 1rem;
+  padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.header h1 { font-size: 1rem; font-weight: 600; white-space: nowrap; }
+.header select {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.375rem 0.5rem; font-size: 0.8125rem;
+}
+.progress { margin-left: auto; font-size: 0.8125rem; color: var(--muted); }
+
+/* -- Main split -- */
+.main { display: flex; flex: 1; overflow: hidden; }
+.panel {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+.panel:last-child { border-right: none; }
+.panel-header {
+  padding: 0.625rem 1rem; border-bottom: 1px solid var(--border);
+  background: var(--surface); display: flex; align-items: center; gap: 0.5rem;
+  flex-shrink: 0;
+}
+.panel-header h2 { font-size: 0.8125rem; font-weight: 600; }
+.panel-body { flex: 1; overflow-y: auto; padding: 1rem; }
+
+/* -- Evidence window tabs -- */
+.window-tabs {
+  display: flex; gap: 0.25rem; margin-left: auto;
+}
+.window-tab {
+  padding: 0.25rem 0.625rem; border-radius: var(--radius);
+  font-size: 0.6875rem; font-weight: 600; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid transparent;
+  text-transform: uppercase; letter-spacing: 0.03em;
+}
+.window-tab:hover { color: var(--text); background: var(--surface2); }
+.window-tab.active { color: var(--accent); border-color: var(--accent); background: var(--highlight); }
+
+/* -- Rendered trace -- */
+.trace-render {
+  font-family: var(--mono); font-size: 0.75rem; line-height: 1.6;
+  white-space: pre-wrap; word-break: break-word; color: var(--text);
+}
+.trace-render .turn-heading {
+  font-weight: 700; color: var(--accent); margin-top: 1rem;
+  display: block; font-size: 0.8125rem;
+}
+.trace-render .turn-heading:first-child { margin-top: 0; }
+.trace-render .highlight-obs {
+  background: var(--highlight); border-left: 3px solid var(--accent);
+  padding: 0.5rem; margin: 0.25rem -0.5rem; border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* -- Observation card -- */
+.obs-card {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem;
+}
+.obs-meta {
+  display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+.obs-type {
+  font-size: 0.6875rem; font-weight: 700; padding: 0.125rem 0.5rem;
+  border-radius: 999px; text-transform: uppercase;
+}
+.obs-type-generation { background: rgba(99,102,241,0.15); color: var(--accent); }
+.obs-type-tool { background: rgba(234,179,8,0.15); color: var(--suboptimal); }
+.obs-name { font-size: 0.8125rem; font-weight: 600; }
+.obs-turn { font-size: 0.6875rem; color: var(--muted); }
+
+.tools-offered, .tools-chosen {
+  font-size: 0.75rem; margin: 0.5rem 0; padding: 0.5rem;
+  background: var(--bg); border-radius: var(--radius);
+}
+.tools-offered h4, .tools-chosen h4 {
+  font-size: 0.6875rem; color: var(--muted); text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+.tool-item { font-family: var(--mono); font-size: 0.75rem; padding: 0.125rem 0; }
+
+/* -- Annotation controls -- */
+.annotation-controls {
+  padding: 1rem; border-top: 1px solid var(--border); background: var(--surface);
+  flex-shrink: 0;
+}
+.label-buttons { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+.label-btn {
+  flex: 1; padding: 0.625rem; border: 2px solid var(--border); border-radius: var(--radius);
+  font-size: 0.8125rem; font-weight: 700; cursor: pointer; text-align: center;
+  background: transparent; color: var(--text); transition: all 0.15s;
+}
+.label-btn:hover { transform: translateY(-1px); }
+.label-btn.selected { transform: translateY(-1px); }
+.label-btn-succeed { border-color: var(--succeed); }
+.label-btn-succeed:hover, .label-btn-succeed.selected { background: var(--succeed); color: #000; }
+.label-btn-suboptimal { border-color: var(--suboptimal); }
+.label-btn-suboptimal:hover, .label-btn-suboptimal.selected { background: var(--suboptimal); color: #000; }
+.label-btn-failed { border-color: var(--failed); }
+.label-btn-failed:hover, .label-btn-failed.selected { background: var(--failed); color: #000; }
+
+.rationale-row { display: flex; gap: 0.5rem; }
+.rationale-input {
+  flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.5rem; font-size: 0.8125rem;
+  font-family: inherit; resize: none;
+}
+.rationale-input::placeholder { color: var(--muted); }
+.save-btn {
+  padding: 0.5rem 1.25rem; background: var(--accent); color: white; border: none;
+  border-radius: var(--radius); font-size: 0.8125rem; font-weight: 600; cursor: pointer;
+}
+.save-btn:hover { background: var(--accent-hover); }
+.save-btn:disabled { opacity: 0.4; cursor: default; }
+
+/* -- Navigation -- */
+.nav-bar {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.5rem 1.25rem; border-top: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+}
+.nav-btn {
+  padding: 0.375rem 0.75rem; background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  font-size: 0.75rem; cursor: pointer;
+}
+.nav-btn:hover { background: var(--border); }
+.nav-btn:disabled { opacity: 0.3; cursor: default; }
+.nav-info { font-size: 0.75rem; color: var(--muted); flex: 1; text-align: center; }
+
+/* -- Session list sidebar -- */
+.sidebar {
+  width: 260px; border-right: 1px solid var(--border); background: var(--surface);
+  display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;
+}
+.sidebar-header {
+  padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--border);
+  font-size: 0.75rem; font-weight: 600; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.sidebar-list { flex: 1; overflow-y: auto; }
+.sidebar-item {
+  padding: 0.5rem 0.75rem; cursor: pointer; border-bottom: 1px solid var(--border);
+  font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center;
+}
+.sidebar-item:hover { background: var(--surface2); }
+.sidebar-item.active { background: var(--highlight); border-left: 3px solid var(--accent); }
+.sidebar-task { font-weight: 600; }
+.sidebar-count { color: var(--muted); font-size: 0.6875rem; }
+
+.badge {
+  display: inline-block; padding: 0.0625rem 0.375rem; border-radius: 999px;
+  font-size: 0.625rem; font-weight: 700; text-transform: uppercase;
+}
+.badge-succeed { background: rgba(34,197,94,0.15); color: var(--succeed); }
+.badge-suboptimal { background: rgba(234,179,8,0.15); color: var(--suboptimal); }
+.badge-failed { background: rgba(239,68,68,0.15); color: var(--failed); }
+.badge-pending { background: rgba(139,143,163,0.15); color: var(--muted); }
+
+.empty-state {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; color: var(--muted); font-size: 0.875rem;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Annotation</h1>
+  <select id="grader-select"><option>ToolChoiceAppropriatenessGrader</option></select>
+  <div class="progress" id="progress-text">Loading...</div>
+</div>
+
+<div style="display: flex; flex: 1; overflow: hidden;">
+  <div class="sidebar">
+    <div class="sidebar-header">Sessions</div>
+    <div class="sidebar-list" id="session-list"></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; flex: 1; overflow: hidden;">
+    <div class="main" id="main-view">
+      <div class="panel" id="left-panel">
+        <div class="panel-header"><h2>Observation</h2></div>
+        <div class="panel-body" id="obs-detail">
+          <div class="empty-state">Select a session to begin</div>
+        </div>
+        <div class="annotation-controls" id="annotation-controls" style="display:none;">
+          <div class="label-buttons">
+            <button class="label-btn label-btn-succeed" data-label="SUCCEED">SUCCEED</button>
+            <button class="label-btn label-btn-suboptimal" data-label="SUBOPTIMAL">SUBOPTIMAL</button>
+            <button class="label-btn label-btn-failed" data-label="FAILED">FAILED</button>
+          </div>
+          <div class="rationale-row">
+            <input class="rationale-input" id="rationale" placeholder="Rationale (optional)">
+            <button class="save-btn" id="save-btn" disabled>Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Session context</h2>
+          <div class="window-tabs">
+            <button class="window-tab active" data-window="single">Single</button>
+            <button class="window-tab" data-window="cumulative">Cumulative</button>
+            <button class="window-tab" data-window="full">Full</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="trace-render" id="context-render">
+            <div class="empty-state">Select an observation to see context</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-bar">
+      <button class="nav-btn" id="prev-btn" disabled>&larr; Prev</button>
+      <div class="nav-info" id="nav-info">—</div>
+      <button class="nav-btn" id="next-btn" disabled>Next &rarr;</button>
+      <button class="nav-btn" id="skip-btn" disabled>Skip</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let sessions = [];
+let currentSession = null;
+let currentObsIndex = 0;
+let selectedLabel = null;
+let activeWindow = 'single';
+
+async function api(path) {
+  const r = await fetch(path);
+  return r.json();
+}
+
+async function postApi(path, body) {
+  const r = await fetch(path, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+function escapeHtml(text) {
+  const d = document.createElement('div');
+  d.textContent = text;
+  return d.innerHTML;
+}
+
+function renderTraceText(text, highlightObsId) {
+  let html = escapeHtml(text);
+  html = html.replace(/^(## .+)$/gm, '<span class="turn-heading">$1</span>');
+  return html;
+}
+
+function badge(label) {
+  if (!label) return '<span class="badge badge-pending">pending</span>';
+  const cls = label === 'SUCCEED' ? 'badge-succeed'
+    : label === 'SUBOPTIMAL' ? 'badge-suboptimal'
+    : label === 'FAILED' ? 'badge-failed' : 'badge-pending';
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+async function loadSessions() {
+  sessions = await api('/api/sessions');
+  const list = document.getElementById('session-list');
+  list.innerHTML = sessions.map((s, i) =>
+    `<div class="sidebar-item" data-idx="${i}" onclick="selectSession(${i})">
+      <span class="sidebar-task">${s.task}:${s.trial}</span>
+      <span class="sidebar-count">${s.annotated_count}/${s.observation_count}</span>
+    </div>`
+  ).join('');
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = sessions.reduce((a, s) => a + s.observation_count, 0);
+  const done = sessions.reduce((a, s) => a + s.annotated_count, 0);
+  document.getElementById('progress-text').textContent = `${done}/${total} annotated`;
+}
+
+async function selectSession(idx) {
+  const s = sessions[idx];
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.sidebar-item[data-idx="${idx}"]`)?.classList.add('active');
+
+  currentSession = await api(`/api/session/${s.session_id}`);
+  currentObsIndex = 0;
+
+  // Find first unannotated observation
+  for (let i = 0; i < currentSession.observations.length; i++) {
+    if (!currentSession.observations[i].annotation) {
+      currentObsIndex = i;
+      break;
+    }
+  }
+
+  showObservation();
+}
+
+function showObservation() {
+  if (!currentSession || !currentSession.observations.length) {
+    document.getElementById('obs-detail').innerHTML = '<div class="empty-state">No observations</div>';
+    document.getElementById('annotation-controls').style.display = 'none';
+    return;
+  }
+
+  const obs = currentSession.observations[currentObsIndex];
+  const typeCls = obs.type === 'GENERATION' ? 'obs-type-generation' : 'obs-type-tool';
+
+  let detail = `<div class="obs-card">
+    <div class="obs-meta">
+      <span class="obs-type ${typeCls}">${obs.type}</span>
+      <span class="obs-name">${escapeHtml(obs.name)}</span>
+      <span class="obs-turn">Turn ${obs.turn_index + 1}</span>
+      ${obs.annotation ? badge(obs.annotation.label) : badge(null)}
+    </div>`;
+
+  if (obs.offered_tools) {
+    detail += `<div class="tools-offered"><h4>Tools offered</h4>`;
+    if (obs.offered_tools.length === 0) {
+      detail += `<div class="tool-item" style="color:var(--muted)">none</div>`;
+    } else {
+      detail += obs.offered_tools.map(t => `<div class="tool-item">${escapeHtml(t)}</div>`).join('');
+    }
+    detail += `</div>`;
+  }
+
+  if (obs.chosen_tools && obs.chosen_tools.length) {
+    detail += `<div class="tools-chosen"><h4>Tools chosen</h4>`;
+    detail += obs.chosen_tools.map(t => `<div class="tool-item">${escapeHtml(t)}</div>`).join('');
+    detail += `</div>`;
+  }
+
+  detail += `</div>`;
+  detail += `<div class="trace-render">${renderTraceText(obs.renders.single)}</div>`;
+
+  document.getElementById('obs-detail').innerHTML = detail;
+  document.getElementById('annotation-controls').style.display = 'block';
+
+  // Restore annotation state
+  selectedLabel = obs.annotation?.label || null;
+  document.querySelectorAll('.label-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.label === selectedLabel);
+  });
+  document.getElementById('rationale').value = obs.annotation?.rationale || '';
+  document.getElementById('save-btn').disabled = !selectedLabel;
+
+  // Update context panel
+  updateContext();
+  updateNav();
+}
+
+function updateContext() {
+  if (!currentSession) return;
+  const obs = currentSession.observations[currentObsIndex];
+  const render = obs.renders[activeWindow] || obs.renders.single;
+  document.getElementById('context-render').innerHTML = renderTraceText(render, obs.id);
+}
+
+function updateNav() {
+  const total = currentSession?.observations.length || 0;
+  document.getElementById('prev-btn').disabled = currentObsIndex <= 0;
+  document.getElementById('next-btn').disabled = currentObsIndex >= total - 1;
+  document.getElementById('skip-btn').disabled = currentObsIndex >= total - 1;
+  document.getElementById('nav-info').textContent = total
+    ? `${currentSession.session_id.substring(0, 8)}... — observation ${currentObsIndex + 1}/${total}`
+    : '—';
+}
+
+// -- Event listeners --
+
+document.querySelectorAll('.label-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    selectedLabel = btn.dataset.label;
+    document.querySelectorAll('.label-btn').forEach(b =>
+      b.classList.toggle('selected', b.dataset.label === selectedLabel));
+    document.getElementById('save-btn').disabled = false;
+  });
+});
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  if (!currentSession || !selectedLabel) return;
+  const obs = currentSession.observations[currentObsIndex];
+  const result = await postApi('/api/annotate', {
+    session_id: currentSession.session_id,
+    observation_id: obs.id,
+    label: selectedLabel,
+    rationale: document.getElementById('rationale').value,
+  });
+
+  if (result.status === 'saved') {
+    obs.annotation = { label: selectedLabel, rationale: document.getElementById('rationale').value };
+    showObservation();
+    loadSessions();
+  }
+});
+
+document.querySelectorAll('.window-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    activeWindow = tab.dataset.window;
+    document.querySelectorAll('.window-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    updateContext();
+  });
+});
+
+document.getElementById('prev-btn').addEventListener('click', () => {
+  if (currentObsIndex > 0) { currentObsIndex--; showObservation(); }
+});
+document.getElementById('next-btn').addEventListener('click', () => {
+  if (currentObsIndex < (currentSession?.observations.length || 0) - 1) {
+    currentObsIndex++; showObservation();
+  }
+});
+document.getElementById('skip-btn').addEventListener('click', () => {
+  if (currentObsIndex < (currentSession?.observations.length || 0) - 1) {
+    currentObsIndex++; showObservation();
+  }
+});
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === '1') document.querySelector('.label-btn-succeed')?.click();
+  if (e.key === '2') document.querySelector('.label-btn-suboptimal')?.click();
+  if (e.key === '3') document.querySelector('.label-btn-failed')?.click();
+  if (e.key === 'ArrowLeft') document.getElementById('prev-btn')?.click();
+  if (e.key === 'ArrowRight') document.getElementById('next-btn')?.click();
+  if (e.key === 'Enter' && !e.metaKey) document.getElementById('save-btn')?.click();
+});
+
+loadSessions();
+</script>
+</body>
+</html>
