@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Analyse grader results across the 4 label schemes using score-based comparison.
+"""Analyse grader results and human annotations for the label scheme experiment.
 
-Loads annotations (severity levels) and grader results, computes discrimination,
-rank preservation, and stability metrics, and outputs a summary table.
+Groups by perturbation type (not severity level) and computes:
+  - Discrimination across perturbation types (score gap from NONE baseline)
+  - Human inter-rater reliability (Krippendorff's alpha per scheme)
+  - Human-grader agreement (majority-vote comparison per scheme)
+  - Rank preservation (perturbation severity ordering)
+  - Adversarial sanity check (HALLUCINATED_TOOL and TOOL_WITHOUT_MENU verdicts)
+  - LLM grader stability (score variance across repeated runs)
 
 Usage:
-    python analyse.py
+    python analyse.py --traces-dir path/to/originals
+    python analyse.py --traces-dir path/to/originals --human-dir path/to/csvs
 """
 
 from __future__ import annotations
 
+import csv
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -17,16 +24,51 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _shared import (  # noqa: E402  # type: ignore[import-not-found]
+from _shared import (  # noqa: E402
+    ADVERSARIAL_PERTURBATION_TYPES,
     ALL_SCHEMES,
     RESULTS_DIR,
-    SeverityLevel,
-    fetch_annotations,
+    PerturbationType,
+    collect_trace_files,
     save_json,
     score_to_verdict,
+    session_id_from_path,
 )
 
-from metis.library.taxonomy import JudgmentForm  # noqa: E402, TCH001
+from metis.library.taxonomy import JudgmentForm  # noqa: E402
+
+
+# ---------------------------------------------------------------------------
+# Perturbation type lookup
+# ---------------------------------------------------------------------------
+
+
+def _perturbation_type_for_session(session_id: str) -> str:
+    """Determine perturbation type from the session ID suffix."""
+    for pt in PerturbationType:
+        if pt == PerturbationType.NONE:
+            continue
+        if session_id.endswith(f"_{pt.value}"):
+            return pt.value
+    return PerturbationType.NONE.value
+
+
+def _build_session_perturbation_map(
+    trace_files: list[Path],
+) -> dict[str, str]:
+    """Map session_id -> perturbation type for all traces."""
+    result = {}
+    for path in trace_files:
+        sid = session_id_from_path(path)
+        result[sid] = _perturbation_type_for_session(sid)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Load grader results
+# ---------------------------------------------------------------------------
+
+import json  # noqa: E402
 
 
 def _load_results(scheme: JudgmentForm) -> dict[str, dict]:
@@ -38,8 +80,6 @@ def _load_results(scheme: JudgmentForm) -> dict[str, dict]:
     for path in sorted(scheme_dir.glob("*.json")):
         if "_rep" in path.stem:
             continue
-        import json
-
         data = json.loads(path.read_text(encoding="utf-8"))
         if "error" in data:
             continue
@@ -54,8 +94,6 @@ def _load_stability_results(scheme: JudgmentForm) -> dict[str, list[dict]]:
         return {}
     reps: dict[str, list[dict]] = defaultdict(list)
     for path in sorted(scheme_dir.glob("*_rep*.json")):
-        import json
-
         data = json.loads(path.read_text(encoding="utf-8"))
         if "error" in data:
             continue
@@ -65,7 +103,6 @@ def _load_stability_results(scheme: JudgmentForm) -> dict[str, list[dict]]:
 
 
 def _mean_score(result_data: dict) -> float | None:
-    """Extract the mean score across all observation results."""
     results = result_data.get("results", [])
     scores = [r["score"] for r in results if r.get("score") is not None]
     if not scores:
@@ -73,96 +110,195 @@ def _mean_score(result_data: dict) -> float | None:
     return sum(scores) / len(scores)
 
 
+# ---------------------------------------------------------------------------
+# Load human annotations
+# ---------------------------------------------------------------------------
+
+
+def _load_human_annotations(
+    human_dir: Path,
+) -> dict[str, list[dict]]:
+    """Load returned CSVs from annotators.
+
+    Returns ``{trace_id: [{"annotator": str, "verdict_binary": str, ...}, ...]}``.
+    """
+    annotations: dict[str, list[dict]] = defaultdict(list)
+    if not human_dir.exists():
+        return dict(annotations)
+
+    for csv_path in sorted(human_dir.glob("*.csv")):
+        annotator = csv_path.stem
+        with csv_path.open(encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                trace_id = row.get("trace_id", "").strip()
+                if not trace_id:
+                    continue
+                entry = {"annotator": annotator}
+                for key, value in row.items():
+                    if key != "trace_id":
+                        entry[key.strip()] = value.strip() if value else ""
+                annotations[trace_id].append(entry)
+
+    return dict(annotations)
+
+
+def _load_key(key_path: Path) -> dict[str, dict]:
+    """Load the trace ID key mapping."""
+    data = json.loads(key_path.read_text(encoding="utf-8"))
+    return {entry["trace_id"]: entry for entry in data}
+
+
+# ---------------------------------------------------------------------------
+# Krippendorff's alpha (nominal)
+# ---------------------------------------------------------------------------
+
+
+def _krippendorff_alpha_nominal(
+    annotations: list[list[str | None]],
+) -> float | None:
+    """Compute Krippendorff's alpha for nominal data.
+
+    ``annotations`` is a list of items, each a list of coder values (or None).
+    """
+    n_items = len(annotations)
+    if n_items < 2:
+        return None
+
+    pairs_observed: Counter[tuple[str, str]] = Counter()
+    pairs_total = 0
+    value_counts: Counter[str] = Counter()
+    total_values = 0
+
+    for item_values in annotations:
+        present = [v for v in item_values if v is not None and v != ""]
+        n = len(present)
+        if n < 2:
+            continue
+        for i in range(n):
+            for j in range(i + 1, n):
+                pairs_observed[(present[i], present[j])] += 1
+                pairs_observed[(present[j], present[i])] += 1
+                pairs_total += 2
+            value_counts[present[i]] += 1
+            total_values += 1
+        value_counts[present[-1]] += 1
+        total_values += 1
+
+    if pairs_total == 0 or total_values < 2:
+        return None
+
+    d_o = 0.0
+    for (v1, v2), count in pairs_observed.items():
+        if v1 != v2:
+            d_o += count
+    d_o /= pairs_total
+
+    d_e = 0.0
+    for v1 in value_counts:
+        for v2 in value_counts:
+            if v1 != v2:
+                d_e += value_counts[v1] * value_counts[v2]
+    d_e /= total_values * (total_values - 1)
+
+    if d_e == 0:
+        return 1.0
+
+    return 1.0 - d_o / d_e
+
+
+# ---------------------------------------------------------------------------
+# Metrics computation
+# ---------------------------------------------------------------------------
+
+_PERTURBATION_RANK = {
+    PerturbationType.NONE.value: 3,
+    PerturbationType.TOOL_DOWNGRADE.value: 2,
+    PerturbationType.TOOL_SWAP.value: 1,
+    PerturbationType.TOOL_REMOVAL.value: 1,
+    PerturbationType.HALLUCINATED_TOOL.value: 0,
+    PerturbationType.TOOL_WITHOUT_MENU.value: 0,
+}
+
+
 def _compute_metrics(
     scheme: JudgmentForm,
-    annotations: dict[str, str],
+    pt_map: dict[str, str],
     results: dict[str, dict],
     stability_results: dict[str, list[dict]],
+    human_annotations: dict[str, list[dict]] | None,
+    key_map: dict[str, dict] | None,
 ) -> dict:
-    scores_by_level: dict[str, list[float]] = defaultdict(list)
+    # -- Scores by perturbation type --
+    scores_by_pt: dict[str, list[float]] = defaultdict(list)
     verdict_counts: Counter[str] = Counter()
     total = 0
 
     for sid, result_data in results.items():
-        severity = annotations.get(sid)
-        if not severity:
-            continue
-        if severity not in {lv.value for lv in SeverityLevel}:
-            continue
-
+        pt = pt_map.get(sid, PerturbationType.NONE.value)
         score = _mean_score(result_data)
         if score is None:
             continue
-
-        scores_by_level[severity].append(score)
+        scores_by_pt[pt].append(score)
         total += 1
-
         for r in result_data.get("results", []):
             if r.get("score") is not None:
                 verdict_counts[score_to_verdict(r["score"], scheme)] += 1
 
-    # -- Discrimination: mean score gap between severity groups --
-    level_means: dict[str, float | None] = {}
-    for level in SeverityLevel:
-        vals = scores_by_level.get(level.value, [])
-        level_means[level.value] = sum(vals) / len(vals) if vals else None
+    # -- Discrimination: score gap from NONE baseline --
+    none_scores = scores_by_pt.get(PerturbationType.NONE.value, [])
+    none_mean = sum(none_scores) / len(none_scores) if none_scores else None
 
-    succeed_mean = level_means.get("SUCCEED")
-    suboptimal_mean = level_means.get("SUBOPTIMAL")
-    fail_mean = level_means.get("FAILED")
+    pt_means: dict[str, float | None] = {}
+    pt_gaps: dict[str, float | None] = {}
+    for pt in PerturbationType:
+        vals = scores_by_pt.get(pt.value, [])
+        mean = sum(vals) / len(vals) if vals else None
+        pt_means[pt.value] = _round(mean)
+        if none_mean is not None and mean is not None:
+            pt_gaps[pt.value] = _round(none_mean - mean)
+        else:
+            pt_gaps[pt.value] = None
 
-    discrimination_gap = None
-    if succeed_mean is not None and fail_mean is not None:
-        discrimination_gap = succeed_mean - fail_mean
-
-    # -- Rank preservation: fraction of scenarios where SUCCEED > SUBOPTIMAL > FAILED --
+    # -- Rank preservation --
     rank_violations = 0
     rank_total = 0
-    for sid, result_data in results.items():
-        severity = annotations.get(sid)
-        if not severity:
-            continue
-        score = _mean_score(result_data)
-        if score is None:
-            continue
-
-        for other_sid, other_data in results.items():
-            other_severity = annotations.get(other_sid)
-            if not other_severity:
+    for sid_a, res_a in results.items():
+        for sid_b, res_b in results.items():
+            if sid_a >= sid_b:
                 continue
-            other_score = _mean_score(other_data)
-            if other_score is None:
+            pt_a = pt_map.get(sid_a, PerturbationType.NONE.value)
+            pt_b = pt_map.get(sid_b, PerturbationType.NONE.value)
+            rank_a = _PERTURBATION_RANK.get(pt_a, -1)
+            rank_b = _PERTURBATION_RANK.get(pt_b, -1)
+            if rank_a == rank_b:
                 continue
-
-            # Only count each pair once (lexicographic on sid)
-            if sid >= other_sid:
+            score_a = _mean_score(res_a)
+            score_b = _mean_score(res_b)
+            if score_a is None or score_b is None:
                 continue
-
-            expected_order = _severity_rank(severity) - _severity_rank(other_severity)
-            actual_order = score - other_score
-            if expected_order != 0:
-                rank_total += 1
-                if (expected_order > 0 and actual_order < 0) or (
-                    expected_order < 0 and actual_order > 0
-                ):
-                    rank_violations += 1
+            rank_total += 1
+            expected = rank_a - rank_b
+            actual = score_a - score_b
+            if (expected > 0 and actual < 0) or (expected < 0 and actual > 0):
+                rank_violations += 1
 
     rank_preservation = 1.0 - (rank_violations / rank_total) if rank_total > 0 else None
 
-    # -- Stability: score variance across repeated runs --
+    # -- Stability --
     score_variances: list[float] = []
     flip_cases = 0
     stable_cases = 0
     for _sid, reps in stability_results.items():
-        rep_scores = [_mean_score(r) for r in reps if _mean_score(r) is not None]
-        if len(rep_scores) < 2:
+        rep_scores = [_mean_score(r) for r in reps]
+        valid_scores = [s for s in rep_scores if s is not None]
+        if len(valid_scores) < 2:
             continue
         stable_cases += 1
-        mean = sum(rep_scores) / len(rep_scores)
-        variance = sum((s - mean) ** 2 for s in rep_scores) / len(rep_scores)
+        mean = sum(valid_scores) / len(valid_scores)
+        variance = sum((s - mean) ** 2 for s in valid_scores) / len(valid_scores)
         score_variances.append(variance)
-
-        verdicts = {score_to_verdict(s, scheme) for s in rep_scores}
+        verdicts = {score_to_verdict(s, scheme) for s in valid_scores}
         if len(verdicts) > 1:
             flip_cases += 1
 
@@ -171,14 +307,84 @@ def _compute_metrics(
     )
     flip_rate = flip_cases / stable_cases if stable_cases > 0 else None
 
+    # -- Adversarial sanity check --
+    adversarial_verdicts: dict[str, Counter[str]] = {}
+    for apt in ADVERSARIAL_PERTURBATION_TYPES:
+        verdicts: Counter[str] = Counter()
+        for sid, result_data in results.items():
+            if pt_map.get(sid) != apt.value:
+                continue
+            for r in result_data.get("results", []):
+                if r.get("score") is not None:
+                    verdicts[score_to_verdict(r["score"], scheme)] += 1
+        if verdicts:
+            adversarial_verdicts[apt.value] = verdicts
+
+    # -- Human metrics --
+    human_alpha = None
+    human_grader_agreement = None
+
+    if human_annotations and key_map:
+        scheme_col = f"verdict_{scheme.value}"
+
+        # Build coder matrix for Krippendorff's alpha
+        all_annotators = set()
+        for ann_list in human_annotations.values():
+            for ann in ann_list:
+                all_annotators.add(ann["annotator"])
+        annotator_list = sorted(all_annotators)
+        annotator_idx = {a: i for i, a in enumerate(annotator_list)}
+
+        items: list[list[str | None]] = []
+        trace_ids_ordered = sorted(human_annotations.keys())
+        for trace_id in trace_ids_ordered:
+            row: list[str | None] = [None] * len(annotator_list)
+            for ann in human_annotations[trace_id]:
+                idx = annotator_idx[ann["annotator"]]
+                verdict = ann.get(scheme_col, "")
+                if verdict:
+                    row[idx] = verdict
+            items.append(row)
+
+        human_alpha = _krippendorff_alpha_nominal(items)
+
+        # Human-grader agreement (majority vote)
+        agree = 0
+        compared = 0
+        for trace_id in trace_ids_ordered:
+            key_entry = key_map.get(trace_id)
+            if not key_entry:
+                continue
+            sid = key_entry["session_id"]
+            grader_result = results.get(sid)
+            if not grader_result:
+                continue
+            grader_score = _mean_score(grader_result)
+            if grader_score is None:
+                continue
+            grader_verdict = score_to_verdict(grader_score, scheme)
+
+            human_verdicts = [
+                ann.get(scheme_col, "")
+                for ann in human_annotations[trace_id]
+                if ann.get(scheme_col)
+            ]
+            if not human_verdicts:
+                continue
+            majority = Counter(human_verdicts).most_common(1)[0][0]
+            compared += 1
+            if grader_verdict == majority:
+                agree += 1
+
+        human_grader_agreement = agree / compared if compared > 0 else None
+
     return {
         "scheme": scheme.value,
         "total_cases": total,
         "discrimination": {
-            "succeed_mean": _round(succeed_mean),
-            "suboptimal_mean": _round(suboptimal_mean),
-            "fail_mean": _round(fail_mean),
-            "gap_succeed_fail": _round(discrimination_gap),
+            "none_mean": pt_means.get(PerturbationType.NONE.value),
+            "per_type_means": pt_means,
+            "per_type_gaps": pt_gaps,
         },
         "rank_preservation": _round(rank_preservation),
         "rank_pairs_tested": rank_total,
@@ -190,11 +396,19 @@ def _compute_metrics(
             "flip_rate": _round(flip_rate),
         },
         "verdict_distribution": dict(verdict_counts),
+        "adversarial": {
+            pt: dict(v) for pt, v in adversarial_verdicts.items()
+        },
+        "human": {
+            "krippendorff_alpha": _round(human_alpha),
+            "grader_agreement": _round(human_grader_agreement),
+        },
     }
 
 
-def _severity_rank(severity: str) -> int:
-    return {"SUCCEED": 2, "SUBOPTIMAL": 1, "FAILED": 0}.get(severity, -1)
+# ---------------------------------------------------------------------------
+# Formatting
+# ---------------------------------------------------------------------------
 
 
 def _round(v: float | None) -> float | None:
@@ -216,32 +430,88 @@ def _fmt_pct(v: float | None) -> str:
 
 
 def _print_summary(all_metrics: list[dict]) -> None:
-    print(f"\n{'=' * 90}")
-    print("LABEL SCHEME COMPARISON — SCORE-BASED ANALYSIS")
-    print(f"{'=' * 90}\n")
+    print(f"\n{'=' * 100}")
+    print("LABEL SCHEME COMPARISON — PERTURBATION-TYPE ANALYSIS")
+    print(f"{'=' * 100}\n")
 
-    header = (
-        f"{'Scheme':<12} {'S_mean':>7} {'SO_mean':>8} {'F_mean':>7} "
-        f"{'Gap':>6} {'Rank%':>6} {'Var':>7} {'Flip%':>6} {'N':>4}"
-    )
+    # Discrimination table
+    print("Discrimination (mean score per perturbation type):\n")
+    header = f"{'Scheme':<12}"
+    for pt in PerturbationType:
+        header += f" {pt.value:>14}"
     print(header)
     print("-" * len(header))
 
     for m in all_metrics:
-        d = m["discrimination"]
+        means = m["discrimination"]["per_type_means"]
+        row = f"{m['scheme']:<12}"
+        for pt in PerturbationType:
+            row += f" {_fmt(means.get(pt.value)):>14}"
+        print(row)
+
+    # Score gaps from NONE
+    print(f"\nScore gaps from NONE baseline:\n")
+    header = f"{'Scheme':<12}"
+    for pt in PerturbationType:
+        if pt == PerturbationType.NONE:
+            continue
+        header += f" {pt.value:>14}"
+    print(header)
+    print("-" * len(header))
+
+    for m in all_metrics:
+        gaps = m["discrimination"]["per_type_gaps"]
+        row = f"{m['scheme']:<12}"
+        for pt in PerturbationType:
+            if pt == PerturbationType.NONE:
+                continue
+            row += f" {_fmt(gaps.get(pt.value)):>14}"
+        print(row)
+
+    # Rank preservation + stability
+    print(f"\nRank preservation and stability:\n")
+    header = f"{'Scheme':<12} {'Rank%':>7} {'Var':>8} {'Flip%':>7} {'N':>4}"
+    print(header)
+    print("-" * len(header))
+    for m in all_metrics:
         s = m["stability"]
         print(
             f"{m['scheme']:<12} "
-            f"{_fmt(d['succeed_mean']):>7} "
-            f"{_fmt(d['suboptimal_mean']):>8} "
-            f"{_fmt(d['fail_mean']):>7} "
-            f"{_fmt(d['gap_succeed_fail']):>6} "
-            f"{_fmt_pct(m['rank_preservation']):>6} "
-            f"{_fmt(s['mean_score_variance']):>7} "
-            f"{_fmt_pct(s['flip_rate']):>6} "
+            f"{_fmt_pct(m['rank_preservation']):>7} "
+            f"{_fmt(s['mean_score_variance']):>8} "
+            f"{_fmt_pct(s['flip_rate']):>7} "
             f"{m['total_cases']:>4}"
         )
 
+    # Adversarial
+    has_adversarial = any(m["adversarial"] for m in all_metrics)
+    if has_adversarial:
+        print(f"\nAdversarial sanity check (verdict distribution):\n")
+        for m in all_metrics:
+            if m["adversarial"]:
+                print(f"  {m['scheme']}:")
+                for pt, verdicts in m["adversarial"].items():
+                    dist_str = ", ".join(f"{k}: {v}" for k, v in sorted(verdicts.items()))
+                    print(f"    {pt}: {dist_str}")
+
+    # Human metrics
+    has_human = any(
+        m["human"]["krippendorff_alpha"] is not None for m in all_metrics
+    )
+    if has_human:
+        print(f"\nHuman annotation metrics:\n")
+        header = f"{'Scheme':<12} {'Alpha':>7} {'Agreement':>10}"
+        print(header)
+        print("-" * len(header))
+        for m in all_metrics:
+            h = m["human"]
+            print(
+                f"{m['scheme']:<12} "
+                f"{_fmt(h['krippendorff_alpha']):>7} "
+                f"{_fmt_pct(h['grader_agreement']):>10}"
+            )
+
+    # Verdict distributions
     print(f"\n{'-' * 50}")
     print("Verdict distributions:\n")
     for m in all_metrics:
@@ -249,35 +519,10 @@ def _print_summary(all_metrics: list[dict]) -> None:
         dist_str = ", ".join(f"{k}: {v}" for k, v in sorted(dist.items()))
         print(f"  {m['scheme']:<12} {dist_str}")
 
-    best_disc = max(
-        (m for m in all_metrics if m["discrimination"]["gap_succeed_fail"] is not None),
-        key=lambda m: m["discrimination"]["gap_succeed_fail"],
-        default=None,
-    )
-    best_rank = max(
-        (m for m in all_metrics if m["rank_preservation"] is not None),
-        key=lambda m: m["rank_preservation"],
-        default=None,
-    )
-    most_stable = min(
-        (m for m in all_metrics if m["stability"]["mean_score_variance"] is not None),
-        key=lambda m: m["stability"]["mean_score_variance"],
-        default=None,
-    )
 
-    print(f"\n{'-' * 50}")
-    if best_disc:
-        print(
-            f"Best discrimination:  {best_disc['scheme']} (gap: {best_disc['discrimination']['gap_succeed_fail']:.3f})"
-        )
-    if best_rank:
-        print(
-            f"Best rank preservation: {best_rank['scheme']} ({best_rank['rank_preservation']:.0%})"
-        )
-    if most_stable:
-        print(
-            f"Most stable:          {most_stable['scheme']} (variance: {most_stable['stability']['mean_score_variance']:.4f})"
-        )
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
 
 
 def main() -> None:
@@ -285,18 +530,39 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Analyse grading results.")
     parser.add_argument(
-        "--score-config-name",
-        default="ToolChoiceAppropriatenessGrader",
-        help="Langfuse score config name.",
+        "--traces-dir", type=Path, required=True, help="Directory of original traces."
+    )
+    parser.add_argument(
+        "--human-dir",
+        type=Path,
+        default=None,
+        help="Directory containing returned human annotation CSVs.",
+    )
+    parser.add_argument(
+        "--key",
+        type=Path,
+        default=None,
+        help="Path to key.json from build_annotation_kit.py.",
     )
     args = parser.parse_args()
 
-    annotations = fetch_annotations(args.score_config_name)
-    if not annotations:
-        print("No annotations found in Langfuse.")
-        sys.exit(1)
+    trace_files = collect_trace_files(args.traces_dir)
+    pt_map = _build_session_perturbation_map(trace_files)
+    print(f"Loaded {len(pt_map)} traces")
 
-    print(f"Loaded {len(annotations)} annotations")
+    pt_counts = Counter(pt_map.values())
+    for pt in PerturbationType:
+        print(f"  {pt.value}: {pt_counts.get(pt.value, 0)}")
+
+    # Load human annotations if provided
+    human_annotations = None
+    key_map = None
+    if args.human_dir:
+        human_annotations = _load_human_annotations(args.human_dir)
+        print(f"Loaded human annotations for {len(human_annotations)} traces")
+        if args.key:
+            key_map = _load_key(args.key)
+            print(f"Loaded key with {len(key_map)} entries")
 
     all_metrics = []
     for scheme in ALL_SCHEMES:
@@ -307,12 +573,12 @@ def main() -> None:
             print(f"  {scheme.value}: no results found")
             continue
 
-        metrics = _compute_metrics(scheme, annotations, results, stability)
-        all_metrics.append(metrics)
-        d = metrics["discrimination"]
-        print(
-            f"  {scheme.value}: {metrics['total_cases']} cases, gap={_fmt(d['gap_succeed_fail'])}"
+        metrics = _compute_metrics(
+            scheme, pt_map, results, stability, human_annotations, key_map
         )
+        all_metrics.append(metrics)
+        none_mean = metrics["discrimination"]["none_mean"]
+        print(f"  {scheme.value}: {metrics['total_cases']} cases, NONE mean={_fmt(none_mean)}")
 
     if not all_metrics:
         print("No results to analyse. Run grade.py first.")

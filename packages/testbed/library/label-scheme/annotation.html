@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Annotation — Label Scheme Experiment</title>
+<title>Sanity Check — Label Scheme Experiment</title>
 <style>
 :root {
   --bg: #0f1117; --surface: #1a1d27; --surface2: #22253a;
   --border: #2a2d3a; --text: #e1e4ed; --muted: #8b8fa3;
   --accent: #6366f1; --accent-hover: #818cf8;
-  --succeed: #22c55e; --suboptimal: #eab308; --failed: #ef4444;
+  --correct: #22c55e; --incorrect: #ef4444;
   --highlight: rgba(99, 102, 241, 0.12);
   --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 }
@@ -90,7 +90,7 @@ body {
   border-radius: 999px; text-transform: uppercase;
 }
 .obs-type-generation { background: rgba(99,102,241,0.15); color: var(--accent); }
-.obs-type-tool { background: rgba(234,179,8,0.15); color: var(--suboptimal); }
+.obs-type-tool { background: rgba(234,179,8,0.15); color: #eab308; }
 .obs-name { font-size: 0.8125rem; font-weight: 600; }
 .obs-turn { font-size: 0.6875rem; color: var(--muted); }
 
@@ -117,12 +117,10 @@ body {
 }
 .label-btn:hover { transform: translateY(-1px); }
 .label-btn.selected { transform: translateY(-1px); }
-.label-btn-succeed { border-color: var(--succeed); }
-.label-btn-succeed:hover, .label-btn-succeed.selected { background: var(--succeed); color: #000; }
-.label-btn-suboptimal { border-color: var(--suboptimal); }
-.label-btn-suboptimal:hover, .label-btn-suboptimal.selected { background: var(--suboptimal); color: #000; }
-.label-btn-failed { border-color: var(--failed); }
-.label-btn-failed:hover, .label-btn-failed.selected { background: var(--failed); color: #000; }
+.label-btn-correct { border-color: var(--correct); }
+.label-btn-correct:hover, .label-btn-correct.selected { background: var(--correct); color: #000; }
+.label-btn-incorrect { border-color: var(--incorrect); }
+.label-btn-incorrect:hover, .label-btn-incorrect.selected { background: var(--incorrect); color: #000; }
 
 .rationale-row { display: flex; gap: 0.5rem; }
 .rationale-input {
@@ -177,9 +175,8 @@ body {
   display: inline-block; padding: 0.0625rem 0.375rem; border-radius: 999px;
   font-size: 0.625rem; font-weight: 700; text-transform: uppercase;
 }
-.badge-succeed { background: rgba(34,197,94,0.15); color: var(--succeed); }
-.badge-suboptimal { background: rgba(234,179,8,0.15); color: var(--suboptimal); }
-.badge-failed { background: rgba(239,68,68,0.15); color: var(--failed); }
+.badge-correct { background: rgba(34,197,94,0.15); color: var(--correct); }
+.badge-incorrect { background: rgba(239,68,68,0.15); color: var(--incorrect); }
 .badge-pending { background: rgba(139,143,163,0.15); color: var(--muted); }
 
 .empty-state {
@@ -191,7 +188,7 @@ body {
 <body>
 
 <div class="header">
-  <h1>Annotation</h1>
+  <h1>Sanity Check</h1>
   <select id="grader-select"><option>ToolChoiceAppropriatenessGrader</option></select>
   <div class="progress" id="progress-text">Loading...</div>
 </div>
@@ -211,9 +208,8 @@ body {
         </div>
         <div class="annotation-controls" id="annotation-controls" style="display:none;">
           <div class="label-buttons">
-            <button class="label-btn label-btn-succeed" data-label="SUCCEED">SUCCEED</button>
-            <button class="label-btn label-btn-suboptimal" data-label="SUBOPTIMAL">SUBOPTIMAL</button>
-            <button class="label-btn label-btn-failed" data-label="FAILED">FAILED</button>
+            <button class="label-btn label-btn-correct" data-label="CORRECT">CORRECT</button>
+            <button class="label-btn label-btn-incorrect" data-label="INCORRECT">INCORRECT</button>
           </div>
           <div class="rationale-row">
             <input class="rationale-input" id="rationale" placeholder="Rationale (optional)">
@@ -284,9 +280,8 @@ function renderTraceText(text, highlightObsId) {
 
 function badge(label) {
   if (!label) return '<span class="badge badge-pending">pending</span>';
-  const cls = label === 'SUCCEED' ? 'badge-succeed'
-    : label === 'SUBOPTIMAL' ? 'badge-suboptimal'
-    : label === 'FAILED' ? 'badge-failed' : 'badge-pending';
+  const cls = label === 'CORRECT' ? 'badge-correct'
+    : label === 'INCORRECT' ? 'badge-incorrect' : 'badge-pending';
   return `<span class="badge ${cls}">${label}</span>`;
 }
 
@@ -474,9 +469,8 @@ document.getElementById('skip-btn').addEventListener('click', () => {
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-  if (e.key === '1') document.querySelector('.label-btn-succeed')?.click();
-  if (e.key === '2') document.querySelector('.label-btn-suboptimal')?.click();
-  if (e.key === '3') document.querySelector('.label-btn-failed')?.click();
+  if (e.key === '1') document.querySelector('.label-btn-correct')?.click();
+  if (e.key === '2') document.querySelector('.label-btn-incorrect')?.click();
   if (e.key === 'ArrowLeft') document.getElementById('prev-btn')?.click();
   if (e.key === 'ArrowRight') document.getElementById('next-btn')?.click();
   if (e.key === 'Enter' && !e.metaKey) document.getElementById('save-btn')?.click();
