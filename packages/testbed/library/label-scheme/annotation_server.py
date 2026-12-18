@@ -126,6 +126,8 @@ class AnnotationHandler(BaseHTTPRequestHandler):
             obs_id = path[len("/api/observation/") :]
             session_id = params.get("session", [""])[0]
             self._json_response(self._get_observation(session_id, obs_id))
+        elif path == "/api/grader-info":
+            self._json_response(self._get_grader_info())
         elif path == "/api/annotations":
             self._json_response(_annotations)
         else:
@@ -152,6 +154,25 @@ class AnnotationHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)
+
+    def _get_grader_info(self) -> dict:
+        try:
+            mapping = load_mapping()
+            grader_name = mapping.get("grader", "")
+        except Exception:
+            return {"grader": "", "evidence_windows": ["single", "cumulative", "full"]}
+
+        evidence_windows = ["single", "cumulative", "full"]
+        try:
+            from metis.library import graders as catalog  # noqa: E402
+
+            cls = getattr(catalog, grader_name, None)
+            if cls and hasattr(cls, "taxonomy"):
+                evidence_windows = [ew.value for ew in cls.taxonomy.evidence_windows]
+        except Exception:
+            pass
+
+        return {"grader": grader_name, "evidence_windows": evidence_windows}
 
     def _get_sessions(self) -> list[dict]:
         result = []
