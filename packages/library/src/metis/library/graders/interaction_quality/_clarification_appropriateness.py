@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_session
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS
@@ -103,7 +103,9 @@ class ClarificationAppropriatenessGrader(Grader[ClarificationAppropriatenessArgs
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, render_session(turns), self.criteria())
+                await judge(
+                    self, llm, label, render_turns_brief(turns), self.criteria()
+                )
                 for label, turns in selected.items()
             ]
         )

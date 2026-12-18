@@ -26,7 +26,7 @@ from metis.core.trace_processing import (
     Problem,
     ToolObservation,
     UnmatchedChoice,
-    render_session,
+    render_turns_brief,
     tool_call_count,
     turns,
 )
@@ -221,7 +221,7 @@ def _skydesk_trace() -> Trace:
 
 
 def _transcript(trace: Trace, *, tool_results: bool = True) -> str:
-    text = render_session(turns((trace,)), tool_results=tool_results)
+    text = render_turns_brief(turns((trace,)), tool_results=tool_results)
     assert not isinstance(text, Problem)
     return text
 

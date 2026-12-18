@@ -35,10 +35,10 @@ The whole session (session scope)             ``select_session(turns)``
 The latest revision of a file (artifact)      ``select_by_artifact(input, name)``
 Each observation on its own (observation)     ``select_by_observation(turns)``
 **3. Render it for the judge**
-Turns: everything the trace records           ``render_session(turns, tool_results=...)``
-Turns: only what the user reads               ``render_dialogue(turns, assistant_only=...)``
-A file                                        ``render_artifact(path)``
-One observation                               ``render_observation(selected)``
+Turns: everything the trace records           ``render_turns_brief(selected, tool_results=...)``
+Turns: only what the user reads               ``render_dialogue(selected, assistant_only=...)``
+A file                                        ``render_artifact_detailed(selected)``
+One observation                               ``render_observation_detailed(selected)``
 **4. Read one payload in detail**
 A message's text for a role                   ``text_of(value, role)``
 Every chat message in a payload               ``messages_of(value)``
@@ -48,16 +48,22 @@ A tool call's arguments or result             ``tool_arguments(call)``, ``tool_r
 Each select function returns a ``dict`` from label to what the judge reads. The label becomes
 ``GraderResult.scope``:
 
-===========  =========================  ======================================  ======================
-Scope        Select                     One entry, label: value                 Render
-===========  =========================  ======================================  ======================
-trace        ``select_by_turn``         ``"turn:3"``: that recorded turn        ``render_session``
-subsession   ``select_by_window``       ``"turns:2-4"``: those recorded turns   ``render_session``
-session      ``select_session``         ``"session"``: every recorded turn      ``render_session``
-artifact     ``select_by_artifact``     ``"artifact:a.pdf"``: a path            ``render_artifact``
-observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the      ``render_observation``
+===========  =========================  ======================================
+Scope        Select                     One entry, label: value
+===========  =========================  ======================================
+trace        ``select_by_turn``         ``"turn:3"``: that recorded turn
+subsession   ``select_by_window``       ``"turns:2-4"``: those recorded turns
+session      ``select_session``         ``"session"``: every recorded turn
+artifact     ``select_by_artifact``     ``"artifact:a.pdf"``: a path
+observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the
                                         turn and the observation
-===========  =========================  ======================================  ======================
+===========  =========================  ======================================
+
+Each scope renders its entries with one function:
+
+- *trace*, *subsession* and *session*: ``render_turns_brief``.
+- *artifact*: ``render_artifact_detailed``.
+- *observation*: ``render_observation_detailed``.
 
 A grader that judges one recorded turn with every recorded turn before it as context uses
 ``select_by_window(turns, size=None)``. A grader that needs another view of the same turns, such
@@ -787,8 +793,8 @@ def select_by_observation(
 # ---------------------------------------------------------------------------
 
 
-def render_session(
-    turns: tuple[Turn, ...] | Problem,
+def render_turns_brief(
+    selected: tuple[Turn, ...] | Problem,
     *,
     tool_results: bool = False,
     max_chars: int | None = None,
@@ -833,13 +839,13 @@ def render_session(
     cuts nothing, and the judge's ``max_input_tokens`` limits the size. A ``Problem`` passes
     through unchanged, so a grader's loop needs no branch for a turn that cannot be judged.
     """
-    if isinstance(turns, Problem):
-        return turns
+    if isinstance(selected, Problem):
+        return selected
     shown_prompts: set[tuple[str | None, str]] = set()
     shown_menus: dict[str | None, tuple[str, ...] | None] = {}
     described: set[tuple[str | None, str]] = set()
     blocks: list[str] = []
-    for turn in turns:
+    for turn in selected:
         lines = [f"## Turn {turn.index + 1}", f"User: {_shown(turn.user)}"]
         for event in turn.events:
             if isinstance(event, OfferedMenu):
@@ -879,17 +885,17 @@ def render_session(
 
 
 def render_dialogue(
-    turns: tuple[Turn, ...] | Problem, *, assistant_only: bool = False
+    selected: tuple[Turn, ...] | Problem, *, assistant_only: bool = False
 ) -> str | Problem:
-    """The ``User:`` and ``Assistant:`` lines of ``render_session``, without tool calls.
+    """The ``User:`` and ``Assistant:`` lines of ``render_turns_brief``, without tool calls.
 
     For a judge of what the user reads. With ``assistant_only``, only the ``Assistant:`` lines,
     for a judge of the replies' own wording. A ``Problem`` passes through unchanged.
     """
-    if isinstance(turns, Problem):
-        return turns
+    if isinstance(selected, Problem):
+        return selected
     blocks: list[str] = []
-    for turn in turns:
+    for turn in selected:
         lines = [f"## Turn {turn.index + 1}"]
         if not assistant_only:
             lines.append(f"User: {_shown(turn.user)}")
@@ -898,13 +904,13 @@ def render_dialogue(
     return "\n\n".join(blocks)
 
 
-def render_observation(selected: tuple[Turn, Observation]) -> str:
+def render_observation_detailed(selected: tuple[Turn, Observation]) -> str:
     """One observation as plain text: a ``## Turn N: TYPE name (agent)`` heading, then its
     ``Input:`` and ``Output:``, and a ``[error: message]`` or ``[warning: …]`` line when
     Langfuse recorded that level on it.
 
     A model call also shows its menu before its input, in the same lines as
-    ``render_session``: ``Tools offered to agent: name, name``, then a description of each
+    ``render_turns_brief``: ``Tools offered to agent: name, name``, then a description of each
     tool that has one. The menu reads ``none`` when the call was offered no tools and
     ``not recorded`` when the call records no menu.
 
@@ -942,27 +948,28 @@ class FileInput(BaseModel, frozen=True):
     data_url: str
 
 
-def render_artifact(path: Path | Problem) -> FileInput | Problem:
+def render_artifact_detailed(selected: Path | Problem) -> FileInput | Problem:
     """A file as the judge receives it. The judge reads the file itself, so METIS does not
     extract its text. A file that cannot be read, or that is larger than ``MAX_FILE_BYTES``,
     is a ``Problem``. A ``Problem`` passes through unchanged.
     """
-    if isinstance(path, Problem):
-        return path
+    if isinstance(selected, Problem):
+        return selected
     try:
-        data = path.read_bytes()
+        data = selected.read_bytes()
     except OSError as exc:
         return Problem(
-            kind="missing", detail=f"The file {path.name} cannot be read: {exc}"
+            kind="missing", detail=f"The file {selected.name} cannot be read: {exc}"
         )
     if len(data) > MAX_FILE_BYTES:
         return Problem(
             kind="unsupported",
-            detail=f"The file {path.name} is larger than {MAX_FILE_BYTES:,} bytes.",
+            detail=f"The file {selected.name} is larger than {MAX_FILE_BYTES:,} bytes.",
         )
     encoded = base64.b64encode(data).decode("ascii")
     return FileInput(
-        filename=path.name, data_url=f"data:{media_type(path.name)};base64,{encoded}"
+        filename=selected.name,
+        data_url=f"data:{media_type(selected.name)};base64,{encoded}",
     )
 
 

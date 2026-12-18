@@ -277,7 +277,7 @@ result.
 Do not read trace or observation fields in a grader. Use `metis.core.trace_processing`:
 
 - `turns(input.traces)` gives one recorded turn for each trace, oldest first.
-- `render_session` gives the text that the judge reads. It shows the user's message, system
+- `render_turns_brief` gives the text that the judge reads. It shows the user's message, system
   prompts, model output, sub-agent handoffs, tool calls and their results, errors, and the
   reply, in time order. The
   [criterion judge guide](criterionjudge.md#evidence-that-the-judge-reads) shows an example.
@@ -285,7 +285,7 @@ Do not read trace or observation fields in a grader. Use `metis.core.trace_proce
 - `find_artifacts` and `find_fixtures` give the records of the files that the target produced
   and the files that the user gave the target.
 
-The render function of a scope gives `render_session` with tool results. A grader whose
+The render function of a scope gives `render_turns_brief` with tool results. A grader whose
 measure needs other evidence calls its own render function in `grade()`, in place of
 `scope.render`. For example, `ToneAppropriatenessGrader` judges only what the user reads, so
 it uses `render_dialogue`. `OutputNaturalnessGrader` uses

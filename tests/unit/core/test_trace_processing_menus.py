@@ -1,7 +1,7 @@
 """Each model call's menu in the transcript, next to the choices it made from it (#398).
 
 A model call is a ``GENERATION`` observation, and its menu is the ``tools`` list in its
-input, read into ``GenerationObservation.offered_tools``. ``render_session`` shows a call's
+input, read into ``GenerationObservation.offered_tools``. ``render_turns_brief`` shows a call's
 menu as a ``Tools offered to <agent>:`` line when it differs from the last menu shown for
 that agent, the way a system prompt is shown only the first time.
 
@@ -16,7 +16,7 @@ from typing import Any
 from metis.core.trace_processing import (
     GenerationObservation,
     OfferedTool,
-    render_session,
+    render_turns_brief,
     turns,
 )
 from metis.core.traces import Observation, Trace
@@ -38,7 +38,7 @@ def _block(transcript: str, turn: int) -> str:
 
 
 def _rendered(traces: tuple[Trace, ...]) -> str:
-    transcript = render_session(turns(traces))
+    transcript = render_turns_brief(turns(traces))
     assert isinstance(transcript, str)
     return transcript
 
@@ -151,7 +151,7 @@ def test_a_tools_description_is_shown_the_first_time_it_is_offered():
 def test_a_window_starts_with_the_menu_in_force():
     session = turns((_answered(1, menu(*BASE_MENU)), _answered(2, menu(*BASE_MENU))))
 
-    window = render_session(session[1:])
+    window = render_turns_brief(session[1:])
 
     assert isinstance(window, str)
     assert _menu_lines(window) == [

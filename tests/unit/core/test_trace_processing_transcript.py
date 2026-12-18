@@ -17,9 +17,9 @@ from metis.core.trace_processing import (
     Problem,
     find_artifacts,
     find_fixtures,
-    render_artifact,
+    render_artifact_detailed,
     render_dialogue,
-    render_session,
+    render_turns_brief,
     select_by_artifact,
     select_by_turn,
     select_by_window,
@@ -68,13 +68,13 @@ def _session(*, reply: object = "a") -> GradingInput:
 
 
 def test_transcript_tags_each_part_in_order() -> None:
-    assert render_session(turns(_session().traces)) == (
+    assert render_turns_brief(turns(_session().traces)) == (
         '## Turn 1\nUser: q\nTool search (A): {"q": "x"}\nAssistant: a'
     )
 
 
 def test_transcript_marks_unreadable_and_target_errors() -> None:
-    text = render_session(turns(_session(reply=None).traces))
+    text = render_turns_brief(turns(_session(reply=None).traces))
     assert "Assistant: [unreadable: missing: no value]" in text
     assert text.endswith("[target error: the target returned no reply]")
 
@@ -82,7 +82,7 @@ def test_transcript_marks_unreadable_and_target_errors() -> None:
 def test_turns_are_separated_by_a_blank_line() -> None:
     gi = _session()
     two = GradingInput(traces=gi.traces * 2)
-    assert render_session(turns(two.traces)).count("\n\n## Turn ") == 1
+    assert render_turns_brief(turns(two.traces)).count("\n\n## Turn ") == 1
 
 
 def test_dialogue_keeps_only_the_user_and_assistant_lines() -> None:
@@ -123,7 +123,7 @@ def test_tool_results_follow_each_call_with_its_status() -> None:
         level="ERROR",
         status_message="index unavailable",
     )
-    assert render_session(turns(gi.traces), tool_results=True) == (
+    assert render_turns_brief(turns(gi.traces), tool_results=True) == (
         "## Turn 1\nUser: q\n"
         'Tool search: {"q": "x"}\n'
         "Tool result [error: index unavailable]: ERROR: index unavailable\n"
@@ -133,23 +133,23 @@ def test_tool_results_follow_each_call_with_its_status() -> None:
 
 def test_a_tool_warning_is_labelled_a_warning() -> None:
     gi = _tool_session(output="slow", level="WARNING", status_message="slow upstream")
-    text = render_session(turns(gi.traces), tool_results=True)
+    text = render_turns_brief(turns(gi.traces), tool_results=True)
     assert "Tool result [warning: slow upstream]: slow" in text
 
 
 def test_the_default_transcript_shows_no_tool_results() -> None:
     gi = _tool_session(output={"hits": 2})
-    assert render_session(turns(gi.traces)) == (
+    assert render_turns_brief(turns(gi.traces)) == (
         '## Turn 1\nUser: q\nTool search: {"q": "x"}\nAssistant: done'
     )
 
 
 def test_max_chars_cuts_long_arguments_and_results() -> None:
     gi = _tool_session({"q": "y" * 700}, output="x" * 700)
-    text = render_session(turns(gi.traces), tool_results=True, max_chars=600)
+    text = render_turns_brief(turns(gi.traces), tool_results=True, max_chars=600)
     assert f"Tool result [ok]: {'x' * 600} …[cut off]" in text
     assert "…[cut off]\nTool result" in text
-    uncut = render_session(turns(gi.traces), tool_results=True)
+    uncut = render_turns_brief(turns(gi.traces), tool_results=True)
     assert "cut off" not in uncut
 
 
@@ -237,7 +237,7 @@ def test_an_unreadable_reply_is_a_problem_that_render_passes_through() -> None:
     problem = selected["turn:1"]
     assert isinstance(problem, Problem)
     assert "turn 1 cannot be read" in problem.detail
-    assert render_session(problem) is problem
+    assert render_turns_brief(problem) is problem
 
 
 @pytest.mark.parametrize(
@@ -252,7 +252,7 @@ def test_a_rendered_file_is_typed_from_its_extension(
 ) -> None:
     path = tmp_path / name
     path.write_text("x", encoding="utf-8")
-    rendered = render_artifact(path)
+    rendered = render_artifact_detailed(path)
     assert isinstance(rendered, FileInput)
     assert rendered.data_url == f"data:{media_type};base64,eA=="
 
@@ -336,7 +336,7 @@ def test_select_by_artifact_with_no_such_file_is_a_problem() -> None:
 def test_render_artifact_sends_the_file_as_base64_data(tmp_path: Path) -> None:
     report = tmp_path / "report.pdf"
     report.write_bytes(b"%PDF-1.4 body")
-    rendered = render_artifact(report)
+    rendered = render_artifact_detailed(report)
     assert isinstance(rendered, FileInput)
     assert rendered.filename == "report.pdf"
     prefix, data = rendered.data_url.split(",", 1)
@@ -345,7 +345,7 @@ def test_render_artifact_sends_the_file_as_base64_data(tmp_path: Path) -> None:
 
 
 def test_render_artifact_of_a_missing_file_is_a_problem(tmp_path: Path) -> None:
-    rendered = render_artifact(tmp_path / "gone.docx")
+    rendered = render_artifact_detailed(tmp_path / "gone.docx")
     assert isinstance(rendered, Problem)
     assert "cannot be read" in rendered.detail
 
@@ -429,7 +429,7 @@ def _agent_session() -> GradingInput:
 
 
 def test_the_session_shows_every_recorded_event_in_time_order() -> None:
-    assert render_session(turns(_agent_session().traces), tool_results=True) == (
+    assert render_turns_brief(turns(_agent_session().traces), tool_results=True) == (
         "## Turn 1\nUser: Plan Osaka\n"
         "System prompt (planner): You plan trips.\n"
         "Tools offered to planner: not recorded\n"
@@ -461,7 +461,7 @@ def test_a_structured_model_output_is_shown_as_recorded() -> None:
         session_id="s",
         observations=tuple(Observation.model_validate(row) for row in rows),
     )
-    assert render_session(turns((trace,))) == (
+    assert render_turns_brief(turns((trace,))) == (
         f"## Turn 1\nUser: q\nTools offered: not recorded\nModel: {action}\n"
         "Assistant: Revenue rose."
     )
@@ -470,7 +470,7 @@ def test_a_structured_model_output_is_shown_as_recorded() -> None:
 def test_a_system_prompt_is_shown_once_per_session() -> None:
     gi = _agent_session()
     two = GradingInput(traces=gi.traces * 2)
-    assert render_session(turns(two.traces)).count("System prompt (planner)") == 1
+    assert render_turns_brief(turns(two.traces)).count("System prompt (planner)") == 1
 
 
 @pytest.mark.parametrize(

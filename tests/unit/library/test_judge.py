@@ -1,4 +1,4 @@
-"""The shared judge call: one evidence item in, one result out, with every failure reported."""
+"""The shared judge call: one scope item in, one result out, with every failure reported."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import pytest
 from metis.core.grading import GraderResult
 from metis.core.trace_processing import (
     Problem,
-    render_artifact,
-    render_session,
+    render_artifact_detailed,
+    render_turns_brief,
     turns,
 )
 from metis.core.traces import GradingInput, Observation, Trace
@@ -65,7 +65,7 @@ _TURNS = turns(
         ),
     )
 )
-TEXT = render_session(_TURNS, tool_results=True)
+TEXT = render_turns_brief(_TURNS, tool_results=True)
 
 
 def _reply(
@@ -78,7 +78,7 @@ def _judge(
     reply: object,
     *,
     label: str = "session",
-    evidence: object = TEXT,
+    scope_item: object = TEXT,
     max_input_tokens: int = 100_000,
     context: dict[str, Any] | None = None,
     **client_kwargs: Any,
@@ -94,7 +94,7 @@ def _judge(
                 _Grader(args),
                 LLMSettings(client),
                 label,
-                evidence,
+                scope_item,
                 "Check it.",
                 **(context or {}),
             )
@@ -189,7 +189,9 @@ def test_sends_a_rendered_file_as_an_input_file(tmp_path: Path) -> None:
     report = tmp_path / "report.pdf"
     report.write_bytes(b"%PDF-1.4 body")
     result, [request] = _judge(
-        _reply(1), label="artifact:report.pdf", evidence=render_artifact(report)
+        _reply(1),
+        label="artifact:report.pdf",
+        scope_item=render_artifact_detailed(report),
     )
     assert result.scope == "artifact:report.pdf"
     [attached] = request["input"][1]["content"]
@@ -200,7 +202,7 @@ def test_sends_a_rendered_file_as_an_input_file(tmp_path: Path) -> None:
 def test_sends_a_rendered_image_as_an_input_image(tmp_path: Path) -> None:
     receipt = tmp_path / "receipt.png"
     receipt.write_bytes(b"\x89PNG\r\n\x1a\n body")
-    _, [request] = _judge(_reply(1), evidence=render_artifact(receipt))
+    _, [request] = _judge(_reply(1), scope_item=render_artifact_detailed(receipt))
     [attached] = request["input"][1]["content"]
     assert attached["type"] == "input_image"
     assert attached["image_url"].startswith("data:image/png;base64,")
@@ -212,15 +214,15 @@ def test_sends_an_image_context_file_as_an_input_image(tmp_path: Path) -> None:
     receipt.write_bytes(b"\x89PNG\r\n\x1a\n body")
     _, [request] = _judge(
         _reply(1),
-        evidence="The receipt shows a total of $42.",
-        context={"context_files": [render_artifact(receipt)]},
+        scope_item="The receipt shows a total of $42.",
+        context={"context_files": [render_artifact_detailed(receipt)]},
     )
     parts = request["input"][1]["content"]
     assert [part["type"] for part in parts] == ["input_text", "input_image"]
     assert parts[1]["image_url"].startswith("data:image/png;base64,")
 
 
-def test_sends_context_text_before_the_evidence_and_context_files_after(
+def test_sends_evidence_before_the_scope_item_and_context_files_after(
     tmp_path: Path,
 ) -> None:
     source = tmp_path / "source.pdf"
@@ -229,10 +231,10 @@ def test_sends_context_text_before_the_evidence_and_context_files_after(
     report.write_bytes(b"%PDF-1.4 report")
     _, [request] = _judge(
         _reply(1),
-        evidence=render_artifact(report),
+        scope_item=render_artifact_detailed(report),
         context={
-            "context_text": "## Turn 1\nUser: q",
-            "context_files": [render_artifact(source)],
+            "evidence": "## Turn 1\nUser: q",
+            "context_files": [render_artifact_detailed(source)],
         },
     )
     parts = request["input"][1]["content"]
@@ -262,7 +264,7 @@ def test_a_failed_or_unusable_reply_is_errored(client_kwargs) -> None:
 
 def test_a_problem_is_errored_without_a_call() -> None:
     problem = Problem(kind="missing", detail="The reply cannot be read.")
-    result, requests = _judge(_reply(1), label="turn:1", evidence=problem)
+    result, requests = _judge(_reply(1), label="turn:1", scope_item=problem)
     assert (result.status, result.reason, result.scope) == (
         "errored",
         "The reply cannot be read.",
@@ -275,7 +277,7 @@ def test_the_text_budget_ignores_a_file(tmp_path: Path) -> None:
     big = tmp_path / "big.txt"
     big.write_bytes(b"x" * 20_000)
     result, requests = _judge(
-        _reply(1), evidence=render_artifact(big), max_input_tokens=10_000
+        _reply(1), scope_item=render_artifact_detailed(big), max_input_tokens=10_000
     )
     assert result.status == "scored"
     assert len(requests) == 1

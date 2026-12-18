@@ -8,7 +8,7 @@ import structlog
 
 from metis.core.trace_processing import (
     Problem,
-    render_observation,
+    render_observation_detailed,
     select_by_observation,
     turns,
 )
@@ -96,7 +96,7 @@ def test_render_observation_shows_its_turn_input_and_output() -> None:
     tool = _tool("t1", "tool", 2, parent_observation_id="agent")
     selected = select_by_observation(turns((_trace("t1", agent, tool),)))
     assert not isinstance(selected, Problem)
-    assert render_observation(selected["turn:1/observation:tool"]) == (
+    assert render_observation_detailed(selected["turn:1/observation:tool"]) == (
         '## Turn 1: TOOL search (researcher)\nInput: {"q": "x"}\nOutput: found'
     )
 
@@ -114,7 +114,7 @@ def test_render_observation_marks_empty_payloads_media_and_errors() -> None:
     )
     selected = select_by_observation(turns((_trace("t1", tool),)))
     assert not isinstance(selected, Problem)
-    assert render_observation(selected["turn:1/observation:tool"]) == (
+    assert render_observation_detailed(selected["turn:1/observation:tool"]) == (
         "## Turn 1: TOOL (no name)\n"
         "Input: [not recorded]\n"
         "Output: [unreadable: unsupported: holds a Langfuse media reference "
@@ -156,7 +156,7 @@ def test_render_observation_shows_a_model_calls_menu_before_its_input() -> None:
     )
     selected = select_by_observation(turns((_trace("t1", call),)))
     assert not isinstance(selected, Problem)
-    rendered = render_observation(selected["turn:1/observation:call"])
+    rendered = render_observation_detailed(selected["turn:1/observation:call"])
     assert rendered.startswith(
         "## Turn 1: GENERATION plan\n"
         "Tools offered: search, answer\n"
@@ -169,6 +169,6 @@ def test_render_observation_says_when_a_model_call_records_no_menu() -> None:
     call = _tool("t1", "call", 2, type="GENERATION", name="plan", input="q")
     selected = select_by_observation(turns((_trace("t1", call),)))
     assert not isinstance(selected, Problem)
-    assert render_observation(selected["turn:1/observation:call"]) == (
+    assert render_observation_detailed(selected["turn:1/observation:call"]) == (
         "## Turn 1: GENERATION plan\nTools offered: not recorded\nInput: q\nOutput: found"
     )
