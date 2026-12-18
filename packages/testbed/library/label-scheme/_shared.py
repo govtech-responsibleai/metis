@@ -63,6 +63,7 @@ CORE_PERTURBATION_MIN_COUNT = 12
 class SanityLabel(StrEnum):
     CORRECT = "CORRECT"
     INCORRECT = "INCORRECT"
+    SKIPPED = "SKIPPED"
 
 
 SANITY_CHECK_FILE = EXPERIMENT_DIR / "sanity_check.json"
