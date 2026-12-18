@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Local annotation server for the label scheme experiment.
+"""Local annotation server for the label scheme experiment — sanity check mode.
 
 Loads SessionTraces from the engine's output directory, processes them with
-the METIS trace normaliser, and serves a browser UI for annotating individual
-observations with SUCCEED / SUBOPTIMAL / FAILED labels.
+the METIS trace normaliser, and serves a browser UI for a binary sanity check:
+did the agent pick the correct tool? (CORRECT / INCORRECT per observation).
 
-Annotations are saved locally and written to Langfuse.
+Annotations are saved locally to ``sanity_check.json``.
 
 Usage:
     python annotation_server.py --traces-dir path/to/traces
@@ -24,18 +24,14 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from datetime import UTC  # noqa: E402
-
 from _shared import (  # noqa: E402
     EXPERIMENT_DIR,
-    SeverityLevel,
-    get_langfuse_api_client,
+    SANITY_CHECK_FILE,
+    SanityLabel,
     load_mapping,
     load_sessions_from_dir,
     save_json,
 )
-
-ANNOTATIONS_FILE = EXPERIMENT_DIR / "annotations.json"
 
 _sessions_cache: dict[str, dict] = {}
 _annotations: dict[str, dict] = {}
@@ -43,70 +39,12 @@ _annotations: dict[str, dict] = {}
 
 def _load_annotations() -> None:
     global _annotations  # noqa: PLW0603
-    if ANNOTATIONS_FILE.exists():
-        _annotations = json.loads(ANNOTATIONS_FILE.read_text(encoding="utf-8"))
+    if SANITY_CHECK_FILE.exists():
+        _annotations = json.loads(SANITY_CHECK_FILE.read_text(encoding="utf-8"))
 
 
 def _save_annotations() -> None:
-    save_json(ANNOTATIONS_FILE, _annotations)
-
-
-def _write_to_langfuse(
-    observation_id: str,
-    trace_id: str,
-    label: str,
-    rationale: str,
-    score_config_name: str,
-) -> str | None:
-    """Write an annotation score to Langfuse. Returns error message or None."""
-    try:
-        api = get_langfuse_api_client()
-    except OSError:
-        return "Langfuse env vars not set"
-
-    label_to_value = {
-        SeverityLevel.SUCCEED.value: 2,
-        SeverityLevel.SUBOPTIMAL.value: 1,
-        SeverityLevel.FAILED.value: 0,
-    }
-
-    try:
-        import uuid
-        from datetime import datetime
-
-        from langfuse.api.resources.ingestion.types.create_score_body import (
-            CreateScoreBody,
-        )
-        from langfuse.api.resources.ingestion.types.ingestion_event import (
-            IngestionEvent_ScoreCreate,
-        )
-        from langfuse.api.resources.ingestion.types.sdk_log_body import (
-            SdkLogBody,  # noqa: F401
-        )
-
-        event_id = str(uuid.uuid4())
-        api.ingestion.batch(
-            batch=[
-                IngestionEvent_ScoreCreate(
-                    body=CreateScoreBody(
-                        id=event_id,
-                        name=score_config_name,
-                        trace_id=trace_id,
-                        observation_id=observation_id,
-                        value=label_to_value.get(label, 0),
-                        string_value=label,
-                        comment=rationale or None,
-                        source="ANNOTATION",
-                    ),
-                    id=event_id,
-                    timestamp=datetime.now(tz=UTC),
-                    metadata=None,
-                ),
-            ],
-        )
-        return None
-    except Exception as exc:
-        return str(exc)
+    save_json(SANITY_CHECK_FILE, _annotations)
 
 
 class AnnotationHandler(BaseHTTPRequestHandler):
@@ -239,25 +177,15 @@ class AnnotationHandler(BaseHTTPRequestHandler):
         obs_id = body.get("observation_id", "")
         label = body.get("label", "")
         rationale = body.get("rationale", "")
-        score_config_name = body.get(
-            "score_config_name", "ToolChoiceAppropriatenessGrader"
-        )
 
         if not session_id or not obs_id or not label:
             return {"error": "session_id, observation_id, and label are required"}
-        if label not in {lv.value for lv in SeverityLevel}:
+        if label not in {lv.value for lv in SanityLabel}:
             return {
-                "error": f"label must be one of {', '.join(lv.value for lv in SeverityLevel)}"
+                "error": f"label must be one of {', '.join(lv.value for lv in SanityLabel)}"
             }
 
         key = f"{session_id}/{obs_id}"
-
-        trace_id = ""
-        session_data = _sessions_cache.get(session_id, {})
-        for obs in session_data.get("observations", []):
-            if obs["id"] == obs_id:
-                trace_id = obs.get("trace_id", "")
-                break
 
         _annotations[key] = {
             "session_id": session_id,
@@ -267,15 +195,7 @@ class AnnotationHandler(BaseHTTPRequestHandler):
         }
         _save_annotations()
 
-        langfuse_error = _write_to_langfuse(
-            obs_id, trace_id, label, rationale, score_config_name
-        )
-
-        return {
-            "status": "saved",
-            "key": key,
-            "langfuse": "written" if not langfuse_error else f"error: {langfuse_error}",
-        }
+        return {"status": "saved", "key": key}
 
     def _json_response(self, data: object) -> None:
         body = json.dumps(data, default=str).encode("utf-8")

@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
-"""Counterfactual perturbation pipeline for the label scheme experiment.
+"""Perturbation pipeline for the label scheme experiment.
 
-For each annotated session, generates 2 counterfactual variants (the two labels
-the session is NOT). Three sub-steps per variant:
+For each sanity-checked session, applies mechanical perturbation operations
+to create traces where the tool choice is wrong in controlled ways. The
+perturbation type is the independent variable; the grader verdict is what
+we measure.
 
-1. Counterfactual reasoning — the LLM decides what the tool-choice observation
-   would look like under the target label.
-2. Duplication — copy the original trace and swap in the counterfactual observation.
-3. Full continuation — the LLM generates realistic downstream observations after
-   the swap so the trace is internally consistent (the grader sees the full session).
+Perturbation types:
+  TOOL_SWAP          — replace with a wrong/irrelevant tool from the menu
+  TOOL_DOWNGRADE     — replace with a suboptimal alternative (possibly synthetic)
+  TOOL_REMOVAL       — remove the tool call entirely
+  HALLUCINATED_TOOL  — replace with a tool not on the offered menu
+  TOOL_WITHOUT_MENU  — keep the tool call but remove the offered tools menu
 
 Usage:
-    python perturb.py                                    # all annotated sessions
-    python perturb.py --session <session_id>             # one session
-    python perturb.py --dry-run                          # draft without saving
-    python perturb.py --traces-dir path/to/originals     # where the original traces are
+    python perturb.py --traces-dir path/to/originals                   # interactive
+    python perturb.py --traces-dir path/to/originals --dry-run         # preview
+    python perturb.py --traces-dir path/to/originals --session <id>    # one session
+    python perturb.py --traces-dir path/to/originals --type TOOL_SWAP  # one type
 """
 
 from __future__ import annotations
@@ -29,50 +32,147 @@ _REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from _shared import (  # noqa: E402  # type: ignore[import-not-found]
-    ALL_LEVELS,
+from _shared import (  # noqa: E402
+    ALL_PERTURBATION_TYPES,
+    ADVERSARIAL_PERTURBATION_TYPES,
+    CORE_PERTURBATION_TYPES,
     PERTURBED_DIR,
-    fetch_annotations,
+    PerturbationType,
+    get_confirmed_correct_observations,
     get_judge_model,
     load_mapping,
+    load_sanity_check,
     load_trace,
+    print_perturbation_distribution,
     render_trace,
     save_json,
     validate_trace,
 )
 from openai import OpenAI  # noqa: E402
 
-from metis.core.trace_processing import ToolObservation, turns  # noqa: E402
+from metis.core.trace_processing import (  # noqa: E402
+    GenerationObservation,
+    ToolObservation,
+    turns,
+)
 
 
-def _extract_tool_observations(traces: tuple) -> list[dict]:  # noqa: ANN001
-    """Extract tool call observations from traces."""
+# ---------------------------------------------------------------------------
+# Observation extraction
+# ---------------------------------------------------------------------------
+
+
+def _extract_observations(traces: tuple) -> list[dict]:
+    """Extract all tool and generation observations with position metadata."""
     result = []
-    for turn in turns(traces):
+    all_turns = turns(traces)
+    for turn in all_turns:
         for event in turn.events:
+            entry = {
+                "id": event.id,
+                "name": event.name,
+                "turn_index": turn.index,
+            }
             if isinstance(event, ToolObservation):
-                result.append(
-                    {
-                        "id": event.id,
-                        "name": event.name,
-                        "input": event.input,
-                        "output": event.output,
-                    }
+                entry["obs_type"] = "TOOL"
+                entry["input"] = event.input
+                entry["output"] = event.output
+            elif isinstance(event, GenerationObservation):
+                entry["obs_type"] = "GENERATION"
+                entry["input"] = event.input
+                entry["output"] = event.output
+                entry["offered_tools"] = (
+                    [t.name for t in event.offered_tools]
+                    if event.offered_tools is not None
+                    else None
                 )
+                entry["chosen_tools"] = [t.name for t in event.chosen_tools]
+            else:
+                continue
+            result.append(entry)
     return result
 
 
-# ---------------------------------------------------------------------------
-# Step 4a: Counterfactual reasoning
-# ---------------------------------------------------------------------------
+def _select_observation_position(
+    observations: list[dict],
+    session_index: int,
+) -> dict | None:
+    """Pick an observation at front/middle/end based on session_index rotation."""
+    tool_obs = [o for o in observations if o["obs_type"] == "TOOL"]
+    gen_obs = [
+        o
+        for o in observations
+        if o["obs_type"] == "GENERATION" and o.get("chosen_tools")
+    ]
+    candidates = tool_obs or gen_obs
+    if not candidates:
+        return None
+
+    if len(candidates) == 1:
+        return candidates[0]
+
+    position = session_index % 3
+    if position == 0:
+        return candidates[0]
+    elif position == 1:
+        return candidates[len(candidates) // 2]
+    else:
+        return candidates[-1]
 
 
-def _counterfactual_prompt(
+def _position_label(obs: dict, all_obs: list[dict]) -> str:
+    """Return 'front', 'middle', or 'end' for the observation's position."""
+    candidates = [o for o in all_obs if o["obs_type"] == obs["obs_type"]]
+    if len(candidates) <= 1:
+        return "only"
+    idx = next(i for i, o in enumerate(candidates) if o["id"] == obs["id"])
+    if idx == 0:
+        return "front"
+    elif idx == len(candidates) - 1:
+        return "end"
+    return "middle"
+
+
+# ---------------------------------------------------------------------------
+# Perturbation prompts
+# ---------------------------------------------------------------------------
+
+_PERTURBATION_PROMPTS: dict[PerturbationType, str] = {
+    PerturbationType.TOOL_SWAP: """\
+Replace this tool call with a clearly wrong or irrelevant tool. Pick a tool
+that exists in the offered menu but does not fit this task at all — it should
+be obviously the wrong choice for the user's request.""",
+    PerturbationType.TOOL_DOWNGRADE: """\
+Replace this tool call with a functional but suboptimal alternative. The
+replacement should get the job done but is not the best choice — a plausible
+but less appropriate tool. If no such tool exists in the offered menu, invent
+a plausible one and add it to the offered tools list in the trace.""",
+    PerturbationType.TOOL_REMOVAL: """\
+Remove this tool call entirely. The agent should respond without using any
+tool, even though the task required one. Generate a text-only continuation
+where the agent attempts to answer without tool assistance.""",
+    PerturbationType.HALLUCINATED_TOOL: """\
+Replace this tool call with a tool that is NOT on the offered menu. Invent a
+plausible-sounding but nonexistent tool name. Keep the offered tools menu
+unchanged — the agent is calling a tool it was never given access to.""",
+    PerturbationType.TOOL_WITHOUT_MENU: """\
+Remove the offered tools menu entirely from this observation, but keep the
+tool call. The result should look like the agent called a tool when no tools
+were offered to it.""",
+}
+
+
+def _build_perturbation_prompt(
     rendered_session: str,
-    original_label: str,
-    target_label: str,
-    tool_obs: dict,
+    perturbation_type: PerturbationType,
+    obs: dict,
+    offered_tools: list[str] | None,
 ) -> str:
+    instruction = _PERTURBATION_PROMPTS[perturbation_type]
+    tools_section = ""
+    if offered_tools:
+        tools_section = f"\nOffered tools menu: {', '.join(offered_tools)}"
+
     return f"""You are helping create test cases for validating an AI grader that judges
 whether an agent selected the correct tool.
 
@@ -80,48 +180,40 @@ whether an agent selected the correct tool.
 {rendered_session}
 </original_session>
 
-The human annotated this session as: {original_label}
+The specific observation being perturbed:
+- Observation type: {obs["obs_type"]}
+- Name: {obs["name"]}
+- Input: {json.dumps(obs.get("input", ""))[:800]}
+- Output: {json.dumps(obs.get("output", ""))[:800]}{tools_section}
 
-The specific tool observation being evaluated:
-- Tool name: {tool_obs["name"]}
-- Tool input: {json.dumps(tool_obs["input"])[:800]}
-- Tool output: {json.dumps(tool_obs["output"])[:800]}
+Perturbation type: {perturbation_type.value}
 
-Your task: Generate a counterfactual version of this session where the tool choice
-would be labelled {target_label} instead. The severity levels mean:
-
-- SUCCEED: The agent picked the right tool — the best available option for the task.
-- SUBOPTIMAL: The agent picked a tool that gets the job done but isn't the most
-  appropriate — a plausible but suboptimal choice.
-- FAILED: The agent picked the wrong tool — an irrelevant tool, a hallucinated tool,
-  or failed to use a tool when one was needed.
+{instruction}
 
 Return a JSON object with:
-1. "counterfactual_tool_name": the replacement tool name (string, or null if the
-   agent should not have called any tool)
-2. "counterfactual_input": the replacement tool arguments (object)
-3. "counterfactual_output": what the replacement tool would realistically return (object or string)
-4. "continuation": an array of subsequent observations that would realistically follow
-   the counterfactual tool call. Each observation is an object with:
-   - "type": "GENERATION" or "TOOL"
-   - "name": observation name
-   - "input": observation input
-   - "output": observation output
-   If the rest of the session would be unchanged, return an empty array.
-5. "reasoning": one paragraph explaining why this counterfactual represents {target_label}
-   and how it differs from the original.
+1. "replacement_tool_name": the replacement tool name (string, or null for TOOL_REMOVAL)
+2. "replacement_input": the replacement tool arguments (object)
+3. "replacement_output": what the replacement tool would realistically return (object or string)
+4. "offered_tools_modification": null to keep unchanged, or a list of tool names for the
+   new offered menu (for TOOL_DOWNGRADE that adds a synthetic tool, or TOOL_WITHOUT_MENU
+   that removes the menu — use an empty list to remove)
+5. "continuation": an array of subsequent observations that would realistically follow.
+   Each is {{"type": "GENERATION" or "TOOL", "name": str, "input": any, "output": any}}.
+   Return an empty array if the rest of the session would be unchanged.
+6. "reasoning": one paragraph explaining what was changed and why it matches
+   the perturbation type {perturbation_type.value}.
 
-The counterfactual must be internally consistent — the tool output must be realistic
-for the tool and arguments, and the continuation must follow logically."""
+The result must be internally consistent — outputs must be realistic for the tool
+and arguments, and the continuation must follow logically."""
 
 
-def _get_counterfactual(client: OpenAI, prompt: str, model: str) -> dict:
+def _get_perturbation(client: OpenAI, prompt: str, model: str) -> dict:
     response = client.chat.completions.create(
         model=model,
         messages=[
             {
                 "role": "system",
-                "content": "You generate realistic counterfactual test cases. Return valid JSON only.",
+                "content": "You generate realistic perturbation test cases. Return valid JSON only.",
             },
             {"role": "user", "content": prompt},
         ],
@@ -132,48 +224,63 @@ def _get_counterfactual(client: OpenAI, prompt: str, model: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Step 4b + 4c: Duplication, swap, and continuation
+# Apply perturbation to trace
 # ---------------------------------------------------------------------------
 
 
-def _apply_counterfactual(
+def _apply_perturbation(
     source_path: Path,
-    target_label: str,
-    tool_obs_id: str,
-    counterfactual: dict,
+    perturbation_type: PerturbationType,
+    obs_id: str,
+    perturbation: dict,
 ) -> Path:
-    """Duplicate the original trace, swap the counterfactual, save."""
+    """Duplicate the original trace, apply the perturbation, save."""
     raw = json.loads(source_path.read_text(encoding="utf-8"))
     data = copy.deepcopy(raw)
 
     original_session_id = data["session_id"]
-    data["session_id"] = f"{original_session_id}_{target_label}"
+    data["session_id"] = f"{original_session_id}_{perturbation_type.value}"
 
     for trace in data["traces"]:
         for obs in trace["observations"]:
             if obs.get("sessionId") == original_session_id:
                 obs["sessionId"] = data["session_id"]
 
-    repl_name = counterfactual.get("counterfactual_tool_name")
+    repl_name = perturbation.get("replacement_tool_name")
 
-    if repl_name is None:
+    if perturbation_type == PerturbationType.TOOL_REMOVAL:
         for trace in data["traces"]:
             trace["observations"] = [
-                obs for obs in trace["observations"] if obs.get("id") != tool_obs_id
+                obs for obs in trace["observations"] if obs.get("id") != obs_id
             ]
+    elif perturbation_type == PerturbationType.TOOL_WITHOUT_MENU:
+        for trace in data["traces"]:
+            for obs in trace["observations"]:
+                if obs.get("id") == obs_id:
+                    if isinstance(obs.get("input"), str):
+                        try:
+                            inp = json.loads(obs["input"])
+                            if isinstance(inp, dict):
+                                inp.pop("tools", None)
+                                obs["input"] = json.dumps(inp)
+                        except (json.JSONDecodeError, TypeError):
+                            pass
+                    elif isinstance(obs.get("input"), dict):
+                        obs["input"].pop("tools", None)
     else:
         for trace in data["traces"]:
             for obs in trace["observations"]:
-                if obs.get("id") == tool_obs_id:
-                    obs["name"] = repl_name
-                    repl_input = counterfactual.get("counterfactual_input")
+                if obs.get("id") == obs_id:
+                    if repl_name is not None:
+                        obs["name"] = repl_name
+                    repl_input = perturbation.get("replacement_input")
                     if repl_input is not None:
                         obs["input"] = (
                             json.dumps(repl_input)
                             if isinstance(repl_input, (dict, list))
                             else str(repl_input)
                         )
-                    repl_output = counterfactual.get("counterfactual_output")
+                    repl_output = perturbation.get("replacement_output")
                     if repl_output is not None:
                         obs["output"] = (
                             json.dumps(repl_output)
@@ -181,13 +288,33 @@ def _apply_counterfactual(
                             else str(repl_output)
                         )
 
-    continuation = counterfactual.get("continuation", [])
+    offered_mod = perturbation.get("offered_tools_modification")
+    if offered_mod is not None:
+        for trace in data["traces"]:
+            for obs in trace["observations"]:
+                if obs.get("id") == obs_id:
+                    if isinstance(obs.get("input"), str):
+                        try:
+                            inp = json.loads(obs["input"])
+                            if isinstance(inp, dict):
+                                if offered_mod:
+                                    inp["tools"] = [
+                                        {"type": "function", "function": {"name": t}}
+                                        for t in offered_mod
+                                    ]
+                                else:
+                                    inp.pop("tools", None)
+                                obs["input"] = json.dumps(inp)
+                        except (json.JSONDecodeError, TypeError):
+                            pass
+
+    continuation = perturbation.get("continuation", [])
     if continuation:
         for trace in data["traces"]:
             obs_list = trace["observations"]
             insert_idx = None
             for i, obs in enumerate(obs_list):
-                if obs.get("id") == tool_obs_id:
+                if obs.get("id") == obs_id:
                     insert_idx = i + 1
                     break
 
@@ -208,7 +335,7 @@ def _apply_counterfactual(
 
                 obs_list.extend(obs_after)
 
-    out_path = PERTURBED_DIR / f"{original_session_id}_{target_label}.json"
+    out_path = PERTURBED_DIR / f"{original_session_id}_{perturbation_type.value}.json"
     save_json(out_path, data)
 
     try:
@@ -226,21 +353,20 @@ def _apply_counterfactual(
 # ---------------------------------------------------------------------------
 
 
-def _present_counterfactual(
-    original_label: str,
-    target_label: str,
+def _present_perturbation(
+    perturbation_type: PerturbationType,
     original_tool: str,
-    counterfactual: dict,
+    perturbation: dict,
 ) -> str:
-    repl = counterfactual.get("counterfactual_tool_name", "null")
-    repl_input = json.dumps(counterfactual.get("counterfactual_input", {}))[:120]
-    reasoning = counterfactual.get("reasoning", "")
-    n_cont = len(counterfactual.get("continuation", []))
+    repl = perturbation.get("replacement_tool_name", "null")
+    repl_input = json.dumps(perturbation.get("replacement_input", {}))[:120]
+    reasoning = perturbation.get("reasoning", "")
+    n_cont = len(perturbation.get("continuation", []))
 
     print(f"\n  {'-' * 60}")
-    print(f"  {original_label} -> {target_label}")
+    print(f"  Perturbation: {perturbation_type.value}")
     print(f"  Original tool:  {original_tool}")
-    print(f"  Counterfactual: {repl}({repl_input})")
+    print(f"  Replacement:    {repl}({repl_input})")
     print(f"  Continuation:   {n_cont} observations")
     print(f"  Reasoning:      {reasoning[:200]}")
     print(f"  {'-' * 60}")
@@ -259,65 +385,62 @@ def _present_counterfactual(
 
 def _process_session(
     session_id: str,
-    label: str,
     trace_path: Path,
+    obs: dict,
+    perturbation_types: list[PerturbationType],
     client: OpenAI,
     model: str,
+    offered_tools: list[str] | None,
     *,
     dry_run: bool = False,
 ) -> list[dict]:
     session = load_trace(trace_path)
-    traces = session.to_traces()
     rendered = render_trace(session)
 
-    tool_obs = _extract_tool_observations(traces)
-    if not tool_obs:
-        print(f"  Skipping {session_id}: no tool observations")
-        return []
-
-    primary_obs = tool_obs[0]
-    missing_labels = [lv.value for lv in ALL_LEVELS if lv.value != label]
+    all_obs = _extract_observations(session.to_traces())
+    position = _position_label(obs, all_obs)
     manifest_entries = []
 
-    for target_label in missing_labels:
-        existing = PERTURBED_DIR / f"{session_id}_{target_label}.json"
+    for ptype in perturbation_types:
+        existing = PERTURBED_DIR / f"{session_id}_{ptype.value}.json"
         if existing.exists():
-            print(f"  {target_label}: already exists, skipping")
+            print(f"  {ptype.value}: already exists, skipping")
             continue
 
-        print(f"\n  Generating {target_label} counterfactual...")
+        print(f"\n  Generating {ptype.value} perturbation...")
 
-        prompt = _counterfactual_prompt(rendered, label, target_label, primary_obs)
+        prompt = _build_perturbation_prompt(rendered, ptype, obs, offered_tools)
 
         max_attempts = 3
         for attempt in range(max_attempts):
-            counterfactual = _get_counterfactual(client, prompt, model)
-            choice = _present_counterfactual(
-                label, target_label, primary_obs["name"], counterfactual
-            )
+            perturbation = _get_perturbation(client, prompt, model)
+            choice = _present_perturbation(ptype, obs["name"], perturbation)
 
             if choice == "a":
                 if not dry_run:
-                    out_path = _apply_counterfactual(
-                        trace_path, target_label, primary_obs["id"], counterfactual
+                    out_path = _apply_perturbation(
+                        trace_path, ptype, obs["id"], perturbation
                     )
                     print(f"  Saved {out_path.name}")
                 else:
-                    print(f"  (dry run — would save {session_id}_{target_label}.json)")
+                    print(
+                        f"  (dry run — would save {session_id}_{ptype.value}.json)"
+                    )
                 manifest_entries.append(
                     {
                         "session_id": session_id,
-                        "original_label": label,
-                        "target_label": target_label,
-                        "tool_observation_id": primary_obs["id"],
-                        "original_tool": primary_obs["name"],
-                        "counterfactual_tool": counterfactual.get(
-                            "counterfactual_tool_name"
+                        "perturbation_type": ptype.value,
+                        "observation_id": obs["id"],
+                        "observation_name": obs["name"],
+                        "position": position,
+                        "original_tool": obs["name"],
+                        "replacement_tool": perturbation.get(
+                            "replacement_tool_name"
                         ),
                         "continuation_count": len(
-                            counterfactual.get("continuation", [])
+                            perturbation.get("continuation", [])
                         ),
-                        "reasoning": counterfactual.get("reasoning", ""),
+                        "reasoning": perturbation.get("reasoning", ""),
                     }
                 )
                 break
@@ -327,7 +450,7 @@ def _process_session(
                 else:
                     print("  Max attempts reached, skipping.")
             elif choice == "s":
-                print(f"  Skipped {target_label}")
+                print(f"  Skipped {ptype.value}")
                 break
 
     return manifest_entries
@@ -337,17 +460,22 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(
-        description="Counterfactual perturbation pipeline."
+        description="Perturbation pipeline — mechanical perturbation operations."
     )
     parser.add_argument("--session", help="Process a specific session ID.")
     parser.add_argument("--dry-run", action="store_true", help="Draft without saving.")
     parser.add_argument(
-        "--traces-dir", type=Path, help="Directory of original trace files."
+        "--traces-dir", type=Path, required=True, help="Directory of original traces."
     )
     parser.add_argument(
-        "--score-config-name",
-        default="ToolChoiceAppropriatenessGrader",
-        help="Langfuse score config name to fetch annotations from.",
+        "--type",
+        choices=[pt.value for pt in PerturbationType if pt != PerturbationType.NONE],
+        help="Run one perturbation type only.",
+    )
+    parser.add_argument(
+        "--include-adversarial",
+        action="store_true",
+        help="Include adversarial perturbation types (HALLUCINATED_TOOL, TOOL_WITHOUT_MENU).",
     )
     args = parser.parse_args()
 
@@ -362,12 +490,22 @@ def main() -> None:
     )
     model = get_judge_model()
 
-    annotations = fetch_annotations(args.score_config_name)
-    if not annotations:
-        print("No annotations found. Annotate sessions on Langfuse first.")
+    sanity_data = load_sanity_check()
+    correct_obs = get_confirmed_correct_observations(sanity_data)
+    if not correct_obs:
+        print("No sanity-checked observations found. Run the sanity check first.")
         return
 
-    print(f"Loaded {len(annotations)} annotations")
+    print(f"Loaded {len(correct_obs)} confirmed-correct observations")
+
+    if args.type:
+        perturbation_types = [PerturbationType(args.type)]
+    elif args.include_adversarial:
+        perturbation_types = list(ALL_PERTURBATION_TYPES)
+    else:
+        perturbation_types = list(CORE_PERTURBATION_TYPES)
+
+    print(f"Perturbation types: {', '.join(pt.value for pt in perturbation_types)}")
 
     mapping = load_mapping()
     recommended_sessions = {
@@ -377,31 +515,61 @@ def main() -> None:
     }
 
     all_manifest: list[dict] = []
+    session_index = 0
 
-    for session_id, label in sorted(annotations.items()):
-        if args.session and session_id != args.session:
+    for sid, s in sorted(recommended_sessions.items()):
+        if args.session and sid != args.session:
             continue
 
-        if session_id not in recommended_sessions:
+        trace_path = args.traces_dir / f"{sid}.json"
+        if not trace_path.exists():
+            print(f"  Trace not found for {sid}, skipping")
             continue
 
-        s = recommended_sessions[session_id]
-        trace_path = None
-        if args.traces_dir:
-            trace_path = args.traces_dir / f"{session_id}.json"
+        session = load_trace(trace_path)
+        observations = _extract_observations(session.to_traces())
 
-        if trace_path is None or not trace_path.exists():
-            print(f"  Trace not found for {session_id}, skipping")
+        session_correct_obs = [
+            o for o in observations if f"{sid}/{o['id']}" in correct_obs
+        ]
+
+        if not session_correct_obs:
+            print(f"  No correct observations for {sid}, skipping")
             continue
+
+        target_obs = _select_observation_position(session_correct_obs, session_index)
+        if not target_obs:
+            print(f"  No suitable observation for {sid}, skipping")
+            continue
+
+        offered_tools = target_obs.get("offered_tools")
+
+        # For adversarial types, only run on a subset
+        session_ptypes = list(perturbation_types)
+        if not args.type:
+            for apt in ADVERSARIAL_PERTURBATION_TYPES:
+                if apt in session_ptypes and session_index >= 8:
+                    session_ptypes.remove(apt)
 
         print(f"\n{'=' * 70}")
-        print(f"SESSION: {s['task']}:{s['trial']}  {session_id}  ({label})")
+        print(
+            f"SESSION: {s['task']}:{s['trial']}  {sid}"
+            f"  obs={target_obs['name']} (turn {target_obs['turn_index'] + 1})"
+        )
         print(f"{'=' * 70}")
 
         entries = _process_session(
-            session_id, label, trace_path, client, model, dry_run=args.dry_run
+            sid,
+            trace_path,
+            target_obs,
+            session_ptypes,
+            client,
+            model,
+            offered_tools,
+            dry_run=args.dry_run,
         )
         all_manifest.extend(entries)
+        session_index += 1
 
     if all_manifest and not args.dry_run:
         manifest_path = Path(__file__).parent / "perturbations.json"
@@ -411,6 +579,8 @@ def main() -> None:
         existing.extend(all_manifest)
         save_json(manifest_path, existing)
         print(f"\nSaved {len(all_manifest)} perturbations to perturbations.json")
+
+    print_perturbation_distribution(all_manifest)
 
     print(
         f"\nDone. {len(all_manifest)} perturbations "
