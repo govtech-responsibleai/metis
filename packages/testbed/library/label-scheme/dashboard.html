@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Label Scheme Experiment — Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e1e4ed;
+    --muted: #8b8fa3;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --succeed: #22c55e;
+    --suboptimal: #eab308;
+    --failed: #ef4444;
+    --radius: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 2rem;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 1.5rem; font-weight: 600; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--muted); }
+  h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem; }
+
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-bottom: 2rem; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  select {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    width: 100%;
+    max-width: 400px;
+    cursor: pointer;
+  }
+  select:focus { outline: 2px solid var(--accent); border-color: transparent; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+  }
+  th {
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover { background: rgba(99, 102, 241, 0.05); }
+
+  .session-id {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .badge-correct { background: rgba(34, 197, 94, 0.15); color: var(--succeed); }
+  .badge-incorrect { background: rgba(239, 68, 68, 0.15); color: var(--failed); }
+  .badge-pending { background: rgba(139, 143, 163, 0.15); color: var(--muted); }
+  .badge-pt { background: rgba(99, 102, 241, 0.15); color: var(--accent); }
+
+  .step-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+  }
+  .step-num {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .step-pending .step-num { background: var(--border); color: var(--muted); }
+  .step-active .step-num { background: var(--accent); color: white; }
+  .step-done .step-num { background: var(--succeed); color: white; }
+  .step-label { font-size: 0.8125rem; }
+  .step-desc { font-size: 0.75rem; color: var(--muted); }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); text-decoration: underline; }
+
+  .btn {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover { background: var(--accent-hover); text-decoration: none; }
+  .btn-sm { padding: 0.25rem 0.625rem; font-size: 0.75rem; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 768px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .empty { color: var(--muted); font-size: 0.8125rem; padding: 2rem; text-align: center; }
+
+  #results-section { display: none; }
+  .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1rem; }
+  .metric-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.75rem;
+    text-align: center;
+  }
+  .metric-value { font-size: 1.25rem; font-weight: 700; }
+  .metric-label { font-size: 0.6875rem; color: var(--muted); text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<h1>Label Scheme Experiment</h1>
+<p class="subtitle">Which verdict scale best represents grader results?</p>
+
+<div class="card">
+  <h3>Grader</h3>
+  <select id="grader-select">
+    <option value="">Loading mapping...</option>
+  </select>
+</div>
+
+<div id="grader-info" style="display: none;">
+
+  <div class="card">
+    <h2>Pipeline</h2>
+    <div id="pipeline-steps"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Sessions (sanity check)</h2>
+      <table>
+        <thead>
+          <tr><th>Task</th><th>Trial</th><th>Session</th><th>Status</th></tr>
+        </thead>
+        <tbody id="sessions-table"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>Perturbations</h2>
+      <div id="perturbations-panel">
+        <p class="empty">Run perturbation pipeline first</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-section" class="card">
+    <h2>Results</h2>
+    <div id="results-panel"></div>
+  </div>
+</div>
+
+<script>
+const MAPPING_FILE = 'mapping.json';
+const RESULTS_FILE = 'results/analysis.json';
+const PERTURBATIONS_FILE = 'perturbations.json';
+
+let mapping = null;
+let allGraders = [];
+
+const STEPS = [
+  { id: 'mapping', label: 'Parse mapping', desc: 'Extract grader→session mapping from HTML' },
+  { id: 'sanity', label: 'Sanity check', desc: 'Binary CORRECT/INCORRECT per observation' },
+  { id: 'perturb', label: 'Perturb', desc: 'Mechanical perturbations: SWAP, DOWNGRADE, REMOVAL + adversarial' },
+  { id: 'grade', label: 'LLM grading', desc: '~70 traces × 4 schemes = ~280 runs' },
+  { id: 'kit', label: 'Build annotation kits', desc: 'Blinded zips for 3-5 human annotators' },
+  { id: 'human', label: 'Human grading', desc: 'Independent blinded annotation with all 4 schemes' },
+  { id: 'analyse', label: 'Analyse', desc: 'Discrimination, inter-rater reliability, human-grader agreement' },
+];
+
+async function loadFile(path) {
+  try {
+    const r = await fetch(path);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+function badge(label) {
+  if (!label) return '<span class="badge badge-pending">pending</span>';
+  const cls = label === 'CORRECT' ? 'badge-correct'
+    : label === 'INCORRECT' ? 'badge-incorrect'
+    : 'badge-pending';
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+function renderPipeline(currentStep) {
+  const el = document.getElementById('pipeline-steps');
+  el.innerHTML = STEPS.map((step, i) => {
+    const cls = i < currentStep ? 'step-done' : i === currentStep ? 'step-active' : 'step-pending';
+    return `<div class="step-row ${cls}">
+      <div class="step-num">${i < currentStep ? '✓' : i + 1}</div>
+      <div>
+        <div class="step-label">${step.label}</div>
+        <div class="step-desc">${step.desc}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderSessions(sessions, sanityCheck) {
+  const tbody = document.getElementById('sessions-table');
+  tbody.innerHTML = sessions.map(s => {
+    const checked = Object.keys(sanityCheck).filter(k => k.startsWith(s.session_id + '/')).length;
+    const status = checked > 0 ? `${checked} checked` : 'pending';
+    return `<tr>
+      <td>${s.task}</td>
+      <td>${s.trial}</td>
+      <td class="session-id">${s.session_id.substring(0, 8)}…</td>
+      <td>${checked > 0 ? `<span class="badge badge-correct">${status}</span>` : badge(null)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderResults(analysis) {
+  const section = document.getElementById('results-section');
+  const panel = document.getElementById('results-panel');
+
+  if (!analysis || !analysis.length) {
+    section.style.display = 'none';
+    return;
+  }
+
+  section.style.display = 'block';
+
+  const ptypes = ['NONE','TOOL_SWAP','TOOL_DOWNGRADE','TOOL_REMOVAL','HALLUCINATED_TOOL','TOOL_WITHOUT_MENU'];
+  const ptHeaders = ptypes.map(pt => `<th>${pt}</th>`).join('');
+
+  let html = `<h3>Mean scores by perturbation type</h3>
+    <table>
+      <thead><tr><th>Scheme</th>${ptHeaders}</tr></thead>
+      <tbody>
+        ${analysis.map(m => {
+          const means = m.discrimination?.per_type_means || {};
+          return `<tr><td><strong>${m.scheme}</strong></td>
+            ${ptypes.map(pt => `<td>${fmt(means[pt])}</td>`).join('')}</tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+
+  html += `<h3 style="margin-top:1rem">Summary</h3>
+    <table>
+      <thead>
+        <tr><th>Scheme</th><th>Rank %</th><th>Variance</th><th>Flip %</th>
+            <th>Alpha</th><th>Agreement</th><th>N</th></tr>
+      </thead>
+      <tbody>
+        ${analysis.map(m => `<tr>
+          <td><strong>${m.scheme}</strong></td>
+          <td>${fmtPct(m.rank_preservation)}</td>
+          <td>${fmt(m.stability?.mean_score_variance)}</td>
+          <td>${fmtPct(m.stability?.flip_rate)}</td>
+          <td>${fmt(m.human?.krippendorff_alpha)}</td>
+          <td>${fmtPct(m.human?.grader_agreement)}</td>
+          <td>${m.total_cases || '—'}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+  panel.innerHTML = html;
+}
+
+function fmt(v) { return v != null ? v.toFixed(3) : '—'; }
+function fmtPct(v) { return v != null ? (v * 100).toFixed(0) + '%' : '—'; }
+
+async function onGraderChange() {
+  const select = document.getElementById('grader-select');
+  const name = select.value;
+  const info = document.getElementById('grader-info');
+
+  if (!name) { info.style.display = 'none'; return; }
+  info.style.display = 'block';
+
+  mapping = await loadFile(MAPPING_FILE);
+
+  let graderData;
+  if (mapping && mapping.grader === name) {
+    graderData = mapping;
+  } else {
+    renderPipeline(0);
+    renderSessions([], {});
+    document.getElementById('perturbations-panel').innerHTML =
+      '<p class="empty">Run <code>python annotate_setup.py --grader ' + name + '</code> first</p>';
+    return;
+  }
+
+  const sessions = graderData.all_sessions.filter(
+    s => graderData.recommended_tasks.includes(s.task)
+  );
+
+  // Determine pipeline state
+  let step = 1; // mapping exists
+  const sanityCheck = await loadFile('sanity_check.json');
+  const sanityCount = sanityCheck ? Object.keys(sanityCheck).length : 0;
+  if (sanityCount > 0) step = 2;
+
+  const perturbations = await loadFile(PERTURBATIONS_FILE);
+  if (perturbations && perturbations.length > 0) step = 3;
+
+  const analysis = await loadFile(RESULTS_FILE);
+  if (analysis && analysis.length > 0) step = 7;
+
+  renderPipeline(step);
+  renderSessions(sessions, sanityCheck || {});
+  renderResults(analysis);
+}
+
+async function init() {
+  const select = document.getElementById('grader-select');
+
+  // Try loading a pre-generated mapping first
+  const existing = await loadFile(MAPPING_FILE);
+  if (existing) {
+    allGraders = [existing.grader];
+  }
+
+  // Build dropdown
+  if (allGraders.length === 0) {
+    select.innerHTML = '<option value="">No mapping.json found — run annotate_setup.py first</option>';
+    return;
+  }
+
+  select.innerHTML = '<option value="">Select a grader…</option>'
+    + allGraders.map(g => `<option value="${g}">${g}</option>`).join('');
+
+  select.addEventListener('change', onGraderChange);
+
+  // Auto-select if only one grader
+  if (allGraders.length === 1) {
+    select.value = allGraders[0];
+    onGraderChange();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
