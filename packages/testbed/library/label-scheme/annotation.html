@@ -253,7 +253,8 @@ let sessions = [];
 let currentSession = null;
 let currentObsIndex = 0;
 let selectedLabel = null;
-let activeWindow = 'single';
+let activeWindow = 'cumulative';
+let allowedWindows = ['single', 'cumulative', 'full'];
 
 async function api(path) {
   const r = await fetch(path);
@@ -290,6 +291,11 @@ function badge(label) {
 }
 
 async function loadSessions() {
+  const graderInfo = await api('/api/grader-info');
+  allowedWindows = graderInfo.evidence_windows || ['single', 'cumulative', 'full'];
+  activeWindow = allowedWindows[0];
+  updateWindowTabs();
+
   sessions = await api('/api/sessions');
   const list = document.getElementById('session-list');
   list.innerHTML = sessions.map((s, i) =>
@@ -299,6 +305,24 @@ async function loadSessions() {
     </div>`
   ).join('');
   updateProgress();
+
+  if (graderInfo.grader) {
+    document.getElementById('grader-select').innerHTML =
+      `<option>${graderInfo.grader}</option>`;
+  }
+}
+
+function updateWindowTabs() {
+  document.querySelectorAll('.window-tab').forEach(tab => {
+    const w = tab.dataset.window;
+    if (allowedWindows.includes(w)) {
+      tab.style.display = '';
+      tab.classList.toggle('active', w === activeWindow);
+    } else {
+      tab.style.display = 'none';
+      tab.classList.remove('active');
+    }
+  });
 }
 
 function updateProgress() {
@@ -426,9 +450,9 @@ document.getElementById('save-btn').addEventListener('click', async () => {
 
 document.querySelectorAll('.window-tab').forEach(tab => {
   tab.addEventListener('click', () => {
+    if (!allowedWindows.includes(tab.dataset.window)) return;
     activeWindow = tab.dataset.window;
-    document.querySelectorAll('.window-tab').forEach(t => t.classList.remove('active'));
-    tab.classList.add('active');
+    updateWindowTabs();
     updateContext();
   });
 });
