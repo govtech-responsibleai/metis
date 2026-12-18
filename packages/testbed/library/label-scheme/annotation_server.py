@@ -280,19 +280,17 @@ class AnnotationHandler(BaseHTTPRequestHandler):
 def main() -> None:
     import argparse
 
+    from _shared import load_sessions_from_langfuse  # noqa: E402
+
     parser = argparse.ArgumentParser(description="Annotation server.")
     parser.add_argument(
         "--traces-dir",
         type=Path,
-        required=True,
-        help="Directory containing SessionTraces JSON files.",
+        default=None,
+        help="Directory with SessionTraces JSON files. If omitted, fetches from Langfuse.",
     )
     parser.add_argument("--port", type=int, default=8080, help="Port (default 8080).")
     args = parser.parse_args()
-
-    if not args.traces_dir.is_dir():
-        print(f"Not a directory: {args.traces_dir}")
-        sys.exit(1)
 
     try:
         mapping = load_mapping()
@@ -304,12 +302,22 @@ def main() -> None:
         ]
         print(f"Mapping loaded: {len(session_ids)} recommended sessions")
     except Exception:
-        session_ids = None
-        print("No mapping.json found — loading all traces from directory")
+        session_ids = []
+        print("No mapping.json found. Run annotate_setup.py first.")
+        sys.exit(1)
 
-    print(f"Loading traces from {args.traces_dir}...")
     global _sessions_cache  # noqa: PLW0603
-    _sessions_cache = load_sessions_from_dir(args.traces_dir, session_ids)
+
+    if args.traces_dir:
+        if not args.traces_dir.is_dir():
+            print(f"Not a directory: {args.traces_dir}")
+            sys.exit(1)
+        print(f"Loading traces from {args.traces_dir}...")
+        _sessions_cache = load_sessions_from_dir(args.traces_dir, session_ids)
+    else:
+        print("Fetching traces from Langfuse...")
+        _sessions_cache = load_sessions_from_langfuse(session_ids)
+
     print(f"Loaded {len(_sessions_cache)} sessions")
 
     total_obs = sum(len(d.get("observations", [])) for d in _sessions_cache.values())
