@@ -18,7 +18,6 @@ from metis.core.trace_processing import (
     find_artifacts,
     find_fixtures,
     render_artifact_detailed,
-    render_dialogue,
     render_turns_brief,
     select_by_artifact,
     select_by_turn,
@@ -86,14 +85,25 @@ def test_turns_are_separated_by_a_blank_line() -> None:
 
 
 def test_dialogue_keeps_only_the_user_and_assistant_lines() -> None:
-    assert render_dialogue(turns(_session().traces)) == (
+    assert render_turns_brief(turns(_session().traces), dialogue_only=True) == (
         "## Turn 1\nUser: q\nAssistant: a"
     )
 
 
-def test_assistant_only_dialogue_keeps_only_the_replies() -> None:
-    assert render_dialogue(turns(_session().traces), assistant_only=True) == (
-        "## Turn 1\nAssistant: a"
+def test_dialogue_without_user_messages_keeps_only_the_replies() -> None:
+    text = render_turns_brief(
+        turns(_session().traces), dialogue_only=True, user_messages=False
+    )
+    assert text == "## Turn 1\nAssistant: a"
+
+
+def test_dialogue_still_shows_that_the_target_returned_no_reply() -> None:
+    text = render_turns_brief(
+        turns(_session(reply=None).traces), dialogue_only=True, user_messages=False
+    )
+    assert text == (
+        "## Turn 1\nAssistant: [unreadable: missing: no value]\n"
+        "[target error: the target returned no reply]"
     )
 
 

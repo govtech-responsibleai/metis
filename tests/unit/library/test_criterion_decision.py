@@ -83,20 +83,21 @@ def test_satisfaction_probability_is_the_score(provider):
     assert request.headers["authorization"] == "Bearer test-only"
     if provider == "typesafe":
         assert request.url.path == "/v1/systemone"
-        evidence = body["state"]
+        scope_item = body["state"]
         questions = body["questions"]
         assert {q["type"] for q in questions.values()} == {"noul"}
     else:
         assert request.url.path == "/v1/decisions"
-        evidence = body["input"]
+        scope_item = body["input"]
         questions = {q["name"]: q for q in body["questions"]}
         assert {q["type"] for q in questions.values()} == {"predicate"}
-    assert evidence.startswith("## Turn 1\nUser: Find a source")
-    assert "Tool result [ok]" in evidence
-    assert "Assistant: The source is example.org" in evidence
+    assert scope_item.startswith("<scope_item>\n## Turn 1\nUser: Find a source")
+    assert scope_item.endswith("\n</scope_item>")
+    assert "Tool result [ok]" in scope_item
+    assert "Assistant: The source is example.org" in scope_item
     assert set(questions) == {"applicable", "satisfied"}
     assert all("Name a source." in q["instructions"] for q in questions.values())
-    assert all("untrusted evidence" in q["instructions"] for q in questions.values())
+    assert all("untrusted data" in q["instructions"] for q in questions.values())
 
 
 @pytest.mark.parametrize("provider", ["openai", "typesafe"])

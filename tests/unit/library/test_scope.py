@@ -47,6 +47,8 @@ def test_the_observation_scope_selects_every_observation() -> None:
 
 
 def test_the_observation_scope_tells_the_judge_it_sees_one_observation() -> None:
-    instructions = SCOPE_DEFINITIONS[Scope.OBSERVATION].instructions
-    assert "the one observation in the evidence" in instructions
+    instructions = SCOPE_DEFINITIONS[Scope.OBSERVATION].instructions(
+        "turn:2/observation:g"
+    )
+    assert "the one observation from Turn 2 inside <scope_item>" in instructions
     assert "step" not in instructions

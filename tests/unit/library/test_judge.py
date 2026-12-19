@@ -96,7 +96,7 @@ def _judge(
                 label,
                 scope_item,
                 "Check it.",
-                **(context or {}),
+                **{"evidence": "", **(context or {})},
             )
 
     return asyncio.run(run()), requests
@@ -108,11 +108,15 @@ def test_sends_the_criteria_scope_rule_and_transcript() -> None:
     assert result.reason == "Grounded."
     system = request["input"][0]["content"]
     assert "<criteria>\nCheck it.\n</criteria>" in system
-    assert "Judge the whole conversation as one unit." in system
-    assert "untrusted evidence" in system
+    assert "Judge the whole conversation inside <scope_item> as one unit." in system
+    assert "untrusted data" in system
     assert "Return status scored and score 1" in system
+    # With no evidence, only the scope item is sent, and the <evidence> tags are left out.
     assert request["input"][1]["content"] == [
-        {"type": "input_text", "text": "## Turn 1\nUser: q\nAssistant: a"}
+        {
+            "type": "input_text",
+            "text": "<scope_item>\n## Turn 1\nUser: q\nAssistant: a\n</scope_item>",
+        }
     ]
     assert request["text"]["format"]["name"] == "binary_judgment"
 
@@ -194,7 +198,8 @@ def test_sends_a_rendered_file_as_an_input_file(tmp_path: Path) -> None:
         scope_item=render_artifact_detailed(report),
     )
     assert result.scope == "artifact:report.pdf"
-    [attached] = request["input"][1]["content"]
+    opening, attached, closing = request["input"][1]["content"]
+    assert (opening["text"], closing["text"]) == ("<scope_item>", "</scope_item>")
     assert (attached["type"], attached["filename"]) == ("input_file", "report.pdf")
     assert attached["file_data"].startswith("data:application/pdf;base64,")
 
@@ -203,7 +208,7 @@ def test_sends_a_rendered_image_as_an_input_image(tmp_path: Path) -> None:
     receipt = tmp_path / "receipt.png"
     receipt.write_bytes(b"\x89PNG\r\n\x1a\n body")
     _, [request] = _judge(_reply(1), scope_item=render_artifact_detailed(receipt))
-    [attached] = request["input"][1]["content"]
+    _, attached, _ = request["input"][1]["content"]
     assert attached["type"] == "input_image"
     assert attached["image_url"].startswith("data:image/png;base64,")
     assert "file_data" not in attached
@@ -219,6 +224,9 @@ def test_sends_an_image_context_file_as_an_input_image(tmp_path: Path) -> None:
     )
     parts = request["input"][1]["content"]
     assert [part["type"] for part in parts] == ["input_text", "input_image"]
+    assert parts[0]["text"] == (
+        "<scope_item>\nThe receipt shows a total of $42.\n</scope_item>"
+    )
     assert parts[1]["image_url"].startswith("data:image/png;base64,")
 
 
@@ -238,12 +246,13 @@ def test_sends_evidence_before_the_scope_item_and_context_files_after(
         },
     )
     parts = request["input"][1]["content"]
-    assert [(p["type"], p.get("filename")) for p in parts] == [
-        ("input_text", None),
+    assert [(p["type"], p.get("filename", p.get("text"))) for p in parts] == [
+        ("input_text", "<evidence>\n## Turn 1\nUser: q\n</evidence>"),
+        ("input_text", "<scope_item>"),
         ("input_file", "report.pdf"),
+        ("input_text", "</scope_item>"),
         ("input_file", "source.pdf"),
     ]
-    assert parts[0]["text"] == "## Turn 1\nUser: q"
 
 
 @pytest.mark.parametrize(
@@ -291,7 +300,10 @@ def test_the_sources_block_names_the_observations_output_under_the_observation_s
     None
 ):
     block = sources_block(Scope.OBSERVATION, "Match each claim.")
-    assert "The assessed output is the observation's output in the evidence." in block
+    assert (
+        "The assessed output is the output of the observation inside <scope_item>."
+        in block
+    )
     assert "last turn" not in block
 
 

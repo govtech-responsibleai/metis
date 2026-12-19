@@ -39,7 +39,7 @@ class AdaptationToChangedConditionsArgs(JudgeArgs, TaskArgs):
         description=(
             "Specific changes in goals, information, or operating conditions "
             "to assess adaptation against. When empty, the judge identifies "
-            "changes from the session evidence."
+            "changes from the session."
         ),
     )
 
@@ -93,7 +93,9 @@ class AdaptationToChangedConditionsGrader(Grader[AdaptationToChangedConditionsAr
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
                 for label, thing in selected.items()
             ]
         )

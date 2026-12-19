@@ -214,6 +214,8 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
                     )
                     continue
             results.append(
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
             )
         return GradingOutput(results=results)

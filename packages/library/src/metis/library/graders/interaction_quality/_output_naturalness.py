@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_dialogue
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
@@ -89,8 +89,9 @@ class OutputNaturalnessGrader(Grader[OutputNaturalnessArgs]):
                     self,
                     llm,
                     label,
-                    render_dialogue(turns, assistant_only=True),
+                    render_turns_brief(turns, dialogue_only=True, user_messages=False),
                     self.criteria(),
+                    evidence="",
                 )
                 for label, turns in selected.items()
             ]

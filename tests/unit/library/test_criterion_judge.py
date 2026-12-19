@@ -92,10 +92,11 @@ def test_response_contract_and_recorded_evidence(reply, status, score) -> None:
     [request] = requests
     assert request["model"] == "test-judge"
     assert "Name a source." in request["input"][0]["content"]
-    [evidence] = request["input"][1]["content"]
-    assert evidence["text"] == (
-        "## Turn 1\nUser: Find a source\nTool search: [unreadable: missing: the tool call has no arguments]\n"
-        'Tool result [ok]: {"url": "example.org"}\nAssistant: The source is example.org'
+    [scope_item] = request["input"][1]["content"]
+    assert scope_item["text"] == (
+        "<scope_item>\n## Turn 1\nUser: Find a source\nTool search: [unreadable: missing: the tool call has no arguments]\n"
+        'Tool result [ok]: {"url": "example.org"}\nAssistant: The source is example.org\n'
+        "</scope_item>"
     )
     assert result.scope == "session"
 
