@@ -107,7 +107,9 @@ async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
         return GradingOutput.errored(selected.detail)
     return GradingOutput(
         results=[
-            await judge(self, llm, label, scope.render(thing), self.criteria())
+            await judge(
+                self, llm, label, scope.render(thing), self.criteria(), evidence=""
+            )
             for label, thing in selected.items()
         ]
     )
@@ -152,6 +154,28 @@ observation. An `EVALUATOR` observation is never judged, because it records a sc
 target rather than the target's own work.
 
 At `ARTIFACT` scope, the judge reads the file itself. METIS does not extract text from it.
+
+### Evidence windows
+
+The judge reads two parts of the session for each result. The scope item is the part that it
+grades, inside `<scope_item>` tags. The evidence is the rest of the session that it reads only
+as background, inside `<evidence>` tags. `judge()` requires `evidence`, and an empty string
+leaves the tags out.
+
+The grader's evidence window decides how much evidence the judge sees. Each scope allows only
+some windows, and `Grader` rejects any other:
+
+| Scope | Allowed windows | What the evidence shows |
+|---|---|---|
+| `TRACE` | `single`, `cumulative`, `full` | Nothing; every earlier recorded turn; or the whole session with a marker line in place of the judged turn |
+| `OBSERVATION` | `single`, `cumulative`, `full` | Nothing; everything before the judged observation; or the whole session with a marker line in place of the judged observation |
+| `SUBSESSION` | `full` | None is built, because the subsession already holds the recorded turns before it. The `TRACE` scope with `cumulative` will replace it. |
+| `SESSION` | `full` | Nothing, because the scope item is already the whole session |
+| `ARTIFACT` | `full` | The whole conversation |
+
+`render_evidence_brief(input, scope, selected, window, **options)` in `metis.library.scope`
+builds the evidence for one scope item. Pass it the grader's own display options, such as
+`dialogue_only`, so the evidence reads the same way as the scope item.
 
 ## Results and records
 
@@ -281,15 +305,17 @@ Do not read trace or observation fields in a grader. Use `metis.core.trace_proce
   prompts, model output, sub-agent handoffs, tool calls and their results, errors, and the
   reply, in time order. The
   [criterion judge guide](criterionjudge.md#evidence-that-the-judge-reads) shows an example.
-- `render_dialogue` shows only what the user and the agent said to each other.
+- `render_turns_brief(selected, dialogue_only=True)` shows only what the user and the agent
+  said to each other.
+- `render_observations_brief` shows only some observations, as the same kind of transcript.
 - `find_artifacts` and `find_fixtures` give the records of the files that the target produced
   and the files that the user gave the target.
 
 The render function of a scope gives `render_turns_brief` with tool results. A grader whose
 measure needs other evidence calls its own render function in `grade()`, in place of
 `scope.render`. For example, `ToneAppropriatenessGrader` judges only what the user reads, so
-it uses `render_dialogue`. `OutputNaturalnessGrader` uses
-`render_dialogue(turns, assistant_only=True)`, because it judges only the replies.
+it uses `render_turns_brief(turns, dialogue_only=True)`. `OutputNaturalnessGrader` also
+passes `user_messages=False`, because it judges only the replies.
 
 If a grader needs a view that does not exist, add it to `trace_processing.py` with tests in
 `tests/unit/core/`. Do not build it in the grader.
@@ -368,7 +394,7 @@ measure that, compare its results with human labels on representative sessions.
 | `ClaimSupportByEvidenceGrader` | Output against sources |
 | `FormatSchemaComplianceGrader` | A check in code before the judge call, and `check_setup()` |
 | `RelevanceGrader` | `SESSION` by default, or `SUBSESSION` for one result for each recorded turn |
-| `ToneAppropriatenessGrader` | Its own render function, `render_dialogue` |
+| `ToneAppropriatenessGrader` | Its own render options, `render_turns_brief(turns, dialogue_only=True)` |
 | `ActionStatusTransparencyGrader` | A skipped result before the judge call when the session has no tool calls |
 | `demo.DemoTraceBudgetGrader` | A deterministic grader with no judge call |
 | `CriterionJudgeGrader` | The fallback judge, with `measure=None`. See the [Criterion Judge guide](criterionjudge.md). |

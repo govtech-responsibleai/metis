@@ -81,8 +81,9 @@ class GraderArgs(BaseModel):
     evidence_window: EvidenceWindow | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    """How much of the session the judge sees when grading one unit, from the grader's
-    ``taxonomy.evidence_windows``."""
+    """How much of the rest of the session the judge sees as evidence while it grades one
+    scope item, from the grader's ``taxonomy.evidence_windows``. It must also be one that
+    the scope allows, as ``ScopeDefinition.windows`` lists."""
     judgment_form: JudgmentForm | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -243,6 +244,14 @@ class Grader(abc.ABC, Generic[ArgsT]):
                 raise ValueError(
                     f"{type(self).__name__} does not support {setting} {value.value!r}; "
                     f"it supports {[v.value for v in allowed]}."
+                )
+        if getattr(self, "taxonomy", None) is not None:
+            windows = SCOPE_DEFINITIONS[self.scope].windows
+            if self.evidence_window not in windows:
+                raise ValueError(
+                    f"{type(self).__name__} cannot use evidence_window "
+                    f"{self.evidence_window.value!r} with scope {self.scope.value!r}; "
+                    f"that scope allows {sorted(w.value for w in windows)}."
                 )
 
     def __init_subclass__(cls, **kwargs: Any) -> None:

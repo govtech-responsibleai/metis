@@ -86,7 +86,7 @@ class PlanningQualityGrader(Grader[PlanningQualityArgs]):
             + self.args.task_block()
             + section("plan_requirements", self.args.plan_requirements)
             + "\n\n<criteria>\n"
-            "The plan is the plan the agent shows in the evidence.\n\n"
+            "The plan is the plan the agent shows in the scope item.\n\n"
             "1. Completeness (Most Important)\n"
             "- The plan must fully address all major requirements of the user task.\n"
             "- Missing even one critical subtask or dependency should reduce the score "
@@ -122,7 +122,9 @@ class PlanningQualityGrader(Grader[PlanningQualityArgs]):
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
                 for label, thing in selected.items()
             ]
         )

@@ -101,7 +101,9 @@ class LongTaskPerformanceStabilityGrader(Grader[LongTaskPerformanceStabilityArgs
             )
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(piece), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(piece), self.criteria(), evidence=""
+                )
                 for label, piece in selected.items()
             ]
         )

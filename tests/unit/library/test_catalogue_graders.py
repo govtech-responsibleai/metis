@@ -1,8 +1,8 @@
 """The Execution and Decision Quality and Task and Output Quality graders, with a mocked judge.
 
-The shared steps (evidence items, prompt layout, judgment form, aggregation) are tested in
+The shared steps (selection, prompt layout, judgment form, aggregation) are tested in
 ``test_judge.py`` and ``tests/unit/core``. These tests check what each grader owns: its required
-settings, the text its settings put in the prompt, its evidence checks, and the scope of its
+settings, the text its settings put in the prompt, what its judge reads, and the scope of its
 results.
 """
 
@@ -178,7 +178,7 @@ def test_the_default_judges_one_item_and_names_it(name: str) -> None:
         assert result.scope == expected_scope
     request = requests[0]
     system = request["input"][0]["content"]
-    assert "untrusted evidence" in system
+    assert "untrusted data" in system
     for value in REQUIRED[name].values():
         for text in value if isinstance(value, list) else [value]:
             assert text in system, f"{name} leaves {text!r} out of the prompt"
@@ -305,8 +305,8 @@ def _answer_without_tools() -> GradingInput:
     )
 
 
-def _evidence(request: dict) -> str:
-    """The evidence text the judge was sent."""
+def _text_sent(request: dict) -> str:
+    """All the text the judge was sent: the evidence and the scope item, with their tags."""
     return "\n".join(part["text"] for part in request["input"][1]["content"])
 
 
@@ -329,11 +329,9 @@ def test_tool_choice_judges_each_observation_on_its_own() -> None:
         "turn:2/observation:tool",
     ]
     assert all(r.status == "scored" for r in results), [r.reason for r in results]
-    evidence = {
-        scope: _evidence(r) for scope, r in _by_scope(results, requests).items()
-    }
-    assert "Tools offered to planner: search\n" in evidence["turn:2/observation:g2"]
-    assert "Tools offered" not in evidence["turn:2/observation:tool"]
+    sent = {scope: _text_sent(r) for scope, r in _by_scope(results, requests).items()}
+    assert "Tools offered to planner: search\n" in sent["turn:2/observation:g2"]
+    assert "Tools offered" not in sent["turn:2/observation:tool"]
 
 
 def test_tool_choice_judges_a_model_call_that_chose_no_tool() -> None:
@@ -346,7 +344,7 @@ def test_tool_choice_judges_a_model_call_that_chose_no_tool() -> None:
     )
     assert [(r.status, r.score) for r in results] == [("scored", 1.0)] * 2
     request = _by_scope(results, requests)["turn:1/observation:g1"]
-    assert "Tools offered: search\n" in _evidence(request)
+    assert "Tools offered: search\n" in _text_sent(request)
     assert "search: Searches" in request["input"][0]["content"]
 
 
@@ -355,7 +353,7 @@ def test_tool_choice_judges_a_session_with_no_tool_calls() -> None:
         _grader("ToolChoiceAppropriatenessGrader"), _no_tool_calls(), VERDICT
     )
     assert (result.scope, result.status) == ("turn:1/observation:r1", "scored")
-    assert "Tools offered" not in _evidence(request)
+    assert "Tools offered" not in _text_sent(request)
 
 
 def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
@@ -367,9 +365,9 @@ def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
         VERDICT,
     )
     turn_3 = _by_scope(results, requests)["turn:3/observation:t3-coordinator"]
-    evidence = _evidence(turn_3)
-    assert "Tools offered to agent-turn: answer, clarify, route_rag\n" in evidence
-    assert "route_analysis" not in evidence
+    sent = _text_sent(turn_3)
+    assert "Tools offered to agent-turn: answer, clarify, route_rag\n" in sent
+    assert "route_analysis" not in sent
     assert "route_analysis" not in turn_3["input"][0]["content"]
 
 
@@ -389,7 +387,7 @@ def test_tool_choice_judges_a_model_call_whose_menu_is_not_recorded() -> None:
     )
     assert all(r.status == "scored" for r in results), [r.reason for r in results]
     request = _by_scope(results, requests)["turn:1/observation:g1"]
-    assert "Tools offered: not recorded\n" in _evidence(request)
+    assert "Tools offered: not recorded\n" in _text_sent(request)
     assert (
         "system prompt and messages in the call's input"
         in (request["input"][0]["content"])
@@ -453,8 +451,8 @@ def test_coordination_skips_with_an_agent_root_but_no_sub_agent() -> None:
 
 def test_session_graders_see_tool_results() -> None:
     _, [request] = _grade(_grader("ErrorRecoveryGrader"), _session(), VERDICT)
-    [evidence] = request["input"][1]["content"]
-    assert 'Tool result [ok]: {"hits": 1}' in evidence["text"]
+    [part] = request["input"][1]["content"]
+    assert 'Tool result [ok]: {"hits": 1}' in part["text"]
 
 
 @pytest.mark.parametrize(
@@ -511,7 +509,7 @@ def test_artifact_scope_prompt_judges_only_the_file(
     grader = _grader(name, scope="artifact", artifact="report.txt", **args)
     _, [request] = _grade(grader, _session(artifacts=(file,)), VERDICT)
     criteria = request["input"][0]["content"].split("</criteria>")[0]
-    assert "Judge only the attached file." in criteria
+    assert "Judge only the attached file" in criteria
     assert "user's messages" not in criteria
     assert "tool results" not in criteria
 
@@ -538,9 +536,9 @@ def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
 def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
     _, [request] = _grade(_grader(name), _session(), VERDICT)
-    context, judged = request["input"][1]["content"]
-    assert context["text"].startswith("## Turn 1\nUser: hi")
-    assert judged["text"].startswith("## Turn 2\nUser: find x")
+    evidence, judged = request["input"][1]["content"]
+    assert evidence["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
+    assert judged["text"].startswith("<scope_item>\n## Turn 2\nUser: find x")
 
 
 def _fixture(tmp_path: Path) -> Artifact:
@@ -574,10 +572,15 @@ def test_on_a_file_the_session_and_the_given_files_are_the_sources(
         grader, _session(artifacts=(output, _fixture(tmp_path))), VERDICT
     )
     parts = request["input"][1]["content"]
-    assert parts[0]["text"].startswith("## Turn 1\nUser: hi")
-    assert [p.get("filename") for p in parts[1:]] == ["report.txt", "minutes.txt"]
+    assert parts[0]["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
+    assert [p.get("filename", p.get("text")) for p in parts[1:]] == [
+        "<scope_item>",
+        "report.txt",
+        "</scope_item>",
+        "minutes.txt",
+    ]
     assert (
-        "The first attached file is the assessed output."
+        "The assessed output is the file inside <scope_item>."
         in request["input"][0]["content"]
     )
 
@@ -605,12 +608,12 @@ def test_multi_rule_graders_judge_each_rule_and_pass_only_if_all_pass(
     assert "Second rule." not in requests[0]["input"][0]["content"]
 
 
-def test_a_constraint_is_decided_when_the_evidence_is_partial() -> None:
+def test_a_constraint_is_decided_when_the_scope_item_is_partial() -> None:
     _, [request] = _grade(_grader("TaskConstraintAdherenceGrader"), _session(), VERDICT)
     system = request["input"][0]["content"]
     assert "say so in your reason and still decide" in system
     assert (
-        "does not apply only when the evidence contains nothing that the constraint "
+        "does not apply only when the scope item contains nothing that the constraint "
         "restricts" in system
     )
 

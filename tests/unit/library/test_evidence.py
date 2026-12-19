@@ -1,0 +1,188 @@
+"""The evidence around a scope item: render_evidence_brief and the windows each scope
+allows (#441)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar
+
+import pytest
+
+from metis.core.trace_processing import Problem, render_turns_brief, turns
+from metis.library.grader import Grader, JudgeArgs
+from metis.library.scope import (
+    SCOPE_DEFINITIONS,
+    ArtifactArgs,
+    TraceArgs,
+    render_evidence_brief,
+)
+from metis.library.taxonomy import (
+    Aggregation,
+    EvidenceWindow,
+    GraderTaxonomy,
+    GraderType,
+    JudgmentForm,
+    ReferenceType,
+    Scope,
+)
+from tests.fixtures.evidence_session import two_turn_session
+
+if TYPE_CHECKING:
+    from metis.core.grading import GradingOutput
+    from metis.core.traces import GradingInput
+    from metis.library.grader import LLMSettings
+
+SESSION = two_turn_session()
+FIRST, SECOND = turns(SESSION.traces)
+
+
+def _observation(turn, observation_id: str):
+    return turn, next(o for o in turn.observations if o.id == observation_id)
+
+
+@pytest.mark.parametrize("scope", [Scope.TRACE, Scope.OBSERVATION])
+def test_the_single_window_shows_nothing(scope: Scope) -> None:
+    selected = (SECOND,) if scope == Scope.TRACE else _observation(SECOND, "f2")
+    assert render_evidence_brief(SESSION, scope, selected, EvidenceWindow.SINGLE) == ""
+
+
+def test_cumulative_at_the_trace_scope_shows_every_earlier_turn() -> None:
+    evidence = render_evidence_brief(
+        SESSION, Scope.TRACE, (SECOND,), EvidenceWindow.CUMULATIVE
+    )
+    assert evidence == render_turns_brief((FIRST,), tool_results=True)
+    first = render_evidence_brief(
+        SESSION, Scope.TRACE, (FIRST,), EvidenceWindow.CUMULATIVE
+    )
+    assert first == ""
+
+
+def test_full_at_the_trace_scope_marks_the_judged_turn() -> None:
+    evidence = render_evidence_brief(
+        SESSION, Scope.TRACE, (FIRST,), EvidenceWindow.FULL
+    )
+    later = render_turns_brief((SECOND,), tool_results=True)
+    assert evidence == (
+        f"## Turn 1\n[The judged turn, shown in <scope_item>.]\n\n{later}"
+    )
+
+
+def test_cumulative_at_the_observation_scope_stops_at_the_judged_observation() -> None:
+    evidence = render_evidence_brief(
+        SESSION,
+        Scope.OBSERVATION,
+        _observation(SECOND, "f2"),
+        EvidenceWindow.CUMULATIVE,
+    )
+    earlier = render_turns_brief((FIRST,), tool_results=True)
+    # The judged turn's reply came after the tool run, so it is left out.
+    assert evidence == f"{earlier}\n\n## Turn 2\nUser: q2"
+
+
+def test_full_at_the_observation_scope_marks_the_judged_observation() -> None:
+    evidence = render_evidence_brief(
+        SESSION, Scope.OBSERVATION, _observation(SECOND, "f2"), EvidenceWindow.FULL
+    )
+    assert evidence.endswith(
+        "## Turn 2\nUser: q2\n[The judged observation, shown in <scope_item>.]\n"
+        "Assistant: a2"
+    )
+    assert "Tool fetch" not in evidence
+
+
+def test_the_session_scope_has_no_evidence() -> None:
+    selected = (FIRST, SECOND)
+    assert (
+        render_evidence_brief(SESSION, Scope.SESSION, selected, EvidenceWindow.FULL)
+        == ""
+    )
+
+
+def test_the_artifact_scope_shows_the_whole_conversation_with_no_marker() -> None:
+    evidence = render_evidence_brief(
+        SESSION, Scope.ARTIFACT, "report.pdf", EvidenceWindow.FULL
+    )
+    assert evidence == render_turns_brief((FIRST, SECOND), tool_results=True)
+
+
+def test_the_graders_display_options_reach_the_evidence() -> None:
+    evidence = render_evidence_brief(
+        SESSION,
+        Scope.TRACE,
+        (SECOND,),
+        EvidenceWindow.CUMULATIVE,
+        dialogue_only=True,
+    )
+    assert evidence == "## Turn 1\nUser: q1\nAssistant: a1"
+
+
+def test_a_scope_item_that_is_a_problem_has_no_evidence() -> None:
+    problem = Problem(kind="missing", detail="no reply")
+    assert (
+        render_evidence_brief(SESSION, Scope.TRACE, problem, EvidenceWindow.FULL) == ""
+    )
+
+
+@pytest.mark.parametrize(
+    ("scope", "window"),
+    [
+        (Scope.SESSION, EvidenceWindow.CUMULATIVE),
+        (Scope.ARTIFACT, EvidenceWindow.SINGLE),
+        (Scope.SUBSESSION, EvidenceWindow.CUMULATIVE),
+    ],
+)
+def test_a_window_the_scope_does_not_allow_is_refused(
+    scope: Scope, window: EvidenceWindow
+) -> None:
+    assert window not in SCOPE_DEFINITIONS[scope].windows
+    with pytest.raises(ValueError, match="does not allow"):
+        render_evidence_brief(SESSION, scope, (FIRST,), window)
+
+
+def test_the_subsession_scope_builds_no_evidence() -> None:
+    with pytest.raises(ValueError, match="builds no evidence"):
+        render_evidence_brief(SESSION, Scope.SUBSESSION, (FIRST,), EvidenceWindow.FULL)
+
+
+@pytest.mark.parametrize(
+    ("scope", "label", "named"),
+    [
+        (Scope.TRACE, "turn:3", "Judge Turn 3 inside <scope_item>"),
+        (Scope.SUBSESSION, "turns:2-4", "reply in Turn 4, the LAST turn"),
+        (Scope.OBSERVATION, "turn:2/observation:g", "observation from Turn 2"),
+        (Scope.ARTIFACT, "artifact:a.pdf", "the attached file a.pdf inside"),
+    ],
+)
+def test_the_instructions_name_the_scope_item(
+    scope: Scope, label: str, named: str
+) -> None:
+    assert named in SCOPE_DEFINITIONS[scope].instructions(label)
+
+
+class _Args(JudgeArgs, TraceArgs, ArtifactArgs):
+    pass
+
+
+class _TraceAndArtifactGrader(Grader[_Args]):
+    args_model = _Args
+    taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
+        measure=None,
+        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        grader_types=(GraderType.LLM,),
+        reference_types=(ReferenceType.RUBRIC_BASED,),
+        judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
+        aggregations=(Aggregation.NONE_SINGLE_SCORE,),
+    )
+
+    async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
+        raise NotImplementedError
+
+
+def test_a_grader_rejects_a_window_its_scope_does_not_allow() -> None:
+    _TraceAndArtifactGrader(_Args(model="m"))
+    _TraceAndArtifactGrader(
+        _Args(model="m", scope=Scope.ARTIFACT, evidence_window=EvidenceWindow.FULL)
+    )
+    # The default window is the first declared one, single, which artifact does not allow.
+    with pytest.raises(ValueError, match="cannot use evidence_window 'single'"):
+        _TraceAndArtifactGrader(_Args(model="m", scope=Scope.ARTIFACT))
