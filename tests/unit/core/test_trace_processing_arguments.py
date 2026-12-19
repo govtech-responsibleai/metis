@@ -33,7 +33,7 @@ from metis.core.trace_processing import (
     Message,
     Problem,
     messages_of,
-    render_session,
+    render_turns_brief,
     turns,
 )
 from metis.core.traces import Observation, Trace
@@ -277,7 +277,7 @@ def test_the_user_message_is_the_argument_a_model_call_was_sent() -> None:
 def test_the_reply_is_the_graphs_last_ai_message_not_the_models_draft() -> None:
     [turn] = turns([_langgraph_trace()])
     assert turn.reply == _REPLY
-    assert render_session((turn,)) == (
+    assert render_turns_brief((turn,)) == (
         f"## Turn 1\nUser: {_MESSAGE}\nSystem prompt: {_PROMPT}\n"
         f"Tools offered: not recorded\nModel: {_DRAFT}\nAssistant: {_REPLY}"
     )
@@ -325,7 +325,7 @@ def test_with_no_match_the_judge_is_told_why_the_message_is_unreadable() -> None
         observation_id="graph",
         field="input",
     )
-    transcript = render_session((turn,))
+    transcript = render_turns_brief((turn,))
     assert isinstance(transcript, str)
     assert transcript.startswith(
         "## Turn 1\nUser: [unreadable: unsupported: the step's input is arguments"
@@ -486,7 +486,7 @@ def test_a_tool_result_in_langchain_shape_is_paired_with_its_call() -> None:
             ),
         ),
     )
-    transcript = render_session(turns([trace]), tool_results=True)
+    transcript = render_turns_brief(turns([trace]), tool_results=True)
     assert isinstance(transcript, str)
     assert 'Tool result: {"fare": "economy"}' in transcript
 

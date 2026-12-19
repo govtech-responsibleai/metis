@@ -1793,11 +1793,12 @@ export interface components {
         };
         /**
          * EvidenceWindow
-         * @description How much context the judge sees while grading one unit.
+         * @description How much evidence the judge sees while grading one scope item.
          *
-         *     ``Scope`` sets the unit of judgment (what gets its own ``GraderResult``).
-         *     ``EvidenceWindow`` sets the judgment context: how much of the session the
-         *     judge reads when grading that unit. The two are independent dimensions.
+         *     ``Scope`` sets what is graded: each scope item it picks out gets its own
+         *     ``GraderResult``. ``EvidenceWindow`` sets the evidence: how much of the rest of the
+         *     session the judge reads as background while grading that scope item. The two are
+         *     independent dimensions.
          * @enum {string}
          */
         EvidenceWindow: "single" | "cumulative" | "full";
@@ -2117,8 +2118,8 @@ export interface components {
          *     Each other field lists one or more supported values. A one-value field is fixed
          *     for that grader. A field with several values can
          *     become a form choice when the grader's args model has the matching setting.
-         *     ``scopes`` declares the unit of judgment; ``evidence_windows`` declares
-         *     how much context the judge may see for each unit.
+         *     ``scopes`` declares what is graded; ``evidence_windows`` declares
+         *     how much evidence the judge may see for each scope item.
          *     This declaration records support only. Tuple order does not select a default.
          *     The grader must validate the combinations it implements. General runtime
          *     routing from selected values to definitions remains design work.
@@ -3357,8 +3358,9 @@ export interface components {
          *     Trace is one trace. Subsession is a run of a session's traces. Session is every
          *     trace of one trial. Artifact is one file that the target produced.
          *
-         *     What the judge *sees* while grading one unit is a separate dimension:
-         *     ``EvidenceWindow``.
+         *     Each piece of a session that a scope picks out, such as one trace, is a scope item, and
+         *     gets its own ``GraderResult``. How much of the rest of the session the judge sees while
+         *     grading one scope item is a separate dimension: ``EvidenceWindow``.
          * @enum {string}
          */
         Scope: "observation" | "trace" | "subsession" | "session" | "artifact";

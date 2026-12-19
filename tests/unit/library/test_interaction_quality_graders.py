@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pydantic import ValidationError
 
-from metis.core.trace_processing import render_session, turns
+from metis.core.trace_processing import render_turns_brief, turns
 from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.grader import JudgeArgs, LLMSettings
 from metis.library.graders import (
@@ -275,7 +275,7 @@ def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None
     _, [request] = grade(ActionStatusTransparencyGrader, gi)
     _, evidence = system_and_evidence(request)
 
-    assert evidence == render_session(
+    assert evidence == render_turns_brief(
         turns(gi.traces), tool_results=True, max_chars=600
     )
     assert "Tool result [error: index unavailable]" in evidence

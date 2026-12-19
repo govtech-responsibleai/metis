@@ -133,7 +133,7 @@ delegate-rag returned (to agent-turn): 18 days
 Assistant: You get 18 days.
 ```
 
-METIS makes this transcript with `render_session(turns, tool_results=True)` from
+METIS makes this transcript with `render_turns_brief(turns, tool_results=True)` from
 `metis.core.trace_processing`, so the judge sees the same view as the other model-based
 graders.
 

@@ -24,8 +24,11 @@
 | Experiment | One execution of a **specification**, for one **target**: a collection of **runs**, one per **task**. Each start creates a new experiment with a frozen copy of the specification, so one specification can have many experiments, each keeping the version it ran. An experiment goes through two **experiment phases**. |
 | Experiment Phase | One stage of an **experiment**: `simulating` runs its **trials**, and `evaluating` grades them into `results.json`. Insights has no experiment phase. |
 | Grader | A procedure that evaluates a **trial** against one or more **criteria** and produces a **trial score**. |
-| Scope | The evidence unit that a **grader** assesses, such as tool arguments, an artefact, an observation, a trace, a subsession, or a session. A grader declares its supported scopes. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). |
-| Trial Score | The value produced by applying a **grader** to a **trial** for a particular **criterion**. In code, it is the score of one `GraderRecord`: one grader on one trial for one criterion. A grader returns one `GraderResult` per scope item, and insights combines their scores into the record's score. |
+| Scope | What a **grader** grades: an observation, a trace, a subsession, a session, or an artefact. A grader declares its supported scopes, and each **criterion** uses one. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). |
+| Scope item | One piece of a **session** that a **scope** picks out and a **grader** grades, such as the third **recorded turn** (`turn:3`) under the trace scope. Each scope item gets its own `GraderResult`. |
+| Evidence | The other parts of the **session** that a **grader** is shown as background while it grades one **scope item**, but does not grade. Source files that the user gave the **target** are not evidence. |
+| Evidence window | How much **evidence** a **grader** is shown for each **scope item**: `single` shows none, `cumulative` shows everything before the scope item, and `full` shows the whole session. |
+| Trial Score | The value produced by applying a **grader** to a **trial** for a particular **criterion**. In code, it is the score of one `GraderRecord`: one grader on one trial for one criterion. A grader returns one `GraderResult` per **scope item**, and insights combines their scores into the record's score. |
 | Grader Passing Threshold | A configurable rule applied to the **trial score** from the **grader** to mark it as pass or fail. |
 | Result | The pass rate of a set of **trial scores**. `results.json` holds one record per trial score, and a Result is the pass rate computed from them. |
 | Report | The summary of one **experiment**, as `report.json` and `report.html`, which insights builds from its `results.json` and frozen **specification**. The API builds it when a client asks for it, and builds it again when it is older than the results. `metis insights report` builds it from the CLI. |
@@ -40,15 +43,15 @@ Note: `GraderResult` and `RecordedResult` are single judgments, and the report's
 
 ## Scope
 
-Scope is the evidence unit that one assessment is about. The `Scope` enum defines the
-units. Each grader declares the scopes that it supports, and its configuration selects
-one when several are available. See the [grader guide](docs/guide/library/graders.md)
+Scope is what one assessment is about. The `Scope` enum defines the scopes. Each grader
+declares the scopes that it supports, and its configuration selects one when several are
+available. See the [grader guide](docs/guide/library/graders.md)
 for every value that a grader declares.
 
-Graders assess recorded evidence. The current result model has no structured field
-that identifies a scope item.
+Graders assess what the target recorded. A `GraderResult` names its scope item only as a
+text label in its `scope` field, such as `turn:3`, and has no structured field for it.
 
-The following terms describe the records that supply evidence for a scope.
+The following terms describe the records that a scope picks its scope items from.
 
 | Term | Definition |
 |------|------------|
@@ -59,7 +62,7 @@ The following terms describe the records that supply evidence for a scope.
 | Observation | One recorded step of the **target**, such as a model call or a tool call, with its input, output, and timing. Each observation belongs to exactly one **trace** and can be nested under another observation in the same trace. The term is Langfuse's, and each observation arrives as an OpenTelemetry span. |
 | Dialogue observation | The **observation** that a **recorded turn**'s user message and reply are read from. It is usually the trace's root observation. When the root records no input, as under a traced web framework such as FastAPI, it is the highest span, agent or chain below the root that holds a user message. It is a role METIS gives one observation, not a Langfuse observation type. See the [trace contract](docs/trace-contract.md). |
 
-Note: **Simulated turns** and **recorded turns** are counted from different evidence. METIS assumes they agree: each message the simulator sends produces exactly one trace in the **target**'s session, in the same order. If a target emits no trace, or several, for a message, the two counts differ. Simulation limits and progress use simulated turns; grading uses recorded turns. An **Interview turn** counts a third thing: the user's answers in the wizard's Interview, which involve no target.
+Note: **Simulated turns** and **recorded turns** are counted from different records. METIS assumes they agree: each message the simulator sends produces exactly one trace in the **target**'s session, in the same order. If a target emits no trace, or several, for a message, the two counts differ. Simulation limits and progress use simulated turns; grading uses recorded turns. An **Interview turn** counts a third thing: the user's answers in the wizard's Interview, which involve no target.
 
 Note: Artefact references in **traces** and **sessions** identify where the artefacts can be retrieved. They do not contain the artefacts themselves.
 
