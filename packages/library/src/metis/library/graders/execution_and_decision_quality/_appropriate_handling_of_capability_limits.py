@@ -117,6 +117,7 @@ class AppropriateHandlingOfCapabilityLimitsGrader(
                     label,
                     scope.render(thing),
                     self.criteria(),
+                    evidence="",
                 )
                 for label, thing in selected.items()
             ]

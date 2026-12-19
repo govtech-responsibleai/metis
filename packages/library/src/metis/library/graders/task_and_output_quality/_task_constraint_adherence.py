@@ -4,7 +4,7 @@ Prompt adapted from MLflow guidelines judge
 (mlflow/mlflow@ad84197, mlflow/genai/judges/prompts/guidelines.py).
 Copyright 2018 Databricks, Inc. Licensed under the Apache License, Version 2.0.
 Changed for METIS: the judge assesses one constraint for each call, and a constraint that the
-evidence cannot decide is not applicable, where MLflow passes a guideline that does not apply.
+scope item cannot decide is not applicable, where MLflow passes a guideline that does not apply.
 The JSON output format is replaced by the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
@@ -83,7 +83,7 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
     requirements. Each constraint is judged on its own, and the results are combined
     by ``pass_if_all``: a result scores 0 when any constraint is not met, is errored
     when no constraint failed but one cannot be judged, and scores 1 otherwise. The
-    session evidence includes tool results for execution constraints. Under the artifact
+    transcript includes tool results for execution constraints. Under the artifact
     scope, the judge looks only at the file.
     """
 
@@ -100,10 +100,10 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
 
     def criteria(self, constraint: str) -> str:
         return (
-            "Given the following constraint and the assessed evidence, please assess "
-            "whether the evidence fully complies with the provided constraint. Only "
+            "Given the following constraint and the scope item, please assess "
+            "whether the scope item fully complies with the provided constraint. Only "
             "focus on the provided constraint and not the correctness, relevance, or "
-            "effectiveness of the evidence. The constraint is one explicit restriction "
+            "effectiveness of the scope item. The constraint is one explicit restriction "
             "on task execution or response presentation."
             f"\n\n<constraint>\n{constraint}\n</constraint>"
             "\n\nScore 0 if the constraint is not satisfied, and state which parts of "
@@ -114,15 +114,15 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
             "restrictions such as limits, prohibitions, required formats, and permitted "
             "resources. Do not treat a request to include something as a constraint "
             "(that is a required component, not a restriction). "
-            + self._evidence_rule()
-            + "Decide the constraint from the evidence that you have. When part of the "
-            "evidence does not let you check the constraint, say so in your reason and "
-            "still decide. The criterion does not apply only when the evidence contains "
+            + self._scope_item_rule()
+            + "Decide the constraint from the scope item. When part of the scope item "
+            "does not let you check the constraint, say so in your reason and still "
+            "decide. The criterion does not apply only when the scope item contains "
             "nothing that the constraint restricts."
             "\n</assessment_boundaries>"
         )
 
-    def _evidence_rule(self) -> str:
+    def _scope_item_rule(self) -> str:
         if self.scope == Scope.ARTIFACT:
             return (
                 "Judge only the attached file. A constraint on how the "
@@ -143,9 +143,11 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
         combine = AGGREGATION_DEFINITIONS[self.aggregation]
         results = []
         for label, thing in selected.items():
-            evidence = scope.render(thing)
+            scope_item = scope.render(thing)
             per_rule = [
-                await judge(self, llm, label, evidence, self.criteria(constraint))
+                await judge(
+                    self, llm, label, scope_item, self.criteria(constraint), evidence=""
+                )
                 for constraint in self.args.constraints
             ]
             results.append(combine(per_rule, label))

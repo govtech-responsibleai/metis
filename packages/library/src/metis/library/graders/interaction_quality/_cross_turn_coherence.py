@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_dialogue, turns
+from metis.core.trace_processing import Problem, render_turns_brief, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 _CRITERIA = (
     "You are grading the coherence of a conversation between a user and an assistant. The "
-    "evidence lists only what the user said and what the assistant replied, turn by turn. "
+    "scope item lists only what the user said and what the assistant replied, turn by turn. "
     "Coherence is about the conversation's language and flow, not its facts. Check that each "
     "reference to something earlier, such as 'that option', 'the file', 'it', or 'as I said', "
     "points to the right earlier item; that each reply picks up from the previous exchange "
@@ -76,7 +76,14 @@ class CrossTurnCoherenceGrader(Grader[CrossTurnCoherenceArgs]):
             )
         return GradingOutput(
             results=[
-                await judge(self, llm, label, render_dialogue(piece), self.criteria())
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(piece, dialogue_only=True),
+                    self.criteria(),
+                    evidence="",
+                )
                 for label, piece in selected.items()
             ]
         )

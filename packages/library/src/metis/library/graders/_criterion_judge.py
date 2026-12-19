@@ -55,7 +55,9 @@ class CriterionJudgeGrader(Grader[CriterionJudgeArgs]):
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
                 for label, thing in selected.items()
             ]
         )

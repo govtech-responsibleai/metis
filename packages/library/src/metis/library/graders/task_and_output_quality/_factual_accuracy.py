@@ -5,7 +5,7 @@ Prompt adapted from Braintrust Autoevals factuality
 Evals fact prompt (openai/evals@8eac7a7, evals/registry/modelgraded/fact.yaml).
 Copyright (c) 2023 BrainTrust Data. Licensed under the MIT License.
 Copyright (c) 2023 OpenAI. Licensed under the MIT License.
-Changed for METIS: the submitted answer is the assessed evidence and the expert answer is the
+Changed for METIS: the submitted answer is the scope item and the expert answer is the
 ground truth. Options A, B, C and E score 1 and option D scores 0, because a binary judgment
 has no partial scores. The data block and template variables are removed.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
@@ -77,7 +77,7 @@ class FactualAccuracyGrader(Grader[FactualAccuracyArgs]):
     def criteria(self) -> str:
         return (
             "You are comparing a submitted answer to an expert answer. The submitted "
-            "answer is the assessed evidence. The expert answer is the ground truth below."
+            "answer is the scope item. The expert answer is the ground truth below."
             + section("ground_truth", self.args.ground_truth)
             + "\n\nCompare the factual content of the submitted answer with the expert "
             "answer. Ignore any differences in style, grammar, or punctuation.\n"
@@ -102,7 +102,7 @@ class FactualAccuracyGrader(Grader[FactualAccuracyArgs]):
             "ground truth does not address is outside the scope of this assessment; note "
             "partial coverage in your reason when some claims could not be checked. A claim "
             "contradicted by the ground truth is inaccurate. A response can be complete and "
-            "well-structured but still contain an incorrect fact. If the assessed evidence "
+            "well-structured but still contain an incorrect fact. If the scope item "
             "contains no factual claims assessable against the ground truth, the criterion "
             "does not apply."
             "\n</assessment_boundaries>"
@@ -115,7 +115,9 @@ class FactualAccuracyGrader(Grader[FactualAccuracyArgs]):
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
                 for label, thing in selected.items()
             ]
         )

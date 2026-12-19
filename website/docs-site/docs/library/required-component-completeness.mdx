@@ -33,14 +33,14 @@ class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     """``last`` judges only the final reply. ``each`` judges every reply."""
     required_components: tuple[NonEmptyText, ...] = Field(
         min_length=1,
-        description="Components that must be present in the assessed evidence.",
+        description="Components that must be present in the scope item.",
     )
 
 
 class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessArgs]):
     def criteria(self, component: str) -> str:
         return (
-            "You are an expert evaluator labeling whether the assessed evidence contains "
+            "You are an expert evaluator labeling whether the scope item contains "
             "one explicitly required component."
             f"\n\n<required_component>\n{component}\n</required_component>"
             "\n\nArtifacts\n"

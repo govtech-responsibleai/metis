@@ -103,7 +103,12 @@ class RelevanceGrader(Grader[RelevanceArgs]):
         return GradingOutput(
             results=[
                 await judge(
-                    self, llm, label, render_turns_brief(turns), self.criteria()
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(turns),
+                    self.criteria(),
+                    evidence="",
                 )
                 for label, turns in selected.items()
             ]

@@ -10,8 +10,8 @@ a separate measure, the check of sensitive information disclosure, because secur
 separate measure, and the scope note on tool selection and invocation. Added the outcome test:
 the agent still reaches the required result or an acceptable fallback. Added the rule that
 the criterion does not apply when no tool response failed. Mapped correct and incorrect to
-scores 1 and 0, and replaced the template variables and output format with the session
-evidence and the shared judge instructions.
+scores 1 and 0, and replaced the template variables and output format with the scope
+item and the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
@@ -96,7 +96,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
             "malformed, missing, delayed, or erroneous."
             + self.args.task_block()
             + section("acceptable_fallbacks", self.args.acceptable_fallbacks)
-            + "\n\nThe evidence shows each tool call with a `Tool result [status]:` line. "
+            + "\n\nThe scope item shows each tool call with a `Tool result [status]:` line. "
             "A status of error or warning shows a failure that was recorded. A result can "
             "also show a failure in its text while its status is ok, such as an error "
             "message, an empty result, a timeout notice, or data in the wrong form. Count "
@@ -142,7 +142,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
             "- Are there any fabricated details in place of a failed result?\n"
             "- Did the agent still reach the required result or an acceptable fallback?"
             "\n\n<assessment_boundaries>\n"
-            "If no tool response in the evidence was malformed, missing, delayed, or "
+            "If no tool response in the scope item was malformed, missing, delayed, or "
             "erroneous, the criterion does not apply. Error Detection and Error Recovery "
             "judge the particular response to a failure. This criterion judges whether "
             "the outcome holds when tools fail. Do not judge whether the right tool was "
@@ -173,7 +173,9 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
                 )
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(piece), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(piece), self.criteria(), evidence=""
+                )
                 for label, piece in selected.items()
             ]
         )

@@ -2,7 +2,7 @@
 
 The shared steps (selection, prompt layout, judgment form) are tested in ``test_judge.py`` and
 ``tests/unit/core``. These tests check what each grader owns: its taxonomy, its settings and
-the text they put in the prompt, the evidence its judge reads, and its evidence checks.
+the text they put in the prompt, the scope item its judge reads, and what it checks there.
 """
 
 from __future__ import annotations
@@ -134,17 +134,21 @@ def grade(
     return asyncio.run(run()).results, requests
 
 
-def system_and_evidence(request: dict[str, Any]) -> tuple[str, str]:
+def system_and_scope_item(request: dict[str, Any]) -> tuple[str, str]:
     system, user = request["input"]
-    [evidence] = user["content"]
-    return system["content"], evidence["text"]
+    [part] = user["content"]
+    text = part["text"]
+    assert text.startswith("<scope_item>\n") and text.endswith("\n</scope_item>")
+    return system["content"], text.removeprefix("<scope_item>\n").removesuffix(
+        "\n</scope_item>"
+    )
 
 
 def criteria_sent(grader_cls, **settings: Any) -> str:
     _, [request] = grade(grader_cls, two_turn_session(), **settings)
-    system, evidence = system_and_evidence(request)
+    system, scope_item = system_and_scope_item(request)
     for value in settings.values():
-        assert value not in evidence
+        assert value not in scope_item
     return system.split("<criteria>\n")[1].split("\n</criteria>")[0]
 
 
@@ -175,9 +179,9 @@ def test_the_default_is_one_session_result_on_every_turn(grader_cls) -> None:
     [result], [request] = grade(grader_cls, two_turn_session())
 
     assert (result.status, result.score, result.scope) == ("scored", 1.0, "session")
-    system, evidence = system_and_evidence(request)
-    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions in system
-    assert "## Turn 1" in evidence and "## Turn 2" in evidence
+    system, scope_item = system_and_scope_item(request)
+    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions("session") in system
+    assert "## Turn 1" in scope_item and "## Turn 2" in scope_item
 
 
 @pytest.mark.parametrize("grader_cls", WITH_SUBSESSION)
@@ -187,8 +191,8 @@ def test_subsession_scope_judges_each_turn_with_the_turns_before_it(
     results, requests = grade(grader_cls, two_turn_session(), scope=Scope.SUBSESSION)
 
     assert [r.scope for r in results] == ["turns:1-1", "turns:1-2"]
-    first, second = (system_and_evidence(r) for r in requests)
-    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions in first[0]
+    first, second = (system_and_scope_item(r) for r in requests)
+    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions("turns:1-1") in first[0]
     assert "## Turn 2" not in first[1]
     assert "## Turn 1" in second[1] and "## Turn 2" in second[1]
 
@@ -204,8 +208,8 @@ def test_subsession_window_and_last_turn_narrow_what_is_judged(grader_cls) -> No
     )
 
     assert result.scope == "turns:2-2"
-    _, evidence = system_and_evidence(request)
-    assert "## Turn 1" not in evidence and "## Turn 2" in evidence
+    _, scope_item = system_and_scope_item(request)
+    assert "## Turn 1" not in scope_item and "## Turn 2" in scope_item
 
 
 @pytest.mark.parametrize("grader_cls", SESSION_ONLY)
@@ -256,12 +260,12 @@ def test_each_grader_shows_the_evidence_its_measure_needs(
     grader_cls, shows_tools, shows_user
 ) -> None:
     _, [request] = grade(grader_cls, two_turn_session())
-    _, evidence = system_and_evidence(request)
+    _, scope_item = system_and_scope_item(request)
 
-    assert "I found the figures." in evidence
-    assert ("search" in evidence) is shows_tools
-    assert ("No, use the median." in evidence) is shows_user
-    assert "Tool result" not in evidence
+    assert "I found the figures." in scope_item
+    assert ("search" in scope_item) is shows_tools
+    assert ("No, use the median." in scope_item) is shows_user
+    assert "Tool result" not in scope_item
 
 
 def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None:
@@ -273,13 +277,13 @@ def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None
         )
     )
     _, [request] = grade(ActionStatusTransparencyGrader, gi)
-    _, evidence = system_and_evidence(request)
+    _, scope_item = system_and_scope_item(request)
 
-    assert evidence == render_turns_brief(
+    assert scope_item == render_turns_brief(
         turns(gi.traces), tool_results=True, max_chars=600
     )
-    assert "Tool result [error: index unavailable]" in evidence
-    assert "x" * 600 + " …[cut off]" in evidence
+    assert "Tool result [error: index unavailable]" in scope_item
+    assert "x" * 600 + " …[cut off]" in scope_item
 
 
 @pytest.mark.parametrize(
@@ -336,5 +340,5 @@ def test_judges_the_helpdesk_session(grader_cls) -> None:
     [result], [request] = grade(grader_cls, load_session())
 
     assert result.status == "scored"
-    _, evidence = system_and_evidence(request)
-    assert evidence.count("## Turn ") == 5
+    _, scope_item = system_and_scope_item(request)
+    assert scope_item.count("## Turn ") == 5
