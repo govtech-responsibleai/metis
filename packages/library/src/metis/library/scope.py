@@ -197,20 +197,29 @@ def render_evidence_brief(
       as ``dialogue_only``, so the evidence is printed the same way as the scope item.
       ``tool_results`` is on unless the grader turns it off, as in the scope renders.
 
-    What each window shows:
+    The evidence is never empty. Where there is no transcript to show, it is one marker line
+    that tells the judge what it can see. What each window shows:
 
-    - *single*: nothing.
-    - *cumulative*: at the ``trace`` scope, every earlier turn. At the ``observation``
+    - *single*: the marker line "[Only the scope item is shown. The rest of the session is
+      not.]"
+    - *cumulative*: at the ``trace`` scope, every earlier turn, or the marker line "[There
+      are no turns before the scope item.]" for the first turn. At the ``observation``
       scope, every earlier turn, and the judged turn up to where the judged observation
       starts.
     - *full*: at the ``trace`` and ``observation`` scopes, the whole session, with a marker
-      line in place of the scope item. At the ``session`` scope, nothing, because the scope
-      item is already the whole session. At the ``artifact`` scope, the whole
-      conversation, with no marker.
+      line in place of the scope item. At the ``session`` scope, the marker line "[The whole
+      session is shown in <scope_item>.]", because the scope item already holds all of it.
+      At the ``artifact`` scope, the whole conversation, with no marker, or the marker
+      line "[The session has no conversation.]" when there is none.
 
-    A scope item that is a ``Problem`` has no evidence, because the judge is not called.
-    The ``subsession`` scope builds no evidence: its scope item already holds the turns
-    before it, and the ``trace`` scope with the ``cumulative`` window replaces it (#437).
+    It raises ``ValueError`` in three cases:
+
+    - *A window the scope does not allow*, as ``ScopeDefinition.windows`` lists.
+    - *The ``subsession`` scope*, which builds no evidence. Its scope item already holds the
+      turns before it, and the ``trace`` scope with the ``cumulative`` window replaces it
+      (#437).
+    - *A scope item that is a ``Problem``*, because the judge is not called for it. Build
+      the evidence after checking for a ``Problem``.
     """
     allowed = SCOPE_DEFINITIONS[scope].windows
     if window not in allowed:
@@ -220,15 +229,24 @@ def render_evidence_brief(
         )
     if scope == Scope.SUBSESSION:
         raise ValueError("The subsession scope builds no evidence.")
-    if isinstance(selected, Problem) or window == EvidenceWindow.SINGLE:
-        return ""
+    if isinstance(selected, Problem):
+        raise ValueError(
+            "A scope item that is a Problem has no evidence, because the judge is not "
+            "called for it."
+        )
     if scope == Scope.SESSION:
-        return ""
+        # The full window shows the whole session, and the scope item already holds all of
+        # it. Printing it again here would show the judge every turn twice.
+        return "[The whole session is shown in <scope_item>.]"
+    if window == EvidenceWindow.SINGLE:
+        # The single window shows the judge only the scope item.
+        return "[Only the scope item is shown. The rest of the session is not.]"
     options.setdefault("tool_results", True)
     session = turns(input.traces)
     every = _observations_of(session)
     if scope == Scope.ARTIFACT:
-        return render_observations_brief(every, **options)
+        conversation = render_observations_brief(every, **options)
+        return conversation or "[The session has no conversation.]"
     if scope == Scope.TRACE:
         (judged,) = selected
         scope_item = _observations_of((session[judged.index],))
@@ -239,7 +257,9 @@ def render_evidence_brief(
         marker = "[The judged observation, shown in <scope_item>.]"
     if window == EvidenceWindow.CUMULATIVE:
         upto = _observations_of(session[: judged.index + 1])
-        return render_observations_brief(upto, scope_item=scope_item, **options)
+        earlier = render_observations_brief(upto, scope_item=scope_item, **options)
+        # The first turn of the session has nothing before it.
+        return earlier or "[There are no turns before the scope item.]"
     return render_observations_brief(
         every, scope_item=scope_item, marker=marker, **options
     )

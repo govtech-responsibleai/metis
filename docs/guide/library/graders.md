@@ -159,23 +159,26 @@ At `ARTIFACT` scope, the judge reads the file itself. METIS does not extract tex
 
 The judge reads two parts of the session for each result. The scope item is the part that it
 grades, inside `<scope_item>` tags. The evidence is the rest of the session that it reads only
-as background, inside `<evidence>` tags. `judge()` requires `evidence`, and an empty string
-leaves the tags out.
+as background, inside `<evidence>` tags. `judge()` requires `evidence`. Where there is no
+transcript to show, the evidence is one marker line that tells the judge what it can see.
+Graders that don't build their evidence yet pass an empty string, which leaves the tags out.
 
 The grader's evidence window decides how much evidence the judge sees. Each scope allows only
 some windows, and `Grader` rejects any other:
 
 | Scope | Allowed windows | What the evidence shows |
 |---|---|---|
-| `TRACE` | `single`, `cumulative`, `full` | Nothing; every earlier recorded turn; or the whole session with a marker line in place of the judged turn |
-| `OBSERVATION` | `single`, `cumulative`, `full` | Nothing; everything before the judged observation; or the whole session with a marker line in place of the judged observation |
+| `TRACE` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; every earlier recorded turn, or "[There are no turns before the scope item.]" for the first; or the whole session with a marker line in place of the judged turn |
+| `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation; or the whole session with a marker line in place of the judged observation |
 | `SUBSESSION` | `full` | None is built, because the subsession already holds the recorded turns before it. The `TRACE` scope with `cumulative` will replace it. |
-| `SESSION` | `full` | Nothing, because the scope item is already the whole session |
+| `SESSION` | `full` | "[The whole session is shown in <scope_item>.]", because the scope item already holds all of it |
 | `ARTIFACT` | `full` | The whole conversation |
 
 `render_evidence_brief(input, scope, selected, window, **options)` in `metis.library.scope`
 builds the evidence for one scope item. Pass it the grader's own display options, such as
 `dialogue_only`, so the evidence reads the same way as the scope item.
+It raises `ValueError` for a scope item that is a `Problem`, because the judge isn't
+called for one, so build the evidence after the grader's `Problem` check.
 
 ## Results and records
 

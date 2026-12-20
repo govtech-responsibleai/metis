@@ -40,9 +40,11 @@ def _observation(turn, observation_id: str):
 
 
 @pytest.mark.parametrize("scope", [Scope.TRACE, Scope.OBSERVATION])
-def test_the_single_window_shows_nothing(scope: Scope) -> None:
+def test_the_single_window_says_only_the_scope_item_is_shown(scope: Scope) -> None:
     selected = (SECOND,) if scope == Scope.TRACE else _observation(SECOND, "f2")
-    assert render_evidence_brief(SESSION, scope, selected, EvidenceWindow.SINGLE) == ""
+    assert render_evidence_brief(SESSION, scope, selected, EvidenceWindow.SINGLE) == (
+        "[Only the scope item is shown. The rest of the session is not.]"
+    )
 
 
 def test_cumulative_at_the_trace_scope_shows_every_earlier_turn() -> None:
@@ -53,7 +55,7 @@ def test_cumulative_at_the_trace_scope_shows_every_earlier_turn() -> None:
     first = render_evidence_brief(
         SESSION, Scope.TRACE, (FIRST,), EvidenceWindow.CUMULATIVE
     )
-    assert first == ""
+    assert first == "[There are no turns before the scope item.]"
 
 
 def test_full_at_the_trace_scope_marks_the_judged_turn() -> None:
@@ -89,12 +91,11 @@ def test_full_at_the_observation_scope_marks_the_judged_observation() -> None:
     assert "Tool fetch" not in evidence
 
 
-def test_the_session_scope_has_no_evidence() -> None:
+def test_the_session_scope_says_the_whole_session_is_in_the_scope_item() -> None:
     selected = (FIRST, SECOND)
-    assert (
-        render_evidence_brief(SESSION, Scope.SESSION, selected, EvidenceWindow.FULL)
-        == ""
-    )
+    assert render_evidence_brief(
+        SESSION, Scope.SESSION, selected, EvidenceWindow.FULL
+    ) == ("[The whole session is shown in <scope_item>.]")
 
 
 def test_the_artifact_scope_shows_the_whole_conversation_with_no_marker() -> None:
@@ -115,11 +116,10 @@ def test_the_graders_display_options_reach_the_evidence() -> None:
     assert evidence == "## Turn 1\nUser: q1\nAssistant: a1"
 
 
-def test_a_scope_item_that_is_a_problem_has_no_evidence() -> None:
+def test_a_scope_item_that_is_a_problem_is_refused() -> None:
     problem = Problem(kind="missing", detail="no reply")
-    assert (
-        render_evidence_brief(SESSION, Scope.TRACE, problem, EvidenceWindow.FULL) == ""
-    )
+    with pytest.raises(ValueError, match="judge is not called"):
+        render_evidence_brief(SESSION, Scope.TRACE, problem, EvidenceWindow.FULL)
 
 
 @pytest.mark.parametrize(

@@ -253,8 +253,10 @@ async def judge(
     - *criteria*: what the scope item is judged against.
     - *evidence*: the rest of the session that the judge sees but does not grade, sent
       before the scope item inside ``<evidence>`` tags. It is required, so a grader cannot
-      forget to build it. An empty string means the evidence window adds nothing, as under
-      ``single``, and the tags are left out.
+      forget to build it. ``render_evidence_brief`` builds it, and never returns an empty
+      string. Graders that do not call it yet pass an empty string, which leaves the tags
+      out so that the judge sees what it saw before evidence windows were built. That use
+      ends once every grader builds its evidence (#436).
     - *context_files*: source files the user gave the target, attached after the scope item.
       They are sources to check the scope item against, not part of any evidence window.
 
@@ -278,6 +280,7 @@ async def judge(
         f"<output_instructions>\n{form.output_instructions}\n</output_instructions>"
     )
     evidence_part = f"<evidence>\n{evidence}\n</evidence>"
+    # Only graders that do not build their evidence yet pass an empty string.
     content = [
         *([{"type": "input_text", "text": evidence_part}] if evidence else []),
         *_scope_item_parts(scope_item),
