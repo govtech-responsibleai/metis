@@ -20,7 +20,7 @@ import metis.library.graders as catalog
 from metis.core.artifacts import Artifact
 from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.grader import LLMSettings
-from metis.library.taxonomy import Scope
+from metis.library.taxonomy import EvidenceWindow, Scope
 from tests.fixtures.criterion_judge import judge_client
 from tests.fixtures.traces.toyapp_menus import toyapp_session
 
@@ -136,6 +136,8 @@ TOOL_GRADERS = {
     "ToolArgumentCorrectnessGrader",
     "ToolChoiceAppropriatenessGrader",
 }
+TOOL_LIST_GRADERS = TOOL_GRADERS - {"ToolChoiceAppropriatenessGrader"}
+"""The tool graders that take the ``available_tools`` setting."""
 
 
 def _grader(name: str, **args: Any):
@@ -167,13 +169,16 @@ def test_the_default_judges_each_item_and_names_it(name: str) -> None:
     results, requests = _grade(grader, _session(), VERDICT)
     default_scope = grader.taxonomy.scopes[0]
     if default_scope == Scope.OBSERVATION:
-        assert len(results) >= 1
+        # An observation grader may skip the observations its criterion does not apply
+        # to, but it judges at least one of them.
         assert all("observation:" in (r.scope or "") for r in results)
+        assert any(r.status == "scored" for r in results)
+        assert all(r.status in ("scored", "skipped") for r in results)
     else:
         expected = ["turn:1", "turn:2"] if default_scope == Scope.TRACE else ["session"]
         assert [r.scope for r in results] == expected
         assert all(r.score == 1.0 for r in results)
-    assert all(r.status == "scored" for r in results), [r.reason for r in results]
+        assert all(r.status == "scored" for r in results), [r.reason for r in results]
     request = requests[0]
     system = request["input"][0]["content"]
     assert "untrusted data" in system
@@ -185,7 +190,9 @@ def test_the_default_judges_each_item_and_names_it(name: str) -> None:
 @pytest.mark.parametrize("name", sorted(REQUIRED))
 def test_an_empty_session_is_errored_without_a_judge_call(name: str) -> None:
     [result], requests = _grade(
-        _grader(name, **({"available_tools": ["t"]} if name in TOOL_GRADERS else {})),
+        _grader(
+            name, **({"available_tools": ["t"]} if name in TOOL_LIST_GRADERS else {})
+        ),
         GradingInput(traces=()),
         VERDICT,
     )
@@ -272,7 +279,7 @@ def test_a_session_with_tool_choices_but_no_runs_is_judged(name: str) -> None:
     grader = cls(
         cls.args_model.model_validate(
             {"model": "judge", **REQUIRED.get(name, {}), "available_tools": ["search"]}
-            if name in TOOL_GRADERS
+            if name in TOOL_LIST_GRADERS
             else {"model": "judge", **REQUIRED.get(name, {})}
         )
     )
@@ -308,6 +315,15 @@ def _text_sent(request: dict) -> str:
     return "\n".join(part["text"] for part in request["input"][1]["content"])
 
 
+def _scope_item_sent(request: dict) -> str:
+    """Only the scope item the judge was sent, without the evidence."""
+    return "\n".join(
+        part["text"]
+        for part in request["input"][1]["content"]
+        if not part["text"].startswith("<evidence>")
+    )
+
+
 def _by_scope(
     results: list[GraderResult], requests: list[dict]
 ) -> dict[str | None, dict]:
@@ -315,55 +331,187 @@ def _by_scope(
     return {r.scope: request for r, request in zip(results, requests, strict=True)}
 
 
-def test_tool_choice_judges_each_observation_on_its_own() -> None:
-    results, requests = _grade(
+def _judged_by_scope(
+    results: list[GraderResult], requests: list[dict]
+) -> dict[str | None, dict]:
+    """Each judge request, keyed by the scope label of its result, for a grader that skips
+    some scope items without a judge call. Every scored result here came from the judge."""
+    scored = [r for r in results if r.status == "scored"]
+    return _by_scope(scored, requests)
+
+
+def _one_model_call(
+    *,
+    tools: list[str],
+    chose: str | None = "search",
+    input_recorded: bool = True,
+) -> GradingInput:
+    """One turn: the root, then one model call offered ``tools`` that chooses ``chose``, or
+    replies in text when it is ``None``. With ``input_recorded=False`` the call records no
+    input, so no menu either."""
+    output: dict[str, Any] = {"role": "assistant", "content": "hello"}
+    if chose is not None:
+        call = {
+            "id": "c1",
+            "type": "function",
+            "function": {"name": chose, "arguments": "{}"},
+        }
+        output = {"role": "assistant", "content": None, "tool_calls": [call]}
+    model_input = (
+        {
+            "messages": [{"role": "user", "content": "find x"}],
+            "tools": [{"type": "function", "function": {"name": t}} for t in tools],
+        }
+        if input_recorded
+        else None
+    )
+    observations = (
+        Observation(id="r1", trace_id="t1", input="find x", output="found x"),
+        Observation(
+            id="g1",
+            trace_id="t1",
+            type="GENERATION",
+            name="plan",
+            parent_observation_id="r1",
+            input=model_input,
+            output=output,
+        ),
+    )
+    return GradingInput(
+        traces=(Trace(id="t1", session_id="s", observations=observations),)
+    )
+
+
+def test_tool_choice_judges_each_model_call_and_skips_the_rest() -> None:
+    results, [request] = _grade(
         _grader("ToolChoiceAppropriatenessGrader"), _session(), VERDICT
     )
-    assert [r.scope for r in results] == [
+    by_scope = {r.scope: r for r in results}
+    assert list(by_scope) == [
         "turn:1/observation:r1",
         "turn:2/observation:r2",
         "turn:2/observation:a2",
         "turn:2/observation:g2",
         "turn:2/observation:tool",
     ]
-    assert all(r.status == "scored" for r in results), [r.reason for r in results]
-    sent = {scope: _text_sent(r) for scope, r in _by_scope(results, requests).items()}
-    assert "Tools offered (planner): search\n" in sent["turn:2/observation:g2"]
-    assert "Tools offered" not in sent["turn:2/observation:tool"]
+    assert by_scope.pop("turn:2/observation:g2").status == "scored"
+    assert all(r.status == "skipped" for r in by_scope.values())
+    assert all("Not a model call" in r.reason for r in by_scope.values())
+    assert "Tools offered (planner): search\n" in _text_sent(request)
+
+
+def test_tool_choice_skips_a_model_call_offered_no_tools() -> None:
+    results, requests = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"),
+        _one_model_call(tools=[], chose=None),
+        VERDICT,
+    )
+    model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
+    assert model_call.status == "skipped"
+    assert model_call.reason == "Offered no tools, so it made no tool choice."
+    assert requests == []
 
 
 def test_tool_choice_judges_a_model_call_that_chose_no_tool() -> None:
-    results, requests = _grade(
-        _grader(
-            "ToolChoiceAppropriatenessGrader", available_tools=["search: Searches"]
-        ),
+    results, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"),
         _answer_without_tools(),
         VERDICT,
     )
-    assert [(r.status, r.score) for r in results] == [("scored", 1.0)] * 2
-    request = _by_scope(results, requests)["turn:1/observation:g1"]
+    model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
+    assert (model_call.status, model_call.score) == ("scored", 1.0)
     assert "Tools offered: search\n" in _text_sent(request)
-    assert "search: Searches" in request["input"][0]["content"]
 
 
-def test_tool_choice_judges_a_session_with_no_tool_calls() -> None:
-    [result], [request] = _grade(
+def test_tool_choice_skips_a_session_with_no_model_call() -> None:
+    [result], requests = _grade(
         _grader("ToolChoiceAppropriatenessGrader"), _no_tool_calls(), VERDICT
     )
-    assert (result.scope, result.status) == ("turn:1/observation:r1", "scored")
-    assert "Tools offered" not in _text_sent(request)
+    assert (result.scope, result.status) == ("turn:1/observation:r1", "skipped")
+    assert requests == []
+
+
+def test_tool_choice_fails_a_tool_that_is_not_on_the_recorded_menu() -> None:
+    results, requests = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"),
+        _one_model_call(tools=["search"], chose="delete_all"),
+        VERDICT,
+    )
+    model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
+    assert (model_call.status, model_call.score) == ("scored", 0.0)
+    assert "delete_all" in model_call.reason
+    assert "not on the menu" in model_call.reason
+    assert requests == []
+
+
+def test_tool_choice_fails_a_call_offered_no_tools_that_still_chose_one() -> None:
+    results, requests = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"),
+        _one_model_call(tools=[], chose="search"),
+        VERDICT,
+    )
+    model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
+    assert (model_call.status, model_call.score) == ("scored", 0.0)
+    assert "not on the menu" in model_call.reason
+    assert requests == []
+
+
+def test_tool_choice_shows_the_earlier_session_by_default() -> None:
+    grader = _grader("ToolChoiceAppropriatenessGrader")
+    assert grader.evidence_window == EvidenceWindow.CUMULATIVE
+    _, [request] = _grade(grader, _session(), VERDICT)
+    assert "User: hi\n" in _text_sent(request)
+
+
+def test_tool_choice_with_the_single_window_shows_only_the_model_call() -> None:
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader", evidence_window="single"),
+        _session(),
+        VERDICT,
+    )
+    sent = _text_sent(request)
+    assert "[Only the scope item is shown." in sent
+    assert "User: hi\n" not in sent
+
+
+def test_tool_choice_with_the_single_window_skips_a_call_with_no_input() -> None:
+    results, requests = _grade(
+        _grader("ToolChoiceAppropriatenessGrader", evidence_window="single"),
+        _one_model_call(tools=["search"], input_recorded=False),
+        VERDICT,
+    )
+    model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
+    assert model_call.status == "skipped"
+    assert "input was not recorded" in model_call.reason
+    assert requests == []
+
+
+@pytest.mark.parametrize("setting", ["task_description", "available_tools"])
+def test_tool_choice_has_no_task_or_tool_list_setting(setting: str) -> None:
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        _grader("ToolChoiceAppropriatenessGrader", **{setting: ["x"]})
+
+
+def test_tool_choice_fails_only_when_a_clearly_better_tool_was_offered() -> None:
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"), _session(), VERDICT
+    )
+    system = request["input"][0]["content"]
+    assert "A clearly better-suited tool on the menu was not chosen." in system
+    assert "the best tool" not in system
 
 
 def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
     """The toyapp's coordinator is offered ``route_analysis`` only on turn 2, so the judge
-    of turn 3's ``clarify`` must not be told that it could have routed to analysis."""
+    of turn 3's ``clarify`` must not be told that it could have routed to analysis. Turn 2
+    still shows that menu in the evidence, as history."""
     results, requests = _grade(
         _grader("ToolChoiceAppropriatenessGrader"),
         GradingInput(traces=toyapp_session()),
         VERDICT,
     )
-    turn_3 = _by_scope(results, requests)["turn:3/observation:t3-coordinator"]
-    sent = _text_sent(turn_3)
+    turn_3 = _judged_by_scope(results, requests)["turn:3/observation:t3-coordinator"]
+    sent = _scope_item_sent(turn_3)
     assert "Tools offered (agent-turn): answer, clarify, route_rag\n" in sent
     assert "route_analysis" not in sent
     assert "route_analysis" not in turn_3["input"][0]["content"]
@@ -383,8 +531,7 @@ def test_tool_choice_judges_a_model_call_whose_menu_is_not_recorded() -> None:
     results, requests = _grade(
         _grader("ToolChoiceAppropriatenessGrader"), _choices_only(), VERDICT
     )
-    assert all(r.status == "scored" for r in results), [r.reason for r in results]
-    request = _by_scope(results, requests)["turn:1/observation:g1"]
+    request = _judged_by_scope(results, requests)["turn:1/observation:g1"]
     assert "Tools offered: not recorded\n" in _text_sent(request)
     assert (
         "system prompt and messages in the call's input"
@@ -392,7 +539,7 @@ def test_tool_choice_judges_a_model_call_whose_menu_is_not_recorded() -> None:
     )
 
 
-@pytest.mark.parametrize("name", sorted(TOOL_GRADERS))
+@pytest.mark.parametrize("name", sorted(TOOL_LIST_GRADERS))
 def test_the_tool_list_setting_reaches_the_prompt_beside_the_menus(name: str) -> None:
     grader = _grader(name, available_tools=["search(query): Searches the index"])
     _, requests = _grade(grader, _session(), VERDICT)

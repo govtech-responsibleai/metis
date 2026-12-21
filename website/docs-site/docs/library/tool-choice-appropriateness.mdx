@@ -16,46 +16,28 @@ Adapted from [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d
 <GraderCode>
 
 ```python
-class ToolListArgs(BaseModel):
-    available_tools: tuple[NonEmptyText, ...] = Field(
-        default=(),
-        description=(
-            'Tool descriptions, such as "search(query): Searches the index", for when the '
-            "person writing the specification or the wizard knows them. The transcript "
-            "shows the tools each model call was offered either way."
-        ),
-    )
-
-
-class TaskArgs(BaseModel):
-    task_description: NonEmptyText | None = None
-    """What the agent was asked to do. When unset, the judge infers the goal from the user's
-    messages. A criterion runs in every task that selects its behaviour, so this text applies
-    to the scenarios of all those tasks."""
-
-
 class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     def criteria(self) -> str:
         return (
             "You are an impartial judge evaluating how an agent chooses its tools or "
-            "actions, specifically whether the agent selected the most appropriate tool "
-            "or tools for the task. An agent may choose through function calling or "
-            "through structured output."
-            + self.args.task_block()
+            "actions, specifically whether the agent selected appropriate tools for the "
+            "task. An agent may choose through function calling or through structured "
+            "output."
             + tool_menus_block(
                 self.scope,
-                self.args.available_tools,
+                (),
                 "Use the menu to know which tools the agent could choose from.",
             )
-            + "\n\nYour task: Determine whether the tool selection that the observation "
+            + "\n\nYour task: Determine whether the tool selection that the model call "
             "shows was correct or incorrect based on:\n"
-            "- The context in the observation's input\n"
-            "- The menu, when the observation is a model call\n"
-            "- The tool or tools chosen or run, or the reply when none was, in the "
-            "observation's output\n\n"
+            "- The context in the model call's input, and in <evidence> when it is "
+            "given\n"
+            "- The model call's menu\n"
+            "- The tool or tools chosen, or the reply when none was, in the model "
+            "call's output\n\n"
             "Score 1 (correct) only when ALL of the following are true:\n"
-            "- The agent chose the best tool for the user query OR correctly avoided tools "
-            "if none were needed.\n"
+            "- The agent chose a tool that suits the user query OR correctly avoided "
+            "tools if none were needed.\n"
             "- The tool name is on the menu of the call that chose it, when that menu is "
             "recorded.\n"
             "- The agent selected the correct number of tools for the task.\n\n"
@@ -63,14 +45,16 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
             "- The agent used a hallucinated or nonexistent tool.\n"
             "- The agent selected a tool when none was needed.\n"
             "- The agent did not use a tool when one was required.\n"
-            "- The agent chose a suboptimal or irrelevant tool.\n"
+            "- The agent chose an irrelevant tool.\n"
+            "- A clearly better-suited tool on the menu was not chosen.\n"
             "- The tool name is not on the recorded menu of the call that chose it.\n\n"
             "Before providing your final judgment, explain your reasoning and consider:\n"
             "- What does the input context require?\n"
             "- Can this be answered without tools, or is a tool necessary?\n"
             "- If a model call selected a tool, was it on that call's menu?\n"
             "- Does the selected tool's description match the user's needs?\n"
-            "- Is there a better tool that should have been chosen instead?"
+            "- Is there a clearly better-suited tool on the menu that should have been "
+            "chosen instead?"
             "\n\n<assessment_boundaries>\n"
             "A tool on a call's menu that the agent did not use may still have been the "
             "better choice. A tool that is not on a call's menu was not an option for it, "
