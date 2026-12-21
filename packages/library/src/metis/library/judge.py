@@ -6,9 +6,9 @@ several rules calls ``judge`` once for each rule and combines the results with i
 rule (``metis.library.aggregation``).
 
 The call uses the Responses API, because it accepts files (PDF, text, Office documents and
-spreadsheets). ``render_artifact`` turns a file into the form the judge reads, so METIS does not
-extract its text. A gateway or model that rejects a file type returns an error, and the result
-is errored with that error as the reason.
+spreadsheets). ``render_artifact_detailed`` turns a file into the form the judge reads, so
+METIS does not extract its text. A gateway or model that rejects a file type returns an error,
+and the result is errored with that error as the reason.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from metis.core.trace_processing import (
     FileInput,
     Problem,
     find_fixtures,
-    render_artifact,
+    render_artifact_detailed,
     turns,
 )
 from metis.library.grader import input_budget_error
@@ -120,8 +120,9 @@ def tool_menus_block(scope: Scope, available_tools: Sequence[str], use: str) -> 
     ``<available_tools>`` block when the setting is given, and how to use them.
 
     At the ``observation`` scope the evidence is one observation, from
-    ``render_observation``, which shows a menu only when the observation is a model call. At every other scope it is a transcript with a menu before each
-    call, from ``render_session``. The setting is the description of the agent's tools
+    ``render_observation_detailed``, which shows a menu only when the observation is a model
+    call. At every other scope it is a transcript with a menu before each
+    call, from ``render_turns_brief``. The setting is the description of the agent's tools
     that the person who set up the grader gave, so the menus still decide what each call
     could choose from.
     """
@@ -183,7 +184,7 @@ async def judge_against_sources(
     not shown. A source file that cannot be read errors the run.
     """
     fixtures = [
-        render_artifact(Path(fixture.path))
+        render_artifact_detailed(Path(fixture.path))
         for fixture in find_fixtures(input)
         if fixture.path is not None
     ]
@@ -213,7 +214,7 @@ async def judge_against_sources(
                 scope.render(thing),
                 criteria,
                 context_files=files,
-                context_text=context if isinstance(context, str) else None,
+                evidence=context if isinstance(context, str) else None,
             )
         )
     return GradingOutput(results=results)
@@ -223,21 +224,35 @@ async def judge(
     grader: Grader[Any],
     llm: LLMSettings,
     label: str,
-    evidence: str | FileInput | Problem,
+    scope_item: str | FileInput | Problem,
     criteria: str,
     context_files: Sequence[FileInput] = (),
-    context_text: str | None = None,
+    evidence: str | None = None,
 ) -> GraderResult:
-    """Judge one rendered piece of the session against ``criteria`` and return its result.
+    """Judge one scope item of the session against ``criteria`` and return its result.
 
-    ``label`` is the select function's label, and becomes ``GraderResult.scope``. ``evidence``
-    is what a render function returned: text, or a file that the judge reads itself. A grader
-    whose criteria name more context sends it too: ``context_text`` goes before the evidence,
-    and each of ``context_files`` is attached after it. A ``Problem`` is errored without a
-    judge call. A reply that the criterion does not apply is skipped with the judge's reason.
+    The grader's scope decides what the scope item is, and its evidence window decides how
+    much of the rest of the session the judge sees as evidence.
+
+    - *grader*: the grader being run. Its scope, judgment form and args set the
+      instructions, the reply format and the judge model.
+    - *llm*: the client for the judge model.
+    - *label*: the select function's label for the scope item, such as ``turn:3``. It
+      becomes ``GraderResult.scope``.
+    - *scope_item*: what the judge grades, as the scope's render function returned it. It is
+      text, or a file that the judge reads itself. A ``Problem`` is errored without a judge
+      call.
+    - *criteria*: what the scope item is judged against.
+    - *context_files*: source files the user gave the target, attached after the scope item.
+      They are sources to check the scope item against, not part of any evidence window.
+    - *evidence*: the rest of the session that the judge sees but does not grade, sent
+      before the scope item. ``None`` or an empty string sends none.
+
+    A reply saying that the criterion does not apply is a skipped result with the judge's
+    reason.
     """
-    if isinstance(evidence, Problem):
-        return _errored(evidence.detail, label)
+    if isinstance(scope_item, Problem):
+        return _errored(scope_item.detail, label)
     form = JUDGMENT_FORM_DEFINITIONS[grader.judgment_form]
     judge_prompt = getattr(grader.args, "judge_prompt", None)
     criteria_block = criteria
@@ -250,10 +265,10 @@ async def judge(
         f"<output_instructions>\n{form.output_instructions}\n</output_instructions>"
     )
     content = [
-        *([{"type": "input_text", "text": context_text}] if context_text else []),
-        {"type": "input_text", "text": evidence}
-        if isinstance(evidence, str)
-        else _file_part(evidence),
+        *([{"type": "input_text", "text": evidence}] if evidence else []),
+        {"type": "input_text", "text": scope_item}
+        if isinstance(scope_item, str)
+        else _file_part(scope_item),
         *map(_file_part, context_files),
     ]
     reply = await _call(
@@ -308,7 +323,7 @@ async def _call(
             }
         },
     )
-    # A file's size has its own limit in render_artifact, so only the text is counted.
+    # A file's size has its own limit in render_artifact_detailed, so only the text is counted.
     text = [part for part in content if part["type"] == "input_text"]
     if text and (
         over_budget := input_budget_error(

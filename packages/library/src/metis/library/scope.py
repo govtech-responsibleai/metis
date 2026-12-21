@@ -19,9 +19,9 @@ from pydantic import BaseModel, Field
 
 from metis.core.trace_processing import (
     FileInput,
-    render_artifact,
-    render_observation,
-    render_session,
+    render_artifact_detailed,
+    render_observation_detailed,
+    render_turns_brief,
     select_by_artifact,
     select_by_observation,
     select_by_turn,
@@ -106,7 +106,7 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
         select=lambda input, args: select_by_turn(
             turns(input.traces), last_only=args.turn == "last"
         ),
-        render=lambda turn: render_session(turn, tool_results=True),
+        render=lambda turn: render_turns_brief(turn, tool_results=True),
     ),
     Scope.SUBSESSION: ScopeDefinition(
         instructions=(
@@ -116,7 +116,7 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
         select=lambda input, args: select_by_window(
             turns(input.traces), args.window, last_only=args.turn == "last"
         ),
-        render=lambda window: render_session(window, tool_results=True),
+        render=lambda window: render_turns_brief(window, tool_results=True),
     ),
     Scope.SESSION: ScopeDefinition(
         instructions=(
@@ -124,12 +124,12 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
             "In your reason, name the turns that support the judgment."
         ),
         select=lambda input, _: select_session(turns(input.traces)),
-        render=lambda session: render_session(session, tool_results=True),
+        render=lambda session: render_turns_brief(session, tool_results=True),
     ),
     Scope.ARTIFACT: ScopeDefinition(
         instructions=("Judge only the attached file."),
         select=lambda input, args: select_by_artifact(input, args.artifact),
-        render=render_artifact,
+        render=render_artifact_detailed,
     ),
     Scope.OBSERVATION: ScopeDefinition(
         instructions=(
@@ -138,6 +138,6 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
             "shown."
         ),
         select=lambda input, _: select_by_observation(turns(input.traces)),
-        render=render_observation,
+        render=render_observation_detailed,
     ),
 }

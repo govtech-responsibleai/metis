@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_session, turns
+from metis.core.trace_processing import Problem, render_turns_brief, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS
@@ -114,7 +114,9 @@ class UserCorrectionSupportGrader(Grader[UserCorrectionSupportArgs]):
             )
         return GradingOutput(
             results=[
-                await judge(self, llm, label, render_session(piece), self.criteria())
+                await judge(
+                    self, llm, label, render_turns_brief(piece), self.criteria()
+                )
                 for label, piece in selected.items()
             ]
         )

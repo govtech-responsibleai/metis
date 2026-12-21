@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pydantic import ValidationError
 
-from metis.core.trace_processing import render_session, turns
+from metis.core.trace_processing import render_turns_brief, turns
 from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.grader import LLMSettings
 from metis.library.graders import (
@@ -348,7 +348,7 @@ def test_the_prompt_has_the_criteria_scope_rules_and_the_rendered_evidence(
     assert "No task description is given." in system
     assert "<output_instructions>\nReturn status scored" in system
     expected = turns(gi.traces)[LAST_EVIDENCE[grader_cls]]
-    assert evidence == render_session(expected, tool_results=True)
+    assert evidence == render_turns_brief(expected, tool_results=True)
     assert "<acceptable_fallbacks>" not in system
     assert "<degradation>" not in system
 
