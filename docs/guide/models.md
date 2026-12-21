@@ -59,7 +59,9 @@ JUDGE_MODEL=judge-model-from-another-family
 
 Only the Wizard testbed (`metis-testbed`) uses an embedding model. It measures how similar two
 texts are, for the comparison with a reference Specification and for Distinctness. The Interview,
-the simulation, and the grading do not use it, so a basic setup needs no change.
+the simulation, and the grading do not use it, so a basic setup needs no change. The Distinctness
+code in the Wizard package does not call the embedding model. The testbed makes the embeddings
+and passes them to it.
 
 | Setting | Variable | When not set |
 |---|---|---|

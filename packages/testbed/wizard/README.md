@@ -212,9 +212,15 @@ Distinctness needs no human check, because code computes it.
 #### How the Vendi scores are computed
 
 The code is in `packages/wizard/src/metis/wizard/metrics/`. It takes a loaded Specification and
-the embeddings of its texts. It has no embedding model and makes no model calls. The caller
-embeds the texts and passes a mapping from each text to its vector. The caller uses the
-embedding model of the testbed, which is set in `.env` (see [Metrics](#metrics)).
+the embeddings of its texts, as a mapping from each text to its vector. It has no embedding
+model and makes no model call. It only computes with the vectors that it gets.
+
+So the embedding model belongs to the code that calls these functions. That code embeds the texts
+first and then passes the vectors. Nothing calls the functions yet. When experiment 3 runs, the
+testbed calls them, with the embedding model that is set in `.env` (see [Metrics](#metrics)). The
+testbed already embeds these texts and caches the vectors when it scores a run against a
+reference. When Wizard shows Distinctness to the user, the code that calls the functions there
+needs an embedding model too. So Wizard itself needs no embedding model now.
 
 | Module | Function | Result |
 |---|---|---|
