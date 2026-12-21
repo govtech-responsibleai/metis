@@ -30,7 +30,6 @@ The files the user gave the target            ``find_fixtures(input)``
 The tokens and cost of the turns, per model   ``usage_of(turns)``
 **2. Select what to judge**
 Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=...)``
-A recorded turn and those before it           ``select_by_window(turns, size, last_only=...)``
 The whole session (session scope)             ``select_session(turns)``
 The latest revision of a file (artifact)      ``select_by_artifact(input, name)``
 Each observation on its own (observation)     ``select_by_observation(turns)``
@@ -53,7 +52,6 @@ Each select function returns a ``dict`` from label to what the judge reads. The 
 Scope        Select                     One entry, label: value
 ===========  =========================  ======================================
 trace        ``select_by_turn``         ``"turn:3"``: that recorded turn
-subsession   ``select_by_window``       ``"turns:2-4"``: those recorded turns
 session      ``select_session``         ``"session"``: every recorded turn
 artifact     ``select_by_artifact``     ``"artifact:a.pdf"``: a path
 observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the
@@ -62,7 +60,7 @@ observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the
 
 Each scope renders its entries with one function:
 
-- *trace*, *subsession* and *session*: ``render_turns_brief``.
+- *trace* and *session*: ``render_turns_brief``.
 - *artifact*: ``render_artifact_detailed``.
 - *observation*: ``render_observation_detailed``.
 
@@ -713,25 +711,6 @@ def select_by_turn(
     return selected
 
 
-def select_by_window(
-    turns: tuple[Turn, ...], size: int | None = None, *, last_only: bool = False
-) -> dict[str, tuple[Turn, ...]] | Problem:
-    """Subsession scope: for each turn, or only the last turn, that turn and up to
-    ``size - 1`` turns just before it, labelled ``turns:A-B``.
-
-    ``size=None`` holds every turn before it, so the judge has the whole conversation so far.
-    A window near the start of the session is shorter, because fewer turns come before it.
-    A session with no turns is a ``Problem``.
-    """
-    if not turns:
-        return _NO_TURNS
-    selected: dict[str, tuple[Turn, ...]] = {}
-    for end in turns[-1:] if last_only else turns:
-        start = 0 if size is None else max(end.index + 1 - size, 0)
-        selected[f"turns:{start + 1}-{end.index + 1}"] = turns[start : end.index + 1]
-    return selected
-
-
 def select_session(turns: tuple[Turn, ...]) -> dict[str, tuple[Turn, ...]] | Problem:
     """Session scope: every turn, labelled ``session``. A session with no turns is a
     ``Problem``."""
@@ -818,7 +797,7 @@ def render_turns_brief(
     dialogue_only: bool = False,
     user_messages: bool = True,
 ) -> str | Problem:
-    """Turns as one plain-text transcript: one turn, a window, or the whole session.
+    """Turns as one plain-text transcript: one turn, several turns, or the whole session.
 
     It is ``render_observations_brief`` of every observation of every turn, so each turn
     shows everything the trace records, in the lines that function describes, and the
@@ -870,7 +849,7 @@ def render_observations_brief(
       ``GenerationObservation.offered_tools``, so the judge reads each choice next to the
       tools it was made from. It reads ``none`` for an empty menu and ``not recorded`` when
       the call records none. It is shown only when it differs from the last menu shown for
-      that agent, so a window of turns starts with the menu in force at its first call. A
+      that agent, so a run of turns starts with the menu in force at its first call. A
       ``- name: description`` line follows for each tool with a description, the first
       time that agent is offered it.
     - ``Model (agent):`` for what a model call wrote, such as reasoning or a message between

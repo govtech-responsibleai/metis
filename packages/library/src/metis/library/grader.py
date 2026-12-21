@@ -67,7 +67,8 @@ class GraderArgs(BaseModel):
 
     ``threshold`` and the taxonomy settings are the same on every grader. A taxonomy
     setting of ``None`` means the grader's first declared value, and ``Grader.__init__`` rejects
-    a value the grader does not declare. A spec author sets one only on a grader that declares
+    a value the grader does not declare. For ``evidence_window`` it is the first declared value
+    that the scope allows. A spec author sets one only on a grader that declares
     more than one value.
     """
 
@@ -83,7 +84,8 @@ class GraderArgs(BaseModel):
     )
     """How much of the rest of the session the judge sees as evidence while it grades one
     scope item, from the grader's ``taxonomy.evidence_windows``. It must also be one that
-    the scope allows, as ``ScopeDefinition.windows`` lists."""
+    the scope allows, as ``ScopeDefinition.windows`` lists. When it is unset, the grader uses
+    the first window it declares that the scope allows."""
     judgment_form: JudgmentForm | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -306,8 +308,20 @@ class Grader(abc.ABC, Generic[ArgsT]):
 
     @property
     def evidence_window(self) -> EvidenceWindow:
-        """The evidence window set for this criterion, or the grader's first declared one."""
-        return self.args.evidence_window or self._declared().evidence_windows[0]
+        """The evidence window set for this criterion, or else the grader's first declared
+        window that the scope allows.
+
+        A grader that declares the session and trace scopes can then declare ``cumulative``
+        first: the trace scope uses it, and the session scope, which allows only ``full``,
+        skips it.
+        """
+        if self.args.evidence_window is not None:
+            return self.args.evidence_window
+        declared = self._declared().evidence_windows
+        allowed = SCOPE_DEFINITIONS[self.scope].windows
+        # No declared window may suit the scope. The first one is then returned, so that
+        # __init__ rejects it with a message that names it.
+        return next((w for w in declared if w in allowed), declared[0])
 
     @property
     def judgment_form(self) -> JudgmentForm:

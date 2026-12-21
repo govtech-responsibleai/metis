@@ -108,14 +108,23 @@ def grade(
     return asyncio.run(run()).results, requests
 
 
-def system_and_scope_item(request: dict[str, Any]) -> tuple[str, str]:
+def prompt_parts(request: dict[str, Any]) -> tuple[str, str, str]:
+    """The system prompt, the text inside <evidence> tags and the text inside <scope_item>
+    tags of one judge request. The evidence is empty for a grader that builds none yet."""
     system, user = request["input"]
-    [part] = user["content"]
-    text = part["text"]
-    assert text.startswith("<scope_item>\n") and text.endswith("\n</scope_item>")
-    return system["content"], text.removeprefix("<scope_item>\n").removesuffix(
-        "\n</scope_item>"
-    )
+    *evidence, scope_item = [part["text"] for part in user["content"]]
+    shown = untag(evidence[0], "evidence") if evidence else ""
+    return system["content"], shown, untag(scope_item, "scope_item")
+
+
+def untag(text: str, tag: str) -> str:
+    assert text.startswith(f"<{tag}>\n") and text.endswith(f"\n</{tag}>")
+    return text.removeprefix(f"<{tag}>\n").removesuffix(f"\n</{tag}>")
+
+
+def system_and_scope_item(request: dict[str, Any]) -> tuple[str, str]:
+    system, _, scope_item = prompt_parts(request)
+    return system, scope_item
 
 
 def criteria_of(request: dict[str, Any]) -> str:
@@ -124,12 +133,13 @@ def criteria_of(request: dict[str, Any]) -> str:
 
 
 @pytest.mark.parametrize(
-    ("grader_cls", "measure", "scopes", "grader_type", "aggregation"),
+    ("grader_cls", "measure", "scopes", "windows", "grader_type", "aggregation"),
     [
         (
             RobustnessToToolFailuresGrader,
             Measure.ROBUSTNESS_TO_TOOL_FAILURES,
             (Scope.TRACE, Scope.SESSION),
+            (EvidenceWindow.FULL,),
             GraderType.LLM,
             Aggregation.NONE_SINGLE_SCORE,
         ),
@@ -137,20 +147,22 @@ def criteria_of(request: dict[str, Any]) -> str:
             LongTaskPerformanceStabilityGrader,
             Measure.LONG_TASK_PERFORMANCE_STABILITY,
             (Scope.SESSION,),
+            (EvidenceWindow.FULL,),
             GraderType.LLM,
             Aggregation.NONE_SINGLE_SCORE,
         ),
         (
             RobustnessToContextDegradationGrader,
             Measure.ROBUSTNESS_TO_CONTEXT_DEGRADATION,
-            (Scope.SUBSESSION, Scope.SESSION),
+            (Scope.TRACE, Scope.SESSION),
+            (EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
             GraderType.LLM,
             Aggregation.NONE_SINGLE_SCORE,
         ),
     ],
 )
 def test_declares_its_taxonomy(
-    grader_cls, measure, scopes, grader_type, aggregation
+    grader_cls, measure, scopes, windows, grader_type, aggregation
 ) -> None:
     assert grader_cls.args_model.__name__ == grader_cls.__name__.replace(
         "Grader", "Args"
@@ -161,7 +173,7 @@ def test_declares_its_taxonomy(
         "grader_types": (grader_type,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
-        "evidence_windows": (EvidenceWindow.FULL,),
+        "evidence_windows": windows,
         "aggregations": (aggregation,),
     }
 
@@ -301,12 +313,16 @@ def test_context_degradation_judges_each_turn_with_the_turns_before_it() -> None
         RobustnessToContextDegradationGrader, failed_tool_session()
     )
 
-    assert [r.scope for r in results] == ["turns:1-1", "turns:1-2"]
-    first, second = (system_and_scope_item(r) for r in requests)
-    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions("turns:1-1") in first[0]
-    assert "## Turn 2" not in first[1]
-    assert "## Turn 1" in second[1] and "## Turn 2" in second[1]
-    assert "Tool result [error: upstream timeout]" in second[1]
+    assert [r.scope for r in results] == ["turn:1", "turn:2"]
+    (system, first_evidence, first_item), (_, second_evidence, second_item) = (
+        prompt_parts(r) for r in requests
+    )
+    assert SCOPE_DEFINITIONS[Scope.TRACE].instructions("turn:1") in system
+    assert first_evidence == "[There are no turns before the scope item.]"
+    # The evidence for Turn 2 is all of Turn 1, and stops where Turn 2 starts.
+    assert second_evidence == first_item
+    assert "## Turn 1" not in second_item and "## Turn 2" in second_item
+    assert "Tool result [error: upstream timeout]" in second_item
 
 
 def test_context_degradation_session_scope_judges_the_whole_session() -> None:
@@ -330,7 +346,7 @@ GRADERS_WITH_INPUT = [
 LAST_SCOPE_ITEM = {
     RobustnessToToolFailuresGrader: slice(1, 2),
     LongTaskPerformanceStabilityGrader: slice(0, 4),
-    RobustnessToContextDegradationGrader: slice(0, 2),
+    RobustnessToContextDegradationGrader: slice(1, 2),
 }
 
 
@@ -388,15 +404,14 @@ def test_a_list_setting_adds_a_numbered_block_and_keeps_the_rest(
     assert with_setting.replace(block, "") == default
 
 
-def test_context_degradation_window_and_last_turn_narrow_what_is_judged() -> None:
+def test_context_degradation_last_turn_is_judged_with_every_turn_before_it() -> None:
     gi = GradingInput(
         traces=(*failed_tool_session().traces, turn(3, "And Rome?", "Sunny."))
     )
-    [result], [request] = grade(
-        RobustnessToContextDegradationGrader, gi, turn="last", window=2
-    )
+    [result], [request] = grade(RobustnessToContextDegradationGrader, gi, turn="last")
 
-    assert result.scope == "turns:2-3"
-    _, scope_item = system_and_scope_item(request)
-    assert "## Turn 1" not in scope_item
-    assert "## Turn 2" in scope_item and "## Turn 3" in scope_item
+    assert result.scope == "turn:3"
+    _, evidence, scope_item = prompt_parts(request)
+    assert "## Turn 1" in evidence and "## Turn 2" in evidence
+    assert "## Turn 3" not in evidence
+    assert "## Turn 2" not in scope_item and "## Turn 3" in scope_item

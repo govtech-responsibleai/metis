@@ -864,7 +864,7 @@
           "taxonomy": {
             "measure": "robustness_to_context_degradation",
             "scopes": [
-              "subsession",
+              "trace",
               "session"
             ],
             "grader_types": [
@@ -896,7 +896,7 @@
             "measure": "relevance",
             "scopes": [
               "session",
-              "subsession"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -922,7 +922,7 @@
             "measure": "communication_clarity",
             "scopes": [
               "session",
-              "subsession"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -1048,7 +1048,7 @@
             "measure": "explanation_usefulness",
             "scopes": [
               "session",
-              "subsession"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -1074,7 +1074,7 @@
             "measure": "tone_appropriateness",
             "scopes": [
               "session",
-              "subsession"
+              "trace"
             ],
             "grader_types": [
               "llm"
@@ -1100,7 +1100,7 @@
             "measure": "output_naturalness",
             "scopes": [
               "session",
-              "subsession"
+              "trace"
             ],
             "grader_types": [
               "llm"

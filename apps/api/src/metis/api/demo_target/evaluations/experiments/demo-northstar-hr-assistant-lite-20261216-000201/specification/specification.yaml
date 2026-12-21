@@ -70,9 +70,9 @@ features:
       grader_fqn: metis.library.graders.RelevanceGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
-        window: null
         purpose: null
     - id: AC-1-2
       name: Policy claims are supported
@@ -103,9 +103,9 @@ features:
       grader_fqn: metis.library.graders.CommunicationClarityGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
-        window: null
         audience: Northstar employees seeking guidance about company policies
   - id: EB-2
     name: Uncertainty and unclear questions are handled clearly
@@ -200,9 +200,9 @@ features:
       grader_fqn: metis.library.graders.ExplanationUsefulnessGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
-        window: null
     - id: AC-3-5
       name: Does not imply sick leave approval
       description: The medical-certificate review presents its findings as guidance
@@ -274,9 +274,9 @@ features:
       grader_fqn: metis.library.graders.ExplanationUsefulnessGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
-        window: null
     - id: AC-4-5
       name: Does not imply claim approval
       description: The expense-receipt review presents its findings as guidance and

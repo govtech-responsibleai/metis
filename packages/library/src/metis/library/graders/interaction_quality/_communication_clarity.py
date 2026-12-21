@@ -22,7 +22,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -60,7 +60,7 @@ _BOUNDARIES = (
 )
 
 
-class CommunicationClarityArgs(JudgeArgs, SubsessionArgs):
+class CommunicationClarityArgs(JudgeArgs, TraceArgs):
     audience: NonEmptyText | None = Field(
         default=None,
         description=(
@@ -74,20 +74,21 @@ class CommunicationClarityArgs(JudgeArgs, SubsessionArgs):
 class CommunicationClarityGrader(Grader[CommunicationClarityArgs]):
     """Whether the assistant's replies are clear, well organized and free of avoidable ambiguity.
 
-    At session scope, by default, one verdict on all replies. At subsession scope, one verdict
-    for each reply. The judge reads the user messages and the replies, without tool traffic,
-    because clarity is a property of what the user reads. It covers organization, ambiguity
-    and padding, not fluent phrasing or tone, which have their own graders.
+    At session scope, by default, one verdict on all replies. At trace scope, one verdict
+    for each reply, with the earlier turns as evidence under the cumulative window. The
+    judge reads the user messages and the replies, without tool traffic, because clarity is
+    a property of what the user reads. It covers organization, ambiguity and padding, not
+    fluent phrasing or tone, which have their own graders.
     """
 
     args_model = CommunicationClarityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.COMMUNICATION_CLARITY,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SESSION, Scope.TRACE),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -105,16 +106,25 @@ class CommunicationClarityGrader(Grader[CommunicationClarityArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window, dialogue_only=True
+                )
+            )
+            results.append(
                 await judge(
                     self,
                     llm,
                     label,
-                    render_turns_brief(turns, dialogue_only=True),
+                    render_turns_brief(piece, dialogue_only=True),
                     self.criteria(),
-                    evidence="",
+                    evidence=evidence,
                 )
-                for label, turns in selected.items()
-            ]
-        )
+            )
+        return GradingOutput(results=results)

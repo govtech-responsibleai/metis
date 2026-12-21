@@ -8,7 +8,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -25,16 +25,17 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class DemoAnswerHelpfulnessArgs(JudgeArgs, SubsessionArgs):
-    """The judge model, and the subsession settings: which recorded turns end a window, and how
-    long it is. The default ``window`` holds every recorded turn before the judged one."""
+class DemoAnswerHelpfulnessArgs(JudgeArgs, TraceArgs):
+    """The judge model, and the trace setting: judge ``each`` recorded turn, or only the
+    ``last`` one."""
 
 
 class DemoAnswerHelpfulnessGrader(Grader[DemoAnswerHelpfulnessArgs]):
     """Demo: one judged result for each recorded turn, judged with the recorded turns before it.
 
-    Shows a model-based grader that needs context: it declares the subsession scope, so each recorded
-    turn is judged with the conversation before it and never sees what came after. A recorded
+    Shows a model-based grader that needs context: it declares the trace scope with the
+    cumulative evidence window, so each recorded turn is judged with the conversation before it
+    as evidence and never sees what came after. A recorded
     turn whose reply METIS could not read is errored, unless the target itself reported an error
     on it: a missing reply is the target failing, so that turn is judged, with the error shown
     to the judge.
@@ -43,11 +44,11 @@ class DemoAnswerHelpfulnessGrader(Grader[DemoAnswerHelpfulnessArgs]):
     args_model = DemoAnswerHelpfulnessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.RELEVANCE,
-        scopes=(Scope.SUBSESSION,),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -63,11 +64,25 @@ class DemoAnswerHelpfulnessGrader(Grader[DemoAnswerHelpfulnessArgs]):
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
-                await judge(
-                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window
                 )
-                for label, thing in selected.items()
-            ]
-        )
+            )
+            results.append(
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    scope.render(piece),
+                    self.criteria(),
+                    evidence=evidence,
+                )
+            )
+        return GradingOutput(results=results)
