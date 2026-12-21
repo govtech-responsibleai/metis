@@ -926,8 +926,10 @@ def render_observations_brief(
       heading of the scope item's first section, and its later sections, such as an
       agent's ``Return``, drop out. When the scope item is every observation of a turn, the
       marker goes under the turn's heading in place of all its sections. Without a marker,
-      the transcript stops before the scope item's first section, so it shows only what
-      came before it. Under ``dialogue_only``, the marker goes where the scope item's first
+      the transcript shows what came before the scope item's first section. After that it
+      shows only the observations inside the scope item, such as a judged agent's model
+      calls and tool runs, because they ran before the output that ``<scope_item>`` shows,
+      and then it stops. Under ``dialogue_only``, the marker goes where the scope item's first
       line would be, and an observation that gives no lines starts at the first line from
       an observation that started at the same time or later.
     """
@@ -2225,6 +2227,9 @@ def _turn_sections(
     A scope item that is the whole turn gives the marker alone, under the turn's heading.
     Otherwise the marker goes under the heading of the scope item's first section, and its
     later sections drop out, since ``<scope_item>`` already holds their lines.
+
+    Without a marker, the turn gives what came before the scope item, then only the
+    sections of the observations inside it.
     """
     by_id = {observation.id: observation for observation in turn.observations}
     shown_ids = {
@@ -2233,8 +2238,16 @@ def _turn_sections(
     if judged and shown_ids and shown_ids <= judged:
         return ([marker], False) if marker is not None else ([], True)
     dialogue_id = turn.dialogue_observation.id
+    # The work inside a judged agent or span ran before the output that <scope_item>
+    # shows, so the judge needs it to see how that output came about.
+    inside = {
+        o.id
+        for o in turn.observations
+        if o.id not in judged and judged.intersection(_ancestors(o, by_id))
+    }
     parts: list[str] = []
     marked = False
+    reached = False
     grouped = False
     for section in _sections_in_order(turn, shown_ids, by_id):
         framing = section.observation.id == dialogue_id
@@ -2242,11 +2255,14 @@ def _turn_sections(
             continue
         if section.observation.id in judged:
             if marker is None:
-                return parts, True
+                reached = True
+                continue
             if marked:
                 continue
             marked = True
             lines = [marker]
+        elif reached and section.observation.id not in inside:
+            continue
         else:
             lines = _section_lines(section, turn, shown, options) or [
                 _nothing_to_show(section.observation, turn, shown_ids)
@@ -2255,7 +2271,7 @@ def _turn_sections(
             parts.append("### Observations")
             grouped = True
         parts.append("\n".join([_section_heading(section, by_id, framing), *lines]))
-    return parts, False
+    return parts, reached
 
 
 def _sections_in_order(

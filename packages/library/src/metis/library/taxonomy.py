@@ -323,7 +323,8 @@ class EvidenceWindow(StrEnum):
     SINGLE = "single"
     """No evidence: the judge sees only the scope item being graded."""
     CUMULATIVE = "cumulative"
-    """Everything in the session before the scope item being graded."""
+    """Everything in the session before the scope item being graded, and the work that ran
+    inside it, such as a judged agent's model calls and tool runs."""
     FULL = "full"
     """The entire session, regardless of which scope item is being graded."""
 

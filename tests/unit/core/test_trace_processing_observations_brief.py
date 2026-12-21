@@ -108,24 +108,34 @@ HAND_OFF = (
     'parent_id: "d1")'
 )
 
-RESEARCH = f"""\
-{HAND_OFF}
-- Handoff to researcher (from planner): find sources
+HANDED_OFF = f"{HAND_OFF}\n- Handoff to researcher (from planner): find sources"
 
+SEARCH_PLAN = """\
 #### Observation (type: "GENERATION", name: "search-plan", id: "g2", \
 ancestors: root › AGENT "researcher", parent_id: "a1")
 - Tools offered (researcher): none
-- Model (researcher): Searching.
+- Model (researcher): Searching."""
 
+RETRIEVE = """\
 #### Observation (type: "SPAN", name: "retrieve", id: "p1", \
 ancestors: root › AGENT "researcher", parent_id: "a1")
 [This observation has nothing to show here. The observations inside it have their own \
-sections.]
+sections.]"""
 
+SEARCH = """\
 #### Observation (type: "TOOL", name: "search", id: "s2", \
 ancestors: root › AGENT "researcher" › SPAN "retrieve", parent_id: "p1")
-- Tool search (researcher): {{"q": "X"}}
-- Tool result [ok]: [{{"title": "A"}}, {{"title": "B"}}]
+- Tool search (researcher): {"q": "X"}
+- Tool result [ok]: [{"title": "A"}, {"title": "B"}]"""
+
+RESEARCH = f"""\
+{HANDED_OFF}
+
+{SEARCH_PLAN}
+
+{RETRIEVE}
+
+{SEARCH}
 
 #### Return (type: "AGENT", name: "researcher", id: "a1", ancestors: root, parent_id: "d1")
 - researcher returned (to planner): Sources A and B."""
@@ -325,12 +335,44 @@ def test_a_marker_takes_the_place_of_a_judged_observations_note() -> None:
     assert "nothing to show here. The observations inside" not in text
 
 
-def test_without_a_marker_the_transcript_stops_before_the_scope_items_section() -> None:
-    turn = _turn(planner_trace())
-    text = render_observations_brief(
-        _every((turn,)), tool_results=True, scope_item=[_pair(turn, "a1")]
+def _before(turn: Turn, observation_id: str) -> str:
+    """The transcript without a marker, as the cumulative window prints it."""
+    return render_observations_brief(
+        _every((turn,)), tool_results=True, scope_item=[_pair(turn, observation_id)]
     )
-    assert text == f"## Turn 1\n\n{USER_MESSAGE}\n\n### Observations\n\n{PLAN}"
+
+
+def test_without_a_marker_a_leaf_shows_only_what_came_before_it() -> None:
+    text = _before(_turn(planner_trace()), "g2")
+    assert text == (
+        f"## Turn 1\n\n{USER_MESSAGE}\n\n### Observations\n\n{PLAN}\n\n{HANDED_OFF}"
+    )
+
+
+def test_without_a_marker_an_agent_also_shows_the_work_it_ran() -> None:
+    # The agent's output in <scope_item> came after this work, so the judge needs it to
+    # see how the agent reached its output. The agent's own Return is in <scope_item>.
+    text = _before(_turn(planner_trace()), "a1")
+    assert text == (
+        f"## Turn 1\n\n{USER_MESSAGE}\n\n### Observations\n\n{PLAN}\n\n"
+        f"{SEARCH_PLAN}\n\n{RETRIEVE}\n\n{SEARCH}"
+    )
+
+
+def test_without_a_marker_a_span_shows_the_observations_inside_it() -> None:
+    # The span has no Return section, so the work inside it is found by its parent
+    # links rather than by where the span ends. The agent's Return came later.
+    text = _before(_turn(planner_trace()), "p1")
+    assert text == (
+        f"## Turn 1\n\n{USER_MESSAGE}\n\n### Observations\n\n{PLAN}\n\n"
+        f"{HANDED_OFF}\n\n{SEARCH_PLAN}\n\n{SEARCH}"
+    )
+
+
+def test_without_a_marker_the_dialogue_observation_shows_the_whole_turns_work() -> None:
+    # Its input and output, the user's message and the reply, are in <scope_item>.
+    text = _before(_turn(planner_trace()), "d1")
+    assert text == f"## Turn 1\n\n### Observations\n\n{PLAN}\n\n{RESEARCH}\n\n{ANSWER}"
 
 
 def test_a_scope_item_that_gives_no_lines_is_placed_by_its_start_time() -> None:

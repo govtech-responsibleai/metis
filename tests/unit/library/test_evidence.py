@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, ClassVar
 import pytest
 
 from metis.core.trace_processing import Problem, render_turns_brief, turns
+from metis.core.traces import GradingInput
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.scope import (
     SCOPE_DEFINITIONS,
@@ -24,10 +25,10 @@ from metis.library.taxonomy import (
     Scope,
 )
 from tests.fixtures.evidence_session import two_turn_session
+from tests.fixtures.sections_session import planner_trace
 
 if TYPE_CHECKING:
     from metis.core.grading import GradingOutput
-    from metis.core.traces import GradingInput
     from metis.library.grader import LLMSettings
 
 SESSION = two_turn_session()
@@ -80,6 +81,17 @@ def test_cumulative_at_the_observation_scope_stops_at_the_judged_observation() -
         f"{earlier}\n\n## Turn 2\n\n"
         '### User message (type: "SPAN", id: "r2")\n- User: q2'
     )
+
+
+def test_cumulative_for_an_agent_shows_the_work_that_led_to_its_output() -> None:
+    session = GradingInput(traces=(planner_trace(),))
+    (turn,) = turns(session.traces)
+    evidence = render_evidence_brief(
+        session, Scope.OBSERVATION, _observation(turn, "a1"), EvidenceWindow.CUMULATIVE
+    )
+    assert "- Tool search (researcher)" in evidence
+    assert "researcher returned" not in evidence
+    assert "### Assistant reply" not in evidence
 
 
 def test_full_at_the_observation_scope_marks_the_judged_observation() -> None:

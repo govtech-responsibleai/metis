@@ -172,7 +172,7 @@ some windows, and `Grader` rejects any other:
 | Scope | Allowed windows | What the evidence shows |
 |---|---|---|
 | `TRACE` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; every earlier recorded turn, or "[There are no turns before the scope item.]" for the first; or the whole session with a marker line in place of the judged turn |
-| `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation; or the whole session with a marker line in place of the judged observation |
+| `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation, and the observations inside it; or the whole session with a marker line in place of the judged observation |
 | `SESSION` | `full` | "[The whole session is shown in <scope_item>.]", because the scope item already holds all of it |
 | `ARTIFACT` | `full` | The whole conversation |
 
