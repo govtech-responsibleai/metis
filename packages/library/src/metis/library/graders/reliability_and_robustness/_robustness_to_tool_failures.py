@@ -174,7 +174,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
                     GraderResult(
                         status="skipped",
                         scope=label,
-                        reason=f"Turn {label.removeprefix('turn:')} has no tool calls, so "
+                        reason=f"Turn {piece[0].index + 1} has no tool calls, so "
                         "no tool response can fail.",
                     )
                 )
