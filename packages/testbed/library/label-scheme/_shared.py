@@ -608,6 +608,32 @@ def load_sessions_from_langfuse(
     return result
 
 
+def fetch_and_save_traces(
+    session_ids: list[str],
+    out_dir: Path,
+) -> int:
+    """Fetch sessions from Langfuse and save each as ``{session_id}.json``.
+
+    Returns the number of sessions saved. Skips sessions already on disk.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    saved = 0
+    for sid in session_ids:
+        out_path = out_dir / f"{sid}.json"
+        if out_path.exists():
+            print(f"  {sid[:12]}... already saved")
+            saved += 1
+            continue
+        session = fetch_session_from_langfuse(sid)
+        if session:
+            session.save(out_path)
+            print(f"  {sid[:12]}... saved ({out_path.name})")
+            saved += 1
+        else:
+            print(f"  {sid[:12]}... not found in Langfuse")
+    return saved
+
+
 def score_to_verdict(score: float, scheme: JudgmentForm) -> str:
     """Map a numeric score back to the verdict label for the given scheme."""
     from metis.library.judgment_form import (

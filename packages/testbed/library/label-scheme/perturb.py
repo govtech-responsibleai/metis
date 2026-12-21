@@ -36,6 +36,7 @@ from _shared import (  # noqa: E402
     ADVERSARIAL_PERTURBATION_TYPES,
     ALL_PERTURBATION_TYPES,
     CORE_PERTURBATION_TYPES,
+    EXPERIMENT_DIR,
     PERTURBED_DIR,
     PerturbationType,
     get_confirmed_correct_observations,
@@ -62,33 +63,53 @@ from metis.core.trace_processing import (  # noqa: E402
 
 
 def _extract_observations(traces: tuple) -> list[dict]:
-    """Extract all tool and generation observations with position metadata."""
-    result = []
+    """Extract all observations with position metadata.
+
+    Uses ``select_by_observation`` so the IDs match those in ``sanity_check.json``
+    (which is also built from ``select_by_observation``).
+    """
+    from metis.core.trace_processing import select_by_observation
+
     all_turns = turns(traces)
-    for turn in all_turns:
-        for event in turn.events:
-            entry = {
-                "id": event.id,
-                "name": event.name,
-                "turn_index": turn.index,
-            }
-            if isinstance(event, ToolObservation):
-                entry["obs_type"] = "TOOL"
-                entry["input"] = event.input
-                entry["output"] = event.output
-            elif isinstance(event, GenerationObservation):
-                entry["obs_type"] = "GENERATION"
-                entry["input"] = event.input
-                entry["output"] = event.output
-                entry["offered_tools"] = (
-                    [t.name for t in event.offered_tools]
-                    if event.offered_tools is not None
-                    else None
-                )
-                entry["chosen_tools"] = [t.name for t in event.chosen_tools]
-            else:
-                continue
-            result.append(entry)
+    selected = select_by_observation(all_turns)
+    if not isinstance(selected, dict):
+        return []
+
+    result = []
+    for _label, (turn, obs) in selected.items():
+        if isinstance(obs, GenerationObservation):
+            result.append(
+                {
+                    "id": obs.id,
+                    "name": obs.name,
+                    "turn_index": turn.index,
+                    "obs_type": "GENERATION",
+                    "offered_tools": (
+                        [t.name for t in obs.offered_tools]
+                        if obs.offered_tools is not None
+                        else None
+                    ),
+                    "chosen_tools": [t.name for t in obs.chosen_tools],
+                }
+            )
+        elif isinstance(obs, ToolObservation):
+            result.append(
+                {
+                    "id": obs.id,
+                    "name": obs.name,
+                    "turn_index": turn.index,
+                    "obs_type": "TOOL",
+                }
+            )
+        else:
+            result.append(
+                {
+                    "id": obs.id,
+                    "name": obs.name,
+                    "turn_index": turn.index,
+                    "obs_type": obs.type or "UNKNOWN",
+                }
+            )
     return result
 
 
@@ -206,20 +227,32 @@ The result must be internally consistent — outputs must be realistic for the t
 and arguments, and the continuation must follow logically."""
 
 
-def _get_perturbation(client: OpenAI, prompt: str, model: str) -> dict:
-    response = client.chat.completions.create(
-        model=model,
-        messages=[
-            {
-                "role": "system",
-                "content": "You generate realistic perturbation test cases. Return valid JSON only.",
-            },
-            {"role": "user", "content": prompt},
-        ],
-        response_format={"type": "json_object"},
-    )
-    text = response.choices[0].message.content or "{}"
-    return json.loads(text)
+def _get_perturbation(
+    client: OpenAI, prompt: str, model: str, max_retries: int = 3
+) -> dict:
+    for attempt in range(max_retries):
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "You generate realistic perturbation test cases. Return valid JSON only.",
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                response_format={"type": "json_object"},
+            )
+            text = response.choices[0].message.content or ""
+            if not text.strip():
+                raise ValueError("Empty response from model")
+            return json.loads(text)
+        except (json.JSONDecodeError, ValueError) as exc:
+            if attempt < max_retries - 1:
+                print(f"    Retry {attempt + 1}/{max_retries}: {exc}")
+            else:
+                raise
+    return {}
 
 
 # ---------------------------------------------------------------------------
@@ -308,12 +341,17 @@ def _apply_perturbation(
 
     continuation = perturbation.get("continuation", [])
     if continuation:
+        import uuid
+
         for trace in data["traces"]:
             obs_list = trace["observations"]
             insert_idx = None
+            trace_id = trace.get("id", "")
             for i, obs in enumerate(obs_list):
                 if obs.get("id") == obs_id:
                     insert_idx = i + 1
+                    if not trace_id:
+                        trace_id = obs.get("traceId", "")
                     break
 
             if insert_idx is not None:
@@ -323,6 +361,8 @@ def _apply_perturbation(
                 for cont_obs in continuation:
                     obs_list.append(
                         {
+                            "id": uuid.uuid4().hex[:16],
+                            "traceId": trace_id,
                             "type": cont_obs.get("type", "GENERATION"),
                             "name": cont_obs.get("name", "continuation"),
                             "input": json.dumps(cont_obs.get("input", "")),
@@ -457,6 +497,11 @@ def main() -> None:
     parser.add_argument("--session", help="Process a specific session ID.")
     parser.add_argument("--dry-run", action="store_true", help="Draft without saving.")
     parser.add_argument(
+        "--generate",
+        action="store_true",
+        help="Generate all perturbations as drafts for batch review (no interactive approval).",
+    )
+    parser.add_argument(
         "--traces-dir", type=Path, required=True, help="Directory of original traces."
     )
     parser.add_argument(
@@ -507,6 +552,12 @@ def main() -> None:
     }
 
     all_manifest: list[dict] = []
+    all_drafts: list[dict] = []
+    if args.generate:
+        drafts_file = EXPERIMENT_DIR / "drafts" / "drafts.json"
+        if drafts_file.exists():
+            all_drafts = json.loads(drafts_file.read_text(encoding="utf-8"))
+            print(f"Loaded {len(all_drafts)} existing drafts")
     session_index = 0
 
     for sid, s in sorted(recommended_sessions.items()):
@@ -550,20 +601,75 @@ def main() -> None:
         )
         print(f"{'=' * 70}")
 
-        entries = _process_session(
-            sid,
-            trace_path,
-            target_obs,
-            session_ptypes,
-            client,
-            model,
-            offered_tools,
-            dry_run=args.dry_run,
-        )
-        all_manifest.extend(entries)
+        if args.generate:
+            session_data = load_trace(trace_path)
+            rendered = render_trace(session_data)
+            all_obs = _extract_observations(session_data.to_traces())
+            position = _position_label(target_obs, all_obs)
+
+            existing_draft_keys = {
+                (d["session_id"], d["perturbation_type"]) for d in all_drafts
+            }
+
+            for ptype in session_ptypes:
+                existing = PERTURBED_DIR / f"{sid}_{ptype.value}.json"
+                if existing.exists():
+                    print(f"  {ptype.value}: already applied, skipping")
+                    continue
+                if (sid, ptype.value) in existing_draft_keys:
+                    print(f"  {ptype.value}: draft exists, skipping")
+                    continue
+
+                print(f"  Generating {ptype.value}...")
+                prompt = _build_perturbation_prompt(
+                    rendered, ptype, target_obs, offered_tools
+                )
+                try:
+                    perturbation = _get_perturbation(client, prompt, model)
+                except Exception as exc:
+                    print(f"    ERROR: {exc}")
+                    continue
+
+                all_drafts.append(
+                    {
+                        "session_id": sid,
+                        "task": s["task"],
+                        "trial": s["trial"],
+                        "perturbation_type": ptype.value,
+                        "observation_id": target_obs["id"],
+                        "observation_name": target_obs["name"],
+                        "turn_index": target_obs["turn_index"],
+                        "position": position,
+                        "trace_path": str(trace_path),
+                        "perturbation": perturbation,
+                        "review": None,
+                    }
+                )
+                print(
+                    f"    -> {perturbation.get('replacement_tool_name', 'null')}"
+                    f" ({len(perturbation.get('continuation', []))} continuation obs)"
+                )
+        else:
+            entries = _process_session(
+                sid,
+                trace_path,
+                target_obs,
+                session_ptypes,
+                client,
+                model,
+                offered_tools,
+                dry_run=args.dry_run,
+            )
+            all_manifest.extend(entries)
         session_index += 1
 
-    if all_manifest and not args.dry_run:
+    if args.generate:
+        drafts_dir = EXPERIMENT_DIR / "drafts"
+        drafts_dir.mkdir(parents=True, exist_ok=True)
+        save_json(drafts_dir / "drafts.json", all_drafts)
+        print(f"\nSaved {len(all_drafts)} drafts to drafts/drafts.json")
+        print("Run `python review_perturbations.py` to review and approve.")
+    elif all_manifest and not args.dry_run:
         manifest_path = Path(__file__).parent / "perturbations.json"
         existing = []
         if manifest_path.exists():
@@ -572,12 +678,14 @@ def main() -> None:
         save_json(manifest_path, existing)
         print(f"\nSaved {len(all_manifest)} perturbations to perturbations.json")
 
-    print_perturbation_distribution(all_manifest)
+    if not args.generate:
+        print_perturbation_distribution(all_manifest)
 
-    print(
-        f"\nDone. {len(all_manifest)} perturbations "
-        f"{'drafted' if args.dry_run else 'applied'}."
+    total = len(all_drafts) if args.generate else len(all_manifest)
+    mode = "drafted for review" if args.generate else (
+        "previewed" if args.dry_run else "applied"
     )
+    print(f"\nDone. {total} perturbations {mode}.")
 
 
 if __name__ == "__main__":

@@ -224,7 +224,10 @@ class AnnotationHandler(BaseHTTPRequestHandler):
 def main() -> None:
     import argparse
 
-    from _shared import load_sessions_from_langfuse  # noqa: E402
+    from _shared import (  # noqa: E402
+        fetch_and_save_traces,
+        load_sessions_from_langfuse,
+    )
 
     parser = argparse.ArgumentParser(description="Annotation server.")
     parser.add_argument(
@@ -232,6 +235,12 @@ def main() -> None:
         type=Path,
         default=None,
         help="Directory with SessionTraces JSON files. If omitted, fetches from Langfuse.",
+    )
+    parser.add_argument(
+        "--save-traces",
+        type=Path,
+        default=None,
+        help="Save fetched Langfuse traces to this directory for offline use.",
     )
     parser.add_argument("--port", type=int, default=8080, help="Port (default 8080).")
     args = parser.parse_args()
@@ -251,6 +260,12 @@ def main() -> None:
         sys.exit(1)
 
     global _sessions_cache  # noqa: PLW0603
+
+    if args.save_traces and not args.traces_dir:
+        print(f"Fetching traces from Langfuse and saving to {args.save_traces}...")
+        saved = fetch_and_save_traces(session_ids, args.save_traces)
+        print(f"Saved {saved}/{len(session_ids)} sessions")
+        args.traces_dir = args.save_traces
 
     if args.traces_dir:
         if not args.traces_dir.is_dir():
