@@ -956,6 +956,7 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
             components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"] | components["schemas"]["CardLevel"])[];
             /** Columns */
@@ -1006,6 +1007,7 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
             components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"] | components["schemas"]["CardLevel"])[];
             /** Columns */
@@ -1271,6 +1273,25 @@ export interface components {
             type: "options";
             /** Options */
             options?: components["schemas"]["Option"][];
+        };
+        /**
+         * CardTag
+         * @description A short value beside the card title, such as the type of a Persona.
+         *
+         *     `tone` names a hue, so a door can tell tags apart without knowing what they mean. A door
+         *     that cannot draw colour shows `label` and `text` only.
+         */
+        CardTag: {
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /**
+             * Tone
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "gold" | "periwinkle";
         };
         /** CardText */
         CardText: {
@@ -3336,6 +3357,7 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
             components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"] | components["schemas"]["CardLevel"])[];
             /** Columns */
@@ -3387,6 +3409,7 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
             components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"] | components["schemas"]["CardLevel"])[];
             /** Columns */
