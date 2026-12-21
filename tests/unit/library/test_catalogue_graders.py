@@ -549,7 +549,7 @@ def test_tool_choice_passes_a_call_that_used_no_tool_only_when_it_had_a_choice()
     assert "correctly avoided tools if none were needed" not in system
 
 
-def test_tool_choice_asks_whether_the_call_had_a_choice_before_any_scoring_rule() -> None:
+def test_tool_choice_asks_about_choice_before_scoring_rules() -> None:
     """A judge that reads the scoring rules first tends to pass a call that had nothing to
     choose, such as a transcription. So the question whether there was a choice comes
     before the rules."""
