@@ -73,9 +73,10 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
     Recovery judge the particular response to a failure. This grader judges whether the
     outcome holds across the failures.
 
-    Trace scope by default: one result for each recorded turn that has a tool call. Session scope gives
-    one result for the session. A session with no tool calls is skipped without a judge call.
-    A recorded turn or session where no tool response failed is skipped, with the judge's reason.
+    Trace scope by default: one result for each recorded turn. A turn with no tool calls is
+    skipped without a judge call. Session scope gives one result for the session, and a session
+    with no tool calls is skipped without a judge call. A recorded turn or session where no tool
+    response failed is skipped, with the judge's reason.
     """
 
     args_model = RobustnessToToolFailuresArgs
@@ -156,7 +157,8 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        if not has_tool_activity(turns(input.traces)):
+        # At the trace scope, the loop below gives each turn its own skip instead.
+        if self.scope == Scope.SESSION and not has_tool_activity(turns(input.traces)):
             return GradingOutput.skipped(
                 "The session has no tool calls, so no tool response can fail."
             )

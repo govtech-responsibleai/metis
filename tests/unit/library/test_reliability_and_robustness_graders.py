@@ -252,12 +252,18 @@ def test_tool_failures_session_scope_judges_the_whole_session() -> None:
     assert "## Turn 1" in scope_item and "## Turn 2" in scope_item
 
 
-@pytest.mark.parametrize("scope", [Scope.TRACE, Scope.SESSION])
-def test_tool_failures_without_tool_calls_is_skipped_without_a_judge_call(
-    scope,
-) -> None:
+def test_tool_failures_skips_each_turn_of_a_session_without_tool_calls() -> None:
+    results, requests = grade(RobustnessToToolFailuresGrader, session_of(2))
+
+    assert [r.scope for r in results] == ["turn:1", "turn:2"]
+    assert [r.status for r in results] == ["skipped", "skipped"]
+    assert all("no tool calls" in r.reason for r in results)
+    assert requests == []
+
+
+def test_tool_failures_skips_a_session_without_tool_calls_at_the_session_scope() -> None:
     [result], requests = grade(
-        RobustnessToToolFailuresGrader, session_of(2), scope=scope
+        RobustnessToToolFailuresGrader, session_of(2), scope=Scope.SESSION
     )
 
     assert result.status == "skipped"
