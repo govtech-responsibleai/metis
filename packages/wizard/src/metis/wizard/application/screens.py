@@ -28,6 +28,7 @@ from metis.wizard.contracts.conversation import (
     CardLevel,
     CardNumberField,
     CardOptionGroup,
+    CardTag,
     CardText,
     CardUploadField,
     ChoiceRequest,
@@ -45,9 +46,10 @@ from metis.wizard.contracts.conversation import (
 from metis.wizard.domain.nodes import dependants, locate
 from metis.wizard.domain.patch import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain.permissions import TRIALS_MAX, TRIALS_MIN, InterviewStep
-from metis.wizard.domain.specification import Rating
+from metis.wizard.domain.specification import PersonaScenarioType, Rating
 
 if TYPE_CHECKING:
+    from metis.wizard.contracts.conversation import CardTagTone
     from metis.wizard.domain.specification import (
         Behaviour,
         Feature,
@@ -215,22 +217,34 @@ def _remove(
     )
 
 
-def _more_information(node: Persona | Scenario) -> list[AnyCardComponent]:
-    """Supporting detail, drawn quietly: the type, then the metadata.
+# Typical is the usual case, so it is grey. The other types get a hue, so they stand out.
+_TYPE_TONES: dict[PersonaScenarioType, CardTagTone] = {
+    PersonaScenarioType.TYPICAL: "neutral",
+    PersonaScenarioType.EDGE: "gold",
+    PersonaScenarioType.ADVERSARIAL: "periwinkle",
+}
 
-    An item with neither shows no disclosure.
-    """
-    details = [
-        *([("Type", node.type.value.capitalize())] if node.type else []),
-        *node.metadata.items(),
-    ]
-    if not details:
+
+def _type_tag(node: Persona | Scenario) -> CardTag | None:
+    """The type beside the title. An item without a type has no tag."""
+    if node.type is None:
+        return None
+    return CardTag(
+        label="Type", text=node.type.value.capitalize(), tone=_TYPE_TONES[node.type]
+    )
+
+
+def _more_information(metadata: dict[str, str]) -> list[AnyCardComponent]:
+    """Supporting detail, drawn quietly. An item with no metadata shows no disclosure."""
+    if not metadata:
         return []
     return [
         CardDetails(
             title="More information",
             muted=True,
-            components=[CardText(label=label, text=text) for label, text in details],
+            components=[
+                CardText(label=key, text=value) for key, value in metadata.items()
+            ],
         )
     ]
 
@@ -608,9 +622,10 @@ def personas_screen(specification: Specification, message: str) -> ChoiceRequest
             profile_section_id="personas",
             title=persona.name,
             show_id=False,
+            tag=_type_tag(persona),
             components=[
                 CardText(text=persona.description),
-                *_more_information(persona),
+                *_more_information(persona.metadata),
             ],
             options=[
                 _edit(persona.id, persona.name),
@@ -658,9 +673,10 @@ def scenarios_screen(specification: Specification, message: str) -> ChoiceReques
             profile_section_id="scenarios",
             title=scenario.name,
             show_id=False,
+            tag=_type_tag(scenario),
             components=[
                 CardText(text=scenario.description),
-                *_more_information(scenario),
+                *_more_information(scenario.metadata),
             ],
             options=[
                 _edit(scenario.id, scenario.name),

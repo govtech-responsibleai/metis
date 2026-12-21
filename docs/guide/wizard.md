@@ -157,6 +157,7 @@ situation a Test Case covers.
 - The Wizard writes `typical` and `edge`. It does not write `adversarial` yet.
 - The Wizard aims for about 80% `typical` and 20% `edge` in the Personas that it drafts, and
   the same in the Scenarios.
+- The type shows beside the name of each Persona and each Scenario.
 - To correct a type, edit the Persona or the Scenario and select another value in **Type**. A
   Persona or a Scenario that you add starts as `typical`.
 - The type is saved as the `type` field of the Persona or of the Scenario in
