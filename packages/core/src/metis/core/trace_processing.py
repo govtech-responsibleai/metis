@@ -871,10 +871,11 @@ def render_observations_brief(
     is not in the trace is treated as a root. ``EVALUATOR`` observations get no section,
     because they record a score about the target rather than its work.
 
-    An observation with no lines is placed before the first section that happened at the
-    same moment or later, except the start of its own ancestors, so a parent comes before its
-    children. It gets the line "[This observation has nothing to show here.]", which goes on
-    "The observations inside it have their own sections." when it holds others.
+    An observation with no lines is placed after the start of each of its ancestors, so a
+    parent comes before its children, and then before the first section that happened at
+    the same moment or later. It gets the line "[This observation has nothing to show
+    here.]", which goes on "The observations inside it have their own sections." when it
+    holds others.
 
     Under each heading, each line is a Markdown list item. A value over several lines goes
     on indented four spaces, and a tool's description is an item nested under its menu.
@@ -2263,9 +2264,10 @@ def _sections_in_order(
     """The sections of the observations in ``shown_ids``, in the order things happened.
 
     Each observation has a section where its first event falls, and a sub-agent has a
-    second one where its answer comes back. An observation with no events is placed before
-    the first section that happened at the same moment or later, except the starts of its
-    own ancestors, so a parent comes before its children. The dialogue observation's
+    second one where its answer comes back. An observation with no events is placed after
+    the start of each of its ancestors, so a parent comes before its children, and then
+    before the first section that happened at the same moment or later. The dialogue
+    observation's
     sections come first and last, around the rest.
     """
     sections: dict[tuple[str, bool], _Section] = {}
@@ -2313,15 +2315,21 @@ def _position_by_start(
     ordered: list[_Section],
     by_id: dict[str, Observation],
 ) -> int:
-    """Where a section with no events goes among ``ordered``: before the first section that
-    happened later, or at the same moment, unless that one is an ancestor's start or has no
-    events itself."""
+    """Where a section with no events goes among ``ordered``: after the start of each of its
+    ancestors, then before the first section that happened later, or at the same moment
+    unless that one has no events itself."""
     above = set(_ancestors(observation, by_id))
-    for position, section in enumerate(ordered):
-        if section.time > start:
-            return position
-        ancestor_start = section.observation.id in above and not section.returns
-        if section.time == start and section.events and not ancestor_start:
+    after_ancestors = 1 + max(
+        (
+            position
+            for position, section in enumerate(ordered)
+            if section.observation.id in above and not section.returns
+        ),
+        default=-1,
+    )
+    for position in range(after_ancestors, len(ordered)):
+        section = ordered[position]
+        if section.time > start or (section.time == start and section.events):
             return position
     return len(ordered)
 

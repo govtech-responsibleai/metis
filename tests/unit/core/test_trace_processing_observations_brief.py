@@ -188,6 +188,37 @@ def test_a_turn_with_only_the_dialogue_observation_has_no_observations_heading()
     )
 
 
+def test_a_parent_comes_first_even_after_another_section_at_the_same_moment() -> None:
+    # A TOOL of the planner and the researcher's hand-off happen at the same moment, the
+    # TOOL first. A SPAN with no lines inside the researcher starts then too.
+    observations = planner_observations()
+    researcher = observations[2]
+    lookup = observations[5].model_copy(
+        update={
+            "id": "s1",
+            "name": "lookup",
+            "parent_observation_id": "d1",
+            "start_time": researcher.start_time,
+        }
+    )
+    group = observations[4].model_copy(
+        update={"id": "x1", "name": "group", "start_time": researcher.start_time}
+    )
+    observations[2:2] = [lookup]
+    observations.append(group)
+    turn = _turn(Trace(id="t1", session_id="s", observations=tuple(observations)))
+    headings = [
+        line.split(", ancestors")[0]
+        for line in render_observations_brief(_every((turn,))).splitlines()
+        if line.startswith("#### ")
+    ]
+    assert headings[1:4] == [
+        '#### Observation (type: "TOOL", name: "lookup", id: "s1"',
+        '#### Hand-off (type: "AGENT", name: "researcher", id: "a1"',
+        '#### Observation (type: "SPAN", name: "group", id: "x1"',
+    ]
+
+
 def test_an_observation_whose_parent_is_not_in_the_trace_is_a_root() -> None:
     observations = planner_observations()
     observations[1] = observations[1].model_copy(
