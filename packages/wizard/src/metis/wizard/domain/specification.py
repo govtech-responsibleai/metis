@@ -10,6 +10,7 @@ if TYPE_CHECKING:
 import yaml
 
 from metis.core.experiment import Persona as Persona
+from metis.core.experiment import PersonaScenarioType as PersonaScenarioType
 from metis.core.experiment import Scenario as Scenario
 from metis.core.experiment import Task as Task
 from metis.core.profile import Behaviour as Behaviour

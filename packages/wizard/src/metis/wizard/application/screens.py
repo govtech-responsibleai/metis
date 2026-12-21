@@ -28,6 +28,7 @@ from metis.wizard.contracts.conversation import (
     CardLevel,
     CardNumberField,
     CardOptionGroup,
+    CardTag,
     CardText,
     CardUploadField,
     ChoiceRequest,
@@ -45,12 +46,15 @@ from metis.wizard.contracts.conversation import (
 from metis.wizard.domain.nodes import dependants, locate
 from metis.wizard.domain.patch import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain.permissions import TRIALS_MAX, TRIALS_MIN, InterviewStep
-from metis.wizard.domain.specification import Rating
+from metis.wizard.domain.specification import PersonaScenarioType, Rating
 
 if TYPE_CHECKING:
+    from metis.wizard.contracts.conversation import CardTagTone
     from metis.wizard.domain.specification import (
         Behaviour,
         Feature,
+        Persona,
+        Scenario,
         Specification,
         Task,
     )
@@ -210,6 +214,23 @@ def _remove(
         icon="trash",
         confirm=confirm,
         enabled=enabled,
+    )
+
+
+# Typical is the usual case, so it is grey. The other types get a hue, so they stand out.
+_TYPE_TONES: dict[PersonaScenarioType, CardTagTone] = {
+    PersonaScenarioType.TYPICAL: "neutral",
+    PersonaScenarioType.EDGE: "gold",
+    PersonaScenarioType.ADVERSARIAL: "periwinkle",
+}
+
+
+def _type_tag(node: Persona | Scenario) -> CardTag | None:
+    """The type beside the title. An item without a type has no tag."""
+    if node.type is None:
+        return None
+    return CardTag(
+        label="Type", text=node.type.value.capitalize(), tone=_TYPE_TONES[node.type]
     )
 
 
@@ -601,6 +622,7 @@ def personas_screen(specification: Specification, message: str) -> ChoiceRequest
             profile_section_id="personas",
             title=persona.name,
             show_id=False,
+            tag=_type_tag(persona),
             components=[
                 CardText(text=persona.description),
                 *_more_information(persona.metadata),
@@ -651,6 +673,7 @@ def scenarios_screen(specification: Specification, message: str) -> ChoiceReques
             profile_section_id="scenarios",
             title=scenario.name,
             show_id=False,
+            tag=_type_tag(scenario),
             components=[
                 CardText(text=scenario.description),
                 *_more_information(scenario.metadata),

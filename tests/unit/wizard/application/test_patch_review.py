@@ -27,6 +27,7 @@ def add(path: str, value: dict) -> StepResultPatch:
 PERSONA = {
     "name": "Sceptic",
     "description": "Doubts every answer and asks for sources.",
+    "type": "edge",
 }
 CRITERION = {
     "name": "Names the source",

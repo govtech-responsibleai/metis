@@ -57,6 +57,7 @@ import {
   Mono,
   Panel,
   SelectBox,
+  Tag,
   Tooltip,
 } from "./ui";
 import { DocumentChip } from "./Documents";
@@ -1697,6 +1698,7 @@ function CardBlock({
     (card.inactive && card.components.length > 0);
   const [open, setOpen] = useState(!card.inactive);
   const bodyId = useId();
+  const tag = card.tag ? <Tag {...card.tag} /> : null;
   return (
     <div
       data-keep-anchor={card.id}
@@ -1732,6 +1734,7 @@ function CardBlock({
                   <span className="flex min-w-0 items-baseline gap-2">
                     {id}
                     <span className="min-w-0 font-medium">{card.title}</span>
+                    {tag}
                   </span>
                 </DisclosureButton>
               ) : (
@@ -1743,6 +1746,7 @@ function CardBlock({
                   >
                     {card.title}
                   </label>
+                  {tag}
                 </div>
               )}
               <div className="flex shrink-0 items-center gap-1">

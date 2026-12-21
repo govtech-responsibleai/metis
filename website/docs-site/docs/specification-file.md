@@ -156,6 +156,7 @@ The `description` of a Criterion is the instruction for the
 | `id` | Yes | The ID that the Tasks use. |
 | `name` | Yes | The display name. |
 | `description` | Yes | For a Persona, how the user acts. For a Scenario, the situation. |
+| `type` | No | The kind of user or of situation: `typical`, `edge`, or `adversarial`. The simulated user does not see it. |
 | `metadata` | No | Extra details as names and text values, for example `role: analyst`. |
 
 ### `tasks`

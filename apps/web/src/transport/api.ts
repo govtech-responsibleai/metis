@@ -97,6 +97,7 @@ export type CardUploadField = Defaulted<
   RequiredFields<Schema["CardUploadField"], "value">,
   "muted"
 >;
+export type CardTag = Schema["CardTag"];
 export type CardDivider = Defaulted<Schema["CardDivider"], "muted">;
 export type CardLevel = Defaulted<Schema["CardLevel"], "muted" | "help">;
 export type CardDetails = Defaulted<
@@ -168,6 +169,7 @@ export type Feature = Omit<Schema["Feature"], "behaviours"> & {
 };
 export type Persona = Schema["Persona"];
 export type Scenario = Schema["Scenario"];
+export type PersonaScenarioType = Schema["PersonaScenarioType"];
 export type Task = Omit<
   Schema["Task"],
   "fixtures" | "behaviour_refs" | "num_trials"
