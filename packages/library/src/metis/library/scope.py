@@ -13,9 +13,8 @@ unit out, so a reader of the results can tell that every unit was graded.
 ``render_evidence_brief`` renders the evidence for a scope item: the rest of the session that
 ``Grader.evidence_window`` lets the judge read as background.
 
-The ``*Args`` classes here are the settings a scope reads. A grader's args model inherits the
-ones for its declared scopes, as ``SCOPE_SETTINGS`` lists, and ``Grader`` checks that they
-match. Only the artifact scope has a setting, so the other scopes have no entry there.
+``ArtifactArgs`` is the setting of the artifact scope, the only scope that has one. A grader
+that declares the artifact scope inherits it, and ``Grader`` checks that it does.
 """
 
 from __future__ import annotations
@@ -54,13 +53,6 @@ class ArtifactArgs(BaseModel):
     artifact: NonEmptyText | None = None
     """The name of the file to judge. When the target revised the file, the judge reads the
     latest version."""
-
-
-SCOPE_SETTINGS: dict[Scope, type[BaseModel]] = {
-    Scope.ARTIFACT: ArtifactArgs,
-}
-"""The settings class that a grader's args model inherits for each scope it declares. A scope
-with no settings has no entry, so a grader that declares it inherits nothing for it."""
 
 
 EVIDENCE_WINDOW_DEFINITIONS: frozenset[EvidenceWindow] = frozenset(EvidenceWindow)

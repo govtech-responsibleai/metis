@@ -89,8 +89,8 @@ example of all three:
 
 1. **An arguments model.** It validates `grader_args`. Every grader gets `threshold` from
    `GraderArgs`. A model-based grader extends `JudgeArgs`, which adds `model` and
-   `max_input_tokens`. It also inherits the settings
-   class for each scope that it supports, such as `ArtifactArgs` (see [Scopes](#scopes)).
+   `max_input_tokens`. A grader that supports the artifact scope also inherits
+   `ArtifactArgs`, which adds the `artifact` setting (see [Scopes](#scopes)).
    Unknown keys fail validation before the run starts.
 2. **A `taxonomy` declaration.** It names the one measure that the grader assesses and the
    values that it supports (see [Taxonomy](#taxonomy)).
@@ -369,8 +369,8 @@ To review an adaptation, compare `criteria()` with the linked upstream file.
 
 ## Checklist for a new grader
 
-1. Write the arguments model. Extend `JudgeArgs` and the settings class for each scope that
-   has one.
+1. Write the arguments model. Extend `JudgeArgs`, and `ArtifactArgs` if the grader supports
+   the artifact scope.
 2. Subclass `Grader[YourArgs]` and set `args_model = YourArgs`.
 3. Declare the `taxonomy`.
 4. Write `criteria()`, and use the `grade()` pattern that fits.

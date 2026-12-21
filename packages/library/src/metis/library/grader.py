@@ -37,7 +37,7 @@ from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS
 from metis.library.scope import (
     EVIDENCE_WINDOW_DEFINITIONS,
     SCOPE_DEFINITIONS,
-    SCOPE_SETTINGS,
+    ArtifactArgs,
 )
 from metis.library.taxonomy import (
     Aggregation,
@@ -284,12 +284,12 @@ class Grader(abc.ABC, Generic[ArgsT]):
         taxonomy = cls.__dict__.get("taxonomy")
         if taxonomy is None:
             return
-        for scope, settings in SCOPE_SETTINGS.items():
-            if (scope in taxonomy.scopes) != issubclass(args_model, settings):
-                raise TypeError(
-                    f"{cls.__name__}: declare scope {scope.value!r} and use "
-                    f"{settings.__name__} together, or neither."
-                )
+        # A grader that judges a file needs the setting that names the file.
+        if (Scope.ARTIFACT in taxonomy.scopes) != issubclass(args_model, ArtifactArgs):
+            raise TypeError(
+                f"{cls.__name__}: declare scope 'artifact' and use ArtifactArgs "
+                "together, or neither."
+            )
         for values, definitions in (
             (taxonomy.scopes, SCOPE_DEFINITIONS),
             (taxonomy.evidence_windows, EVIDENCE_WINDOW_DEFINITIONS),
