@@ -267,6 +267,25 @@ def main() -> None:
     _load_annotations()
     print(f"Existing annotations: {len(_annotations)}")
 
+    auto_skipped = 0
+    for sid, data in _sessions_cache.items():
+        for obs in data.get("observations", []):
+            key = f"{sid}/{obs['id']}"
+            if key in _annotations:
+                continue
+            if obs.get("relevance") == "no_tool_choice":
+                _annotations[key] = {
+                    "session_id": sid,
+                    "observation_id": obs["id"],
+                    "label": "SKIPPED",
+                    "rationale": "Auto-skipped: no tool choice decision",
+                    "auto": True,
+                }
+                auto_skipped += 1
+    if auto_skipped:
+        _save_annotations()
+        print(f"Auto-skipped {auto_skipped} irrelevant observations")
+
     server = HTTPServer(("127.0.0.1", args.port), AnnotationHandler)
     print(f"\nAnnotation server running at http://localhost:{args.port}")
     print("Press Ctrl+C to stop.\n")

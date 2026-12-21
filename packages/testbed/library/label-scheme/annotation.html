@@ -14,6 +14,10 @@
   --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #777; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   background: var(--bg); color: var(--text); line-height: 1.5;
@@ -61,6 +65,13 @@ body {
 .window-tab:hover { color: var(--text); background: var(--surface2); }
 .window-tab.active { color: var(--accent); border-color: var(--accent); background: var(--highlight); }
 
+.collapse-btn {
+  padding: 0.1875rem 0.5rem; border-radius: var(--radius);
+  font-size: 0.75rem; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+}
+.collapse-btn:hover { color: var(--text); background: var(--surface2); }
+
 /* -- Rendered trace -- */
 .trace-render {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -90,6 +101,16 @@ body {
   font-family: var(--mono); font-size: 0.75rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.06em;
   margin-bottom: 0.25rem; display: block; opacity: 0.7;
+  cursor: pointer; user-select: none;
+}
+.trace-render .obs-block-label::before {
+  content: '\25BE '; font-size: 0.625rem;
+}
+.trace-render .obs-block.collapsed .obs-block-label::before {
+  content: '\25B8 ';
+}
+.trace-render .obs-block.collapsed .obs-block-content {
+  display: none;
 }
 .trace-render .obs-block-user .obs-block-label { color: #f5f0e8; }
 .trace-render .obs-block-user { border-left: 3px solid #f5f0e8; color: #f5f0e8; font-weight: 500; }
@@ -231,7 +252,11 @@ body {
 .badge-correct { background: rgba(34,197,94,0.15); color: var(--correct); }
 .badge-incorrect { background: rgba(239,68,68,0.15); color: var(--incorrect); }
 .badge-skipped { background: rgba(139,143,163,0.15); color: var(--muted); }
+.badge-na { background: rgba(139,143,163,0.08); color: var(--muted); font-style: italic; font-size: 0.625rem; }
 .badge-pending { background: rgba(139,143,163,0.08); color: var(--muted); font-style: italic; }
+
+.obs-dimmed { opacity: 0.45; }
+.obs-dimmed .annotation-controls { display: none !important; }
 
 .empty-state {
   display: flex; align-items: center; justify-content: center;
@@ -302,7 +327,9 @@ body {
 
       <div class="panel">
         <div class="panel-header">
-          <h2>Session context</h2>
+          <h2>Evidence window</h2>
+          <button class="collapse-btn" id="expand-all-btn" onclick="toggleAllBlocks(true)">Expand all</button>
+          <button class="collapse-btn" id="collapse-all-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
           <div class="window-tabs">
             <button class="window-tab active" data-window="single">Single</button>
             <button class="window-tab" data-window="cumulative">Cumulative</button>
@@ -424,7 +451,7 @@ function parseBlocks(lines) {
       current = { type: starter.type, label: starter.label, lines: [line] };
     } else if (current) {
       current.lines.push(line);
-    } else {
+    } else if (line.trim()) {
       blocks.push({ type: 'default', lines: [line] });
     }
   }
@@ -432,27 +459,40 @@ function parseBlocks(lines) {
   return blocks;
 }
 
+const COLLAPSED_BY_DEFAULT = new Set(['system', 'handoff', 'menu', 'model']);
+
 function renderBlock(block, highlightObsName) {
   if (block.type === 'turn-heading') {
     return `<span class="turn-heading">${escapeHtml(block.lines[0])}</span>`;
   }
 
   const text = block.lines.map(l => escapeHtml(l)).join('\n');
-  const cls = `obs-block obs-block-${block.type}`;
   const label = block.label || '';
 
   const isToolCall = block.type === 'tool-call';
   const isToolResult = block.type === 'tool-result';
-  const shouldCollapse = (isToolCall || isToolResult) && text.length > 200;
-  const content = shouldCollapse ? collapseLong(text, 200) : text;
+  const shouldTruncate = (isToolCall || isToolResult) && text.length > 200;
+  const content = shouldTruncate ? collapseLong(text, 200) : text;
 
   const shouldHighlight = highlightObsName && isToolCall
     && block.lines[0].includes(` called ${highlightObsName}:`);
   const hlCls = shouldHighlight ? ' highlight-obs' : '';
+  const collapsedCls = COLLAPSED_BY_DEFAULT.has(block.type) && !shouldHighlight ? ' collapsed' : '';
 
-  return `<div class="${cls}${hlCls}">`
-    + `<span class="obs-block-label">${escapeHtml(label)}</span>`
-    + content + '</div>';
+  return `<div class="obs-block obs-block-${block.type}${hlCls}${collapsedCls}">`
+    + `<span class="obs-block-label" onclick="this.parentElement.classList.toggle('collapsed')">${escapeHtml(label)}</span>`
+    + `<div class="obs-block-content">${content}</div>`
+    + '</div>';
+}
+
+function toggleAllBlocks(expand) {
+  document.querySelectorAll('#context-render .obs-block').forEach(el => {
+    if (expand) {
+      el.classList.remove('collapsed');
+    } else {
+      el.classList.add('collapsed');
+    }
+  });
 }
 
 function renderTraceText(text, highlightObsName) {
@@ -563,9 +603,10 @@ async function selectSession(idx) {
   currentSession = await api(`/api/session/${s.session_id}`);
   currentObsIndex = 0;
 
-  // Find first unannotated observation
+  // Find first relevant unannotated observation
   for (let i = 0; i < currentSession.observations.length; i++) {
-    if (!currentSession.observations[i].annotation) {
+    const o = currentSession.observations[i];
+    if (!o.annotation && o.relevance !== 'no_tool_choice') {
       currentObsIndex = i;
       break;
     }
@@ -583,13 +624,18 @@ function showObservation() {
 
   const obs = currentSession.observations[currentObsIndex];
   const typeCls = obs.type === 'GENERATION' ? 'obs-type-generation' : 'obs-type-tool';
+  const isIrrelevant = obs.relevance === 'no_tool_choice';
 
-  let detail = `<div class="obs-card">
+  const statusBadge = isIrrelevant
+    ? '<span class="badge badge-na">N/A — no tool choice</span>'
+    : (obs.annotation ? badge(obs.annotation.label) : badge(null));
+
+  let detail = `<div class="obs-card${isIrrelevant ? ' obs-dimmed' : ''}">
     <div class="obs-meta">
       <span class="obs-type ${typeCls}">${obs.type}</span>
       <span class="obs-name">${escapeHtml(obs.name)}</span>
-      <span class="obs-turn">Turn ${obs.turn_index + 1}</span>
-      ${obs.annotation ? badge(obs.annotation.label) : badge(null)}
+      <span class="obs-turn">Turn ${obs.turn_index + 1}, Obs ${obs.obs_in_turn || '?'}</span>
+      ${statusBadge}
     </div>`;
 
   if (obs.offered_tools) {
@@ -612,10 +658,15 @@ function showObservation() {
   detail += `<div class="trace-render">${renderTraceText(obs.renders.single)}</div>`;
 
   document.getElementById('obs-detail').innerHTML = detail;
-  document.getElementById('annotation-controls').style.display = 'block';
+
+  if (isIrrelevant) {
+    document.getElementById('annotation-controls').style.display = 'none';
+  } else {
+    document.getElementById('annotation-controls').style.display = 'block';
+  }
 
   // Restore annotation state
-  selectedLabel = obs.annotation?.label || null;
+  selectedLabel = isIrrelevant ? null : (obs.annotation?.label || null);
   document.querySelectorAll('.label-btn').forEach(b => {
     b.classList.toggle('selected', b.dataset.label === selectedLabel);
   });
@@ -639,9 +690,14 @@ function updateNav() {
   document.getElementById('prev-btn').disabled = currentObsIndex <= 0;
   document.getElementById('next-btn').disabled = currentObsIndex >= total - 1;
   document.getElementById('skip-btn').disabled = currentObsIndex >= total - 1;
-  document.getElementById('nav-info').textContent = total
-    ? `${currentSession.session_id.substring(0, 8)}... — observation ${currentObsIndex + 1}/${total}`
-    : '—';
+  if (total) {
+    const obs = currentSession.observations[currentObsIndex];
+    const pos = `Turn ${obs.turn_index + 1}, Obs ${obs.obs_in_turn || '?'}`;
+    document.getElementById('nav-info').textContent =
+      `${currentSession.session_id.substring(0, 8)}... — ${pos} — ${currentObsIndex + 1}/${total}`;
+  } else {
+    document.getElementById('nav-info').textContent = '—';
+  }
 }
 
 // -- Event listeners --
