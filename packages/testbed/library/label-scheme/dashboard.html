@@ -295,18 +295,22 @@ function renderResults(analysis) {
     <table>
       <thead>
         <tr><th>Scheme</th><th>Rank %</th><th>Variance</th><th>Flip %</th>
-            <th>Alpha</th><th>Agreement</th><th>N</th></tr>
+            <th>Alpha</th><th>Kappa</th><th>Agreement</th><th>N</th></tr>
       </thead>
       <tbody>
-        ${analysis.map(m => `<tr>
+        ${analysis.map(m => {
+          const kp = m.human?.cohen_kappa_pairwise;
+          const kappa = kp ? fmt(kp.mean) : '—';
+          return `<tr>
           <td><strong>${m.scheme}</strong></td>
           <td>${fmtPct(m.rank_preservation)}</td>
           <td>${fmt(m.stability?.mean_score_variance)}</td>
           <td>${fmtPct(m.stability?.flip_rate)}</td>
           <td>${fmt(m.human?.krippendorff_alpha)}</td>
+          <td>${kappa}</td>
           <td>${fmtPct(m.human?.grader_agreement)}</td>
           <td>${m.total_cases || '—'}</td>
-        </tr>`).join('')}
+        </tr>`;}).join('')}
       </tbody>
     </table>`;
 

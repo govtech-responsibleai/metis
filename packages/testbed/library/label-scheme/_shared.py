@@ -462,12 +462,12 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
                 offered_tools = [t.name for t in obs.offered_tools]
             chosen_tools = [t.name for t in obs.chosen_tools]
 
-        if obs_type == "TOOL":
-            relevance = "tool_call"
-        elif obs_type == "GENERATION" and chosen_tools:
+        if obs_type == "GENERATION" and chosen_tools:
             relevance = "tool_call"
         elif obs_type == "GENERATION" and offered_tools:
             relevance = "no_tool_chosen"
+        elif obs_type == "TOOL":
+            relevance = "tool_execution"
         else:
             relevance = "no_tool_choice"
 

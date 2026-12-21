@@ -510,7 +510,11 @@ _VERDICT_DEFINITIONS = {
 }
 
 
-def _build_readme(scheme_order: list[str], trace_count: int) -> str:
+def _build_readme(
+    scheme_order: list[str],
+    trace_count: int,
+    num_annotators: int,
+) -> str:
     scheme_defs = ""
     for scheme in scheme_order:
         verdicts = _VERDICT_DEFINITIONS.get(scheme, {})
@@ -518,10 +522,23 @@ def _build_readme(scheme_order: list[str], trace_count: int) -> str:
         for verdict, definition in verdicts.items():
             scheme_defs += f"- **{verdict}**: {definition}\n"
 
-    est_minutes = trace_count * len(scheme_order)
+    total_judgments = trace_count * len(scheme_order)
+    est_minutes = round(total_judgments * 0.5)
     est_hours = est_minutes / 60
 
     return f"""# Annotation Kit — Label Scheme Experiment
+
+## Study design
+
+This annotation is part of a full-overlap inter-rater reliability study.
+**{num_annotators} annotators** each grade every trace — your responses are compared
+against the other annotators' and against an LLM grader to determine which label
+scheme best captures human judgment.
+
+Your data contributes to:
+- **Inter-rater reliability** (Krippendorff's alpha, Cohen's kappa) — do annotators agree?
+- **Human-grader agreement** — does the LLM grader match human consensus?
+- **Scheme comparison** — which label scheme produces the most consistent results?
 
 ## What you are evaluating
 
@@ -545,15 +562,17 @@ You will grade each trace using **{len(scheme_order)} different label schemes**
 ## How to annotate
 
 1. Open each `trace-NNN.html` file in your browser
-2. Read the observations and the cumulative session context
+2. Read the observations and the cumulative evidence window
 3. For each label scheme, decide your verdict
 4. Fill in `answer-sheet.csv` — one row per trace, one column per scheme
 5. The **confidence** column is optional: high / medium / low
 6. The **notes** column is optional: anything that influenced your decision
+7. Each trace page has a **timer** (bottom-left) — use it to track how long
+   each trace takes you. Note your total time in the notes when you finish.
 
 ## Estimated time
 
-{trace_count} traces × {len(scheme_order)} schemes ≈ {est_minutes} minutes ({est_hours:.1f} hours).
+{total_judgments} judgments ({trace_count} traces × {len(scheme_order)} schemes) at ~30 seconds each ≈ **{est_minutes} minutes ({est_hours:.1f} hours)**.
 You can split this across multiple sessions.
 
 ## When done
@@ -639,7 +658,7 @@ def main() -> None:
         zip_path = args.out_dir / f"{ann_name}.zip"
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             # README
-            readme = _build_readme(scheme_order, len(trace_map))
+            readme = _build_readme(scheme_order, len(trace_map), args.annotators)
             zf.writestr(f"{ann_name}/README.md", readme)
 
             # Answer sheet

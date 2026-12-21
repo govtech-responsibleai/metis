@@ -606,7 +606,7 @@ async function selectSession(idx) {
   // Find first relevant unannotated observation
   for (let i = 0; i < currentSession.observations.length; i++) {
     const o = currentSession.observations[i];
-    if (!o.annotation && o.relevance !== 'no_tool_choice') {
+    if (!o.annotation && o.relevance !== 'no_tool_choice' && o.relevance !== 'tool_execution') {
       currentObsIndex = i;
       break;
     }
@@ -624,10 +624,13 @@ function showObservation() {
 
   const obs = currentSession.observations[currentObsIndex];
   const typeCls = obs.type === 'GENERATION' ? 'obs-type-generation' : 'obs-type-tool';
-  const isIrrelevant = obs.relevance === 'no_tool_choice';
+  const isIrrelevant = obs.relevance === 'no_tool_choice' || obs.relevance === 'tool_execution';
 
+  const naReason = obs.relevance === 'tool_execution'
+    ? 'N/A — tool execution, not a choice'
+    : 'N/A — no tool choice';
   const statusBadge = isIrrelevant
-    ? '<span class="badge badge-na">N/A — no tool choice</span>'
+    ? `<span class="badge badge-na">${naReason}</span>`
     : (obs.annotation ? badge(obs.annotation.label) : badge(null));
 
   let detail = `<div class="obs-card${isIrrelevant ? ' obs-dimmed' : ''}">
@@ -685,19 +688,41 @@ function updateContext() {
   document.getElementById('context-render').innerHTML = renderTraceText(render, obs.name);
 }
 
-function updateNav() {
-  const total = currentSession?.observations.length || 0;
-  document.getElementById('prev-btn').disabled = currentObsIndex <= 0;
-  document.getElementById('next-btn').disabled = currentObsIndex >= total - 1;
-  document.getElementById('skip-btn').disabled = currentObsIndex >= total - 1;
-  if (total) {
-    const obs = currentSession.observations[currentObsIndex];
-    const pos = `Turn ${obs.turn_index + 1}, Obs ${obs.obs_in_turn || '?'}`;
-    document.getElementById('nav-info').textContent =
-      `${currentSession.session_id.substring(0, 8)}... — ${pos} — ${currentObsIndex + 1}/${total}`;
-  } else {
-    document.getElementById('nav-info').textContent = '—';
+function isRelevant(obs) {
+  return obs.relevance !== 'no_tool_choice' && obs.relevance !== 'tool_execution';
+}
+
+function nextRelevantIndex(from, direction) {
+  if (!currentSession) return -1;
+  const obs = currentSession.observations;
+  let i = from + direction;
+  while (i >= 0 && i < obs.length) {
+    if (isRelevant(obs[i])) return i;
+    i += direction;
   }
+  return -1;
+}
+
+function updateNav() {
+  if (!currentSession) {
+    document.getElementById('nav-info').textContent = '—';
+    return;
+  }
+  const hasPrev = nextRelevantIndex(currentObsIndex, -1) >= 0;
+  const hasNext = nextRelevantIndex(currentObsIndex, 1) >= 0;
+  document.getElementById('prev-btn').disabled = !hasPrev;
+  document.getElementById('next-btn').disabled = !hasNext;
+  document.getElementById('skip-btn').disabled = !hasNext;
+
+  const obs = currentSession.observations[currentObsIndex];
+  const relevantObs = currentSession.observations.filter(isRelevant);
+  const relevantIdx = relevantObs.findIndex(o => o.id === obs.id);
+  const pos = `Turn ${obs.turn_index + 1}, Obs ${obs.obs_in_turn || '?'}`;
+  const count = relevantIdx >= 0
+    ? `${relevantIdx + 1}/${relevantObs.length}`
+    : `${currentObsIndex + 1}/${currentSession.observations.length}`;
+  document.getElementById('nav-info').textContent =
+    `${currentSession.session_id.substring(0, 8)}... — ${pos} — ${count}`;
 }
 
 // -- Event listeners --
@@ -711,21 +736,29 @@ document.querySelectorAll('.label-btn').forEach(btn => {
   });
 });
 
-document.getElementById('save-btn').addEventListener('click', async () => {
-  if (!currentSession || !selectedLabel) return;
+async function saveCurrentAnnotation() {
+  if (!currentSession || !selectedLabel) return false;
   const obs = currentSession.observations[currentObsIndex];
+  if (obs.annotation?.label === selectedLabel
+      && obs.annotation?.rationale === document.getElementById('rationale').value) {
+    return true;
+  }
   const result = await postApi('/api/annotate', {
     session_id: currentSession.session_id,
     observation_id: obs.id,
     label: selectedLabel,
     rationale: document.getElementById('rationale').value,
   });
-
   if (result.status === 'saved') {
     obs.annotation = { label: selectedLabel, rationale: document.getElementById('rationale').value };
-    showObservation();
     loadSessions();
+    return true;
   }
+  return false;
+}
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  if (await saveCurrentAnnotation()) showObservation();
 });
 
 document.querySelectorAll('.window-tab').forEach(tab => {
@@ -737,18 +770,19 @@ document.querySelectorAll('.window-tab').forEach(tab => {
   });
 });
 
-document.getElementById('prev-btn').addEventListener('click', () => {
-  if (currentObsIndex > 0) { currentObsIndex--; showObservation(); }
+document.getElementById('prev-btn').addEventListener('click', async () => {
+  await saveCurrentAnnotation();
+  const idx = nextRelevantIndex(currentObsIndex, -1);
+  if (idx >= 0) { currentObsIndex = idx; showObservation(); }
 });
-document.getElementById('next-btn').addEventListener('click', () => {
-  if (currentObsIndex < (currentSession?.observations.length || 0) - 1) {
-    currentObsIndex++; showObservation();
-  }
+document.getElementById('next-btn').addEventListener('click', async () => {
+  await saveCurrentAnnotation();
+  const idx = nextRelevantIndex(currentObsIndex, 1);
+  if (idx >= 0) { currentObsIndex = idx; showObservation(); }
 });
-document.getElementById('skip-btn').addEventListener('click', () => {
-  if (currentObsIndex < (currentSession?.observations.length || 0) - 1) {
-    currentObsIndex++; showObservation();
-  }
+document.getElementById('skip-btn').addEventListener('click', async () => {
+  const idx = nextRelevantIndex(currentObsIndex, 1);
+  if (idx >= 0) { currentObsIndex = idx; showObservation(); }
 });
 
 // Keyboard shortcuts

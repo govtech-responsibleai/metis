@@ -208,6 +208,84 @@ def _krippendorff_alpha_nominal(
     return 1.0 - d_o / d_e
 
 
+def _cohen_kappa(ratings_a: list[str], ratings_b: list[str]) -> float | None:
+    """Cohen's kappa for two raters on the same items."""
+    if len(ratings_a) != len(ratings_b) or not ratings_a:
+        return None
+    pairs = [
+        (a, b)
+        for a, b in zip(ratings_a, ratings_b)
+        if a and b
+    ]
+    if len(pairs) < 2:
+        return None
+
+    n = len(pairs)
+    labels = sorted({v for p in pairs for v in p})
+
+    p_o = sum(1 for a, b in pairs if a == b) / n
+
+    count_a: Counter[str] = Counter(a for a, _ in pairs)
+    count_b: Counter[str] = Counter(b for _, b in pairs)
+    p_e = sum(count_a[l] * count_b[l] for l in labels) / (n * n)
+
+    if p_e == 1.0:
+        return 1.0
+    return (p_o - p_e) / (1.0 - p_e)
+
+
+def _cohen_kappa_pairwise(
+    human_annotations: dict[str, list[dict]],
+    scheme_col: str,
+    trace_ids: list[str],
+) -> dict | None:
+    """Compute Cohen's kappa for every pair of annotators.
+
+    Returns ``{"mean": float, "min": float, "max": float, "pairs": int}``
+    or None if fewer than 2 annotators.
+    """
+    all_annotators: set[str] = set()
+    for ann_list in human_annotations.values():
+        for ann in ann_list:
+            all_annotators.add(ann["annotator"])
+    annotator_list = sorted(all_annotators)
+    if len(annotator_list) < 2:
+        return None
+
+    ann_ratings: dict[str, dict[str, str]] = {}
+    for tid in trace_ids:
+        for ann in human_annotations.get(tid, []):
+            name = ann["annotator"]
+            verdict = ann.get(scheme_col, "")
+            if verdict:
+                ann_ratings.setdefault(name, {})[tid] = verdict
+
+    kappas: list[float] = []
+    for i in range(len(annotator_list)):
+        for j in range(i + 1, len(annotator_list)):
+            a_name, b_name = annotator_list[i], annotator_list[j]
+            a_map = ann_ratings.get(a_name, {})
+            b_map = ann_ratings.get(b_name, {})
+            common = [tid for tid in trace_ids if tid in a_map and tid in b_map]
+            if len(common) < 2:
+                continue
+            k = _cohen_kappa(
+                [a_map[tid] for tid in common],
+                [b_map[tid] for tid in common],
+            )
+            if k is not None:
+                kappas.append(k)
+
+    if not kappas:
+        return None
+    return {
+        "mean": round(sum(kappas) / len(kappas), 4),
+        "min": round(min(kappas), 4),
+        "max": round(max(kappas), 4),
+        "pairs": len(kappas),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Metrics computation
 # ---------------------------------------------------------------------------
@@ -229,9 +307,12 @@ def _compute_metrics(
     stability_results: dict[str, list[dict]],
     human_annotations: dict[str, list[dict]] | None,
     key_map: dict[str, dict] | None,
+    none_incorrect_sids: set[str] | None = None,
 ) -> dict:
     # -- Scores by perturbation type --
     scores_by_pt: dict[str, list[float]] = defaultdict(list)
+    none_correct_scores: list[float] = []
+    none_incorrect_scores: list[float] = []
     verdict_counts: Counter[str] = Counter()
     total = 0
 
@@ -242,6 +323,12 @@ def _compute_metrics(
             continue
         scores_by_pt[pt].append(score)
         total += 1
+
+        if pt == PerturbationType.NONE.value and none_incorrect_sids is not None:
+            if sid in none_incorrect_sids:
+                none_incorrect_scores.append(score)
+            else:
+                none_correct_scores.append(score)
         for r in result_data.get("results", []):
             if r.get("score") is not None:
                 verdict_counts[score_to_verdict(r["score"], scheme)] += 1
@@ -324,6 +411,7 @@ def _compute_metrics(
     # -- Human metrics --
     human_alpha = None
     human_grader_agreement = None
+    human_kappa_pairwise = None
 
     if human_annotations and key_map:
         scheme_col = f"verdict_{scheme.value}"
@@ -379,6 +467,10 @@ def _compute_metrics(
 
         human_grader_agreement = agree / compared if compared > 0 else None
 
+        human_kappa_pairwise = _cohen_kappa_pairwise(
+            human_annotations, scheme_col, trace_ids_ordered
+        )
+
     return {
         "scheme": scheme.value,
         "total_cases": total,
@@ -401,6 +493,21 @@ def _compute_metrics(
         "human": {
             "krippendorff_alpha": _round(human_alpha),
             "grader_agreement": _round(human_grader_agreement),
+            "cohen_kappa_pairwise": human_kappa_pairwise,
+        },
+        "none_breakdown": {
+            "all_correct_count": len(none_correct_scores),
+            "all_correct_mean": _round(
+                sum(none_correct_scores) / len(none_correct_scores)
+            )
+            if none_correct_scores
+            else None,
+            "has_incorrect_count": len(none_incorrect_scores),
+            "has_incorrect_mean": _round(
+                sum(none_incorrect_scores) / len(none_incorrect_scores)
+            )
+            if none_incorrect_scores
+            else None,
         },
     }
 
@@ -499,15 +606,43 @@ def _print_summary(all_metrics: list[dict]) -> None:
     has_human = any(m["human"]["krippendorff_alpha"] is not None for m in all_metrics)
     if has_human:
         print("\nHuman annotation metrics:\n")
-        header = f"{'Scheme':<12} {'Alpha':>7} {'Agreement':>10}"
+        header = f"{'Scheme':<12} {'Alpha':>7} {'Agreement':>10} {'Kappa(mean)':>12} {'Kappa(range)':>14}"
         print(header)
         print("-" * len(header))
         for m in all_metrics:
             h = m["human"]
+            kp = h.get("cohen_kappa_pairwise")
+            kappa_mean = _fmt(kp["mean"]) if kp else "---"
+            kappa_range = (
+                f"{_fmt(kp['min'])}–{_fmt(kp['max'])}"
+                if kp
+                else "---"
+            )
             print(
                 f"{m['scheme']:<12} "
                 f"{_fmt(h['krippendorff_alpha']):>7} "
-                f"{_fmt_pct(h['grader_agreement']):>10}"
+                f"{_fmt_pct(h['grader_agreement']):>10} "
+                f"{kappa_mean:>12} "
+                f"{kappa_range:>14}"
+            )
+
+    # NONE breakdown (incorrect observations)
+    has_none_breakdown = any(
+        m["none_breakdown"]["has_incorrect_count"] > 0 for m in all_metrics
+    )
+    if has_none_breakdown:
+        print("\nNONE session breakdown (sessions with INCORRECT observations):\n")
+        header = f"{'Scheme':<12} {'Correct(N)':>11} {'Correct(mean)':>14} {'Incorrect(N)':>13} {'Incorrect(mean)':>16}"
+        print(header)
+        print("-" * len(header))
+        for m in all_metrics:
+            nb = m["none_breakdown"]
+            print(
+                f"{m['scheme']:<12} "
+                f"{nb['all_correct_count']:>11} "
+                f"{_fmt(nb['all_correct_mean']):>14} "
+                f"{nb['has_incorrect_count']:>13} "
+                f"{_fmt(nb['has_incorrect_mean']):>16}"
             )
 
     # Verdict distributions
@@ -543,6 +678,12 @@ def main() -> None:
         default=None,
         help="Path to key.json from build_annotation_kit.py.",
     )
+    parser.add_argument(
+        "--sanity-check",
+        type=Path,
+        default=None,
+        help="Path to sanity_check.json for NONE-session INCORRECT breakdown.",
+    )
     args = parser.parse_args()
 
     trace_files = collect_trace_files(args.traces_dir)
@@ -552,6 +693,18 @@ def main() -> None:
     pt_counts = Counter(pt_map.values())
     for pt in PerturbationType:
         print(f"  {pt.value}: {pt_counts.get(pt.value, 0)}")
+
+    # Load sanity check for NONE-session breakdown
+    none_incorrect_sids: set[str] = set()
+    if args.sanity_check and args.sanity_check.exists():
+        sanity_data = json.loads(args.sanity_check.read_text(encoding="utf-8"))
+        for key, ann in sanity_data.items():
+            if ann.get("label") == "INCORRECT":
+                sid = key.split("/")[0]
+                none_incorrect_sids.add(sid)
+        print(
+            f"Sanity check: {len(none_incorrect_sids)} sessions have INCORRECT observations"
+        )
 
     # Load human annotations if provided
     human_annotations = None
@@ -573,7 +726,13 @@ def main() -> None:
             continue
 
         metrics = _compute_metrics(
-            scheme, pt_map, results, stability, human_annotations, key_map
+            scheme,
+            pt_map,
+            results,
+            stability,
+            human_annotations,
+            key_map,
+            none_incorrect_sids or None,
         )
         all_metrics.append(metrics)
         none_mean = metrics["discrimination"]["none_mean"]
