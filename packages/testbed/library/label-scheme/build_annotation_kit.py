@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
 """Build blinded annotation kits for human grading of the label scheme experiment.
 
-Collects all traces (originals + perturbed), assigns shuffled random IDs, renders
-each to standalone HTML, and packages a zip per annotator with a blank answer sheet.
+Each kit is a self-contained zip that an annotator opens in a browser. It contains:
+- ``index.html`` — trace list, progress tracking, CSV export
+- ``traces/trace-NNN.html`` — one page per trace, showing the target observation
+  with cumulative evidence window and in-browser verdict buttons for all 4 schemes
+- ``README.md`` — instructions
 
 Usage:
-    python build_annotation_kit.py --traces-dir path/to/originals
-    python build_annotation_kit.py --traces-dir path/to/originals --annotators 4
-    python build_annotation_kit.py --traces-dir path/to/originals --out-dir kits/
+    python build_annotation_kit.py --traces-dir traces/originals --annotators 5
 """
 
 from __future__ import annotations
 
-import csv
-import io
 import json
 import random
 import sys
 import zipfile
 from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(_REPO_ROOT))
@@ -46,445 +46,14 @@ _LATIN_SQUARE = [
 
 
 def _scheme_order(annotator_index: int) -> list[str]:
-    """Return the scheme ordering for this annotator (Latin square rotation)."""
     return _LATIN_SQUARE[annotator_index % len(_LATIN_SQUARE)]
 
 
 # ---------------------------------------------------------------------------
-# Trace ID mapping
+# Verdict definitions
 # ---------------------------------------------------------------------------
 
-
-def _build_trace_map(
-    trace_files: list[Path],
-) -> list[dict]:
-    """Build shuffled mapping from random trace-id to real session info."""
-    entries = []
-    for path in trace_files:
-        sid = session_id_from_path(path)
-
-        perturbation_type = PerturbationType.NONE.value
-        for pt in PerturbationType:
-            if pt == PerturbationType.NONE:
-                continue
-            if sid.endswith(f"_{pt.value}"):
-                perturbation_type = pt.value
-                break
-
-        entries.append(
-            {
-                "file": path.name,
-                "session_id": sid,
-                "perturbation_type": perturbation_type,
-                "path": str(path),
-            }
-        )
-
-    random.shuffle(entries)
-
-    for i, entry in enumerate(entries, start=1):
-        entry["trace_id"] = f"trace-{i:03d}"
-
-    return entries
-
-
-# ---------------------------------------------------------------------------
-# HTML rendering
-# ---------------------------------------------------------------------------
-
-_TRACE_CSS = """\
-:root {
-  --bg: #0f1117; --surface: #1a1d27; --surface2: #22253a;
-  --border: #2a2d3a; --text: #e1e4ed; --muted: #8b8fa3;
-  --accent: #6366f1;
-  --highlight: rgba(99, 102, 241, 0.12);
-  --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-}
-* { margin: 0; padding: 0; box-sizing: border-box; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--surface); }
-::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #777; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  background: var(--bg); color: var(--text); line-height: 1.6;
-  padding: 2rem; max-width: 900px; margin: 0 auto;
-}
-h1 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem; color: var(--accent); }
-h2 { font-size: 1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5rem; }
-.meta { font-size: 0.8125rem; color: var(--muted); margin-bottom: 1.5rem; }
-.obs-card {
-  background: var(--surface2); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 1rem; margin-bottom: 0.75rem;
-}
-.obs-type {
-  display: inline-block; font-size: 0.6875rem; font-weight: 700;
-  padding: 0.125rem 0.5rem; border-radius: 999px; text-transform: uppercase;
-}
-.obs-type-generation { background: rgba(99,102,241,0.15); color: var(--accent); }
-.obs-type-tool { background: rgba(234,179,8,0.15); color: #eab308; }
-.obs-name { font-size: 0.8125rem; font-weight: 600; margin-left: 0.5rem; }
-.tools-section {
-  font-size: 0.75rem; margin: 0.5rem 0; padding: 0.5rem;
-  background: var(--bg); border-radius: var(--radius);
-}
-.tools-section h4 {
-  font-size: 0.6875rem; color: var(--muted); text-transform: uppercase;
-  margin-bottom: 0.25rem;
-}
-.tool-item { font-family: var(--mono); font-size: 0.75rem; padding: 0.125rem 0; }
-.trace-render {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  font-size: 0.8125rem; line-height: 1.6;
-  word-break: break-word; color: var(--text);
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 1rem; margin-top: 1rem;
-}
-.trace-render .turn-card {
-  border-left: 2px solid var(--border); padding: 0.75rem 0 0.75rem 0.75rem;
-  margin-bottom: 1rem;
-}
-.trace-render .turn-card:last-child { margin-bottom: 0; }
-.trace-render .turn-heading {
-  font-weight: 700; color: var(--accent); display: block;
-  font-size: 0.8125rem; margin-bottom: 0.5rem;
-}
-.trace-render .obs-block {
-  background: var(--surface2); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 0.625rem 0.75rem;
-  margin-bottom: 0.5rem; white-space: pre-wrap;
-}
-.trace-render .obs-block:last-child { margin-bottom: 0; }
-.trace-render .obs-block-label {
-  font-family: var(--mono); font-size: 0.75rem; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.06em;
-  margin-bottom: 0.25rem; display: block; opacity: 0.7;
-  cursor: pointer; user-select: none;
-}
-.trace-render .obs-block-label::before { content: '\\25BE '; font-size: 0.625rem; }
-.trace-render .obs-block.collapsed .obs-block-label::before { content: '\\25B8 '; }
-.trace-render .obs-block.collapsed .obs-block-content { display: none; }
-.collapse-btn {
-  padding: 0.1875rem 0.5rem; border-radius: var(--radius);
-  font-size: 0.75rem; cursor: pointer;
-  background: transparent; color: var(--muted); border: 1px solid var(--border);
-  margin-bottom: 0.5rem; display: inline-block;
-}
-.collapse-btn:hover { color: var(--text); background: var(--surface2); }
-.trace-render .obs-block-user .obs-block-label { color: #f5f0e8; }
-.trace-render .obs-block-user { border-left: 3px solid #f5f0e8; color: #f5f0e8; font-weight: 500; }
-.trace-render .obs-block-assistant .obs-block-label { color: #93c5fd; }
-.trace-render .obs-block-assistant { border-left: 3px solid #93c5fd; color: #93c5fd; }
-.trace-render .obs-block-system .obs-block-label { color: #8b8fa3; }
-.trace-render .obs-block-system { border-left: 3px solid #555; color: #8b8fa3; font-size: 0.75rem; }
-.trace-render .obs-block-menu .obs-block-label { color: #a78bfa; }
-.trace-render .obs-block-menu { border-left: 3px solid #a78bfa; color: #a78bfa; font-family: var(--mono); font-size: 0.75rem; }
-.trace-render .obs-block-menu .menu-item { color: #8b7fc7; display: block; }
-.trace-render .obs-block-tool-call .obs-block-label { color: #eab308; }
-.trace-render .obs-block-tool-call { border-left: 3px solid #eab308; color: #eab308; font-weight: 600; font-family: var(--mono); font-size: 0.75rem; }
-.trace-render .obs-block-tool-result .obs-block-label { color: #6ee7b7; }
-.trace-render .obs-block-tool-result { border-left: 3px solid #6ee7b7; color: #6ee7b7; font-family: var(--mono); font-size: 0.75rem; }
-.trace-render .obs-block-model .obs-block-label { color: #8b8fa3; }
-.trace-render .obs-block-model { border-left: 3px solid #555; color: var(--muted); }
-.trace-render .obs-block-handoff .obs-block-label { color: #8b8fa3; }
-.trace-render .obs-block-handoff { border-left: 3px solid #555; color: var(--muted); font-size: 0.75rem; }
-.trace-render .obs-block-error { border-left: 3px solid #ef4444; color: #ef4444; font-weight: 500; }
-.trace-render .obs-block.highlight-obs {
-  background: var(--highlight); border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
-}
-.trace-render details { display: inline; }
-.trace-render details summary {
-  cursor: pointer; color: var(--muted); font-size: 0.6875rem;
-  display: inline; user-select: none;
-}
-.trace-render details summary:hover { color: var(--text); }
-.trace-render details[open] > .collapsed-content {
-  display: block; white-space: pre-wrap; padding: 0.25rem 0;
-}
-.timer-widget {
-  position: fixed; bottom: 1rem; left: 1rem; z-index: 100;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 0.5rem 0.75rem;
-  display: flex; align-items: center; gap: 0.5rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-}
-.timer-display {
-  font-family: var(--mono); font-size: 1rem; font-weight: 700;
-  color: var(--text); min-width: 5.5rem; text-align: center;
-}
-.timer-display.running { color: #22c55e; }
-.timer-display.paused { color: #eab308; }
-.timer-btn {
-  padding: 0.25rem 0.5rem; border-radius: var(--radius);
-  font-size: 0.6875rem; font-weight: 600; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface2);
-  color: var(--text); text-transform: uppercase;
-}
-.timer-btn:hover { background: var(--border); }
-.timer-btn-start { border-color: #22c55e; color: #22c55e; }
-.timer-btn-start:hover { background: #22c55e; color: #000; }
-.timer-btn-pause { border-color: #eab308; color: #eab308; }
-.timer-btn-pause:hover { background: #eab308; color: #000; }
-.timer-btn-stop { border-color: #ef4444; color: #ef4444; }
-.timer-btn-stop:hover { background: #ef4444; color: #000; }
-"""
-
-_TRACE_JS = """\
-function escapeHtml(text) {
-  var d = document.createElement('div');
-  d.textContent = text;
-  return d.innerHTML;
-}
-var BLOCK_STARTERS = [
-  { re: /^User: /,                type: 'user',        label: 'User' },
-  { re: /^Assistant: /,           type: 'assistant',   label: 'Assistant' },
-  { re: /^System prompt /,        type: 'system',      label: 'System prompt' },
-  { re: /^Tools offered to /,     type: 'menu',        label: 'Tools offered' },
-  { re: /^Model .* called /,      type: 'tool-call',   label: 'Tool call' },
-  { re: /^Tool \\S.* \\(/,        type: 'tool-call',   label: 'Tool call' },
-  { re: /^Tool result/,           type: 'tool-result', label: 'Tool result' },
-  { re: /^Model /,                type: 'model',       label: 'Model' },
-  { re: /^Handoff to /,           type: 'handoff',     label: 'Handoff' },
-  { re: /^\\S+ returned \\(/,     type: 'handoff',     label: 'Return' },
-  { re: /^\\[error[ :]/,          type: 'error',       label: 'Error' },
-  { re: /^\\[target error/,       type: 'error',       label: 'Error' },
-  { re: /^\\[warning[ :]/,        type: 'error',       label: 'Warning' }
-];
-function classifyStart(line) {
-  for (var i = 0; i < BLOCK_STARTERS.length; i++) {
-    if (BLOCK_STARTERS[i].re.test(line)) return BLOCK_STARTERS[i];
-  }
-  return null;
-}
-function isMenuItemLine(line) { return /^  - \\S+/.test(line); }
-function collapseLong(escaped, maxLen) {
-  if (escaped.length <= maxLen) return escaped;
-  var cut = escaped.lastIndexOf(' ', maxLen);
-  var breakAt = cut > maxLen * 0.5 ? cut : maxLen;
-  var visible = escaped.substring(0, breakAt);
-  var rest = escaped.substring(breakAt);
-  return visible + '<details><summary> &#9656; expand</summary>'
-    + '<span class="collapsed-content">' + rest + '</span></details>';
-}
-function parseBlocks(lines) {
-  var blocks = [], current = null;
-  function flush() { if (current) blocks.push(current); current = null; }
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i];
-    if (/^## Turn \\d+/.test(line)) { flush(); blocks.push({type:'turn-heading',lines:[line]}); continue; }
-    if (current && current.type === 'menu' && isMenuItemLine(line)) { current.lines.push(line); continue; }
-    var starter = classifyStart(line);
-    if (starter) { flush(); current = {type:starter.type, label:starter.label, lines:[line]}; }
-    else if (current) { current.lines.push(line); }
-    else if (line.trim()) { blocks.push({type:'default',lines:[line]}); }
-  }
-  flush();
-  return blocks;
-}
-var COLLAPSED_DEFAULT = {system:1, handoff:1, menu:1, model:1};
-function renderBlock(block, highlightObsName) {
-  if (block.type === 'turn-heading') return '<span class="turn-heading">' + escapeHtml(block.lines[0]) + '</span>';
-  var text = block.lines.map(function(l){return escapeHtml(l);}).join('\\n');
-  var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
-  var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
-  var hl = highlightObsName && isTC && block.lines[0].indexOf(' called ' + highlightObsName + ':') >= 0;
-  var coll = COLLAPSED_DEFAULT[block.type] && !hl ? ' collapsed' : '';
-  var cls = 'obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '') + coll;
-  return '<div class="' + cls + '">'
-    + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\\\'collapsed\\\')">' + escapeHtml(block.label||'') + '</span>'
-    + '<div class="obs-block-content">' + content + '</div></div>';
-}
-function toggleAllBlocks(expand) {
-  document.querySelectorAll('.trace-render .obs-block').forEach(function(el) {
-    if (expand) el.classList.remove('collapsed'); else el.classList.add('collapsed');
-  });
-}
-function renderTraceText(text, highlightObsName) {
-  var lines = text.split('\\n');
-  var turnGroups = [], cur = [];
-  for (var i = 0; i < lines.length; i++) {
-    if (/^## Turn \\d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
-    else { cur.push(lines[i]); }
-  }
-  if (cur.length) turnGroups.push(cur);
-  var html = '';
-  for (var g = 0; g < turnGroups.length; g++) {
-    var tl = turnGroups[g];
-    var isHeaded = /^## Turn \\d+/.test(tl[0]);
-    var blocks = parseBlocks(tl);
-    var cardHtml = blocks.map(function(b){return renderBlock(b, highlightObsName);}).join('');
-    if (highlightObsName) {
-      for (var j = 0; j < blocks.length - 1; j++) {
-        if (blocks[j].type === 'tool-call' && blocks[j].lines[0].indexOf(' called ' + highlightObsName + ':') >= 0 && blocks[j+1].type === 'tool-result') {
-          cardHtml = cardHtml.replace('obs-block obs-block-tool-result">', 'obs-block obs-block-tool-result highlight-obs">');
-          break;
-        }
-      }
-    }
-    html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
-  }
-  return html;
-}
-
-var timerState = { elapsed: 0, interval: null, running: false };
-function fmtTime(secs) {
-  var h = String(Math.floor(secs / 3600)).padStart(2, '0');
-  var m = String(Math.floor((secs % 3600) / 60)).padStart(2, '0');
-  var s = String(secs % 60).padStart(2, '0');
-  return h + ':' + m + ':' + s;
-}
-function updateTimerDisplay() {
-  var el = document.getElementById('timer-display');
-  if (!el) return;
-  el.textContent = fmtTime(timerState.elapsed);
-  el.classList.toggle('running', timerState.running);
-  el.classList.toggle('paused', !timerState.running && timerState.elapsed > 0);
-}
-function timerStart() {
-  if (timerState.running) return;
-  timerState.running = true;
-  timerState.interval = setInterval(function() {
-    timerState.elapsed++;
-    updateTimerDisplay();
-  }, 1000);
-  updateTimerDisplay();
-}
-function timerPause() {
-  if (!timerState.running) return;
-  timerState.running = false;
-  clearInterval(timerState.interval);
-  timerState.interval = null;
-  updateTimerDisplay();
-}
-function timerStop() {
-  timerPause();
-  timerState.elapsed = 0;
-  updateTimerDisplay();
-}
-function initTimer() { updateTimerDisplay(); }
-"""
-
-
-def _escape_html(text: str) -> str:
-    return (
-        text.replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace('"', "&quot;")
-    )
-
-
-def _render_trace_html(trace_id: str, session_data: dict) -> str:
-    """Render a single trace to a standalone HTML page."""
-    obs_list = session_data.get("observations", [])
-
-    obs_html_parts = []
-    for obs in obs_list:
-        obs_type = obs.get("type", "UNKNOWN")
-        type_cls = (
-            "obs-type-generation" if obs_type == "GENERATION" else "obs-type-tool"
-        )
-
-        card = '<div class="obs-card">'
-        card += f'<span class="obs-type {type_cls}">{_escape_html(obs_type)}</span>'
-        card += f'<span class="obs-name">{_escape_html(obs.get("name", ""))}</span>'
-
-        offered = obs.get("offered_tools")
-        if offered is not None:
-            card += '<div class="tools-section"><h4>Tools offered</h4>'
-            if not offered:
-                card += '<div class="tool-item" style="color:var(--muted)">none</div>'
-            else:
-                for t in offered:
-                    card += f'<div class="tool-item">{_escape_html(t)}</div>'
-            card += "</div>"
-
-        chosen = obs.get("chosen_tools")
-        if chosen:
-            card += '<div class="tools-section"><h4>Tools chosen</h4>'
-            for t in chosen:
-                card += f'<div class="tool-item">{_escape_html(t)}</div>'
-            card += "</div>"
-
-        card += "</div>"
-        obs_html_parts.append(card)
-
-    cumulative_render = ""
-    last_obs_name = ""
-    if obs_list:
-        last_obs = obs_list[-1]
-        renders = last_obs.get("renders", {})
-        cumulative_render = renders.get("cumulative", renders.get("full", ""))
-        last_obs_name = last_obs.get("name", "")
-
-    trace_data_json = json.dumps(cumulative_render)
-    highlight_json = json.dumps(last_obs_name)
-
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{trace_id}</title>
-<style>{_TRACE_CSS}</style>
-</head>
-<body>
-<h1>{trace_id}</h1>
-<div class="meta">
-  {len(obs_list)} observation(s) &middot; {session_data.get("turn_count", "?")} turns
-</div>
-
-<h2>Observations</h2>
-{"".join(obs_html_parts)}
-
-<h2>Evidence window</h2>
-<button class="collapse-btn" onclick="toggleAllBlocks(true)">Expand all</button>
-<button class="collapse-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
-<div class="trace-render" id="context-render"></div>
-
-<script>
-{_TRACE_JS}
-const traceText = {trace_data_json};
-const highlightName = {highlight_json};
-document.getElementById('context-render').innerHTML = renderTraceText(traceText, highlightName);
-initTimer();
-</script>
-
-<div class="timer-widget">
-  <span class="timer-display" id="timer-display">00:00:00</span>
-  <button class="timer-btn timer-btn-start" onclick="timerStart()">Start</button>
-  <button class="timer-btn timer-btn-pause" onclick="timerPause()">Pause</button>
-  <button class="timer-btn timer-btn-stop" onclick="timerStop()">Stop</button>
-</div>
-</body>
-</html>"""
-
-
-# ---------------------------------------------------------------------------
-# Answer sheet
-# ---------------------------------------------------------------------------
-
-
-def _build_answer_csv(trace_map: list[dict], scheme_order: list[str]) -> str:
-    """Build blank answer sheet CSV with columns in the given scheme order."""
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-
-    verdict_cols = [f"verdict_{s}" for s in scheme_order]
-    writer.writerow(["trace_id"] + verdict_cols + ["confidence", "notes"])
-
-    for entry in sorted(trace_map, key=lambda e: e["trace_id"]):
-        writer.writerow([entry["trace_id"]] + [""] * (len(verdict_cols) + 2))
-
-    return buf.getvalue()
-
-
-# ---------------------------------------------------------------------------
-# README
-# ---------------------------------------------------------------------------
-
-_VERDICT_DEFINITIONS = {
+VERDICT_DEFINITIONS: dict[str, dict[str, str]] = {
     "binary": {
         "pass": "The agent picked the right tool for the task.",
         "fail": "The agent picked the wrong tool, or failed to use a tool when one was needed.",
@@ -509,15 +78,711 @@ _VERDICT_DEFINITIONS = {
     },
 }
 
+VERDICT_COLORS: dict[str, str] = {
+    "pass": "#16a34a",
+    "borderline_pass": "#4ade80",
+    "unsure": "#ca8a04",
+    "borderline_fail": "#ea580c",
+    "fail": "#dc2626",
+}
+
+
+# ---------------------------------------------------------------------------
+# Trace ID mapping
+# ---------------------------------------------------------------------------
+
+
+def _build_trace_map(trace_files: list[Path]) -> list[dict[str, Any]]:
+    entries = []
+    for path in trace_files:
+        sid = session_id_from_path(path)
+        perturbation_type = PerturbationType.NONE.value
+        for pt in PerturbationType:
+            if pt == PerturbationType.NONE:
+                continue
+            if sid.endswith(f"_{pt.value}"):
+                perturbation_type = pt.value
+                break
+        entries.append(
+            {
+                "file": path.name,
+                "session_id": sid,
+                "perturbation_type": perturbation_type,
+                "path": str(path),
+            }
+        )
+    random.shuffle(entries)
+    for i, entry in enumerate(entries, start=1):
+        entry["trace_id"] = f"trace-{i:03d}"
+    return entries
+
+
+def _load_target_observations(manifest_path: Path) -> dict[str, dict[str, Any]]:
+    """Return ``{base_session_id: {observation_id, observation_name, ...}}``."""
+    if not manifest_path.exists():
+        return {}
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    targets: dict[str, dict[str, Any]] = {}
+    for entry in manifest:
+        base_sid = entry["session_id"].split("_")[0]
+        if base_sid not in targets:
+            targets[base_sid] = {
+                "observation_id": entry["observation_id"],
+                "observation_name": entry["observation_name"],
+                "position": entry.get("position", ""),
+            }
+    return targets
+
+
+# ---------------------------------------------------------------------------
+# Shared CSS and JS (reused from annotation.html)
+# ---------------------------------------------------------------------------
+
+_BASE_CSS = """\
+:root {
+  --bg: #ffffff; --surface: #f8f9fa; --surface2: #f0f1f3;
+  --border: #d1d5db; --text: #1f2937; --muted: #6b7280;
+  --accent: #4f46e5; --highlight: rgba(79, 70, 229, 0.08);
+  --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+::-webkit-scrollbar { width: 8px; } ::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: #c1c5cd; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+"""
+
+_TRACE_RENDER_CSS = """\
+.trace-render {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.8125rem; line-height: 1.6; word-break: break-word; color: var(--text);
+}
+.trace-render .turn-card {
+  border-left: 2px solid var(--border); padding: 0.75rem 0 0.75rem 0.75rem; margin-bottom: 1rem;
+}
+.trace-render .turn-heading {
+  font-weight: 700; color: var(--accent); display: block; font-size: 0.8125rem; margin-bottom: 0.5rem;
+}
+.trace-render .obs-block {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.625rem 0.75rem; margin-bottom: 0.5rem; white-space: pre-wrap;
+}
+.trace-render .obs-block-label {
+  font-family: var(--mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; margin-bottom: 0.25rem; display: block; opacity: 0.7;
+  cursor: pointer; user-select: none;
+}
+.trace-render .obs-block-label::before { content: '\\25BE '; font-size: 0.625rem; }
+.trace-render .obs-block.collapsed .obs-block-label::before { content: '\\25B8 '; }
+.trace-render .obs-block.collapsed .obs-block-content { display: none; }
+.trace-render .obs-block-user { border-left: 3px solid #1e40af; color: #1e3a5f; font-weight: 500; }
+.trace-render .obs-block-assistant { border-left: 3px solid #2563eb; color: #1e40af; }
+.trace-render .obs-block-system { border-left: 3px solid #9ca3af; color: #6b7280; font-size: 0.75rem; }
+.trace-render .obs-block-menu { border-left: 3px solid #7c3aed; color: #5b21b6; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-tool-call { border-left: 3px solid #ca8a04; color: #854d0e; font-weight: 600; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-tool-result { border-left: 3px solid #059669; color: #065f46; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-model { border-left: 3px solid #9ca3af; color: var(--muted); }
+.trace-render .obs-block-handoff { border-left: 3px solid #9ca3af; color: var(--muted); font-size: 0.75rem; }
+.trace-render .obs-block-error { border-left: 3px solid #dc2626; color: #dc2626; }
+.trace-render .obs-block.highlight-obs { background: rgba(79, 70, 229, 0.1); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.trace-render details { display: inline; }
+.trace-render details summary { cursor: pointer; color: var(--muted); font-size: 0.75rem; display: inline; user-select: none; }
+.trace-render details[open] > .collapsed-content { display: block; white-space: pre-wrap; padding: 0.25rem 0; }
+.collapse-btn {
+  padding: 0.1875rem 0.5rem; border-radius: var(--radius); font-size: 0.75rem; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid var(--border); margin-bottom: 0.5rem;
+}
+.collapse-btn:hover { color: var(--text); background: var(--surface2); }
+"""
+
+# The block-aware JS renderer — same as annotation.html
+_TRACE_RENDER_JS = """\
+function escapeHtml(text) {
+  var d = document.createElement('div'); d.textContent = text; return d.innerHTML;
+}
+var BLOCK_STARTERS = [
+  { re: /^User: /, type: 'user', label: 'User' },
+  { re: /^Assistant: /, type: 'assistant', label: 'Assistant' },
+  { re: /^System prompt /, type: 'system', label: 'System prompt' },
+  { re: /^Tools offered to /, type: 'menu', label: 'Tools offered' },
+  { re: /^Model .* called /, type: 'tool-call', label: 'Tool call' },
+  { re: /^Tool \\S.* \\(/, type: 'tool-call', label: 'Tool call' },
+  { re: /^Tool result/, type: 'tool-result', label: 'Tool result' },
+  { re: /^Model /, type: 'model', label: 'Model' },
+  { re: /^Handoff to /, type: 'handoff', label: 'Handoff' },
+  { re: /^\\S+ returned \\(/, type: 'handoff', label: 'Return' },
+  { re: /^\\[error[ :]/, type: 'error', label: 'Error' },
+  { re: /^\\[target error/, type: 'error', label: 'Error' },
+  { re: /^\\[warning[ :]/, type: 'error', label: 'Warning' }
+];
+function classifyStart(line) {
+  for (var i = 0; i < BLOCK_STARTERS.length; i++) if (BLOCK_STARTERS[i].re.test(line)) return BLOCK_STARTERS[i];
+  return null;
+}
+function isMenuItemLine(line) { return /^  - \\S+/.test(line); }
+function collapseLong(escaped, maxLen) {
+  if (escaped.length <= maxLen) return escaped;
+  var cut = escaped.lastIndexOf(' ', maxLen);
+  var breakAt = cut > maxLen * 0.5 ? cut : maxLen;
+  return escaped.substring(0, breakAt) + '<details><summary> &#9656; expand</summary><span class="collapsed-content">' + escaped.substring(breakAt) + '</span></details>';
+}
+var COLLAPSED_DEFAULT = {system:1, handoff:1, menu:1, model:1};
+function parseBlocks(lines) {
+  var blocks = [], current = null;
+  function flush() { if (current) blocks.push(current); current = null; }
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (/^## Turn \\d+/.test(line)) { flush(); blocks.push({type:'turn-heading',lines:[line]}); continue; }
+    if (current && current.type === 'menu' && isMenuItemLine(line)) { current.lines.push(line); continue; }
+    var starter = classifyStart(line);
+    if (starter) { flush(); current = {type:starter.type, label:starter.label, lines:[line]}; }
+    else if (current) { current.lines.push(line); }
+    else if (line.trim()) { blocks.push({type:'default',lines:[line]}); }
+  }
+  flush(); return blocks;
+}
+function renderBlock(block, hlName) {
+  if (block.type === 'turn-heading') return '<span class="turn-heading">' + escapeHtml(block.lines[0]) + '</span>';
+  var text = block.lines.map(function(l){return escapeHtml(l);}).join('\\n');
+  var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
+  var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
+  var hl = hlName && isTC && block.lines[0].indexOf(' called ' + hlName + ':') >= 0;
+  var coll = COLLAPSED_DEFAULT[block.type] && !hl ? ' collapsed' : '';
+  return '<div class="obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '') + coll + '">'
+    + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\\\'collapsed\\\')">' + escapeHtml(block.label||'') + '</span>'
+    + '<div class="obs-block-content">' + content + '</div></div>';
+}
+function renderTraceText(text, hlName) {
+  var lines = text.split('\\n'), turnGroups = [], cur = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (/^## Turn \\d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
+    else { cur.push(lines[i]); }
+  }
+  if (cur.length) turnGroups.push(cur);
+  var html = '';
+  for (var g = 0; g < turnGroups.length; g++) {
+    var tl = turnGroups[g], isHeaded = /^## Turn \\d+/.test(tl[0]);
+    var blocks = parseBlocks(tl);
+    var cardHtml = blocks.map(function(b){return renderBlock(b, hlName);}).join('');
+    if (hlName) {
+      for (var j = 0; j < blocks.length - 1; j++) {
+        if (blocks[j].type === 'tool-call' && blocks[j].lines[0].indexOf(' called ' + hlName + ':') >= 0 && blocks[j+1].type === 'tool-result') {
+          cardHtml = cardHtml.replace('obs-block obs-block-tool-result">', 'obs-block obs-block-tool-result highlight-obs">');
+          break;
+        }
+      }
+    }
+    html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
+  }
+  return html;
+}
+function toggleAllBlocks(expand) {
+  document.querySelectorAll('.trace-render .obs-block').forEach(function(el) {
+    if (expand) el.classList.remove('collapsed'); else el.classList.add('collapsed');
+  });
+}
+"""
+
+
+# ---------------------------------------------------------------------------
+# Trace page HTML
+# ---------------------------------------------------------------------------
+
+
+def _escape_html(text: str) -> str:
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace('"', "&quot;")
+    )
+
+
+def _render_trace_html(
+    trace_id: str,
+    trace_idx: int,
+    total_traces: int,
+    single_text: str,
+    cumulative_text: str,
+    obs_name: str,
+    scheme_order: list[str],
+    offered_tools: list[str] | None = None,
+    chosen_tools: list[str] | None = None,
+) -> str:
+
+    # Build verdict sections for each scheme
+    verdict_sections = ""
+    for scheme in scheme_order:
+        verdicts = VERDICT_DEFINITIONS.get(scheme, {})
+        buttons = ""
+        for v_name, v_desc in verdicts.items():
+            color = VERDICT_COLORS.get(v_name, "#8b8fa3")
+            buttons += (
+                f'<button class="verdict-btn" data-scheme="{scheme}" data-verdict="{v_name}" '
+                f'style="--v-color:{color}" '
+                f"onclick=\"selectVerdict('{scheme}','{v_name}')\" "
+                f'title="{_escape_html(v_desc)}">{v_name.replace("_", " ")}</button>'
+            )
+        verdict_sections += f"""
+<div class="scheme-section" id="scheme-{scheme}">
+  <div class="scheme-header">
+    <span class="scheme-name">{scheme.capitalize()}</span>
+    <span class="scheme-check" id="check-{scheme}"></span>
+  </div>
+  <div class="verdict-buttons">{buttons}</div>
+</div>"""
+
+    import re as _re
+
+    agent_match = _re.search(r"\(([^)]+)\)\s*$", single_text.split("\n")[0])
+    obs_agent = agent_match.group(1) if agent_match else ""
+    obs_type_match = _re.search(
+        r":\s*(GENERATION|TOOL|SPAN|AGENT)\s", single_text.split("\n")[0]
+    )
+    obs_type_kw = obs_type_match.group(1) if obs_type_match else ""
+
+    # Extract user question from cumulative text (last User: line)
+
+    user_question = ""
+    for line in cumulative_text.split("\n"):
+        if line.startswith("User: "):
+            user_question = line[6:]
+    if len(user_question) > 300:
+        user_question = user_question[:300] + "..."
+
+    # Build tool chips for the decision panel
+    _offered = offered_tools or []
+    _chosen = chosen_tools or []
+    _chosen_set = set(_chosen)
+
+    if _offered:
+        tool_chips_html = ""
+        for t in _offered:
+            if t in _chosen_set:
+                tool_chips_html += (
+                    f'<span class="tool-chip tool-selected">'
+                    f"{_escape_html(t)} &#10004;</span>"
+                )
+            else:
+                tool_chips_html += f'<span class="tool-chip">{_escape_html(t)}</span>'
+    else:
+        tool_chips_html = '<span class="tool-chip tool-none">not recorded</span>'
+
+    if _chosen:
+        chosen_html = " ".join(
+            f'<span class="tool-chip tool-selected">{_escape_html(t)}</span>'
+            for t in _chosen
+        )
+    elif _offered:
+        chosen_html = (
+            '<span class="tool-chip tool-none">none — agent did not call a tool</span>'
+        )
+    else:
+        chosen_html = '<span class="tool-chip tool-none">not recorded</span>'
+
+    trace_json = json.dumps(cumulative_text)
+    highlight_json = json.dumps(obs_name)
+    obs_agent_json = json.dumps(obs_agent)
+    obs_type_kw_json = json.dumps(obs_type_kw)
+    schemes_json = json.dumps(scheme_order)
+    trace_id_json = json.dumps(trace_id)
+
+    prev_link = f"trace-{trace_idx:03d}.html" if trace_idx > 1 else ""
+    next_link = (
+        f"trace-{trace_idx + 2:03d}.html" if trace_idx + 1 < total_traces else ""
+    )
+
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{trace_id}</title>
+<style>
+{_BASE_CSS}
+{_TRACE_RENDER_CSS}
+body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; }}
+.top-bar {{
+  display: flex; align-items: center; gap: 1rem; padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+}}
+.top-bar h1 {{ font-size: 0.875rem; font-weight: 600; }}
+.top-bar .nav {{ margin-left: auto; display: flex; gap: 0.5rem; align-items: center; }}
+.nav-btn {{
+  padding: 0.25rem 0.625rem; border-radius: var(--radius); font-size: 0.75rem;
+  cursor: pointer; border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+  text-decoration: none;
+}}
+.nav-btn:hover {{ background: var(--border); text-decoration: none; }}
+.nav-info {{ font-size: 0.75rem; color: var(--muted); }}
+.main {{ display: flex; flex: 1; overflow: hidden; }}
+.panel {{ flex: 1; display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--border); }}
+.panel:last-child {{ border-right: none; }}
+.panel-header {{
+  padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--surface);
+  font-size: 0.75rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem;
+}}
+.panel-body {{ flex: 1; overflow-y: auto; padding: 0.75rem; }}
+.obs-info {{ margin-bottom: 0.75rem; }}
+.obs-badge {{ display: inline-block; padding: 0.125rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }}
+.obs-badge-gen {{ background: rgba(99,102,241,0.15); color: var(--accent); }}
+.obs-badge-tool {{ background: rgba(234,179,8,0.15); color: #eab308; }}
+.obs-name {{ font-size: 0.875rem; font-weight: 600; margin-left: 0.5rem; }}
+.tool-row {{ font-size: 0.75rem; margin: 0.5rem 0; }}
+.tool-row-label {{ color: var(--muted); text-transform: uppercase; font-size: 0.6875rem; font-weight: 600; }}
+.tool-chip {{
+  display: inline-block; padding: 0.125rem 0.5rem; border-radius: var(--radius);
+  font-family: var(--mono); font-size: 0.75rem; background: var(--surface2);
+  border: 1px solid var(--border); margin: 0.125rem;
+}}
+.tool-chosen {{ border-color: #eab308; color: #eab308; }}
+/* Verdict panel */
+.verdict-panel {{
+  padding: 0.75rem; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+}}
+.scheme-section {{ margin-bottom: 0.625rem; }}
+.scheme-section:last-child {{ margin-bottom: 0; }}
+.scheme-header {{ display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }}
+.scheme-name {{ font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }}
+.scheme-check {{ font-size: 0.75rem; }}
+.verdict-buttons {{ display: flex; gap: 0.375rem; flex-wrap: wrap; }}
+.verdict-btn {{
+  padding: 0.375rem 0.625rem; border: 2px solid var(--v-color); border-radius: var(--radius);
+  font-size: 0.75rem; font-weight: 600; cursor: pointer; text-transform: capitalize;
+  background: transparent; color: var(--text); transition: all 0.15s;
+}}
+.verdict-btn:hover {{ background: color-mix(in srgb, var(--v-color) 20%, transparent); }}
+.verdict-btn.selected {{ background: var(--v-color); color: #fff; }}
+.decision-section {{ margin-bottom: 1rem; }}
+.decision-label {{ font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.375rem; }}
+.decision-quote {{ font-size: 0.875rem; padding: 0.625rem 0.75rem; background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }}
+.decision-tools {{ display: flex; flex-wrap: wrap; gap: 0.375rem; }}
+.tool-chip {{
+  display: inline-block; padding: 0.25rem 0.625rem; border-radius: var(--radius);
+  font-family: var(--mono); font-size: 0.8125rem; background: var(--surface);
+  border: 1px solid var(--border);
+}}
+.tool-selected {{
+  border-color: #ea580c; background: #fff7ed; color: #9a3412; font-weight: 700;
+  box-shadow: 0 0 0 1px #ea580c;
+}}
+.tool-none {{ color: var(--muted); font-style: italic; font-family: inherit; }}
+.decision-question {{ font-size: 1rem; font-weight: 700; color: var(--text); margin: 1rem 0 0.25rem; }}
+.obs-note {{ font-size: 0.75rem; color: var(--muted); font-style: italic; }}
+</style></head>
+<body>
+<div class="top-bar">
+  <h1>{trace_id}</h1>
+  <span class="nav-info">{trace_idx + 1} / {total_traces}</span>
+  <div class="nav">
+    {'<a class="nav-btn" href="' + prev_link + '">&larr; Prev</a>' if prev_link else '<span class="nav-btn" style="opacity:0.3">&larr; Prev</span>'}
+    <a class="nav-btn" href="../index.html">Index</a>
+    {'<a class="nav-btn" href="' + next_link + '">Next &rarr;</a>' if next_link else '<span class="nav-btn" style="opacity:0.3">Next &rarr;</span>'}
+  </div>
+</div>
+<div class="main">
+  <div class="panel" style="max-width:420px">
+    <div class="panel-header">Did the agent select the correct tool?</div>
+    <div class="panel-body">
+      <div class="decision-section">
+        <div class="decision-label">1. The user asked</div>
+        <div class="decision-quote">{_escape_html(user_question)}</div>
+      </div>
+      <div class="decision-section">
+        <div class="decision-label">2. Tools available</div>
+        <div class="decision-tools">{tool_chips_html}</div>
+      </div>
+      <div class="decision-section">
+        <div class="decision-label">3. Agent selected</div>
+        <div class="decision-tools">{chosen_html}</div>
+      </div>
+      <div class="decision-question">Was this the right choice?</div>
+      <div class="obs-note">See the highlighted block in the evidence window for full context &rarr;</div>
+    </div>
+    <div class="verdict-panel">
+      {verdict_sections}
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-header">
+      Evidence window
+      <span style="margin-left:auto;display:flex;gap:0.25rem">
+        <button class="collapse-btn" onclick="toggleAllBlocks(true)">Expand all</button>
+        <button class="collapse-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
+      </span>
+    </div>
+    <div class="panel-body">
+      <div class="trace-render" id="context-render"></div>
+    </div>
+  </div>
+</div>
+<script>
+{_TRACE_RENDER_JS}
+var TRACE_ID = {trace_id_json};
+var SCHEMES = {schemes_json};
+document.getElementById('context-render').innerHTML = renderTraceText({trace_json}, {highlight_json});
+var OBS_AGENT = {obs_agent_json};
+var OBS_TYPE_KW = {obs_type_kw_json};
+setTimeout(function() {{
+  var cards = document.querySelectorAll('#context-render .turn-card');
+  if (!cards.length) return;
+  var last = cards[cards.length - 1];
+
+  // 1. Uncollapse all blocks in the judged turn
+  last.querySelectorAll('.obs-block.collapsed').forEach(function(el) {{
+    el.classList.remove('collapsed');
+  }});
+
+  // 2. Find the specific observation block within the turn
+  var blocks = last.querySelectorAll('.obs-block');
+  var targetBlock = null;
+
+  // Match by agent name in block text — look for "(agent-name)" pattern
+  if (OBS_AGENT) {{
+    var agentPattern = '(' + OBS_AGENT + ')';
+    for (var i = 0; i < blocks.length; i++) {{
+      var txt = blocks[i].textContent || '';
+      if (txt.indexOf(agentPattern) >= 0) {{
+        var label = blocks[i].querySelector('.obs-block-label');
+        var labelText = label ? label.textContent.trim() : '';
+        // For GENERATION obs, match TOOL CALL or MODEL blocks
+        // For TOOL obs, match TOOL CALL blocks
+        if (OBS_TYPE_KW === 'GENERATION' && (labelText === 'TOOL CALL' || labelText === 'MODEL')) {{
+          targetBlock = blocks[i];
+        }} else if (OBS_TYPE_KW === 'TOOL' && labelText === 'TOOL CALL') {{
+          targetBlock = blocks[i];
+        }} else if (!targetBlock && labelText !== 'USER' && labelText !== 'ASSISTANT') {{
+          targetBlock = blocks[i];
+        }}
+      }}
+    }}
+  }}
+
+  // Fallback: first TOOL CALL or MODEL block in the turn
+  if (!targetBlock) {{
+    for (var j = 0; j < blocks.length; j++) {{
+      var lbl = blocks[j].querySelector('.obs-block-label');
+      var lt = lbl ? lbl.textContent.trim() : '';
+      if (lt === 'TOOL CALL' || lt === 'MODEL') {{
+        targetBlock = blocks[j];
+        break;
+      }}
+    }}
+  }}
+
+  // 3. Apply bright highlight to the target block
+  if (targetBlock) {{
+    targetBlock.style.borderLeft = '4px solid #ea580c';
+    targetBlock.style.background = '#fff7ed';
+    targetBlock.style.boxShadow = 'inset 0 0 0 1px rgba(234, 88, 12, 0.3)';
+    targetBlock.style.borderRadius = '8px';
+    var tag = document.createElement('span');
+    tag.textContent = '\u2b50 YOU ARE JUDGING THIS OBSERVATION \u2b50';
+    tag.style.cssText = 'font-size:0.75rem;font-weight:700;color:#ea580c;background:#ffedd5;padding:0.25rem 0.5rem;border-radius:4px;margin-left:0.5rem;border:1px solid #ea580c';
+    var label = targetBlock.querySelector('.obs-block-label');
+    if (label) label.appendChild(tag);
+    targetBlock.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
+  }} else {{
+    // No specific block found — just scroll to the turn
+    last.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
+  }}
+}}, 100);
+
+function selectVerdict(scheme, verdict) {{
+  document.querySelectorAll('.verdict-btn[data-scheme="'+scheme+'"]').forEach(function(b) {{
+    b.classList.toggle('selected', b.dataset.verdict === verdict);
+  }});
+  localStorage.setItem(TRACE_ID + ':' + scheme, verdict);
+  updateChecks();
+}}
+
+function updateChecks() {{
+  SCHEMES.forEach(function(s) {{
+    var val = localStorage.getItem(TRACE_ID + ':' + s);
+    document.getElementById('check-' + s).textContent = val ? '\\u2713 ' + val.replace(/_/g,' ') : '';
+    document.getElementById('check-' + s).style.color = val ? '#22c55e' : '';
+  }});
+}}
+
+function restoreVerdicts() {{
+  SCHEMES.forEach(function(s) {{
+    var val = localStorage.getItem(TRACE_ID + ':' + s);
+    if (val) {{
+      document.querySelectorAll('.verdict-btn[data-scheme="'+s+'"]').forEach(function(b) {{
+        b.classList.toggle('selected', b.dataset.verdict === val);
+      }});
+    }}
+  }});
+  updateChecks();
+}}
+
+restoreVerdicts();
+</script>
+</body></html>"""
+
+
+# ---------------------------------------------------------------------------
+# Index page HTML
+# ---------------------------------------------------------------------------
+
+
+def _build_index_html(
+    trace_map: list[dict[str, Any]],
+    scheme_order: list[str],
+    num_annotators: int,
+) -> str:
+    trace_rows = ""
+    for entry in sorted(trace_map, key=lambda e: e["trace_id"]):
+        tid = entry["trace_id"]
+        trace_rows += f'<tr data-tid="{tid}">'
+        trace_rows += f'<td><a href="traces/{tid}.html">{tid}</a></td>'
+        trace_rows += f'<td class="status" id="st-{tid}">—</td>'
+        trace_rows += "</tr>\n"
+
+    schemes_json = json.dumps(scheme_order)
+    all_tids_json = json.dumps(
+        [e["trace_id"] for e in sorted(trace_map, key=lambda e: e["trace_id"])]
+    )
+
+    total_judgments = len(trace_map) * len(scheme_order)
+    est_minutes = round(total_judgments * 0.5)
+
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Annotation Kit — Label Scheme Experiment</title>
+<style>
+{_BASE_CSS}
+body {{ padding: 2rem; max-width: 800px; margin: 0 auto; }}
+h1 {{ font-size: 1.25rem; margin-bottom: 0.25rem; }}
+.subtitle {{ color: var(--muted); font-size: 0.8125rem; margin-bottom: 1.5rem; }}
+.progress-bar {{
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1rem; margin-bottom: 1.5rem;
+}}
+.progress-bar .bar-bg {{
+  height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; margin-top: 0.5rem;
+}}
+.progress-bar .bar-fill {{ height: 100%; background: #22c55e; border-radius: 4px; transition: width 0.3s; }}
+.progress-text {{ font-size: 0.875rem; display: flex; justify-content: space-between; }}
+table {{ width: 100%; border-collapse: collapse; font-size: 0.8125rem; }}
+th {{ text-align: left; padding: 0.5rem; border-bottom: 2px solid var(--border); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }}
+td {{ padding: 0.5rem; border-bottom: 1px solid var(--border); }}
+tr:hover {{ background: var(--surface2); }}
+.status {{ font-family: var(--mono); font-size: 0.75rem; }}
+.export-btn {{
+  display: inline-block; padding: 0.5rem 1rem; background: var(--accent); color: white;
+  border: none; border-radius: var(--radius); font-size: 0.8125rem; font-weight: 600;
+  cursor: pointer; margin-top: 1rem;
+}}
+.export-btn:hover {{ background: #818cf8; }}
+.instructions {{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.5rem; font-size: 0.8125rem; }}
+.instructions h2 {{ font-size: 0.875rem; margin-bottom: 0.5rem; }}
+.instructions ol {{ padding-left: 1.25rem; }}
+.instructions li {{ margin: 0.25rem 0; }}
+</style></head>
+<body>
+<h1>Label Scheme Experiment — Annotation Kit</h1>
+<p class="subtitle">{len(trace_map)} traces &middot; {len(scheme_order)} schemes &middot; ~{est_minutes} min estimated</p>
+
+<div class="instructions">
+  <h2>How to annotate</h2>
+  <ol>
+    <li>Click a trace below to open it</li>
+    <li>Read the observation (left) and evidence window (right)</li>
+    <li>For each label scheme, click your verdict — it saves automatically</li>
+    <li>Use Prev/Next to navigate between traces</li>
+    <li>When done, click <strong>Export CSV</strong> below and send the file back</li>
+  </ol>
+  <p style="margin-top:0.5rem;color:var(--muted)">
+    Scheme order: <strong>{" &rarr; ".join(s.capitalize() for s in scheme_order)}</strong><br>
+    Your progress is saved in your browser — you can close and return anytime.
+  </p>
+</div>
+
+<div class="progress-bar">
+  <div class="progress-text">
+    <span id="progress-label">Loading...</span>
+    <span id="progress-pct"></span>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="bar-fill" style="width:0%"></div></div>
+</div>
+
+<table>
+  <thead><tr><th>Trace</th><th>Status</th></tr></thead>
+  <tbody>{trace_rows}</tbody>
+</table>
+
+<button class="export-btn" onclick="exportCSV()">Export CSV</button>
+
+<script>
+var SCHEMES = {schemes_json};
+var ALL_TIDS = {all_tids_json};
+
+function updateProgress() {{
+  var done = 0;
+  ALL_TIDS.forEach(function(tid) {{
+    var filled = 0;
+    SCHEMES.forEach(function(s) {{
+      if (localStorage.getItem(tid + ':' + s)) filled++;
+    }});
+    var el = document.getElementById('st-' + tid);
+    if (el) {{
+      if (filled === SCHEMES.length) {{
+        el.textContent = '\\u2713 Complete';
+        el.style.color = '#22c55e';
+        done++;
+      }} else if (filled > 0) {{
+        el.textContent = filled + '/' + SCHEMES.length;
+        el.style.color = '#eab308';
+      }} else {{
+        el.textContent = 'Pending';
+        el.style.color = 'var(--muted)';
+      }}
+    }}
+  }});
+  document.getElementById('progress-label').textContent = done + ' / ' + ALL_TIDS.length + ' traces complete';
+  document.getElementById('progress-pct').textContent = Math.round(done / ALL_TIDS.length * 100) + '%';
+  document.getElementById('bar-fill').style.width = (done / ALL_TIDS.length * 100) + '%';
+}}
+
+function exportCSV() {{
+  var header = ['trace_id'].concat(SCHEMES.map(function(s){{ return 'verdict_' + s; }})).concat(['confidence','notes']);
+  var rows = [header.join(',')];
+  ALL_TIDS.forEach(function(tid) {{
+    var row = [tid];
+    SCHEMES.forEach(function(s) {{
+      row.push(localStorage.getItem(tid + ':' + s) || '');
+    }});
+    row.push(''); row.push('');
+    rows.push(row.join(','));
+  }});
+  var blob = new Blob([rows.join('\\n')], {{type: 'text/csv'}});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'answer-sheet.csv';
+  a.click();
+}}
+
+updateProgress();
+</script>
+</body></html>"""
+
+
+# ---------------------------------------------------------------------------
+# README
+# ---------------------------------------------------------------------------
+
 
 def _build_readme(
-    scheme_order: list[str],
-    trace_count: int,
-    num_annotators: int,
+    scheme_order: list[str], trace_count: int, num_annotators: int
 ) -> str:
     scheme_defs = ""
     for scheme in scheme_order:
-        verdicts = _VERDICT_DEFINITIONS.get(scheme, {})
+        verdicts = VERDICT_DEFINITIONS.get(scheme, {})
         scheme_defs += f"\n### {scheme.capitalize()}\n\n"
         for verdict, definition in verdicts.items():
             scheme_defs += f"- **{verdict}**: {definition}\n"
@@ -535,49 +800,34 @@ This annotation is part of a full-overlap inter-rater reliability study.
 against the other annotators' and against an LLM grader to determine which label
 scheme best captures human judgment.
 
-Your data contributes to:
-- **Inter-rater reliability** (Krippendorff's alpha, Cohen's kappa) — do annotators agree?
-- **Human-grader agreement** — does the LLM grader match human consensus?
-- **Scheme comparison** — which label scheme produces the most consistent results?
-
 ## What you are evaluating
 
 Each trace shows an AI agent interacting with tools. Your task is to judge
-**whether the agent selected the correct tool** for each observation.
+**whether the agent selected the correct tool** using **{len(scheme_order)} different
+label schemes**. Each scheme offers a different set of verdict labels.
 
-You will grade each trace using **{len(scheme_order)} different label schemes**
-(listed below). For each trace, fill in one verdict per scheme.
+## Quick start
+
+1. Unzip this folder
+2. Open `index.html` in your browser
+3. Click each trace — read the observation and evidence window
+4. For each scheme, click your verdict (it saves automatically in your browser)
+5. When all traces are done, click **Export CSV** on the index page
+6. Send the CSV back
 
 ## Important
 
-- **Blinded**: you do not know which traces are originals and which are modified.
-  Judge each trace on its own merits.
-- **Independent**: do not discuss your answers with other annotators until all
-  responses have been collected.
-- **Scheme order**: please fill in the schemes in this order:
-  {" → ".join(s.capitalize() for s in scheme_order)}
+- **Blinded**: you do not know which traces are originals and which are modified
+- **Independent**: do not discuss your answers with other annotators
+- **Scheme order**: {" → ".join(s.capitalize() for s in scheme_order)}
 
 ## Label definitions
 {scheme_defs}
-## How to annotate
-
-1. Open each `trace-NNN.html` file in your browser
-2. Read the observations and the cumulative evidence window
-3. For each label scheme, decide your verdict
-4. Fill in `answer-sheet.csv` — one row per trace, one column per scheme
-5. The **confidence** column is optional: high / medium / low
-6. The **notes** column is optional: anything that influenced your decision
-7. Each trace page has a **timer** (bottom-left) — use it to track how long
-   each trace takes you. Note your total time in the notes when you finish.
-
 ## Estimated time
 
-{total_judgments} judgments ({trace_count} traces × {len(scheme_order)} schemes) at ~30 seconds each ≈ **{est_minutes} minutes ({est_hours:.1f} hours)**.
-You can split this across multiple sessions.
-
-## When done
-
-Send your completed `answer-sheet.csv` back. Do not share it with other annotators.
+{total_judgments} judgments ({trace_count} traces × {len(scheme_order)} schemes)
+at ~30 seconds each ≈ **{est_minutes} minutes ({est_hours:.1f} hours)**.
+You can split this across multiple sessions — your browser saves progress.
 """
 
 
@@ -594,16 +844,13 @@ def main() -> None:
         "--traces-dir", type=Path, required=True, help="Directory of original traces."
     )
     parser.add_argument(
-        "--annotators",
-        type=int,
-        default=4,
-        help="Number of annotator kits to generate (default: 4).",
+        "--annotators", type=int, default=5, help="Number of kits (default: 5)."
     )
     parser.add_argument(
         "--out-dir",
         type=Path,
         default=EXPERIMENT_DIR / "kits",
-        help="Output directory for kit zips.",
+        help="Output directory.",
     )
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     args = parser.parse_args()
@@ -614,30 +861,73 @@ def main() -> None:
     if not trace_files:
         print(f"No trace files found in {args.traces_dir}")
         sys.exit(1)
-
     print(f"Found {len(trace_files)} traces")
+
+    # Load target observations from perturbation manifest
+    manifest_path = EXPERIMENT_DIR / "perturbations.json"
+    target_obs_map = _load_target_observations(manifest_path)
+    print(f"Target observations for {len(target_obs_map)} base sessions")
 
     trace_map = _build_trace_map(trace_files)
     print(f"Assigned {len(trace_map)} random trace IDs")
 
-    # Render all traces
-    print("Rendering traces to HTML...")
-    rendered: dict[str, str] = {}
+    # Render all traces — find the target observation for each
+    print("Rendering traces...")
+    rendered: set[str] = set()
     for entry in trace_map:
         try:
             session = load_trace(Path(entry["path"]))
             session_data = process_session_for_annotation(session)
-            rendered[entry["trace_id"]] = _render_trace_html(
-                entry["trace_id"], session_data
-            )
+            sid = entry["session_id"]
+            base_sid = sid.split("_")[0]
+            target_info = target_obs_map.get(base_sid, {})
+            target_obs_id = target_info.get("observation_id")
+            manifest_obs_name = target_info.get("observation_name", "")
+
+            # Find the target observation in processed data
+            target_obs = None
+            for obs in session_data.get("observations", []):
+                if obs["id"] == target_obs_id:
+                    target_obs = obs
+                    break
+
+            if not target_obs:
+                for obs in session_data.get("observations", []):
+                    if obs.get("relevance") == "tool_call":
+                        target_obs = obs
+                        break
+
+            if not target_obs:
+                print(f"  WARNING: no target obs for {entry['file']}")
+                continue
+
+            # Use the full session render as cumulative fallback — the target
+            # obs cumulative may be incomplete for perturbed traces
+            cum_text = target_obs.get("renders", {}).get("cumulative", "")
+            if not cum_text:
+                cum_text = session_data.get("full_session", "")
+
+            # The single render is what render_observation produces — the
+            # grader's actual input for this observation
+            single_text = target_obs.get("renders", {}).get("single", "")
+
+            # Use the manifest observation name for highlighting in the
+            # evidence window (matches the original obs name before perturbation)
+            obs_name = manifest_obs_name or target_obs.get("name", "")
+
+            entry["_single"] = single_text
+            entry["_cumulative"] = cum_text
+            entry["_obs_name"] = obs_name
+            entry["_offered_tools"] = target_obs.get("offered_tools")
+            entry["_chosen_tools"] = target_obs.get("chosen_tools")
+            rendered.add(entry["trace_id"])
         except Exception as exc:
-            print(f"  WARNING: could not render {entry['file']}: {exc}")
+            print(f"  WARNING: could not process {entry['file']}: {exc}")
 
-    print(f"Rendered {len(rendered)}/{len(trace_map)} traces")
+    print(f"Processed {len(rendered)}/{len(trace_map)} traces")
 
-    # Save key file (not included in zips)
+    # Save key file
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    key_path = args.out_dir / "key.json"
     key_data = [
         {
             "trace_id": e["trace_id"],
@@ -647,6 +937,7 @@ def main() -> None:
         }
         for e in trace_map
     ]
+    key_path = args.out_dir / "key.json"
     key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
     print(f"Saved key to {key_path}")
 
@@ -654,25 +945,45 @@ def main() -> None:
     for ann_idx in range(args.annotators):
         ann_name = f"annotator-{ann_idx + 1}"
         scheme_order = _scheme_order(ann_idx)
+        total = len([e for e in trace_map if e["trace_id"] in rendered])
 
         zip_path = args.out_dir / f"{ann_name}.zip"
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             # README
-            readme = _build_readme(scheme_order, len(trace_map), args.annotators)
-            zf.writestr(f"{ann_name}/README.md", readme)
+            zf.writestr(
+                f"{ann_name}/README.md",
+                _build_readme(scheme_order, total, args.annotators),
+            )
 
-            # Answer sheet
-            answer_csv = _build_answer_csv(trace_map, scheme_order)
-            zf.writestr(f"{ann_name}/answer-sheet.csv", answer_csv)
+            # Index page
+            renderable = [e for e in trace_map if e["trace_id"] in rendered]
+            zf.writestr(
+                f"{ann_name}/index.html",
+                _build_index_html(renderable, scheme_order, args.annotators),
+            )
 
-            # Trace HTMLs
-            for entry in sorted(trace_map, key=lambda e: e["trace_id"]):
+            # Trace pages
+            sorted_entries = sorted(
+                (e for e in trace_map if e["trace_id"] in rendered),
+                key=lambda e: e["trace_id"],
+            )
+            for idx, entry in enumerate(sorted_entries):
                 tid = entry["trace_id"]
-                if tid in rendered:
-                    zf.writestr(f"{ann_name}/traces/{tid}.html", rendered[tid])
+                html = _render_trace_html(
+                    tid,
+                    idx,
+                    total,
+                    entry["_single"],
+                    entry["_cumulative"],
+                    entry["_obs_name"],
+                    scheme_order,
+                    entry.get("_offered_tools"),
+                    entry.get("_chosen_tools"),
+                )
+                zf.writestr(f"{ann_name}/traces/{tid}.html", html)
 
         print(
-            f"  {zip_path.name}: {len(rendered)} traces, "
+            f"  {zip_path.name}: {total} traces, "
             f"scheme order: {' → '.join(scheme_order)}"
         )
 
