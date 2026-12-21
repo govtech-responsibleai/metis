@@ -8,7 +8,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class DemoAnswerHelpfulnessArgs(JudgeArgs, TraceArgs):
+class DemoAnswerHelpfulnessArgs(JudgeArgs):
     """The judge model, and the trace setting: judge ``each`` recorded turn, or only the
     ``last`` one."""
 

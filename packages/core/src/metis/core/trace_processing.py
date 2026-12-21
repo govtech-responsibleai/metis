@@ -29,7 +29,7 @@ The files the target produced                 ``find_artifacts(input, name)``
 The files the user gave the target            ``find_fixtures(input)``
 The tokens and cost of the turns, per model   ``usage_of(turns)``
 **2. Select what to judge**
-Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=...)``
+Each recorded turn on its own (trace scope)   ``select_by_turn(turns)``
 The whole session (session scope)             ``select_session(turns)``
 The latest revision of a file (artifact)      ``select_by_artifact(input, name)``
 Each observation on its own (observation)     ``select_by_observation(turns)``
@@ -685,9 +685,9 @@ _NO_TURNS = Problem(kind="no_match", detail="The session has no turns.")
 
 
 def select_by_turn(
-    turns: tuple[Turn, ...], *, last_only: bool = False
+    turns: tuple[Turn, ...],
 ) -> dict[str, tuple[Turn, ...] | Problem] | Problem:
-    """Trace scope: each turn on its own, or only the last turn, labelled ``turn:N``.
+    """Trace scope: every turn on its own, labelled ``turn:N``.
 
     The value is a one-turn tuple, so it renders like any other run of turns. A turn whose
     reply cannot be read is a ``Problem`` in place of the turn, unless the target reported an
@@ -697,7 +697,7 @@ def select_by_turn(
     if not turns:
         return _NO_TURNS
     selected: dict[str, tuple[Turn, ...] | Problem] = {}
-    for turn in turns[-1:] if last_only else turns:
+    for turn in turns:
         label = f"turn:{turn.index + 1}"
         if isinstance(turn.reply, Problem) and not turn.target_errors:
             selected[label] = turn.reply.model_copy(

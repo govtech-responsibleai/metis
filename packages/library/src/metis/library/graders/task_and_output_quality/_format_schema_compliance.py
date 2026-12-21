@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, ClassVar, Literal, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from pydantic import Field, field_validator, model_validator
 
@@ -11,7 +11,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
     """Settings for the format-and-schema-compliance assessment.
 
     At least one of ``format_requirements`` or ``json_schema_spec`` must be provided.
@@ -40,8 +40,6 @@ class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     makes no LLM call.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     format_requirements: tuple[str, ...] = Field(
         default=(),
         description="Prose structural or syntactic requirements the output must satisfy.",

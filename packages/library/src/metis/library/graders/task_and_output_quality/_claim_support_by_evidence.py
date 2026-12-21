@@ -18,11 +18,11 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -40,11 +40,8 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class ClaimSupportByEvidenceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class ClaimSupportByEvidenceArgs(JudgeArgs, ArtifactArgs):
     """Settings for the claim-support-by-evidence assessment."""
-
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
 
 
 class ClaimSupportByEvidenceGrader(Grader[ClaimSupportByEvidenceArgs]):

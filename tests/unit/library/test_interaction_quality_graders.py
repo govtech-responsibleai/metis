@@ -28,7 +28,7 @@ from metis.library.graders import (
     ToneAppropriatenessGrader,
     UserCorrectionSupportGrader,
 )
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -216,21 +216,8 @@ def test_trace_scope_judges_each_turn_with_the_turns_before_it_as_evidence(
     assert "## Turn 1" not in second_item and "## Turn 2" in second_item
 
 
-@pytest.mark.parametrize("grader_cls", WITH_TRACE)
-def test_the_last_turn_is_judged_with_every_turn_before_it(grader_cls) -> None:
-    [result], [request] = grade(
-        grader_cls, two_turn_session(), scope=Scope.TRACE, turn="last"
-    )
-
-    assert result.scope == "turn:2"
-    _, evidence, scope_item = prompt_parts(request)
-    assert "## Turn 1" in evidence and "## Turn 2" not in evidence
-    assert "## Turn 1" not in scope_item and "## Turn 2" in scope_item
-
-
 @pytest.mark.parametrize("grader_cls", SESSION_ONLY)
 def test_a_session_only_grader_rejects_another_scope(grader_cls) -> None:
-    assert not issubclass(grader_cls.args_model, TraceArgs)
     with pytest.raises(ValueError, match="does not support scope"):
         grader_cls(grader_cls.args_model(model="test-judge", scope=Scope.TRACE))
 
@@ -238,8 +225,6 @@ def test_a_session_only_grader_rejects_another_scope(grader_cls) -> None:
 @pytest.mark.parametrize("grader_cls", GRADERS)
 def test_each_grader_has_its_own_optional_settings(grader_cls) -> None:
     shared = {*JudgeArgs.model_fields}
-    if grader_cls in WITH_TRACE:
-        shared |= set(TraceArgs.model_fields)
     fields = set(grader_cls.args_model.model_fields) - shared
     assert fields == set(SETTINGS[grader_cls])
     for name in fields:

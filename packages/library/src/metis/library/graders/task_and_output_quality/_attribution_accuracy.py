@@ -12,13 +12,13 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class AttributionAccuracyArgs(JudgeArgs, ArtifactArgs):
     """Settings for the attribution-accuracy assessment.
 
     ``citation_required`` controls behaviour when no citations are found:
@@ -44,8 +44,6 @@ class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     - False: with no citations the criterion does not apply, and the result is skipped.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     citation_required: bool = Field(
         default=True,
         description=(

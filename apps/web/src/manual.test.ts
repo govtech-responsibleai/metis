@@ -228,14 +228,6 @@ const relevanceGrader: GraderSpec = {
   uses_criterion_description: false,
   settings: [
     { name: "ground_truth", kind: "list", required: true, base: false },
-    {
-      name: "turn",
-      kind: "choice",
-      required: false,
-      default: "last",
-      choices: ["each", "last"],
-      base: false,
-    },
     { name: "purpose", kind: "text", required: false, base: false },
     {
       name: "threshold",
@@ -263,7 +255,6 @@ test("a selected grader starts with its description and the default of each sett
       description: "Whether the replies address what the user needs.",
       values: {
         ground_truth: "",
-        turn: "last",
         purpose: "",
         threshold: "0.8",
         scope: "",
@@ -284,10 +275,9 @@ test("grader settings become the Criterion description and grader args of each s
     description: "  Replies answer the policy question.  ",
     values: {
       ground_truth: '["Rates rose in 2024."]',
-      turn: "each",
       purpose: "true",
       threshold: "0.7",
-      scope: "",
+      scope: "session",
     },
   });
   experiment.tasks[2] = task;
@@ -297,9 +287,9 @@ test("grader settings become the Criterion description and grader args of each s
   assert.equal(criterion.description, "Replies answer the policy question.");
   assert.deepEqual(criterion.grader_args, {
     ground_truth: ["Rates rose in 2024."],
-    turn: "each",
     purpose: "true",
     threshold: 0.7,
+    scope: "session",
   });
 });
 

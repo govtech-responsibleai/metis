@@ -12,7 +12,6 @@ from metis.library.grader import Grader, JudgeArgs
 from metis.library.scope import (
     SCOPE_DEFINITIONS,
     ArtifactArgs,
-    TraceArgs,
     render_evidence_brief,
 )
 from metis.library.taxonomy import (
@@ -151,7 +150,7 @@ def test_the_instructions_name_the_scope_item(
     assert named in SCOPE_DEFINITIONS[scope].instructions(label)
 
 
-class _Args(JudgeArgs, TraceArgs, ArtifactArgs):
+class _Args(JudgeArgs, ArtifactArgs):
     pass
 
 

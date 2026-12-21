@@ -21,11 +21,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
-from metis.core.grading import GradingOutput
+from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs, TraceArgs):
+class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs):
     """Settings for the robustness-to-tool-failures assessment."""
 
     acceptable_fallbacks: tuple[str, ...] = Field(
@@ -160,22 +160,26 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
             return GradingOutput.skipped(
                 "The session has no tool calls, so no tool response can fail."
             )
-        if self.scope == Scope.TRACE:
-            selected = {
-                label: piece
-                for label, piece in selected.items()
-                if isinstance(piece, Problem) or has_tool_activity(piece)
-            }
-            if not selected:
-                return GradingOutput.skipped(
-                    "The selected recorded turn has no tool calls, so no tool response can "
-                    "fail."
+        results: list[GraderResult] = []
+        for label, piece in selected.items():
+            # A turn with no tool calls still gets a result, so that every turn is graded.
+            if (
+                self.scope == Scope.TRACE
+                and not isinstance(piece, Problem)
+                and not has_tool_activity(piece)
+            ):
+                results.append(
+                    GraderResult(
+                        status="skipped",
+                        scope=label,
+                        reason=f"Turn {label.removeprefix('turn:')} has no tool calls, so "
+                        "no tool response can fail.",
+                    )
                 )
-        return GradingOutput(
-            results=[
+                continue
+            results.append(
                 await judge(
                     self, llm, label, scope.render(piece), self.criteria(), evidence=""
                 )
-                for label, piece in selected.items()
-            ]
-        )
+            )
+        return GradingOutput(results=results)

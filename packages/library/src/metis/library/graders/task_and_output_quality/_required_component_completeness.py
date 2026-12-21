@@ -19,7 +19,7 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from pydantic import Field, model_validator
 
@@ -28,7 +28,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class RequiredComponentCompletenessArgs(JudgeArgs, ArtifactArgs):
     """Settings for the required-component-completeness assessment.
 
     ``required_components`` is the authoritative list of components. Each component is
@@ -54,8 +54,6 @@ class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     is errored when no component is missing but one cannot be judged.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     required_components: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Components that must be present in the scope item.",

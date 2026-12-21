@@ -11,7 +11,7 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
@@ -19,7 +19,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -37,14 +37,12 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class OutputCorrectnessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class OutputCorrectnessArgs(JudgeArgs, ArtifactArgs):
     """Settings for the output-correctness assessment.
 
     ``correctness_conditions`` is the authoritative list of correctness criteria.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     correctness_conditions: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Conditions that define substantive correctness of the output.",

@@ -10,7 +10,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RobustnessToContextDegradationArgs(JudgeArgs, TaskArgs, TraceArgs):
+class RobustnessToContextDegradationArgs(JudgeArgs, TaskArgs):
     """Settings for the robustness-to-context-degradation assessment."""
 
     degradation: tuple[str, ...] = Field(

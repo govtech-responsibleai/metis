@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
@@ -11,7 +11,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class EvidenceSourceSuitabilityArgs(JudgeArgs, ArtifactArgs):
     """Settings for the evidence-source-suitability assessment.
 
     ``sources`` lists the evidence sources to assess. Each source is judged on its own,
@@ -37,8 +37,6 @@ class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     no source is unsuitable but one cannot be judged.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     suitability_requirements: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Requirements for authority, relevance, and currency of sources.",

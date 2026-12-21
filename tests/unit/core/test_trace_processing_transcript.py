@@ -235,9 +235,6 @@ def test_select_by_turn_gives_each_turn_on_its_own() -> None:
         "turn:2": [1],
         "turn:3": [2],
     }
-    last = select_by_turn(_turns(3), last_only=True)
-    assert not isinstance(last, Problem)
-    assert list(last) == ["turn:3"]
 
 
 def test_an_unreadable_reply_is_a_problem_that_render_passes_through() -> None:
