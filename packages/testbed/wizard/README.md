@@ -334,6 +334,104 @@ weight of 9 and 5 recommended Test Cases.
 | 5 for EB-2, and none for EB-1 | (9 * 1 + 1 * 0) / 10 = 0.9 |
 | 1 for EB-1, and none for EB-2 | (9 * 0 + 1 * 1) / 10 = 0.1 |
 
+### Coverage curve
+
+`metis.wizard.metrics.coverage_curve.coverage_curve` computes the efficiency curve of Coverage
+from a loaded `specification.yaml`. It makes no model call. The curve answers one question: how
+much Coverage can k Test Cases reach? It counts the same pairs as Coverage, and the input
+`accepted` has the same meaning.
+
+**The formula.** For a set S of Test Cases, with the measured Expected Behaviours 1 to n and all
+N Test Cases of the Specification:
+
+```text
+ratio(i, S)   = min(number of Test Cases in S that name i / recommended_test_cases(i), 1)
+Coverage(S)   = (weight(1) * ratio(1, S) + ... + weight(n) * ratio(n, S)) / W
+Coverage@k    = the highest Coverage(S) of all sets S of k Test Cases
+Tests@90      = the smallest k with Coverage@k >= 0.9 * Coverage@N
+```
+
+`weight(i)` and W are the same as in the formula of Coverage. Point k of the curve is
+Coverage@k, for k from 1 to N. The last point, Coverage@N, is the Coverage of the Specification.
+Each point is exact: no set of k Test Cases reaches more.
+
+A worked example with the Specification of the Coverage example, where W = 7. EB-1 has a weight
+of 6 and 4 recommended Test Cases, and TC-001 and TC-002 name it. EB-3 has a weight of 1 and 1
+recommended Test Case, and TC-003 names it. One Test Case for EB-1 adds 6 / (4 * 7) = 3 / 14.
+One Test Case for EB-3 adds 1 / (1 * 7) = 2 / 14. So the Test Cases of EB-1 come first.
+
+| k | Best set | Coverage@k |
+|---|---|---|
+| 1 | TC-001 | 3 / 14, which is approximately 0.21 |
+| 2 | TC-001, TC-002 | 3 / 14 + 3 / 14 = 6 / 14, which is approximately 0.43 |
+| 3 | TC-001, TC-002, TC-003 | 6 / 14 + 2 / 14 = 8 / 14, which is approximately 0.57 |
+
+Tests@90 is 3, because 0.9 * 8 / 14 is approximately 0.51 and only the last point reaches it.
+
+**How the code finds the best set.** It has two methods, and both are exact.
+
+- When each Test Case names one measured Expected Behaviour, one Test Case adds
+  weight(i) / (recommended_test_cases(i) * W) until Expected Behaviour i is full. No Test Case
+  changes what another one adds. The best set of k is the k Test Cases that add the most. So
+  the code sorts the Test Cases by weight(i) / recommended_test_cases(i), with the highest
+  first. When two Test Cases add the same, the one that comes first in the Specification comes
+  first.
+- When a Test Case names more than one measured Expected Behaviour, what it adds depends on the
+  other Test Cases in the set. The best set of k can then leave out the best single Test Case.
+  The code finds, for each fill state, the fewest Test Cases that reach it. A fill state is the
+  number of Test Cases of each Expected Behaviour, up to its recommended number. Coverage
+  depends only on the fill state, and many sets have the same one.
+
+The second method stops with an error when it needs more than 200,000 fill states. This occurs
+only for a Specification with many measured Expected Behaviours whose Test Cases name several of
+them.
+
+An example for the second method, with four measured Expected Behaviours and W = 7. EB-1, EB-2,
+and EB-4 have Low importance and Low complexity, so a weight of 1 and 1 recommended Test Case.
+EB-3 has Medium importance and Medium complexity, so a weight of 4 and 3 recommended Test Cases.
+A full Expected Behaviour with a weight of 1 adds 1 to the sum. One Test Case for EB-3 adds
+4 / 3 to the sum.
+
+| Test Case | Names |
+|---|---|
+| TC-001 | EB-1, EB-3 |
+| TC-002 | EB-2, EB-3 |
+| TC-003 | EB-1, EB-2, EB-4 |
+
+| k | Best set | Coverage@k |
+|---|---|---|
+| 1 | TC-003 | (1 + 1 + 1) / 7 = 3 / 7, which is approximately 0.43 |
+| 2 | TC-001, TC-002 | (1 + 1 + 8 / 3) / 7 = 2 / 3, which is approximately 0.67 |
+| 3 | TC-001, TC-002, TC-003 | (1 + 1 + 1 + 8 / 3) / 7 = 17 / 21, which is approximately 0.81 |
+
+TC-001 alone and TC-002 alone each reach (1 + 4 / 3) / 7 = 1 / 3. TC-003 with TC-001 or with
+TC-002 reaches (3 + 4 / 3) / 7 = 13 / 21, which is approximately 0.62. So the best set of 2
+leaves out TC-003, the best single Test Case. Tests@90 is 3, because 0.9 * 17 / 21 is
+approximately 0.73.
+
+The curve counts each Test Case as one unit. It does not know how long a Test Case is or how
+much it costs to run. TODO: add the real cost of a Test Case, for example the measured turns or
+tokens from an Experiment, so that the curve shows the Coverage for the cost.
+
+As JSON:
+
+```json
+{
+  "points": [
+    {
+      "test_cases": 1,
+      "coverage": 0.21428571428571427,
+      "test_case_ids": ["TC-001"]
+    }
+  ],
+  "tests_at_90": 3
+}
+```
+
+`test_case_ids` is a best set for that number of Test Cases. It leaves out a Test Case that adds
+nothing, so it can have fewer ids than `test_cases`. `coverage_at(k)` on the result gives
+Coverage@k.
+
 ### Persona and Scenario types
 
 Each Persona and each Scenario can have one type, so that code can count what kind of user and

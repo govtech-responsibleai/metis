@@ -63,11 +63,15 @@ class Coverage(BaseModel, frozen=True):
         ) / sum(behaviour.weight for behaviour in self.behaviours)
 
 
-def coverage(
+def counted_pairs(
     specification: Specification,
     accepted: Collection[tuple[str, str]] | None = None,
-) -> Coverage:
-    """Compute the Coverage of the Test Cases of a finished Specification.
+) -> tuple[dict[str, BehaviourRatings], set[tuple[str, str]]]:
+    """Return what Coverage counts: the ratings and the pairs.
+
+    The first value has the ratings of each measured Behaviour, by Behaviour id, in the order
+    of the Specification. They give its recommended number of Test Cases and its weight. The
+    second value has the pairs of a Test Case id and a Behaviour id that count.
 
     A Test Case counts for each Behaviour that it names in `behaviour_refs`. `accepted` limits
     the count to the pairs of a Test Case id and a Behaviour id that the Test Case judge
@@ -99,6 +103,18 @@ def coverage(
     }
     if accepted is not None:
         pairs &= set(accepted)
+    return ratings, pairs
+
+
+def coverage(
+    specification: Specification,
+    accepted: Collection[tuple[str, str]] | None = None,
+) -> Coverage:
+    """Compute the Coverage of the Test Cases of a finished Specification.
+
+    `counted_pairs` gives the rules for what counts, and the errors.
+    """
+    ratings, pairs = counted_pairs(specification, accepted)
     return Coverage(
         behaviours=tuple(
             BehaviourCoverage(
