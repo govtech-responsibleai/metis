@@ -253,6 +253,38 @@ export function Chip({
   );
 }
 
+// A short value beside a title, such as the type of a Persona. The tone is a hue from the
+// taxonomy chips; the label goes to a screen reader and the hover text, so the colour is not the
+// only signal.
+const TAG_TONES = {
+  neutral: "tag-neutral",
+  gold: "tag-reference",
+  periwinkle: "tag-scope",
+} as const;
+
+export function Tag({
+  label,
+  text,
+  tone,
+}: {
+  label: string;
+  text: string;
+  tone: keyof typeof TAG_TONES;
+}) {
+  return (
+    <span
+      title={label}
+      className={cn(
+        "tag shrink-0 rounded px-1.5 py-px text-xs font-medium",
+        TAG_TONES[tone],
+      )}
+    >
+      <span className="sr-only">{label}: </span>
+      {text}
+    </span>
+  );
+}
+
 // The initials of a username: the first letter of each of its first two hyphen parts, so
 // "curious-otter" gives "CO" and "admin" gives "A".
 export function initials(username: string): string {
