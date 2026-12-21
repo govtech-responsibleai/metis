@@ -308,6 +308,82 @@ def session_id_from_path(path: Path) -> str:
     return path.stem
 
 
+_ACTION_LINE = re.compile(
+    r"^(Tool \S|Model \(|Model\b.*\bcalled |Handoff to |\S+ returned \()"
+)
+
+
+def _truncate_turn_at_observation(
+    turn_render: str,
+    obs_name: str,
+    obs_type: str,
+    chosen_tool_names: list[str] | None = None,
+    obs_in_turn: int = 1,
+) -> str:
+    """Truncate a rendered turn at the line matching the given observation.
+
+    Keeps everything up to and including the observation's line (and its tool
+    result line if present). Drops the ``Assistant:`` line and anything after
+    the observation.
+
+    For GENERATION observations that chose tools, the observation name (e.g.
+    ``model-action``) does not appear in ``render_session`` output — the
+    rendered lines use the chosen tool name instead (e.g.
+    ``Tool search_knowledge_base (agent): args``). Pass ``chosen_tool_names``
+    so the function can find the last chosen tool's execution line.
+
+    For observations that produce no recognisable line (such as SPAN
+    observations), uses ``obs_in_turn`` to find the Nth action boundary in
+    the rendered text as the cutoff. Observation 1 gets the preamble only
+    (User + system prompt, before any actions).
+    """
+    lines = turn_render.split("\n")
+    esc_name = re.escape(obs_name or "")
+
+    patterns: list[re.Pattern[str]] = []
+    if obs_type == "TOOL":
+        patterns.append(re.compile(rf"^Tool {esc_name}\b"))
+    elif obs_type == "GENERATION":
+        if chosen_tool_names:
+            for tool_name in chosen_tool_names:
+                esc_tool = re.escape(tool_name)
+                patterns.append(re.compile(rf"^Tool {esc_tool}\b"))
+                patterns.append(re.compile(rf"^Model\b.*\bcalled {esc_tool}:"))
+        patterns.append(re.compile(rf"^Model\b.*\bcalled {esc_name}:"))
+        patterns.append(re.compile(rf"^Model\b.*{esc_name}:"))
+    else:
+        patterns.append(re.compile(rf"^Tool {esc_name}\b"))
+        patterns.append(re.compile(rf"^Model\b.*\bcalled {esc_name}:"))
+        patterns.append(re.compile(rf"\({esc_name}\).*:"))
+
+    obs_line_idx = None
+    for i, line in enumerate(lines):
+        for pat in patterns:
+            if pat.search(line):
+                obs_line_idx = i
+                break
+
+    if obs_line_idx is None:
+        action_positions = [
+            i for i, line in enumerate(lines) if _ACTION_LINE.match(line)
+        ]
+        if obs_in_turn <= 1 and action_positions:
+            return "\n".join(lines[: action_positions[0]])
+        elif obs_in_turn - 1 < len(action_positions):
+            cut = action_positions[obs_in_turn - 1]
+            end = cut + 1
+            if end < len(lines) and lines[end].startswith("Tool result"):
+                end += 1
+            return "\n".join(lines[:end])
+        return turn_render
+
+    end_idx = obs_line_idx + 1
+    if end_idx < len(lines) and lines[end_idx].startswith("Tool result"):
+        end_idx += 1
+
+    return "\n".join(lines[:end_idx])
+
+
 def process_session_for_annotation(session: SessionTraces) -> dict:
     """Process a SessionTraces into structured data for the annotation UI.
 
@@ -337,7 +413,14 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
             "turn_count": len(session_turns),
         }
 
+    turn_renders: dict[int, str] = {}
+    for t in session_turns:
+        rendered = render_session((t,), tool_results=True)
+        if isinstance(rendered, str):
+            turn_renders[t.index] = rendered
+
     observations = []
+    obs_counter_per_turn: dict[int, int] = {}
     for label, (turn, obs) in selected.items():
         obs_type = (
             "GENERATION"
@@ -347,12 +430,30 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
             )
         )
 
+        obs_counter_per_turn[turn.index] = (
+            obs_counter_per_turn.get(turn.index, 0) + 1
+        )
+        obs_in_turn = obs_counter_per_turn[turn.index]
+
         single_render = render_observation((turn, obs))
 
-        cumulative_turns = tuple(t for t in session_turns if t.index <= turn.index)
-        cumulative_render = render_session(cumulative_turns, tool_results=True)
-        if not isinstance(cumulative_render, str):
-            cumulative_render = single_render
+        prior_turns = tuple(t for t in session_turns if t.index < turn.index)
+        prior_render = render_session(prior_turns, tool_results=True)
+        if not isinstance(prior_render, str):
+            prior_render = ""
+
+        current_turn_render = turn_renders.get(turn.index, "")
+        gen_chosen_tools = None
+        if isinstance(obs, GenerationObservation) and obs.chosen_tools:
+            gen_chosen_tools = [t.name for t in obs.chosen_tools]
+        truncated_turn = _truncate_turn_at_observation(
+            current_turn_render, obs.name, obs_type, gen_chosen_tools, obs_in_turn
+        )
+
+        if prior_render:
+            cumulative_render = prior_render + "\n\n" + truncated_turn
+        else:
+            cumulative_render = truncated_turn
 
         offered_tools = None
         chosen_tools = None
@@ -361,6 +462,15 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
                 offered_tools = [t.name for t in obs.offered_tools]
             chosen_tools = [t.name for t in obs.chosen_tools]
 
+        if obs_type == "TOOL":
+            relevance = "tool_call"
+        elif obs_type == "GENERATION" and chosen_tools:
+            relevance = "tool_call"
+        elif obs_type == "GENERATION" and offered_tools:
+            relevance = "no_tool_chosen"
+        else:
+            relevance = "no_tool_choice"
+
         observations.append(
             {
                 "id": obs.id,
@@ -368,6 +478,8 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
                 "type": obs_type,
                 "name": obs.name or "(no name)",
                 "turn_index": turn.index,
+                "obs_in_turn": obs_in_turn,
+                "relevance": relevance,
                 "offered_tools": offered_tools,
                 "chosen_tools": chosen_tools,
                 "renders": {

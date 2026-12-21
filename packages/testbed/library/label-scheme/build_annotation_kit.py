@@ -101,6 +101,10 @@ _TRACE_CSS = """\
   --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: #555; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #777; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   background: var(--bg); color: var(--text); line-height: 1.6;
@@ -155,7 +159,18 @@ h2 { font-size: 1rem; font-weight: 600; margin-top: 1.5rem; margin-bottom: 0.5re
   font-family: var(--mono); font-size: 0.75rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.06em;
   margin-bottom: 0.25rem; display: block; opacity: 0.7;
+  cursor: pointer; user-select: none;
 }
+.trace-render .obs-block-label::before { content: '\\25BE '; font-size: 0.625rem; }
+.trace-render .obs-block.collapsed .obs-block-label::before { content: '\\25B8 '; }
+.trace-render .obs-block.collapsed .obs-block-content { display: none; }
+.collapse-btn {
+  padding: 0.1875rem 0.5rem; border-radius: var(--radius);
+  font-size: 0.75rem; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+  margin-bottom: 0.5rem; display: inline-block;
+}
+.collapse-btn:hover { color: var(--text); background: var(--surface2); }
 .trace-render .obs-block-user .obs-block-label { color: #f5f0e8; }
 .trace-render .obs-block-user { border-left: 3px solid #f5f0e8; color: #f5f0e8; font-weight: 500; }
 .trace-render .obs-block-assistant .obs-block-label { color: #93c5fd; }
@@ -262,19 +277,28 @@ function parseBlocks(lines) {
     var starter = classifyStart(line);
     if (starter) { flush(); current = {type:starter.type, label:starter.label, lines:[line]}; }
     else if (current) { current.lines.push(line); }
-    else { blocks.push({type:'default',lines:[line]}); }
+    else if (line.trim()) { blocks.push({type:'default',lines:[line]}); }
   }
   flush();
   return blocks;
 }
+var COLLAPSED_DEFAULT = {system:1, handoff:1, menu:1, model:1};
 function renderBlock(block, highlightObsName) {
   if (block.type === 'turn-heading') return '<span class="turn-heading">' + escapeHtml(block.lines[0]) + '</span>';
   var text = block.lines.map(function(l){return escapeHtml(l);}).join('\\n');
   var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
   var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
   var hl = highlightObsName && isTC && block.lines[0].indexOf(' called ' + highlightObsName + ':') >= 0;
-  var cls = 'obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '');
-  return '<div class="' + cls + '"><span class="obs-block-label">' + escapeHtml(block.label||'') + '</span>' + content + '</div>';
+  var coll = COLLAPSED_DEFAULT[block.type] && !hl ? ' collapsed' : '';
+  var cls = 'obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '') + coll;
+  return '<div class="' + cls + '">'
+    + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\\\'collapsed\\\')">' + escapeHtml(block.label||'') + '</span>'
+    + '<div class="obs-block-content">' + content + '</div></div>';
+}
+function toggleAllBlocks(expand) {
+  document.querySelectorAll('.trace-render .obs-block').forEach(function(el) {
+    if (expand) el.classList.remove('collapsed'); else el.classList.add('collapsed');
+  });
 }
 function renderTraceText(text, highlightObsName) {
   var lines = text.split('\\n');
@@ -414,7 +438,9 @@ def _render_trace_html(trace_id: str, session_data: dict) -> str:
 <h2>Observations</h2>
 {"".join(obs_html_parts)}
 
-<h2>Cumulative session context</h2>
+<h2>Evidence window</h2>
+<button class="collapse-btn" onclick="toggleAllBlocks(true)">Expand all</button>
+<button class="collapse-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
 <div class="trace-render" id="context-render"></div>
 
 <script>
