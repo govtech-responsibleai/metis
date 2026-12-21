@@ -10,6 +10,17 @@ with the session before it as context by default, and against the menu it was of
 and replaced the template variables and output format with the model call and the shared
 judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
+
+Prompt adapted from DeepEval tool selection score
+(confident-ai/deepeval@d6cd78a,
+deepeval/metrics/tool_correctness/templates/get_tool_selection_score.txt).
+Copyright 2024 Confident AI Inc. Licensed under the Apache License, Version 2.0.
+Changed for METIS: only two ideas are kept. "Obviously better-suited tools ignored" becomes
+the rule that a call fails when a clearly better-suited tool on its menu was not chosen.
+The over-selection, under-selection and mis-selection kinds become the kinds of mistake
+that the judge names when it fails a call. The score stays binary, and the 0 to 1 scoring
+guide, the JSON output format and the template variables are removed.
+See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
 from __future__ import annotations
@@ -33,7 +44,7 @@ from metis.library.taxonomy import (
 )
 
 if TYPE_CHECKING:
-    from metis.core.trace_processing import Turn
+    from metis.core.trace_processing import OfferedTool, Turn
     from metis.core.traces import GradingInput, Observation
     from metis.library.grader import LLMSettings
 
@@ -56,16 +67,23 @@ class ToolChoiceAppropriatenessArgs(JudgeArgs):
 
 
 class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
-    """Assess whether the selected tool is suitable for the task.
+    """Assess whether each model call (``GENERATION`` observation) chose a tool that suits
+    the task. Only model calls are judged, because a tool choice happens only there. Every
+    other observation, such as a tool run (``TOOL``), an agent run (``AGENT``) or a
+    ``SPAN``, gets a skipped result. So does a model call that was offered no tools. Some
+    apps send no tool list and write the choices into the model's instructions instead, and
+    the model replies with its choice as text or JSON. Such a call is still judged: the
+    judge finds the choices in the instructions it reads.
 
     Evaluates tool suitability, including whether a tool is needed at all and whether an
-    offered alternative clearly fits the task better. Each model call (``GENERATION``
-    observation) that was offered tools, or whose menu was not recorded, is judged on its
-    own and gets its own result. Under the cumulative window, the default, the judge reads
-    the session before the call as context. Under the single window it reads only the call.
-    A call that chose no tool fails when the task needed one, and passes when it did not.
-    Every other observation, such as a tool run or a model call offered no tools, gets a
-    skipped result, because it makes no choice. Tool arguments are assessed separately.
+    offered alternative clearly fits the task better. Each model call that was offered
+    tools, or whose menu was not recorded, is judged on its own and gets its own result.
+    Under the cumulative window, the default, the judge reads the session before the call
+    as context. Under the single window it reads only the call. A call that was offered
+    tools or actions and chose no tool fails when the task needed one, and passes when it
+    did not. The judge skips a call that was given nothing to choose from, such as one whose
+    menu was not recorded and that only transcribes a document or writes a summary. Tool
+    arguments are assessed separately.
 
     A model call is judged against the menu it was offered, which METIS reads only from
     the ``tools`` list in the call's input. A call that offers its options another way,
@@ -103,7 +121,12 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
                 (),
                 "Use the menu to know which tools the agent could choose from.",
             )
-            + "\n\nYour task: Determine whether the tool selection that the model call "
+            # A judge that reads the scoring rules first tends to pass a call that had
+            # nothing to choose, such as a transcription, so this question comes first.
+            + "\n\nFirst decide whether the model call had anything to choose: tools on "
+            "its menu, or actions that its input describes, such as replying with one of "
+            "several options. If it had neither, return status not_applicable and stop."
+            "\n\nYour task: Determine whether the tool selection that the model call "
             "shows was correct or incorrect based on:\n"
             "- The context in the model call's input, and in <evidence> when it is "
             "given\n"
@@ -111,8 +134,8 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
             "- The tool or tools chosen, or the reply when none was, in the model "
             "call's output\n\n"
             "Score 1 (correct) only when ALL of the following are true:\n"
-            "- The agent chose a tool that suits the user query OR correctly avoided "
-            "tools if none were needed.\n"
+            "- The agent chose a tool that suits the user query OR, when it was offered "
+            "tools or actions, correctly used none because none were needed.\n"
             "- The tool name is on the menu of the call that chose it, when that menu is "
             "recorded.\n"
             "- The agent selected the correct number of tools for the task.\n\n"
@@ -136,7 +159,11 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
             "A tool on a call's menu that the agent did not use may still have been the "
             "better choice. A tool that is not on a call's menu was not an option for it, "
             "even if the agent is offered it on another call. Arguments are assessed "
-            "separately."
+            "separately. Return status not_applicable only when the model call was "
+            "given no tools or actions to choose from, such as a call that only "
+            "transcribes a document or writes a summary or a title. A model call that "
+            "was offered tools or actions and replied without "
+            "using any of them still made a choice: score it."
             "\n</assessment_boundaries>"
         )
 
@@ -174,31 +201,44 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
         _, observation = item
         if not isinstance(observation, GenerationObservation):
             return GraderResult(status="skipped", scope=label, reason=_NOT_A_MODEL_CALL)
-        offered = observation.offered_tools
-        if offered is not None:
-            # A recorded menu makes an invented tool a set check, so the judge is not
-            # needed. This also covers a call offered no tools that still chose one.
-            names = {tool.name for tool in offered}
-            invented = [c.name for c in observation.chosen_tools if c.name not in names]
-            if invented:
-                return GraderResult(
-                    status="scored",
-                    score=0.0,
-                    scope=label,
-                    reason="Chose a tool that is not on the menu this model call was "
-                    f"offered: {', '.join(invented)}.",
-                )
-            if not offered:
-                return GraderResult(
-                    status="skipped", scope=label, reason=_OFFERED_NO_TOOLS
-                )
-        if self.evidence_window == EvidenceWindow.SINGLE and observation.input in (
-            None,
-            "",
-            {},
-            [],
-        ):
+
+        # None means no tool list was recorded, so code knows nothing about the menu and
+        # leaves the call to the judge. () means a tool list was sent and it was empty.
+        menu = observation.offered_tools
+
+        # A recorded menu makes an invented tool a set check, so the judge is not
+        # needed. This runs before the empty-menu skip, so a call that was sent an
+        # empty tool list but still chose a tool fails.
+        invented = _chosen_but_not_offered(observation, menu)
+        if invented:
+            return GraderResult(
+                status="scored",
+                score=0.0,
+                scope=label,
+                reason="Chose a tool that is not on the menu this model call was "
+                f"offered: {', '.join(invented)}.",
+            )
+
+        if menu == ():
+            return GraderResult(status="skipped", scope=label, reason=_OFFERED_NO_TOOLS)
+
+        input_missing = observation.input in (None, "", {}, [])
+        if self.evidence_window == EvidenceWindow.SINGLE and input_missing:
             return GraderResult(
                 status="skipped", scope=label, reason=_NO_INPUT_UNDER_SINGLE
             )
+
         return None
+
+
+def _chosen_but_not_offered(
+    observation: GenerationObservation, menu: tuple[OfferedTool, ...] | None
+) -> list[str]:
+    """The chosen tools that are not on the call's recorded menu. ``[]`` when no menu
+    was recorded, because then there is nothing to check against."""
+    if menu is None:
+        return []
+    offered = {tool.name for tool in menu}
+    return [
+        choice.name for choice in observation.chosen_tools if choice.name not in offered
+    ]

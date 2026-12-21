@@ -515,6 +515,57 @@ def test_tool_choice_asks_the_judge_to_name_the_kind_of_mistake() -> None:
         assert kind in system
 
 
+def test_tool_choice_lets_the_judge_skip_only_a_call_with_nothing_to_choose() -> None:
+    """A call with no recorded menu may have had no options, such as a transcription or a
+    summary, and only the judge can tell. A call that was offered tools and replied without
+    using any of them still made a choice, so the judge must score it."""
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"), _session(), VERDICT
+    )
+    system = request["input"][0]["content"]
+    assert (
+        "Return status not_applicable only when the model call was given no tools or "
+        "actions to choose from, such as a call that only transcribes a document or "
+        "writes a summary or a title. A model call that was offered tools or actions and "
+        "replied without using any of them still made a choice: score it." in system
+    )
+    assert "always return status scored" not in system
+
+
+def test_tool_choice_passes_a_call_that_used_no_tool_only_when_it_had_a_choice() -> (
+    None
+):
+    """A call with nothing to choose from must be skipped, not passed for avoiding tools.
+    So the pass rule for using no tool covers only a call that was offered tools or
+    actions."""
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"), _session(), VERDICT
+    )
+    system = request["input"][0]["content"]
+    assert (
+        "- The agent chose a tool that suits the user query OR, when it was offered tools "
+        "or actions, correctly used none because none were needed.\n" in system
+    )
+    assert "correctly avoided tools if none were needed" not in system
+
+
+def test_tool_choice_asks_whether_the_call_had_a_choice_before_any_scoring_rule() -> None:
+    """A judge that reads the scoring rules first tends to pass a call that had nothing to
+    choose, such as a transcription. So the question whether there was a choice comes
+    before the rules."""
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"), _session(), VERDICT
+    )
+    system = request["input"][0]["content"]
+    first_step = (
+        "First decide whether the model call had anything to choose: tools on its menu, "
+        "or actions that its input describes, such as replying with one of several "
+        "options. If it had neither, return status not_applicable and stop.\n\n"
+    )
+    assert first_step in system
+    assert system.index(first_step) < system.index("Score 1 (correct)")
+
+
 def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
     """The toyapp's coordinator is offered ``route_analysis`` only on turn 2, so the judge
     of turn 3's ``clarify`` must not be told that it could have routed to analysis. Turn 2
