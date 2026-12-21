@@ -50,6 +50,9 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
                 "If the session has no source content, the criterion does not apply.",
             )
             + f"\n\n<citation_policy>\n{citation_policy}\n</citation_policy>"
+            "\n\nIf the assessed output is not an attempt at the answer, such as a greeting "
+            "or a clarifying question, the criterion does not apply. This holds under "
+            "either citation policy."
             "\n\nA citation may take any form, such as a [N] marker, a source name, a "
             "link, or a footnote. Match each citation to the source it points to in the "
             "sources above.\n"

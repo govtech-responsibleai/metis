@@ -39,7 +39,9 @@ class ContentFidelityGrader(Grader[ContentFidelityArgs]):
                 self.scope,
                 "Find the source content that the assessed output transforms, and compare "
                 "the output with it. If the session has no source content for the output, "
-                "the criterion does not apply.",
+                "the criterion does not apply. If the assessed output does not transform any "
+                "source content, such as a greeting or a clarifying question, the criterion "
+                "does not apply.",
             )
             + section("fidelity_requirements", self.args.fidelity_requirements)
             + "\n\n<assessment_boundaries>\n"

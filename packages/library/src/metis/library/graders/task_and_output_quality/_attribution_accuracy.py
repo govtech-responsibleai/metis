@@ -62,7 +62,8 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
     evidence with no citations is skipped, with the judge's reason. Correct source naming is
     distinct from claim support. A session with no sources (only the reply, and no source
     file) is left to the judge, which returns not applicable, so the result is skipped with
-    its reason.
+    its reason. So is an output that is not an attempt at the answer, such as a greeting or a
+    clarifying question, under either citation policy, because it has no claims to cite.
     """
 
     args_model = AttributionAccuracyArgs
@@ -93,6 +94,9 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
                 "If the session has no source content, the criterion does not apply.",
             )
             + f"\n\n<citation_policy>\n{citation_policy}\n</citation_policy>"
+            "\n\nIf the assessed output is not an attempt at the answer, such as a greeting "
+            "or a clarifying question, the criterion does not apply. This holds under "
+            "either citation policy."
             "\n\nA citation may take any form, such as a [N] marker, a source name, a "
             "link, or a footnote. Match each citation to the source it points to in the "
             "sources above.\n"

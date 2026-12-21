@@ -80,7 +80,9 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
 
     Checks presence only, not correctness or quality. Each component is judged on its own,
     and a result scores 1 only when every component is present. The result scores 0 when any
-    component is missing, and is errored when none is missing but one cannot be judged.
+    component is missing, and is errored when none is missing but one cannot be judged. A
+    scope item that is not an attempt at the answer, such as a greeting or a clarifying
+    question, is skipped, but a refusal still scores 0.
     """
 
     args_model = RequiredComponentCompletenessArgs
@@ -107,6 +109,10 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
             "- Saying the requested fact is absent, unknown, or not in the "
             "source/context is not an answer.\n"
             '- A refusal or "I don\'t know" is likewise not fulfilment.\n\n'
+            "If the scope item is not an attempt at the answer, such as a greeting or a "
+            "clarifying question, the criterion does not apply. A refusal, or saying that "
+            "the requested fact is absent or unknown, is still an attempt, and scores 0 "
+            "as described below.\n\n"
             "Score 1 when the required component is present. Score 0 when it is "
             "absent, or when the assistant refused, said it does not know, or said the "
             "requested fact is absent or unknown in place of the component."

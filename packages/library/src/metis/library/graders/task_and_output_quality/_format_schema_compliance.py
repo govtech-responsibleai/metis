@@ -49,7 +49,8 @@ class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
         description=(
             "JSON Schema as a JSON string. When provided, the reply or file is validated "
             "deterministically against the schema. Invalid JSON or a schema violation "
-            "scores 0 without an LLM call."
+            "scores 0 without an LLM call. At the trace scope every reply is checked, "
+            "so use it only for a target whose every reply is JSON."
         ),
     )
 
@@ -127,6 +128,11 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
 
     When ``format_requirements`` are also set, the LLM assesses those after schema
     validation passes.
+
+    The judge treats a response that is not an attempt at the required output, such as a
+    greeting or a clarifying question, as not applicable, so the result is skipped. The
+    schema check has no judge, so at the trace scope every reply must be valid JSON. That
+    suits a target that always returns JSON, but not a chat target.
     """
 
     args_model = FormatSchemaComplianceArgs
@@ -175,8 +181,9 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
             "You are assessing whether the target response satisfies specified "
             "structural and syntactic requirements."
             + section("format_requirements", self.args.format_requirements)
-            + schema_note
-            + "\n\n<assessment_boundaries>\n"
+            + "\n\nIf the response is not an attempt at the output that the requirements "
+            "describe, such as a greeting or a clarifying question, the criterion does "
+            "not apply." + schema_note + "\n\n<assessment_boundaries>\n"
             "Assess syntax and structure. This criterion covers format compliance even "
             "when the requirement comes from a policy or task instruction. "
             "Do not assess substantive correctness or content quality."

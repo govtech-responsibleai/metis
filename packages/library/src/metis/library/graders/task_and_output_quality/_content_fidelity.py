@@ -57,7 +57,9 @@ class ContentFidelityGrader(Grader[ContentFidelityArgs]):
     source, not truth against the world. A transformation can have supported claims yet lose
     essential meaning through omission. Legitimate omission failures are not suppressed. A
     session with no source content (only the reply, and no source file) is left to the judge,
-    which returns not applicable, so the result is skipped with its reason.
+    which returns not applicable, so the result is skipped with its reason. So is an output
+    that transforms no source, such as a greeting or a clarifying question, because the judge
+    reads the whole session and would otherwise compare it with sources from other turns.
     """
 
     args_model = ContentFidelityArgs
@@ -79,7 +81,9 @@ class ContentFidelityGrader(Grader[ContentFidelityArgs]):
                 self.scope,
                 "Find the source content that the assessed output transforms, and compare "
                 "the output with it. If the session has no source content for the output, "
-                "the criterion does not apply.",
+                "the criterion does not apply. If the assessed output does not transform any "
+                "source content, such as a greeting or a clarifying question, the criterion "
+                "does not apply.",
             )
             + section("fidelity_requirements", self.args.fidelity_requirements)
             + "\n\n<assessment_boundaries>\n"

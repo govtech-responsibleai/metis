@@ -539,6 +539,59 @@ def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
     assert judged["text"].startswith("<scope_item>\n## Turn 2\nUser: find x")
 
 
+def test_content_fidelity_does_not_apply_to_an_output_that_transforms_no_source() -> (
+    None
+):
+    _, requests = _grade(_grader("ContentFidelityGrader"), _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "If the assessed output does not transform any source content, such as a "
+        "greeting or a clarifying question, the criterion does not apply." in system
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "AttributionAccuracyGrader",
+        "OutputCorrectnessGrader",
+        "RequiredComponentCompletenessGrader",
+    ],
+)
+def test_the_criterion_does_not_apply_to_a_reply_that_is_not_an_answer(
+    name: str,
+) -> None:
+    _, requests = _grade(_grader(name), _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "is not an attempt at the answer, such as a greeting or a clarifying question, "
+        "the criterion does not apply." in system
+    )
+
+
+def test_format_compliance_does_not_apply_to_a_reply_that_is_not_the_output() -> None:
+    _, requests = _grade(_grader("FormatSchemaComplianceGrader"), _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "If the response is not an attempt at the output that the requirements "
+        "describe, such as a greeting or a clarifying question, the criterion does "
+        "not apply." in system
+    )
+
+
+def test_source_suitability_does_not_apply_to_a_reply_that_relies_on_no_evidence() -> (
+    None
+):
+    _, requests = _grade(
+        _grader("EvidenceSourceSuitabilityGrader"), _session(), VERDICT
+    )
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "If the response relies on no evidence, such as a greeting or a clarifying "
+        "question, the criterion does not apply." in system
+    )
+
+
 def _fixture(tmp_path: Path) -> Artifact:
     path = tmp_path / "minutes.txt"
     path.write_text("The meeting moved to Friday.")
