@@ -45,8 +45,10 @@ Every chat message in a payload               ``messages_of(value)``
 A tool call's arguments or result             ``tool_arguments(call)``, ``tool_result(call)``
 ============================================  ===================================================
 
-Each select function returns a ``dict`` from label to what the judge reads. The label becomes
-``GraderResult.scope``:
+Each select function returns a ``dict`` from label to what the judge reads, with one entry
+for each result that the scope gives. The label becomes ``GraderResult.scope``. When the
+session cannot be judged at that scope at all, the function returns one ``Problem`` instead
+of the ``dict``. ``select_by_turn`` can also put a ``Problem`` in place of a single entry:
 
 ===========  =========================  ======================================
 Scope        Select                     One entry, label: value
@@ -687,12 +689,18 @@ _NO_TURNS = Problem(kind="no_match", detail="The session has no turns.")
 def select_by_turn(
     turns: tuple[Turn, ...],
 ) -> dict[str, tuple[Turn, ...] | Problem] | Problem:
-    """Trace scope: every turn on its own, labelled ``turn:N``.
+    """Select each recorded turn for the trace scope, so that every turn gets its own result.
 
-    The value is a one-turn tuple, so it renders like any other run of turns. A turn whose
-    reply cannot be read is a ``Problem`` in place of the turn, unless the target reported an
-    error on it: a missing reply is then the target failing, so the turn is judged. A session
-    with no turns is a ``Problem``.
+    Returns one entry for each turn, labelled ``turn:N`` from 1, in session order:
+
+    - *A readable reply*: the value is the turn alone, as a one-turn tuple, so it renders
+      like any other run of turns.
+    - *A reply that cannot be read*: the value is a ``Problem`` that names the turn, and the
+      grader errors that turn without calling the judge. When the target reported an error
+      on the turn, the turn is judged instead, because the missing reply is then the target
+      failing, not METIS failing to read it.
+
+    A session with no turns returns one ``Problem`` instead of the ``dict``.
     """
     if not turns:
         return _NO_TURNS
@@ -712,8 +720,11 @@ def select_by_turn(
 
 
 def select_session(turns: tuple[Turn, ...]) -> dict[str, tuple[Turn, ...]] | Problem:
-    """Session scope: every turn, labelled ``session``. A session with no turns is a
-    ``Problem``."""
+    """Select the whole session for the session scope, which gives one result.
+
+    Returns one entry, labelled ``session``, whose value is every recorded turn in order. A
+    session with no turns returns a ``Problem`` instead.
+    """
     if not turns:
         return _NO_TURNS
     return {"session": turns}
@@ -722,14 +733,18 @@ def select_session(turns: tuple[Turn, ...]) -> dict[str, tuple[Turn, ...]] | Pro
 def select_by_artifact(
     input: GradingInput, name: str | None
 ) -> dict[str, Path] | Problem:
-    """Artifact scope: the latest revision of the received target file called ``name``,
-    labelled ``artifact:<name>``.
+    """Select one file that the target produced, for the artifact scope.
 
-    A revised file keeps its name, and the judge grades the file the user ends up with. The
-    latest revision is the one with the highest ``at_simulated_turn``, where a revision with no
-    ``at_simulated_turn`` counts as earlier than every turn. Revisions with the same ``at_simulated_turn`` are
-    ordered by their place in ``GradingInput.artifacts``, and the last one is kept. No file
-    with the name, or no name, is a ``Problem``.
+    Returns one entry, labelled ``artifact:<name>``, whose value is the path of the latest
+    revision of the received target file called ``name``. A revised file keeps its name, and
+    the judge grades the version that the user ends up with.
+
+    The latest revision is the one with the highest ``at_simulated_turn``. A revision with no
+    ``at_simulated_turn`` counts as earlier than every turn. Among revisions from the same
+    turn, the last one in ``GradingInput.artifacts`` is kept.
+
+    Returns a ``Problem`` instead when ``name`` is not set, or when the target produced no
+    file with that name.
     """
     if name is None:
         return Problem(kind="no_match", detail="No artifact name is set.")
@@ -746,15 +761,19 @@ def select_by_artifact(
 def select_by_observation(
     turns: tuple[Turn, ...],
 ) -> dict[str, tuple[Turn, Observation]] | Problem:
-    """Observation scope: each observation of each turn on its own, oldest first, labelled
-    ``turn:N/observation:<id>``.
+    """Select each observation of each recorded turn for the observation scope, so that every
+    observation gets its own result.
 
-    Every observation is selected, whatever its Langfuse type, except an ``EVALUATOR`` one,
-    because it records a score about the target, not the target's work. The value pairs the
-    observation with its turn, so the render can say which turn it is from. The observation
-    is the typed one from ``Turn.observations``, so a model call is a
-    ``GenerationObservation`` and a tool run a ``ToolObservation``. A session with no turns,
-    or with no observation to judge, is a ``Problem``.
+    Returns one entry for each observation, labelled ``turn:N/observation:<id>``, turn by
+    turn and oldest first within a turn. The value pairs the observation with its turn, so
+    the render can say which turn it is from. The observation is the typed one from
+    ``Turn.observations``, so a model call is a ``GenerationObservation`` and a tool run a
+    ``ToolObservation``.
+
+    Every Langfuse type is selected except ``EVALUATOR``, because an evaluator observation
+    records a score about the target, not the target's own work.
+
+    Returns a ``Problem`` instead when the session has no turns, or no observation to judge.
 
     Two observations in one trace that share an id share a label, so only the later one is
     judged, and a warning names the id. Langfuse gives every observation its own id, so
