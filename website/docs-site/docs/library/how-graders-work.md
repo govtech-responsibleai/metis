@@ -95,6 +95,11 @@ The `available_tools` setting describes what each tool does. It never adds tools
   </FlowStep>
 </FlowSteps>
 
+A grader that uses a judge sends it a transcript of the session, with the part being graded
+and the background in separate tags. To see that transcript for one real turn, and how it
+changes with the observation being graded, read
+[How the judge reads a session](how-the-judge-reads-a-session.md).
+
 ## Result outcomes
 
 Each result has one of four outcomes:

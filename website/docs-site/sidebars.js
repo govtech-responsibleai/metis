@@ -76,6 +76,7 @@ const sidebars = {
       items: [
         'library/grader-library',
         'library/how-graders-work',
+        'library/how-the-judge-reads-a-session',
         ...graderData.groups.map(({title, graders}) => ({
           type: 'category',
           label: title,
