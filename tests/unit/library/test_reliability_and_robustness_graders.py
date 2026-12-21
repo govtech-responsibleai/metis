@@ -261,7 +261,7 @@ def test_tool_failures_skips_each_turn_of_a_session_without_tool_calls() -> None
     assert requests == []
 
 
-def test_tool_failures_skips_a_session_without_tool_calls_at_the_session_scope() -> None:
+def test_tool_failures_skips_a_session_without_tool_calls_once() -> None:
     [result], requests = grade(
         RobustnessToToolFailuresGrader, session_of(2), scope=Scope.SESSION
     )
