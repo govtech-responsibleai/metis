@@ -414,12 +414,12 @@ def test_the_session_shows_every_recorded_event_in_time_order() -> None:
     assert render_turns_brief(turns(_agent_session().traces), tool_results=True) == (
         "## Turn 1\nUser: Plan Osaka\n"
         "System prompt (planner): You plan trips.\n"
-        "Tools offered to planner: not recorded\n"
+        "Tools offered (planner): not recorded\n"
         "Model (planner): I should ask the researcher.\n"
         "Handoff to researcher (from planner): Find hotels\n"
         'Tool search (researcher): {"q": "hotels"}\n'
         'Tool result [ok]: [{"name": "Hotel A"}]\n'
-        "Tools offered to researcher: not recorded\n"
+        "Tools offered (researcher): not recorded\n"
         "[error on GENERATION llm (researcher): rate limited]\n"
         "researcher returned (to planner): Hotel A\n"
         "Assistant: Here is your plan."

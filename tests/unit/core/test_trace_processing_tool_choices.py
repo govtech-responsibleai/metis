@@ -229,10 +229,10 @@ def _transcript(trace: Trace, *, tool_results: bool = True) -> str:
 def test_the_coordinators_routing_choice_is_shown() -> None:
     assert _transcript(_toyapp_trace()) == (
         f"## Turn 1\nUser: {_QUESTION}\n"
-        "Tools offered to agent-turn: answer, clarify, route_rag\n"
+        "Tools offered (agent-turn): answer, clarify, route_rag\n"
         f"Model (agent-turn) called route_rag: {_ROUTE_ARGUMENTS}\n"
         "Handoff to delegate-rag (from agent-turn): Find the annual leave policy\n"
-        "Tools offered to delegate-rag: not recorded\n"
+        "Tools offered (delegate-rag): not recorded\n"
         f"Model (delegate-rag): {_SEARCH}\n"
         'Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}\n'
         "Tool result [ok]: Staff get 18 days of annual leave.\n"

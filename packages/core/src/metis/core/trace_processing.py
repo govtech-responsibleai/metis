@@ -864,7 +864,7 @@ def render_observations_brief(
     - ``Tool name (agent): arguments`` for a tool run.
     - ``System prompt (agent):`` for a model call, shown the first time each of an agent's
       system prompts appears, so a long prompt is not repeated in every turn.
-    - ``Tools offered to agent: name, name`` for the menu a model call was offered, from
+    - ``Tools offered (agent): name, name`` for the menu a model call was offered, from
       ``GenerationObservation.offered_tools``, so the judge reads each choice next to the
       tools it was made from. It reads ``none`` for an empty menu and ``not recorded`` when
       the call records none. It is shown only when it differs from the last menu shown for
@@ -935,7 +935,7 @@ def render_observation_detailed(selected: tuple[Turn, Observation]) -> str:
     Langfuse recorded that level on it.
 
     A model call also shows its menu before its input, in the same lines as
-    ``render_turns_brief``: ``Tools offered to agent: name, name``, then a description of each
+    ``render_turns_brief``: ``Tools offered (agent): name, name``, then a description of each
     tool that has one. The menu reads ``none`` when the call was offered no tools and
     ``not recorded`` when the call records no menu.
 
@@ -2250,7 +2250,7 @@ def _offered_menu_lines(
         return []
     shown_menus[menu.agent] = names
     offered = "not recorded" if names is None else ", ".join(names) or "none"
-    lines = [f"Tools offered{f' to {menu.agent}' if menu.agent else ''}: {offered}"]
+    lines = [f"Tools offered{_by(menu.agent)}: {offered}"]
     for tool in menu.tools or ():
         if tool.description and (menu.agent, tool.name) not in described:
             described.add((menu.agent, tool.name))

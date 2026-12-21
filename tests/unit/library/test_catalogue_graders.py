@@ -328,7 +328,7 @@ def test_tool_choice_judges_each_observation_on_its_own() -> None:
     ]
     assert all(r.status == "scored" for r in results), [r.reason for r in results]
     sent = {scope: _text_sent(r) for scope, r in _by_scope(results, requests).items()}
-    assert "Tools offered to planner: search\n" in sent["turn:2/observation:g2"]
+    assert "Tools offered (planner): search\n" in sent["turn:2/observation:g2"]
     assert "Tools offered" not in sent["turn:2/observation:tool"]
 
 
@@ -364,7 +364,7 @@ def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
     )
     turn_3 = _by_scope(results, requests)["turn:3/observation:t3-coordinator"]
     sent = _text_sent(turn_3)
-    assert "Tools offered to agent-turn: answer, clarify, route_rag\n" in sent
+    assert "Tools offered (agent-turn): answer, clarify, route_rag\n" in sent
     assert "route_analysis" not in sent
     assert "route_analysis" not in turn_3["input"][0]["content"]
 
@@ -374,7 +374,7 @@ def test_without_the_setting_the_judge_reads_each_calls_menu(name: str) -> None:
     _, requests = _grade(_grader(name), GradingInput(traces=toyapp_session()), VERDICT)
     system = requests[0]["input"][0]["content"]
     assert "<available_tools>" not in system
-    assert '"Tools offered to' in system
+    assert '"Tools offered (' in system
     assert "the menu of the model call that made it" in system
     assert "complete set" not in system
 
@@ -399,7 +399,7 @@ def test_the_tool_list_setting_reaches_the_prompt_beside_the_menus(name: str) ->
     system = requests[0]["input"][0]["content"]
     assert "<available_tools>\n1. search(query): Searches the index\n" in system
     assert "the person who set up this grader" in system
-    assert '"Tools offered to' in system
+    assert '"Tools offered (' in system
     assert "complete set" not in system
 
 
