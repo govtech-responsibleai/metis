@@ -87,7 +87,9 @@ is a Profile section ID (`behaviours`, `personas`, `scenarios`, or `test-cases`)
 options. Each card has `profile_section_id`, which tells which Profile section holds it, and
 `section_id`, which names its group heading. `profile_section_id` on the request identifies the
 active review. Nested `details` components contain expandable content. `muted: true` on a component
-marks supporting detail, such as Grader settings. Table `columns` contain finished cell text.
+marks supporting detail, such as Grader settings. A `level` component is one `value` on an
+ordered scale, such as a Behaviour rating. Its `levels` run from the lowest to the highest, and its
+`help` tells what the scale means. Table `columns` contain finished cell text.
 Render supplied controls and preserve their IDs.
 
 Review options use one action set. The `target` of each option is an ID, and the package finds what
@@ -117,6 +119,8 @@ A Form request has prefilled `fields[].value` and a finished `submit_label`. An 
 `purpose: "edit"`. Save uses the submitted text. Only a field with `required: true` must be
 nonblank. A rejected required field keeps the pending form unchanged for correction. A field with
 `choices` is a dropdown: show each `FormChoice.label` and send its `value`. A field with
+`input_type: "level"` is one choice on an ordered scale, and its `choices` run from the lowest to
+the highest. A field with
 `multiple: true` takes several choices; send the values as one comma-separated text.
 `FormField.column` names the table column of the cell that the field edits, so a door can edit a
 row in place.

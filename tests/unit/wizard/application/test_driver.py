@@ -13,7 +13,7 @@ from metis.wizard.application.driver import StepDriver
 from metis.wizard.application.patch_review import PatchScope
 from metis.wizard.application.readiness import scenario_readiness
 from metis.wizard.contracts import (
-    CardText,
+    CardLevel,
     ChatRequest,
     ChatResponse,
     ChoiceRequest,
@@ -30,7 +30,6 @@ from metis.wizard.contracts import (
     WarningSource,
 )
 from metis.wizard.domain.permissions import InterviewStep, PatchReason
-from metis.wizard.domain.recommended_test_cases import recommended_test_cases
 from metis.wizard.domain.specification import (
     Behaviour,
     BehaviourRatings,
@@ -469,6 +468,12 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
         "importance",
         "complexity",
     ]
+    ratings = [field for field in form.fields if field.input_type == "level"]
+    assert [field.id for field in ratings] == ["importance", "complexity"]
+    assert all(
+        [choice.value for choice in field.choices] == ["low", "medium", "high"]
+        for field in ratings
+    )
     before_t1 = [behaviour.id for behaviour in specification.feature("F-1").behaviours]  # type: ignore[union-attr]
     driver.handle(
         state,
@@ -1383,19 +1388,19 @@ def _rate(driver, state, screen, behaviour_id: str, importance: str) -> None:
     )
 
 
-def test_a_drafted_behaviour_shows_its_ratings_and_recommended_test_cases() -> None:
+def test_a_drafted_behaviour_card_shows_its_ratings_as_levels() -> None:
     _driver, state, screen = _drafted_behaviours()
 
     behaviour = state.specification.behaviour("EB-1")
     assert behaviour is not None and behaviour.ratings is not None
     card = next(card for card in screen.cards if card.id == "EB-1")
-    texts = [c.text for c in card.components if isinstance(c, CardText)]
-    assert any(
-        behaviour.ratings.importance.capitalize() in text
-        and f"Recommended Test Cases: {recommended_test_cases(behaviour.ratings)}"
-        in text
-        for text in texts
-    )
+    levels = [c for c in card.components if isinstance(c, CardLevel)]
+    assert [(level.label, level.value) for level in levels] == [
+        ("Importance", behaviour.ratings.importance.capitalize()),
+        ("Complexity", behaviour.ratings.complexity.capitalize()),
+    ]
+    assert all(level.levels == ["Low", "Medium", "High"] for level in levels)
+    assert all(level.help for level in levels)
 
 
 def test_a_user_change_of_a_first_rating_is_recorded() -> None:

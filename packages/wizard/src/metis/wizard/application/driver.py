@@ -1716,16 +1716,6 @@ def _named_fields(node: Feature | Behaviour | None) -> list[FormField]:
 
 
 _RATINGS_HELP = "Choose Low, Medium, or High for the importance and for the complexity."
-_RATING_FIELDS = {
-    "importance": (
-        "How much it matters that the target does this correctly: how common it is, "
-        "the harm or cost when it fails, or how much you want it tested."
-    ),
-    "complexity": (
-        "How hard this is for the target to get right: the steps it takes, "
-        "what can go wrong, and the details it needs before it starts."
-    ),
-}
 
 
 def _rating_fields(ratings: BehaviourRatings | None) -> list[FormField]:
@@ -1736,13 +1726,14 @@ def _rating_fields(ratings: BehaviourRatings | None) -> list[FormField]:
             value=getattr(ratings, name).value if ratings else "",
             multiline=False,
             required=True,
+            input_type="level",
             choices=[
                 FormChoice(value=rating.value, label=rating.value.capitalize())
                 for rating in Rating
             ],
             help=text,
         )
-        for name, text in _RATING_FIELDS.items()
+        for name, text in screens.RATING_HELP.items()
     ]
 
 

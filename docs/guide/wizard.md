@@ -186,12 +186,15 @@ Each Behaviour has two ratings. Each rating is Low, Medium, or High.
   must go through many steps, when many things can go wrong, or when the target needs many
   details before it can start.
 
-The Wizard gives the first ratings when it drafts a Behaviour. To correct a rating, select the
-pencil (**Edit <Behaviour name>**) and choose another value. For a Behaviour that you add, you
-choose both ratings in the form.
+The Behaviour card shows each rating as a bar of three segments, followed by its level. Hover
+on a rating to see what it means.
 
-The two ratings give the recommended number of Test Cases for the Behaviour. The Behaviour card
-shows it, and the Wizard uses it when it drafts the Test Cases.
+The Wizard gives the first ratings when it drafts a Behaviour. To correct a rating, select the
+pencil (**Edit <Behaviour name>**) and select another level. For a Behaviour that you add, you
+select both ratings in the form.
+
+The two ratings give the recommended number of Test Cases for the Behaviour. The Wizard uses it
+when it drafts the Test Cases.
 
 | | Low complexity | Medium complexity | High complexity |
 |---|---|---|---|

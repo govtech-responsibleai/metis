@@ -236,6 +236,8 @@ def _draw_components(
                     _wrapped(f"{component.label}: {component.text}", indent, out)
                 else:
                     _wrapped(component.text, indent, out)
+            case CardComponentType.LEVEL:
+                _wrapped(f"{component.label}: {component.value}", indent, out)
             case CardComponentType.DETAILS:
                 if component.expanded:
                     # An open group is a sub-item: its title, then its parts under it.
@@ -748,13 +750,16 @@ def _lines_of(
     details: list[Details] = []
 
     def text_of(component: AnyCardComponent, tone: bool) -> list[Line]:
-        if component.type is not CardComponentType.TEXT:
+        if component.type is CardComponentType.LEVEL:
+            text = f"{component.label}: {component.value}"
+        elif component.type is CardComponentType.TEXT:
+            text = (
+                f"{component.label}: {component.text}"
+                if component.label
+                else component.text
+            )
+        else:
             return []
-        text = (
-            f"{component.label}: {component.text}"
-            if component.label
-            else component.text
-        )
         return [Line(text, "muted" if tone else "plain")]
 
     def walk(group: CardDetails, depth: int, quiet: bool) -> None:

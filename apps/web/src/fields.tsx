@@ -8,7 +8,7 @@
 
 import { ChevronDown, Minus, Plus } from "lucide-react";
 import type { KeyboardEvent, ReactNode, Ref } from "react";
-import { cn } from "./ui";
+import { cn, Tooltip } from "./ui";
 
 export type FieldDensity = "form" | "inline";
 
@@ -27,6 +27,7 @@ export function Field({
   density = "form",
   hideLabel = false,
   title,
+  labelHelp,
   group = false,
   fill = false,
   children,
@@ -39,6 +40,8 @@ export function Field({
   // Hover text for the whole field.
   title?: string;
   label: string;
+  // Hover text for the label alone, in place of the help line below the control.
+  labelHelp?: string;
   error?: string;
   help?: string;
   density?: FieldDensity;
@@ -56,14 +59,22 @@ export function Field({
         fill && "h-full",
       )}
     >
-      <span
-        className={cn(
-          "text-xs font-medium text-muted-foreground",
-          hideLabel && "sr-only",
-        )}
-      >
-        {label}
-      </span>
+      {labelHelp ? (
+        <Tooltip label={labelHelp} className="w-fit" hoverOnly>
+          <span className="cursor-help text-xs font-medium text-muted-foreground">
+            {label}
+          </span>
+        </Tooltip>
+      ) : (
+        <span
+          className={cn(
+            "text-xs font-medium text-muted-foreground",
+            hideLabel && "sr-only",
+          )}
+        >
+          {label}
+        </span>
+      )}
       {children}
       {help && <span className="text-xs text-muted-foreground">{help}</span>}
       {error && <span className="text-xs text-destructive">{error}</span>}
