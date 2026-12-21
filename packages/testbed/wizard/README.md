@@ -155,6 +155,13 @@ runs. It checks each score against the human labels of experiment 1 and the choi
 experts in experiment 2: does the Specification with the higher score win the blind pair on
 Test Cases?
 
+The code of each score is a function in `packages/wizard/src/metis/wizard/metrics/`. It reads a
+loaded Specification and returns the score. It makes no model call. The code that calls the
+function gives it any input that needs a model. The functions and their tests exist now, and
+nothing calls them yet: no Wizard command, screen, or report, and no testbed command. The callers
+come with the experiments. The testbed calls the functions for experiment 3, and Wizard shows
+the validated scores to the user.
+
 #### Coverage
 
 Do the measured Expected Behaviours have enough Test Cases?
@@ -372,8 +379,8 @@ The Persona type has no source yet.
 ### Code structure
 
 ```text
-packages/wizard/src/metis/wizard/metrics/     The user scores. They read a finished specification.yaml.
-                                              Wizard and the testbed use the same code.
+packages/wizard/src/metis/wizard/metrics/     The user scores, as functions. They read a finished
+                                              specification.yaml. Nothing calls them yet.
 
 packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the commands, the runs, the
                                               drivers that play the user, and the scoring.
