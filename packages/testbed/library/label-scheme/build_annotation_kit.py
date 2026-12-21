@@ -304,6 +304,7 @@ def _escape_html(text: str) -> str:
 
 
 def _render_trace_html(
+    kit_name: str,
     trace_id: str,
     trace_idx: int,
     total_traces: int,
@@ -391,6 +392,7 @@ def _render_trace_html(
     obs_type_kw_json = json.dumps(obs_type_kw)
     schemes_json = json.dumps(scheme_order)
     trace_id_json = json.dumps(trace_id)
+    kit_name_json = json.dumps(kit_name)
 
     prev_link = f"trace-{trace_idx:03d}.html" if trace_idx > 1 else ""
     next_link = (
@@ -521,8 +523,12 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 </div>
 <script>
 {_TRACE_RENDER_JS}
+var KIT_NAME = {kit_name_json};
 var TRACE_ID = {trace_id_json};
 var SCHEMES = {schemes_json};
+// Verdicts are saved under "<kit>:<trace>:<scheme>", so two kits opened in
+// the same browser never see each other's answers.
+function verdictKey(scheme) {{ return KIT_NAME + ':' + TRACE_ID + ':' + scheme; }}
 document.getElementById('context-render').innerHTML = renderTraceText({trace_json}, {highlight_json});
 var OBS_AGENT = {obs_agent_json};
 var OBS_TYPE_KW = {obs_type_kw_json};
@@ -595,13 +601,13 @@ function selectVerdict(scheme, verdict) {{
   document.querySelectorAll('.verdict-btn[data-scheme="'+scheme+'"]').forEach(function(b) {{
     b.classList.toggle('selected', b.dataset.verdict === verdict);
   }});
-  localStorage.setItem(TRACE_ID + ':' + scheme, verdict);
+  localStorage.setItem(verdictKey(scheme), verdict);
   updateChecks();
 }}
 
 function updateChecks() {{
   SCHEMES.forEach(function(s) {{
-    var val = localStorage.getItem(TRACE_ID + ':' + s);
+    var val = localStorage.getItem(verdictKey(s));
     document.getElementById('check-' + s).textContent = val ? '\\u2713 ' + val.replace(/_/g,' ') : '';
     document.getElementById('check-' + s).style.color = val ? '#22c55e' : '';
   }});
@@ -609,7 +615,7 @@ function updateChecks() {{
 
 function restoreVerdicts() {{
   SCHEMES.forEach(function(s) {{
-    var val = localStorage.getItem(TRACE_ID + ':' + s);
+    var val = localStorage.getItem(verdictKey(s));
     if (val) {{
       document.querySelectorAll('.verdict-btn[data-scheme="'+s+'"]').forEach(function(b) {{
         b.classList.toggle('selected', b.dataset.verdict === val);
@@ -629,10 +635,15 @@ restoreVerdicts();
 # ---------------------------------------------------------------------------
 
 
+def _export_filename(kit_name: str) -> str:
+    """Name of the CSV an annotator exports; ``analyse.py`` reads its stem."""
+    return f"{kit_name}-answers.csv"
+
+
 def _build_index_html(
+    kit_name: str,
     trace_map: list[dict[str, Any]],
     scheme_order: list[str],
-    num_annotators: int,
 ) -> str:
     trace_rows = ""
     for entry in sorted(trace_map, key=lambda e: e["trace_id"]):
@@ -646,6 +657,9 @@ def _build_index_html(
     all_tids_json = json.dumps(
         [e["trace_id"] for e in sorted(trace_map, key=lambda e: e["trace_id"])]
     )
+    kit_name_json = json.dumps(kit_name)
+    verdicts_json = json.dumps({s: list(VERDICT_DEFINITIONS[s]) for s in scheme_order})
+    export_name = _export_filename(kit_name)
 
     total_judgments = len(trace_map) * len(scheme_order)
     est_minutes = round(total_judgments * 0.5)
@@ -679,6 +693,10 @@ tr:hover {{ background: var(--surface2); }}
   cursor: pointer; margin-top: 1rem;
 }}
 .export-btn:hover {{ background: #818cf8; }}
+.export-btn.secondary {{ background: var(--surface2); color: inherit; border: 1px solid var(--border); margin-left: 0.5rem; }}
+.export-btn.secondary:hover {{ background: var(--surface); }}
+.save-note {{ font-size: 0.8125rem; color: var(--muted); margin-top: 0.5rem; }}
+.save-note.stale {{ color: #ea580c; }}
 .instructions {{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.5rem; font-size: 0.8125rem; }}
 .instructions h2 {{ font-size: 0.875rem; margin-bottom: 0.5rem; }}
 .instructions ol {{ padding-left: 1.25rem; }}
@@ -695,11 +713,16 @@ tr:hover {{ background: var(--surface2); }}
     <li>Read the observation (left) and evidence window (right)</li>
     <li>For each label scheme, click your verdict — it saves automatically</li>
     <li>Use Prev/Next to navigate between traces</li>
-    <li>When done, click <strong>Export CSV</strong> below and send the file back</li>
+    <li><strong>At the end of every sitting</strong>, click <strong>Export CSV</strong> below and keep the file as a backup</li>
+    <li>When all traces are done, export once more and send <code>{export_name}</code> back</li>
   </ol>
   <p style="margin-top:0.5rem;color:var(--muted)">
+    Kit: <strong>{kit_name}</strong> &middot;
     Scheme order: <strong>{" &rarr; ".join(s.capitalize() for s in scheme_order)}</strong><br>
-    Your progress is saved in your browser — you can close and return anytime.
+    Use <strong>Google Chrome</strong>, always the same browser on the same computer.
+    Your answers are saved only in this browser: clearing browsing data, a private window,
+    or another browser will not show them. If that happens, click <strong>Import CSV</strong>
+    and choose your latest export to restore them.
   </p>
 </div>
 
@@ -717,17 +740,55 @@ tr:hover {{ background: var(--surface2); }}
 </table>
 
 <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+<button class="export-btn secondary" onclick="document.getElementById('import-file').click()">Import CSV</button>
+<input type="file" id="import-file" accept=".csv,text/csv" style="display:none" onchange="importCSV(this)">
+<p class="save-note" id="save-note"></p>
 
 <script>
+var KIT_NAME = {kit_name_json};
 var SCHEMES = {schemes_json};
 var ALL_TIDS = {all_tids_json};
+var VERDICTS = {verdicts_json};
+var EXPORT_NAME = {json.dumps(export_name)};
+var LAST_EXPORT_KEY = KIT_NAME + ':last-export';
+
+// Same key layout as the trace pages: "<kit>:<trace>:<scheme>".
+function verdictKey(tid, scheme) {{ return KIT_NAME + ':' + tid + ':' + scheme; }}
+
+function countAnswers() {{
+  var n = 0;
+  ALL_TIDS.forEach(function(tid) {{
+    SCHEMES.forEach(function(s) {{ if (localStorage.getItem(verdictKey(tid, s))) n++; }});
+  }});
+  return n;
+}}
+
+function updateSaveNote() {{
+  var el = document.getElementById('save-note');
+  var last = localStorage.getItem(LAST_EXPORT_KEY);
+  var answered = countAnswers();
+  if (!last) {{
+    el.textContent = answered ? 'Not exported yet. Export CSV before you close to keep a backup.' : '';
+    el.className = 'save-note' + (answered ? ' stale' : '');
+    return;
+  }}
+  var info = JSON.parse(last);
+  var when = new Date(info.at).toLocaleString();
+  if (info.answers === answered) {{
+    el.textContent = 'Last exported ' + when + '. Your backup is up to date.';
+    el.className = 'save-note';
+  }} else {{
+    el.textContent = 'Last exported ' + when + '. You have answered more since then: export again before you close.';
+    el.className = 'save-note stale';
+  }}
+}}
 
 function updateProgress() {{
   var done = 0;
   ALL_TIDS.forEach(function(tid) {{
     var filled = 0;
     SCHEMES.forEach(function(s) {{
-      if (localStorage.getItem(tid + ':' + s)) filled++;
+      if (localStorage.getItem(verdictKey(tid, s))) filled++;
     }});
     var el = document.getElementById('st-' + tid);
     if (el) {{
@@ -750,24 +811,78 @@ function updateProgress() {{
 }}
 
 function exportCSV() {{
-  var header = ['trace_id'].concat(SCHEMES.map(function(s){{ return 'verdict_' + s; }})).concat(['confidence','notes']);
+  var header = ['trace_id', 'annotator']
+    .concat(SCHEMES.map(function(s){{ return 'verdict_' + s; }}))
+    .concat(['confidence','notes']);
   var rows = [header.join(',')];
   ALL_TIDS.forEach(function(tid) {{
-    var row = [tid];
+    var row = [tid, KIT_NAME];
     SCHEMES.forEach(function(s) {{
-      row.push(localStorage.getItem(tid + ':' + s) || '');
+      row.push(localStorage.getItem(verdictKey(tid, s)) || '');
     }});
     row.push(''); row.push('');
     rows.push(row.join(','));
   }});
-  var blob = new Blob([rows.join('\\n')], {{type: 'text/csv'}});
+  var blob = new Blob([rows.join('\\n') + '\\n'], {{type: 'text/csv'}});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'answer-sheet.csv';
+  a.download = EXPORT_NAME;
   a.click();
+  localStorage.setItem(LAST_EXPORT_KEY, JSON.stringify({{at: Date.now(), answers: countAnswers()}}));
+  updateSaveNote();
+}}
+
+// Restore answers from an earlier export of this kit. Blank cells never
+// erase a saved answer; a different saved answer is only replaced after the
+// annotator confirms.
+function importCSV(input) {{
+  var file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {{
+    var lines = String(reader.result).replace(/^\\uFEFF/, '').split(/\\r?\\n/).filter(function(l) {{ return l.trim(); }});
+    if (!lines.length) {{ alert('That file is empty.'); return; }}
+    var header = lines[0].split(',').map(function(h) {{ return h.trim(); }});
+    var tidCol = header.indexOf('trace_id');
+    var annCol = header.indexOf('annotator');
+    if (tidCol < 0) {{ alert('That file is not an answer sheet from this kit (no trace_id column).'); return; }}
+    var known = {{}};
+    ALL_TIDS.forEach(function(t) {{ known[t] = true; }});
+    var updates = [], added = 0, changed = 0, same = 0, rejected = 0;
+    for (var i = 1; i < lines.length; i++) {{
+      var cells = lines[i].split(',').map(function(c) {{ return c.trim(); }});
+      var tid = cells[tidCol];
+      if (annCol >= 0 && cells[annCol] && cells[annCol] !== KIT_NAME) {{
+        alert('That file belongs to ' + cells[annCol] + ', not to ' + KIT_NAME + '. Nothing was imported.');
+        return;
+      }}
+      if (!known[tid]) {{ rejected++; continue; }}
+      SCHEMES.forEach(function(s) {{
+        var col = header.indexOf('verdict_' + s);
+        if (col < 0) return;
+        var v = cells[col];
+        if (!v) return;
+        if (VERDICTS[s].indexOf(v) < 0) {{ rejected++; return; }}
+        var current = localStorage.getItem(verdictKey(tid, s));
+        if (current === v) {{ same++; return; }}
+        if (current) changed++; else added++;
+        updates.push([verdictKey(tid, s), v]);
+      }});
+    }}
+    if (annCol < 0 && !confirm('This file does not say which kit it came from. Only import it if it is your own export. Continue?')) return;
+    if (changed && !confirm(changed + ' answer(s) in this browser differ from the file and will be replaced by the file. Continue?')) return;
+    updates.forEach(function(u) {{ localStorage.setItem(u[0], u[1]); }});
+    updateProgress();
+    updateSaveNote();
+    alert('Imported ' + added + ' new and ' + changed + ' changed answer(s); ' + same + ' already matched.'
+      + (rejected ? ' Skipped ' + rejected + ' unrecognised value(s).' : ''));
+  }};
+  reader.readAsText(file);
 }}
 
 updateProgress();
+updateSaveNote();
 </script>
 </body></html>"""
 
@@ -778,8 +893,9 @@ updateProgress();
 
 
 def _build_readme(
-    scheme_order: list[str], trace_count: int, num_annotators: int
+    kit_name: str, scheme_order: list[str], trace_count: int, num_annotators: int
 ) -> str:
+    export_name = _export_filename(kit_name)
     scheme_defs = ""
     for scheme in scheme_order:
         verdicts = VERDICT_DEFINITIONS.get(scheme, {})
@@ -809,14 +925,28 @@ label schemes**. Each scheme offers a different set of verdict labels.
 ## Quick start
 
 1. Unzip this folder
-2. Open `index.html` in your browser
+2. Open `index.html` in **Google Chrome**
 3. Click each trace — read the observation and evidence window
 4. For each scheme, click your verdict (it saves automatically in your browser)
-5. When all traces are done, click **Export CSV** on the index page
-6. Send the CSV back
+5. **At the end of every sitting**, click **Export CSV** on the index page and keep
+   the file as a backup
+6. When all traces are done, export once more and send `{export_name}` back
+
+## Saving your work
+
+Your answers are saved in your browser as you click, so you can close the tab and
+come back later. The index page shows which traces are done.
+
+They are saved **only in that browser**. Clearing browsing data, a private window,
+another browser, or another computer will not show them. That is why you export
+after every sitting: if your answers ever disappear, click **Import CSV** on the
+index page and choose your latest export to restore them.
+
+Use the same browser every time. The kit is tested in Google Chrome.
 
 ## Important
 
+- **Kit**: {kit_name}
 - **Blinded**: you do not know which traces are originals and which are modified
 - **Independent**: do not discuss your answers with other annotators
 - **Scheme order**: {" → ".join(s.capitalize() for s in scheme_order)}
@@ -827,7 +957,7 @@ label schemes**. Each scheme offers a different set of verdict labels.
 
 {total_judgments} judgments ({trace_count} traces × {len(scheme_order)} schemes)
 at ~30 seconds each ≈ **{est_minutes} minutes ({est_hours:.1f} hours)**.
-You can split this across multiple sessions — your browser saves progress.
+You can split this across multiple sessions — export a backup at the end of each.
 """
 
 
@@ -952,14 +1082,14 @@ def main() -> None:
             # README
             zf.writestr(
                 f"{ann_name}/README.md",
-                _build_readme(scheme_order, total, args.annotators),
+                _build_readme(ann_name, scheme_order, total, args.annotators),
             )
 
             # Index page
             renderable = [e for e in trace_map if e["trace_id"] in rendered]
             zf.writestr(
                 f"{ann_name}/index.html",
-                _build_index_html(renderable, scheme_order, args.annotators),
+                _build_index_html(ann_name, renderable, scheme_order),
             )
 
             # Trace pages
@@ -970,6 +1100,7 @@ def main() -> None:
             for idx, entry in enumerate(sorted_entries):
                 tid = entry["trace_id"]
                 html = _render_trace_html(
+                    ann_name,
                     tid,
                     idx,
                     total,

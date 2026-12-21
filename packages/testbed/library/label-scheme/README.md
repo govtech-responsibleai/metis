@@ -81,13 +81,27 @@ python build_annotation_kit.py --traces-dir path/to/traces
 python build_annotation_kit.py --traces-dir path/to/traces --annotators 5
 ```
 
-Generates one zip per annotator: shuffled traces as standalone HTML, blank answer
-sheet CSV, README with label definitions, Latin square scheme ordering.
+Generates one zip per annotator (`annotator-N.zip`) and `kits/key.json`, which maps
+the blinded trace IDs back to the traces. Each zip is a browser kit: an `index.html`
+with progress, **Export CSV** and **Import CSV**, one page per trace with verdict
+buttons for every scheme, and a README with the label definitions. Scheme order
+follows a Latin square. The kits folder is ignored by git, because `key.json`
+would unblind the annotators.
+
+Verdicts are saved in the browser's `localStorage` as the annotator clicks, under
+keys prefixed with the kit name, so two kits opened in one browser stay apart. The
+browser holds the only copy until the annotator exports, so annotators export after
+every sitting and use **Import CSV** to restore an export. The kit is tested in
+Google Chrome: other browsers may keep each page opened from disk separate, and
+then the index cannot see the answers saved on the trace pages.
 
 ### 6. Human grading
 
 Distribute kits to 3-5 annotators. Each grades independently and blinded (no
-knowledge of perturbation types, no discussion with other annotators).
+knowledge of perturbation types, no discussion with other annotators). Each returns
+`annotator-N-answers.csv`, with columns `trace_id`, `annotator`, one
+`verdict_<scheme>` per scheme, `confidence` and `notes`. Put the returned files in
+one folder and pass it to `analyse.py` as `--human-dir`.
 
 ### 7. Analyse
 
