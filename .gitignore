@@ -76,3 +76,12 @@ packages/wizard/docs/
 
 # Generated embeddings are local caches.
 /packages/testbed/**/*.embeddings.json
+
+# Personal reference docs (not part of the project).
+/packages/testbed/library/grader-validation-annotation-guide.md
+/packages/testbed/library/grader-validation-methodology-full.md
+/packages/testbed/library/grader-validation-methodology.md
+packages/testbed/library/northstar-evals-grader-mapping.html
+
+# Generated annotation kits (key.json would unblind annotators).
+/packages/testbed/library/label-scheme/kits/
