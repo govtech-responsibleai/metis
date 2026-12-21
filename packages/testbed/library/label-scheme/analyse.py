@@ -212,11 +212,7 @@ def _cohen_kappa(ratings_a: list[str], ratings_b: list[str]) -> float | None:
     """Cohen's kappa for two raters on the same items."""
     if len(ratings_a) != len(ratings_b) or not ratings_a:
         return None
-    pairs = [
-        (a, b)
-        for a, b in zip(ratings_a, ratings_b)
-        if a and b
-    ]
+    pairs = [(a, b) for a, b in zip(ratings_a, ratings_b, strict=True) if a and b]
     if len(pairs) < 2:
         return None
 
@@ -227,7 +223,7 @@ def _cohen_kappa(ratings_a: list[str], ratings_b: list[str]) -> float | None:
 
     count_a: Counter[str] = Counter(a for a, _ in pairs)
     count_b: Counter[str] = Counter(b for _, b in pairs)
-    p_e = sum(count_a[l] * count_b[l] for l in labels) / (n * n)
+    p_e = sum(count_a[label] * count_b[label] for label in labels) / (n * n)
 
     if p_e == 1.0:
         return 1.0
@@ -613,11 +609,7 @@ def _print_summary(all_metrics: list[dict]) -> None:
             h = m["human"]
             kp = h.get("cohen_kappa_pairwise")
             kappa_mean = _fmt(kp["mean"]) if kp else "---"
-            kappa_range = (
-                f"{_fmt(kp['min'])}–{_fmt(kp['max'])}"
-                if kp
-                else "---"
-            )
+            kappa_range = f"{_fmt(kp['min'])}–{_fmt(kp['max'])}" if kp else "---"
             print(
                 f"{m['scheme']:<12} "
                 f"{_fmt(h['krippendorff_alpha']):>7} "

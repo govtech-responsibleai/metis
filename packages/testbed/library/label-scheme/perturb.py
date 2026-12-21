@@ -682,8 +682,10 @@ def main() -> None:
         print_perturbation_distribution(all_manifest)
 
     total = len(all_drafts) if args.generate else len(all_manifest)
-    mode = "drafted for review" if args.generate else (
-        "previewed" if args.dry_run else "applied"
+    mode = (
+        "drafted for review"
+        if args.generate
+        else ("previewed" if args.dry_run else "applied")
     )
     print(f"\nDone. {total} perturbations {mode}.")
 

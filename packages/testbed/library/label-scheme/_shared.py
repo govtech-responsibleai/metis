@@ -430,9 +430,7 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
             )
         )
 
-        obs_counter_per_turn[turn.index] = (
-            obs_counter_per_turn.get(turn.index, 0) + 1
-        )
+        obs_counter_per_turn[turn.index] = obs_counter_per_turn.get(turn.index, 0) + 1
         obs_in_turn = obs_counter_per_turn[turn.index]
 
         single_render = render_observation((turn, obs))

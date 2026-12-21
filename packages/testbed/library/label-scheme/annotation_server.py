@@ -126,9 +126,7 @@ class AnnotationHandler(BaseHTTPRequestHandler):
             relevant_obs = [o for o in all_obs if o.get("relevance") in _RELEVANT]
             obs_count = len(relevant_obs)
             annotated_count = sum(
-                1
-                for o in relevant_obs
-                if f"{sid}/{o['id']}" in _annotations
+                1 for o in relevant_obs if f"{sid}/{o['id']}" in _annotations
             )
             task = ""
             trial = ""
