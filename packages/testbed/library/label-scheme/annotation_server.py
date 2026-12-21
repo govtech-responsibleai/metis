@@ -120,11 +120,14 @@ class AnnotationHandler(BaseHTTPRequestHandler):
         except Exception:
             recommended = set()
 
+        _RELEVANT = {"tool_call", "no_tool_chosen"}
         for sid, data in _sessions_cache.items():
-            obs_count = len(data.get("observations", []))
+            all_obs = data.get("observations", [])
+            relevant_obs = [o for o in all_obs if o.get("relevance") in _RELEVANT]
+            obs_count = len(relevant_obs)
             annotated_count = sum(
                 1
-                for o in data.get("observations", [])
+                for o in relevant_obs
                 if f"{sid}/{o['id']}" in _annotations
             )
             task = ""
@@ -273,12 +276,18 @@ def main() -> None:
             key = f"{sid}/{obs['id']}"
             if key in _annotations:
                 continue
-            if obs.get("relevance") == "no_tool_choice":
+            relevance = obs.get("relevance", "")
+            if relevance in ("no_tool_choice", "tool_execution"):
+                reason = (
+                    "Auto-skipped: tool execution, not a choice"
+                    if relevance == "tool_execution"
+                    else "Auto-skipped: no tool choice decision"
+                )
                 _annotations[key] = {
                     "session_id": sid,
                     "observation_id": obs["id"],
                     "label": "SKIPPED",
-                    "rationale": "Auto-skipped: no tool choice decision",
+                    "rationale": reason,
                     "auto": True,
                 }
                 auto_skipped += 1
