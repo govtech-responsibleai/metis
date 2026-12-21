@@ -142,7 +142,6 @@ first scope that it declares.
 |---|---|---|---|
 | `OBSERVATION` | One observation of a turn, such as a model call or a tool call | `"turn:3/observation:<id>"` | None |
 | `TRACE` | One recorded turn | `"turn:3"` | `turn`: `each` or `last` |
-| `SUBSESSION` | One recorded turn, with the recorded turns before it as context | `"turns:2-4"` | `turn`, and `window` (number of recorded turns) |
 | `SESSION` | The whole session | `"session"` | None |
 | `ARTIFACT` | The latest version of one file that the target produced | `"artifact:a.pdf"` | `artifact`: the file name |
 
@@ -170,7 +169,6 @@ some windows, and `Grader` rejects any other:
 |---|---|---|
 | `TRACE` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; every earlier recorded turn, or "[There are no turns before the scope item.]" for the first; or the whole session with a marker line in place of the judged turn |
 | `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation; or the whole session with a marker line in place of the judged observation |
-| `SUBSESSION` | `full` | None is built, because the subsession already holds the recorded turns before it. The `TRACE` scope with `cumulative` will replace it. |
 | `SESSION` | `full` | "[The whole session is shown in <scope_item>.]", because the scope item already holds all of it |
 | `ARTIFACT` | `full` | The whole conversation |
 
@@ -239,8 +237,6 @@ trace, so for a session of N traces:
 | `OBSERVATION` | None | One per observation, except `EVALUATOR` ones | `turn:N/observation:<id>`, oldest first |
 | `TRACE` | `turn: each` | N | `turn:1` … `turn:N` |
 | `TRACE` | `turn: last` | 1 | `turn:N` |
-| `SUBSESSION` | `turn: each` | N | `turns:1-1` … `turns:1-N` (with `window: 2`: `turns:1-1`, `turns:1-2`, `turns:2-3` …) |
-| `SUBSESSION` | `turn: last` | 1 | `turns:1-N`, or the last `window` recorded turns |
 | `SESSION` | None | 1 | `session` |
 | `ARTIFACT` | `artifact: <name>` | 1 | `artifact:<name>`, the latest version of the file |
 
@@ -333,7 +329,7 @@ The `taxonomy` declaration describes the grader with one vocabulary. It has six 
 | Field | Meaning | Most graders |
 |---|---|---|
 | `measure` | The property that the grader assesses. | One `Measure` value, such as `OUTPUT_CORRECTNESS` |
-| `scopes` | The parts of a session that it can judge. | `TRACE` and `ARTIFACT`, `SESSION`, or `SESSION` and `SUBSESSION` |
+| `scopes` | The parts of a session that it can judge. | `TRACE` and `ARTIFACT`, `SESSION`, or `SESSION` and `TRACE` |
 | `grader_types` | How it judges. | `LLM` |
 | `reference_types` | What it judges against. | `RUBRIC_BASED` or `EXPECTED_OUTPUT` |
 | `judgment_forms` | The form of the result. | `BINARY` |
@@ -396,7 +392,7 @@ measure that, compare its results with human labels on representative sessions.
 | `TaskConstraintAdherenceGrader` | Several rules combined by `pass_if_all` |
 | `ClaimSupportByEvidenceGrader` | Output against sources |
 | `FormatSchemaComplianceGrader` | A check in code before the judge call, and `check_setup()` |
-| `RelevanceGrader` | `SESSION` by default, or `SUBSESSION` for one result for each recorded turn |
+| `RelevanceGrader` | `SESSION` by default, or `TRACE` with the `cumulative` window for one result for each recorded turn, with the earlier turns as evidence |
 | `ToneAppropriatenessGrader` | Its own render options, `render_turns_brief(turns, dialogue_only=True)` |
 | `ActionStatusTransparencyGrader` | A skipped result before the judge call when the session has no tool calls |
 | `demo.DemoTraceBudgetGrader` | A deterministic grader with no judge call |

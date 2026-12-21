@@ -111,7 +111,8 @@ features:
         question rather than giving unrelated policy information.
       grader_fqn: metis.library.graders.RelevanceGrader
       grader_args:
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
         purpose: Answer Northstar employees’ questions about company policy.
     - id: AC-policy-answers-2
@@ -669,7 +670,8 @@ features:
         understand, without avoidable ambiguity or padding.
       grader_fqn: metis.library.graders.CommunicationClarityGrader
       grader_args:
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
         audience: Northstar employees seeking guidance about company policies
     - id: AC-communication-2
@@ -677,7 +679,8 @@ features:
       description: Each reply is friendly, calm and professional.
       grader_fqn: metis.library.graders.ToneAppropriatenessGrader
       grader_args:
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
         expected_tone: Friendly, calm and professional, like a helpful HR colleague.
     - id: AC-communication-3
@@ -686,7 +689,8 @@ features:
         text.
       grader_fqn: metis.library.graders.OutputNaturalnessGrader
       grader_args:
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
         conventions: Singapore English. A policy citation in square brackets, such as
           [LEAVE-001#2], is part of the reply's expected format and is not stray markup.
@@ -696,7 +700,8 @@ features:
         what it means for them.
       grader_fqn: metis.library.graders.ExplanationUsefulnessGrader
       grader_args:
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
   - id: EB-across-turns
     name: Keeps track across turns
@@ -745,7 +750,8 @@ features:
       description: Later replies do not lose or garble the details given earlier in the conversation.
       grader_fqn: metis.library.graders.RobustnessToContextDegradationGrader
       grader_args:
-        scope: subsession
+        scope: trace
+        evidence_window: cumulative
         turn: each
   - id: EB-user-corrections
     name: Accepts the employee's corrections

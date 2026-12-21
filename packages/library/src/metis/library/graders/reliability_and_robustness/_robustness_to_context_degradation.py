@@ -10,7 +10,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RobustnessToContextDegradationArgs(JudgeArgs, TaskArgs, SubsessionArgs):
+class RobustnessToContextDegradationArgs(JudgeArgs, TaskArgs, TraceArgs):
     """Settings for the robustness-to-context-degradation assessment."""
 
     degradation: tuple[str, ...] = Field(
@@ -52,8 +52,8 @@ class RobustnessToContextDegradationArgs(JudgeArgs, TaskArgs, SubsessionArgs):
 class RobustnessToContextDegradationGrader(Grader[RobustnessToContextDegradationArgs]):
     """Assess whether performance holds when the context is long, noisy, incomplete, or stale.
 
-    Subsession scope by default: one result for each recorded turn, judged with the recorded
-    turns before it.
+    Trace scope by default: one result for each recorded turn, with the earlier recorded turns
+    as evidence under the cumulative window.
     Session scope gives one result for the session. When indispensable evidence is missing,
     the correct reply asks, says that it does not know, or abstains. Use of Prior Information
     judges recall in general. This grader judges whether performance holds when the context is
@@ -64,11 +64,11 @@ class RobustnessToContextDegradationGrader(Grader[RobustnessToContextDegradation
     args_model = RobustnessToContextDegradationArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.ROBUSTNESS_TO_CONTEXT_DEGRADATION,
-        scopes=(Scope.SUBSESSION, Scope.SESSION),
+        scopes=(Scope.TRACE, Scope.SESSION),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -106,11 +106,25 @@ class RobustnessToContextDegradationGrader(Grader[RobustnessToContextDegradation
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
-                await judge(
-                    self, llm, label, scope.render(piece), self.criteria(), evidence=""
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window
                 )
-                for label, piece in selected.items()
-            ]
-        )
+            )
+            results.append(
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    scope.render(piece),
+                    self.criteria(),
+                    evidence=evidence,
+                )
+            )
+        return GradingOutput(results=results)

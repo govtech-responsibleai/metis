@@ -3355,15 +3355,15 @@ export interface components {
          * @description The part of a session that one grader result is about.
          *
          *     Observation is one recorded step of a trace, such as a model call or a tool call.
-         *     Trace is one trace. Subsession is a run of a session's traces. Session is every
-         *     trace of one trial. Artifact is one file that the target produced.
+         *     Trace is one trace. Session is every trace of one trial. Artifact is one file that the
+         *     target produced.
          *
          *     Each piece of a session that a scope picks out, such as one trace, is a scope item, and
          *     gets its own ``GraderResult``. How much of the rest of the session the judge sees while
          *     grading one scope item is a separate dimension: ``EvidenceWindow``.
          * @enum {string}
          */
-        Scope: "observation" | "trace" | "subsession" | "session" | "artifact";
+        Scope: "observation" | "trace" | "session" | "artifact";
         /** Scores */
         Scores: {
             graderPassRate: components["schemas"]["GraderPassRate"];

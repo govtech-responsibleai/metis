@@ -21,7 +21,6 @@ from metis.core.trace_processing import (
     render_turns_brief,
     select_by_artifact,
     select_by_turn,
-    select_by_window,
     select_session,
     turns,
 )
@@ -267,30 +266,6 @@ def test_a_rendered_file_is_typed_from_its_extension(
     assert rendered.data_url == f"data:{media_type};base64,eA=="
 
 
-def test_select_by_window_ends_a_window_at_each_turn() -> None:
-    selected = select_by_window(_turns(4), 3)
-    assert not isinstance(selected, Problem)
-    assert {label: [t.index for t in turns_] for label, turns_ in selected.items()} == {
-        "turns:1-1": [0],
-        "turns:1-2": [0, 1],
-        "turns:1-3": [0, 1, 2],
-        "turns:2-4": [1, 2, 3],
-    }
-    last = select_by_window(_turns(4), 3, last_only=True)
-    assert not isinstance(last, Problem)
-    assert list(last) == ["turns:2-4"]
-
-
-def test_a_window_with_no_size_holds_every_turn_before_it() -> None:
-    selected = select_by_window(_turns(3))
-    assert not isinstance(selected, Problem)
-    assert {label: len(turns_) for label, turns_ in selected.items()} == {
-        "turns:1-1": 1,
-        "turns:1-2": 2,
-        "turns:1-3": 3,
-    }
-
-
 def test_select_session_gives_every_turn() -> None:
     selected = select_session(_turns(2))
     assert not isinstance(selected, Problem)
@@ -298,7 +273,7 @@ def test_select_session_gives_every_turn() -> None:
 
 
 def test_an_empty_session_selects_nothing() -> None:
-    for selected in (select_by_turn(()), select_by_window(()), select_session(())):
+    for selected in (select_by_turn(()), select_session(())):
         assert isinstance(selected, Problem)
         assert selected.detail == "The session has no turns."
 

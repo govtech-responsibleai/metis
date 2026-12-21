@@ -127,7 +127,6 @@ def test_a_scope_item_that_is_a_problem_is_refused() -> None:
     [
         (Scope.SESSION, EvidenceWindow.CUMULATIVE),
         (Scope.ARTIFACT, EvidenceWindow.SINGLE),
-        (Scope.SUBSESSION, EvidenceWindow.CUMULATIVE),
     ],
 )
 def test_a_window_the_scope_does_not_allow_is_refused(
@@ -138,16 +137,10 @@ def test_a_window_the_scope_does_not_allow_is_refused(
         render_evidence_brief(SESSION, scope, (FIRST,), window)
 
 
-def test_the_subsession_scope_builds_no_evidence() -> None:
-    with pytest.raises(ValueError, match="builds no evidence"):
-        render_evidence_brief(SESSION, Scope.SUBSESSION, (FIRST,), EvidenceWindow.FULL)
-
-
 @pytest.mark.parametrize(
     ("scope", "label", "named"),
     [
         (Scope.TRACE, "turn:3", "Judge Turn 3 inside <scope_item>"),
-        (Scope.SUBSESSION, "turns:2-4", "reply in Turn 4, the LAST turn"),
         (Scope.OBSERVATION, "turn:2/observation:g", "observation from Turn 2"),
         (Scope.ARTIFACT, "artifact:a.pdf", "the attached file a.pdf inside"),
     ],
@@ -183,6 +176,17 @@ def test_a_grader_rejects_a_window_its_scope_does_not_allow() -> None:
     _TraceAndArtifactGrader(
         _Args(model="m", scope=Scope.ARTIFACT, evidence_window=EvidenceWindow.FULL)
     )
-    # The default window is the first declared one, single, which artifact does not allow.
     with pytest.raises(ValueError, match="cannot use evidence_window 'single'"):
-        _TraceAndArtifactGrader(_Args(model="m", scope=Scope.ARTIFACT))
+        _TraceAndArtifactGrader(
+            _Args(
+                model="m", scope=Scope.ARTIFACT, evidence_window=EvidenceWindow.SINGLE
+            )
+        )
+
+
+def test_the_default_window_is_the_first_declared_one_the_scope_allows() -> None:
+    trace = _TraceAndArtifactGrader(_Args(model="m"))
+    artifact = _TraceAndArtifactGrader(_Args(model="m", scope=Scope.ARTIFACT))
+    assert trace.evidence_window == EvidenceWindow.SINGLE
+    # The artifact scope does not allow single, the first declared window, so it skips it.
+    assert artifact.evidence_window == EvidenceWindow.FULL

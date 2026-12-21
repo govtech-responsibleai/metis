@@ -10,7 +10,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -39,7 +39,7 @@ _CRITERIA = (
 )
 
 
-class OutputNaturalnessArgs(JudgeArgs, SubsessionArgs):
+class OutputNaturalnessArgs(JudgeArgs, TraceArgs):
     conventions: NonEmptyText | None = Field(
         default=None,
         description=(
@@ -52,21 +52,22 @@ class OutputNaturalnessArgs(JudgeArgs, SubsessionArgs):
 class OutputNaturalnessGrader(Grader[OutputNaturalnessArgs]):
     """Whether the assistant's replies read as fluent, idiomatic text in their language.
 
-    At session scope, by default, one verdict on all replies. At subsession scope, one verdict
-    for each reply. Text only. The judge reads the replies alone, because fluency is a
-    property of the assistant's own writing; the user's messages would only add text to
-    ignore. The criteria draw on MLflow Fluency. DeepEval Voice Naturalness is the reference
-    for a later voice mode.
+    At session scope, by default, one verdict on all replies. At trace scope, one verdict
+    for each reply, with the earlier replies as evidence under the cumulative window. Text
+    only. The judge reads the replies alone, because fluency is a property of the
+    assistant's own writing; the user's messages would only add text to ignore. The criteria
+    draw on MLflow Fluency. DeepEval Voice Naturalness is the reference for a later voice
+    mode.
     """
 
     args_model = OutputNaturalnessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.OUTPUT_NATURALNESS,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SESSION, Scope.TRACE),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -83,16 +84,30 @@ class OutputNaturalnessGrader(Grader[OutputNaturalnessArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input,
+                    self.scope,
+                    piece,
+                    self.evidence_window,
+                    dialogue_only=True,
+                    user_messages=False,
+                )
+            )
+            results.append(
                 await judge(
                     self,
                     llm,
                     label,
-                    render_turns_brief(turns, dialogue_only=True, user_messages=False),
+                    render_turns_brief(piece, dialogue_only=True, user_messages=False),
                     self.criteria(),
-                    evidence="",
+                    evidence=evidence,
                 )
-                for label, turns in selected.items()
-            ]
-        )
+            )
+        return GradingOutput(results=results)

@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from metis.core.trace_processing import (
     FileInput,
@@ -29,7 +29,6 @@ from metis.core.trace_processing import (
     select_by_artifact,
     select_by_observation,
     select_by_turn,
-    select_by_window,
     select_session,
     turns,
 )
@@ -51,18 +50,6 @@ class TraceArgs(BaseModel):
     recorded turn."""
 
 
-class SubsessionArgs(BaseModel):
-    """The settings of the ``subsession`` scope."""
-
-    turn: Literal["each", "last"] = "each"
-    """The recorded turn each subsession ends at: ``each`` recorded turn, or only the ``last``
-    one."""
-    window: int | None = Field(default=None, ge=1, strict=True)
-    """How many recorded turns one subsession holds: its end turn and the recorded turns just
-    before it. ``None`` holds every recorded turn before it, so the judge has the whole
-    conversation so far. The recorded turns before the subsession are not shown to the judge."""
-
-
 class ArtifactArgs(BaseModel):
     """The setting of the ``artifact`` scope."""
 
@@ -73,7 +60,6 @@ class ArtifactArgs(BaseModel):
 
 SCOPE_SETTINGS: dict[Scope, type[BaseModel]] = {
     Scope.TRACE: TraceArgs,
-    Scope.SUBSESSION: SubsessionArgs,
     Scope.ARTIFACT: ArtifactArgs,
 }
 """The settings class that a grader's args model inherits for each scope it declares. A scope
@@ -114,10 +100,8 @@ _BACKGROUND = "Use <evidence>, when it is given, only as background. Do not judg
 
 def _turn_of(label: str) -> str:
     """The turn a label names, such as ``Turn 3`` for ``turn:3`` or
-    ``turn:3/observation:<id>``, and the last turn for ``turns:2-4``."""
-    first = label.split("/", 1)[0]
-    number = first.rsplit("-", 1)[-1] if first.startswith("turns:") else first
-    return f"Turn {number.rsplit(':', 1)[-1]}"
+    ``turn:3/observation:<id>``."""
+    return f"Turn {label.split('/', 1)[0].rsplit(':', 1)[-1]}"
 
 
 def _file_of(label: str) -> str:
@@ -135,18 +119,6 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
             turns(input.traces), last_only=args.turn == "last"
         ),
         render=lambda turn: render_turns_brief(turn, tool_results=True),
-    ),
-    Scope.SUBSESSION: ScopeDefinition(
-        instructions=lambda label: (
-            f"Judge the assistant's reply in {_turn_of(label)}, the LAST turn inside "
-            "<scope_item>. Use the earlier turns only as context for that reply. Do not "
-            "judge the earlier replies."
-        ),
-        windows=frozenset({EvidenceWindow.FULL}),
-        select=lambda input, args: select_by_window(
-            turns(input.traces), args.window, last_only=args.turn == "last"
-        ),
-        render=lambda window: render_turns_brief(window, tool_results=True),
     ),
     Scope.SESSION: ScopeDefinition(
         instructions=lambda _: (
@@ -212,12 +184,9 @@ def render_evidence_brief(
       At the ``artifact`` scope, the whole conversation, with no marker, or the marker
       line "[The session has no conversation.]" when there is none.
 
-    It raises ``ValueError`` in three cases:
+    It raises ``ValueError`` in two cases:
 
     - *A window the scope does not allow*, as ``ScopeDefinition.windows`` lists.
-    - *The ``subsession`` scope*, which builds no evidence. Its scope item already holds the
-      turns before it, and the ``trace`` scope with the ``cumulative`` window replaces it
-      (#437).
     - *A scope item that is a ``Problem``*, because the judge is not called for it. Build
       the evidence after checking for a ``Problem``.
     """
@@ -227,8 +196,6 @@ def render_evidence_brief(
             f"The {scope.value} scope does not allow the {window.value} evidence window; "
             f"it allows {sorted(w.value for w in allowed)}."
         )
-    if scope == Scope.SUBSESSION:
-        raise ValueError("The subsession scope builds no evidence.")
     if isinstance(selected, Problem):
         raise ValueError(
             "A scope item that is a Problem has no evidence, because the judge is not "

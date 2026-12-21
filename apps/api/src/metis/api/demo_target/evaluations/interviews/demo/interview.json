@@ -31,9 +31,9 @@
          "grader_fqn": "metis.library.graders.RelevanceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
+          "scope": "trace",
+          "evidence_window": "cumulative",
           "turn": "each",
-          "window": null,
           "purpose": null
          }
         },
@@ -67,9 +67,9 @@
          "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
+          "scope": "trace",
+          "evidence_window": "cumulative",
           "turn": "each",
-          "window": null,
           "audience": "Northstar employees seeking guidance about company policies"
          }
         }
@@ -166,9 +166,9 @@
          "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
-          "turn": "each",
-          "window": null
+          "scope": "trace",
+          "evidence_window": "cumulative",
+          "turn": "each"
          }
         },
         {
@@ -246,9 +246,9 @@
          "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
-          "turn": "each",
-          "window": null
+          "scope": "trace",
+          "evidence_window": "cumulative",
+          "turn": "each"
          }
         },
         {
