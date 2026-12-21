@@ -155,13 +155,21 @@ runs. It checks each score against the human labels of experiment 1 and the choi
 experts in experiment 2: does the Specification with the higher score win the blind pair on
 Test Cases?
 
+The code of each score is a function in `packages/wizard/src/metis/wizard/metrics/`. It reads a
+loaded Specification and returns the score. It makes no model call. The code that calls the
+function gives it any input that needs a model. The functions and their tests exist now, and
+nothing calls them yet: no Wizard command, screen, or report, and no testbed command. The callers
+come with the experiments. The testbed calls the functions for experiment 3, and Wizard shows
+the validated scores to the user.
+
 #### Coverage
 
 Do the measured Expected Behaviours have enough Test Cases?
 
 - The ratio of an Expected Behaviour is its Test Cases divided by its recommended number of Test
   Cases, with a maximum of 1. Wizard gives the recommended number.
-- Coverage is the average of the ratio over the measured Expected Behaviours.
+- Coverage is the weighted average of the ratio over the measured Expected Behaviours. The
+  weight of an Expected Behaviour is its importance times its complexity.
 - Each Expected Behaviour has a colour. Green means that it has its recommended number of Test
   Cases. Yellow means that it has some Test Cases but fewer. Red means that it has none.
 
@@ -214,12 +222,21 @@ recommended number of Test Cases.
 | **Medium importance** | 2 | 3 | 4 |
 | **High importance** | 3 | 4 | 5 |
 
-The numbers are placeholders. No study has validated the ratings or the numbers. In the code,
-the grid is in one place: `metis.wizard.domain.recommended_test_cases`.
+The two ratings also give the weight of the Expected Behaviour in Coverage. Low is 1, Medium is
+2, and High is 3. The weight is the importance times the complexity.
+
+| | Low complexity | Medium complexity | High complexity |
+|---|---|---|---|
+| **Low importance** | 1 | 2 | 3 |
+| **Medium importance** | 2 | 4 | 6 |
+| **High importance** | 3 | 6 | 9 |
+
+The numbers in both grids are placeholders. No study has validated the ratings or the numbers.
+In the code, both grids are in one place: `metis.wizard.domain.recommended_test_cases`.
 
 `specification.yaml` holds the current ratings of a Behaviour in the optional key `ratings`. The
-values are `low`, `medium`, and `high`. The file does not hold the recommended number, because
-the grid gives it.
+values are `low`, `medium`, and `high`. The file does not hold the recommended number or the
+weight, because the grids give them.
 
 ```yaml
 behaviours:
@@ -232,12 +249,90 @@ behaviours:
       complexity: medium
 ```
 
-A Behaviour without `ratings` has no recommended number. The reference Specifications of the
-cases have no ratings.
+A Behaviour without `ratings` has no recommended number and no weight. The reference
+Specifications of the cases have no ratings.
 
 The saved Interview state holds the first ratings that Wizard gave, in `first_ratings`, by
 Behaviour id. A first rating that differs from the current rating in the Specification is a
 rating that the user changed. `InterviewState.changed_first_ratings()` lists these Behaviours.
+
+### Coverage result
+
+`metis.wizard.metrics.coverage.coverage` computes Coverage from a loaded `specification.yaml`.
+It makes no model call.
+
+A Test Case counts for each Expected Behaviour that it names in `behaviour_refs`. The optional
+input `accepted` is a set of pairs of a Test Case id and a Behaviour id. With it, only these
+pairs count. It is for the pairs that the Test Case judge accepts. Without it, every pair counts.
+
+The result has one entry for each measured Expected Behaviour, in the order of the
+Specification, and the score. As JSON:
+
+```json
+{
+  "behaviours": [
+    {
+      "behaviour_id": "EB-2",
+      "test_cases": 2,
+      "recommended_test_cases": 5,
+      "weight": 9,
+      "ratio": 0.4,
+      "colour": "yellow"
+    }
+  ],
+  "score": 0.4
+}
+```
+
+`colour` is `green`, `yellow`, or `red`. `score` is the Coverage.
+
+**The formula.** For a Specification with the measured Expected Behaviours 1 to n:
+
+```text
+ratio(i)   = min(test_cases(i) / recommended_test_cases(i), 1)
+weight(i)  = importance(i) * complexity(i), with Low = 1, Medium = 2, and High = 3
+W          = weight(1) + ... + weight(n)
+Coverage   = (weight(1) * ratio(1) + ... + weight(n) * ratio(n)) / W
+```
+
+`test_cases(i)` is the number of Test Cases that name Expected Behaviour i.
+`recommended_test_cases(i)` and `weight(i)` come from its importance and its complexity, through
+the grids in [Ratings and recommended Test Cases](#ratings-and-recommended-test-cases). Because
+of the maximum of 1, more Test Cases than recommended on one Expected Behaviour do not hide a gap
+on another.
+
+A worked example with three Expected Behaviours:
+
+| Expected Behaviour | Ratings | Weight | Test Cases | Recommended | Ratio |
+|---|---|---|---|---|---|
+| EB-1 | High importance, Medium complexity | 3 * 2 = 6 | 2 | 4 | 2 / 4 = 0.5 |
+| EB-2 | Not measured | | Not counted | | |
+| EB-3 | Low importance, Low complexity | 1 * 1 = 1 | 1 | 1 | 1 / 1 = 1.0 |
+
+Coverage = (6 * 0.5 + 1 * 1.0) / (6 + 1) = 4 / 7, which is approximately 0.57.
+
+Coverage is an error when a measured Expected Behaviour has no ratings, or when no Expected
+Behaviour is measured. The code does not replace a missing rating with a default.
+
+#### The weight of an Expected Behaviour
+
+One Test Case on Expected Behaviour i adds weight(i) / (recommended_test_cases(i) * W) to
+Coverage, until the Expected Behaviour is full.
+
+The weight is the risk of the Expected Behaviour, as in risk-based testing ([Boehm, 1991];
+[Amland, 2000]). The importance is the impact of a failure, and the complexity is the likelihood
+of a failure. A Test Case on a riskier Expected Behaviour adds more to Coverage. So Coverage rises
+most for the Test Cases of the Expected Behaviours that matter most and fail most easily. Every
+Expected Behaviour still counts, because its weight is at least 1.
+
+An example with two measured Expected Behaviours. EB-1 has Low importance and Low complexity, so
+a weight of 1 and 1 recommended Test Case. EB-2 has High importance and High complexity, so a
+weight of 9 and 5 recommended Test Cases.
+
+| Test Cases | Coverage |
+|---|---|
+| 5 for EB-2, and none for EB-1 | (9 * 1 + 1 * 0) / 10 = 0.9 |
+| 1 for EB-1, and none for EB-2 | (9 * 0 + 1 * 1) / 10 = 0.1 |
 
 ### Persona and Scenario types
 
@@ -284,8 +379,8 @@ The Persona type has no source yet.
 ### Code structure
 
 ```text
-packages/wizard/src/metis/wizard/metrics/     The user scores. They read a finished specification.yaml.
-                                              Wizard and the testbed use the same code.
+packages/wizard/src/metis/wizard/metrics/     The user scores, as functions. They read a finished
+                                              specification.yaml. Nothing calls them yet.
 
 packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the commands, the runs, the
                                               drivers that play the user, and the scoring.
@@ -304,7 +399,9 @@ packages/testbed/AGENTS.md                    The ground rules.
 
 - [Adcock and Collier, 2001]. Measurement Validity: A Shared Standard for Qualitative and Quantitative Research.
 - [Agarwal et al., 2026]. AI-Assisted Systematization for Evaluating GenAI Systems.
+- [Amland, 2000]. Risk-based testing: risk analysis fundamentals and metrics for software testing including a financial application case study.
 - [Bean et al., 2025]. Measuring what Matters: Construct Validity in Large Language Model Benchmarks.
+- [Boehm, 1991]. Software Risk Management: Principles and Practices.
 - [Chouldechova et al., 2024]. A Shared Standard for Valid Measurement of Generative AI Systems' Capabilities, Risks, and Impacts.
 - [Fogliato et al., 2026]. ASSERT: A Measurement Pipeline for GenAI Audits.
 - [Friedman and Dieng, 2023]. The Vendi Score: A Diversity Evaluation Metric for Machine Learning.
@@ -318,7 +415,9 @@ packages/testbed/AGENTS.md                    The ground rules.
 
 [Adcock and Collier, 2001]: https://polisci.berkeley.edu/sites/default/files/people/u3827/APSR2001-Validity.pdf
 [Agarwal et al., 2026]: https://arxiv.org/abs/2605.26001
+[Amland, 2000]: https://doi.org/10.1016/S0164-1212(00)00019-4
 [Bean et al., 2025]: https://arxiv.org/abs/2511.04703
+[Boehm, 1991]: https://doi.org/10.1109/52.62930
 [Chouldechova et al., 2024]: https://arxiv.org/abs/2412.01934
 [Fogliato et al., 2026]: https://arxiv.org/abs/2608.13840
 [Friedman and Dieng, 2023]: https://arxiv.org/abs/2210.02410
