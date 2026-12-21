@@ -501,6 +501,20 @@ def test_tool_choice_fails_only_when_a_clearly_better_tool_was_offered() -> None
     assert "the best tool" not in system
 
 
+def test_tool_choice_asks_the_judge_to_name_the_kind_of_mistake() -> None:
+    _, [request] = _grade(
+        _grader("ToolChoiceAppropriatenessGrader"), _session(), VERDICT
+    )
+    system = request["input"][0]["content"]
+    assert "If the score is 0, name the kind of mistake in your reason" in system
+    for kind in (
+        "more tools than needed",
+        "a well-suited tool left out",
+        "a poorly matched tool chosen",
+    ):
+        assert kind in system
+
+
 def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
     """The toyapp's coordinator is offered ``route_analysis`` only on turn 2, so the judge
     of turn 3's ``clarify`` must not be told that it could have routed to analysis. Turn 2
