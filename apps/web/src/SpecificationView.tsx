@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type {
   Behaviour,
+  CardTag,
   GraderSpec,
+  PersonaScenarioType,
   Specification,
   Feature,
   WizardRequest,
@@ -13,7 +15,7 @@ import {
   useKeepAnchor,
   useKeepInPlace,
 } from "./keep-in-place";
-import { Button, Chip, cn, Disclosure, formatTrials, Mono } from "./ui";
+import { Button, Chip, cn, Disclosure, formatTrials, Mono, Tag } from "./ui";
 
 // ── where the interview has got to ───────────────────────────────────────────
 
@@ -589,9 +591,16 @@ function TargetField({
   );
 }
 
-// Personas and Scenarios: each item leads with its name, with its description quieter below it,
-// and a marker at the left edge so a run of them is countable at a glance. Metadata is secondary,
-// so it sits in a closed, quiet Disclosure.
+// The type of a Persona or a Scenario, drawn as the same tag as on its Interview card.
+const TYPE_TONES: Record<PersonaScenarioType, CardTag["tone"]> = {
+  typical: "neutral",
+  edge: "gold",
+  adversarial: "periwinkle",
+};
+
+// Personas and Scenarios: each item leads with its name and its type, with its description
+// quieter below it, and a marker at the left edge so a run of them is countable at a glance.
+// Metadata is secondary, so it sits in a closed, quiet Disclosure.
 function ItemList({
   items,
 }: {
@@ -599,6 +608,7 @@ function ItemList({
     id: string;
     name: string;
     description: string;
+    type?: PersonaScenarioType | null;
     metadata?: Record<string, string> | null;
   }[];
 }) {
@@ -613,7 +623,18 @@ function ItemList({
               className="mt-[0.4rem] h-1.5 w-1.5 shrink-0 rounded-full bg-border"
             />
             <div className="flex min-w-0 flex-col gap-0.5">
-              <Mono className="text-foreground">{item.name}</Mono>
+              <span className="flex min-w-0 items-baseline gap-2">
+                <Mono className="text-foreground">{item.name}</Mono>
+                {item.type && (
+                  <Tag
+                    label="Type"
+                    text={
+                      item.type.charAt(0).toUpperCase() + item.type.slice(1)
+                    }
+                    tone={TYPE_TONES[item.type]}
+                  />
+                )}
+              </span>
               <span className="text-muted-foreground">{item.description}</span>
               {metadata.length > 0 && (
                 <Disclosure tone="muted" summary="More information">
