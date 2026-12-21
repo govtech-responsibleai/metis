@@ -106,13 +106,25 @@ Skipped and errored results do not count as failures.
 ## Evidence that the judge reads
 
 The judge reads the session as a transcript, with one block for each turn. Inside a turn,
-each observation that the trace records has its own section, in the order things happened:
+each observation that the trace records has its own section, in the order things happened.
+Each section has one of five titles:
 
-- `### User message` holds the user's message, first.
-- `### Observations` holds a section for every other observation. A sub-agent has a
-  `Hand-off` section where the work is handed over and a `Return` section where its answer
-  comes back.
-- `### Assistant reply` holds the final reply, last.
+- *User message* holds the user's message, first.
+- *Observation* is a section for every other observation, apart from `EVALUATOR` ones,
+  which print none.
+- *Hand-off* is where a sub-agent is handed its work, and *Return* is where its answer comes
+  back.
+- *Assistant reply* holds the final reply, last.
+
+Every section between the User message and the Assistant reply sits under one
+`### Observations` heading.
+
+User message and Assistant reply are two halves of one observation, the dialogue
+observation, and Hand-off and Return are two halves of the sub-agent's observation. Each pair
+has the same id in both headings and gets one result. The [Section](../../../GLOSSARY.md)
+entry in the glossary defines the titles, and the docs page
+[How the judge reads a session](../../../website/docs-site/docs/library/how-the-judge-reads-a-session.md)
+shows them for one real turn.
 
 Each section's heading names the observation by type, name and id. It also says where in
 the trace the observation ran: `ancestors` lists the observations it ran inside, starting

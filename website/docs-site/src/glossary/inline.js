@@ -10,6 +10,7 @@ const INLINE = /\*\*(.+?)\*\*|\*(.+?)\*|`(.+?)`|\[(.+?)\]\((.+?)\)/g;
 // Repository files that the website publishes, so that a link in the glossary can follow them.
 const PUBLISHED_PAGES = {
   'docs/guide/library/graders.md': '/library',
+  'website/docs-site/docs/library/how-the-judge-reads-a-session.md': '/library/how-the-judge-reads-a-session',
 };
 
 /** Returns the website page for a repository file, or `undefined` when the site has none. */

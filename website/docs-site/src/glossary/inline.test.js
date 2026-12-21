@@ -32,6 +32,10 @@ test('a link keeps its label and target', () => {
 test('a repository file maps to the page the website publishes for it', () => {
   assert.equal(pageFor('docs/guide/library/graders.md'), '/library');
   assert.equal(pageFor('docs/architecture.md'), undefined);
+  assert.equal(
+    pageFor('website/docs-site/docs/library/how-the-judge-reads-a-session.md'),
+    '/library/how-the-judge-reads-a-session',
+  );
 });
 
 test('every inline construct in GLOSSARY.md is understood', () => {

@@ -15,7 +15,7 @@ test('slugify turns a combined name into a url-safe slug', () => {
 test('every term in a "Term" table is found, and no other table adds terms', () => {
   // 34 terms in the opening table, 6 in the Scope table, and 2 in the Login table. The "Kind"
   // table is not a term table.
-  assert.equal(glossary.terms.length, 41);
+  assert.equal(glossary.terms.length, 42);
   assert.equal(glossary.terms[0].name, 'Target');
   assert.equal(glossary.terms.at(-1).name, 'Login session');
 });
