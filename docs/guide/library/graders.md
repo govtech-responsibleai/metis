@@ -305,7 +305,7 @@ Do not read trace or observation fields in a grader. Use `metis.core.trace_proce
 - `turns(input.traces)` gives one recorded turn for each trace, oldest first.
 - `render_turns_brief` gives the text that the judge reads. It shows the user's message, system
   prompts, model output, sub-agent handoffs, tool calls and their results, errors, and the
-  reply, in time order. The
+  reply, in time order, with a section for each observation. The
   [criterion judge guide](criterionjudge.md#evidence-that-the-judge-reads) shows an example.
 - `render_turns_brief(selected, dialogue_only=True)` shows only what the user and the agent
   said to each other.

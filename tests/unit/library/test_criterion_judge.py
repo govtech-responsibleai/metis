@@ -94,8 +94,16 @@ def test_response_contract_and_recorded_evidence(reply, status, score) -> None:
     assert "Name a source." in request["input"][0]["content"]
     [scope_item] = request["input"][1]["content"]
     assert scope_item["text"] == (
-        "<scope_item>\n## Turn 1\nUser: Find a source\nTool search: [unreadable: missing: the tool call has no arguments]\n"
-        'Tool result [ok]: {"url": "example.org"}\nAssistant: The source is example.org\n'
+        "<scope_item>\n## Turn 1\n\n"
+        '### User message (id: "root")\n'
+        "- User: Find a source\n\n"
+        "### Observations\n\n"
+        '#### Observation (type: "TOOL", name: "search", id: "tool", ancestors: root, '
+        'parent_id: "root")\n'
+        "- Tool search: [unreadable: missing: the tool call has no arguments]\n"
+        '- Tool result [ok]: {"url": "example.org"}\n\n'
+        '### Assistant reply (id: "root")\n'
+        "- Assistant: The source is example.org\n"
         "</scope_item>"
     )
     assert result.scope == "session"

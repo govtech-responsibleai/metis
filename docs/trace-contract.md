@@ -273,7 +273,7 @@ Notes under a table add detail that does not fit in a cell.
 | T18 | SHOULD | Follow [Langfuse's best practices](https://langfuse.com/docs/observability/best-practices). Where they and this contract differ, this contract wins, and section 5 lists each known difference. | | |
 | T19 | SHOULD | Each trace carries a `userId`, set with `propagate_attributes()`. | None yet. The session fetch filters only on `sessionId`. | |
 | T20 | SHOULD | Each trace carries `tags`, set with `propagate_attributes()`. | None yet. | |
-| T21 | MAY | A target filters out HTTP, database and framework-internal spans, as Langfuse suggests. | None for plain spans. The transcript shows no `span` unless it recorded an error, and the step count leaves spans out. | |
+| T21 | MAY | A target filters out HTTP, database and framework-internal spans, as Langfuse suggests. | None for plain spans. The transcript gives each `span` its own section, which only says that it has nothing to show unless the span recorded an error, so many such spans make the transcript longer. The step count leaves spans out. | |
 | T23 | SHOULD | A `mask` function given to the Langfuse SDK leaves alone the text METIS reads: the dialogue observation's `input` and `output`, the messages in a generation's `input` and `output`, and a tool call's `input` and `output`. | `turns()`, which shows the judge that text as the SDK sent it | The judge grades the masked text, such as `***`, in place of what was said, and nothing reports it. |
 
 - *T21:* a filter MUST NOT break T4, T8 or T13, so it keeps the root

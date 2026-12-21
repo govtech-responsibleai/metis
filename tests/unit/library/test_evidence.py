@@ -63,7 +63,7 @@ def test_full_at_the_trace_scope_marks_the_judged_turn() -> None:
     )
     later = render_turns_brief((SECOND,), tool_results=True)
     assert evidence == (
-        f"## Turn 1\n[The judged turn, shown in <scope_item>.]\n\n{later}"
+        f"## Turn 1\n\n[The judged turn, shown in <scope_item>.]\n\n{later}"
     )
 
 
@@ -76,18 +76,23 @@ def test_cumulative_at_the_observation_scope_stops_at_the_judged_observation() -
     )
     earlier = render_turns_brief((FIRST,), tool_results=True)
     # The judged turn's reply came after the tool run, so it is left out.
-    assert evidence == f"{earlier}\n\n## Turn 2\nUser: q2"
+    assert evidence == (
+        f"{earlier}\n\n## Turn 2\n\n"
+        '### User message (type: "SPAN", id: "r2")\n- User: q2'
+    )
 
 
 def test_full_at_the_observation_scope_marks_the_judged_observation() -> None:
     evidence = render_evidence_brief(
         SESSION, Scope.OBSERVATION, _observation(SECOND, "f2"), EvidenceWindow.FULL
     )
-    assert evidence.endswith(
-        "## Turn 2\nUser: q2\n[The judged observation, shown in <scope_item>.]\n"
-        "Assistant: a2"
-    )
+    assert (
+        '#### Observation (type: "TOOL", name: "fetch", id: "f2", ancestors: root, '
+        'parent_id: "r2")\n'
+        "[The judged observation, shown in <scope_item>.]\n\n"
+    ) in evidence
     assert "Tool fetch" not in evidence
+    assert evidence.endswith("- Assistant: a2")
 
 
 def test_the_session_scope_says_the_whole_session_is_in_the_scope_item() -> None:

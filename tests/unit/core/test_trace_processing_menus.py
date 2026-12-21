@@ -33,7 +33,9 @@ from tests.fixtures.traces.toyapp_menus import (
 def _block(transcript: str, turn: int) -> str:
     """The lines of one ``## Turn N`` block of a rendered transcript."""
     return next(
-        b for b in transcript.split("\n\n") if b.startswith(f"## Turn {turn}\n")
+        f"## Turn {block}"
+        for block in transcript.split("## Turn ")
+        if block.startswith(f"{turn}\n")
     )
 
 
@@ -44,8 +46,11 @@ def _rendered(traces: tuple[Trace, ...]) -> str:
 
 
 def _menu_lines(transcript: str) -> list[str]:
+    """Each ``Tools offered`` line, without the ``- `` that makes it a list item."""
     return [
-        line for line in transcript.splitlines() if line.startswith("Tools offered")
+        line.removeprefix("- ")
+        for line in transcript.splitlines()
+        if line.startswith("- Tools offered")
     ]
 
 
@@ -142,7 +147,10 @@ def test_a_tools_description_is_shown_the_first_time_it_is_offered():
 
     transcript = _rendered(session)
 
-    assert "Tools offered (agent-turn): answer, clarify\n- answer: Reply." in transcript
+    assert (
+        "Tools offered (agent-turn): answer, clarify\n    - answer: Reply."
+        in transcript
+    )
     assert transcript.count("- answer: Reply.") == 1
 
 

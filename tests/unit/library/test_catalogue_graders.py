@@ -545,8 +545,10 @@ def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
 def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
     _, requests = _grade(_grader(name), _session(), VERDICT)
     evidence, judged = requests[-1]["input"][1]["content"]
-    assert evidence["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
-    assert judged["text"].startswith("<scope_item>\n## Turn 2\nUser: find x")
+    assert evidence["text"].startswith("<evidence>\n## Turn 1\n\n### User message")
+    assert "- User: hi\n" in evidence["text"]
+    assert judged["text"].startswith("<scope_item>\n## Turn 2\n\n### User message")
+    assert "- User: find x\n" in judged["text"]
 
 
 def test_content_fidelity_does_not_apply_to_an_output_that_transforms_no_source() -> (
@@ -635,7 +637,8 @@ def test_on_a_file_the_session_and_the_given_files_are_the_sources(
         grader, _session(artifacts=(output, _fixture(tmp_path))), VERDICT
     )
     parts = request["input"][1]["content"]
-    assert parts[0]["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
+    assert parts[0]["text"].startswith("<evidence>\n## Turn 1\n\n### User message")
+    assert "- User: hi\n" in parts[0]["text"]
     assert [p.get("filename", p.get("text")) for p in parts[1:]] == [
         "<scope_item>",
         "report.txt",
