@@ -208,6 +208,11 @@ of the library.
   (`features[F-1]`). `SET` changes a field. A `SET` on a whole element is refused, because it
   would create an item around the draft and materializer boundary. The form of an address in
   `StepPermissions` decides the operations that it allows.
+- **Only a new draft and the user set the ratings.** The model gives `importance` and
+  `complexity` when it drafts a Behaviour, and both are required. After that, no model call can
+  change them, in the chat included. The user changes them in the Behaviour form.
+  `InterviewState.first_ratings` keeps the values that the model gave. The grid for the
+  recommended number of Test Cases is in `domain/recommended_test_cases.py` only.
 - **Strict drafts own the boundary.** Provider JSON is parsed into strict, model-only draft
   models (`extra="forbid"`) before any persisted specification object exists. The application
   materializer then assigns ids, authorship, defaults and references.

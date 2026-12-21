@@ -98,6 +98,7 @@ export type CardUploadField = Defaulted<
   "muted"
 >;
 export type CardDivider = Defaulted<Schema["CardDivider"], "muted">;
+export type CardLevel = Defaulted<Schema["CardLevel"], "muted" | "help">;
 export type CardDetails = Defaulted<
   Omit<Schema["CardDetails-Input"], "components">,
   "muted"
@@ -113,7 +114,8 @@ export type CardComponent =
   | CardNumberField
   | CardUploadField
   | CardDivider
-  | CardDetails;
+  | CardDetails
+  | CardLevel;
 export type Card = Defaulted<
   Omit<Schema["BehaviourCard-Input"], "components" | "options" | "columns">,
   "show_id" | "inactive"

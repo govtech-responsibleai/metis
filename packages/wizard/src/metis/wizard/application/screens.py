@@ -25,6 +25,7 @@ from metis.wizard.contracts.conversation import (
     BehaviourCard,
     CardColumn,
     CardDetails,
+    CardLevel,
     CardNumberField,
     CardOptionGroup,
     CardText,
@@ -44,6 +45,7 @@ from metis.wizard.contracts.conversation import (
 from metis.wizard.domain.nodes import dependants, locate
 from metis.wizard.domain.patch import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain.permissions import TRIALS_MAX, TRIALS_MIN, InterviewStep
+from metis.wizard.domain.specification import Rating
 
 if TYPE_CHECKING:
     from metis.wizard.domain.specification import (
@@ -319,6 +321,35 @@ def _behaviour_warnings(specification: Specification) -> list[Warning]:
     return []
 
 
+# The meaning of each Behaviour rating. The card shows it on hover, and so does the form.
+RATING_HELP = {
+    "importance": (
+        "How much it matters that the target does this correctly: how common it is, "
+        "the harm or cost when it fails, or how much you want it tested."
+    ),
+    "complexity": (
+        "How hard this is for the target to get right: the steps it takes, "
+        "what can go wrong, and the details it needs before it starts."
+    ),
+}
+RATING_LEVELS = [rating.value.capitalize() for rating in Rating]
+
+
+def _rating_levels(behaviour: Behaviour) -> list[CardLevel]:
+    """The two ratings of a Behaviour, each as a level on the Low to High scale."""
+    if behaviour.ratings is None:
+        return []
+    return [
+        CardLevel(
+            label=name.capitalize(),
+            levels=RATING_LEVELS,
+            value=getattr(behaviour.ratings, name).value.capitalize(),
+            help=text,
+        )
+        for name, text in RATING_HELP.items()
+    ]
+
+
 def behaviours_screen(specification: Specification, message: str) -> ChoiceRequest:
     """Review and measurement selection in one screen.
 
@@ -368,7 +399,10 @@ def behaviours_screen(specification: Specification, message: str) -> ChoiceReque
                     section_id=feature.id,
                     title=behaviour.name,
                     selected=behaviour.measured,
-                    components=[CardText(text=behaviour.description)],
+                    components=[
+                        CardText(text=behaviour.description),
+                        *_rating_levels(behaviour),
+                    ],
                     options=[
                         Option(
                             id=OptionId(action="tick", target=behaviour.id),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated, Any, Generic, TypeVar
 
 from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
@@ -46,10 +47,27 @@ class Criterion(NamedNode[CriterionDescription]):
     grader_args: dict[str, Any] = Field(default_factory=dict)
 
 
+class Rating(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+class BehaviourRatings(BaseModel, extra="forbid", frozen=True):
+    """How much an Expected Behaviour matters, and how hard it is to test well."""
+
+    importance: Rating
+    complexity: Rating
+
+
 class Behaviour(NamedNode[str]):
     # the user's tick, and the only real decision in the interview. The model never writes
     # it — the path is absent from StepPermissions entirely.
     measured: bool = False
+    # None means that nobody has rated this Behaviour. The key is then left out of the file.
+    ratings: BehaviourRatings | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     # Keep dormant Criteria in the document when their Behaviour is not measured.
     criteria: list[Criterion] = Field(default_factory=list)
 

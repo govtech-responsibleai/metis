@@ -19,6 +19,17 @@
           "title": "Measured",
           "type": "boolean"
         },
+        "ratings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BehaviourRatings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "criteria": {
           "items": {
             "$ref": "#/$defs/Criterion"
@@ -33,6 +44,24 @@
         "description"
       ],
       "title": "Behaviour",
+      "type": "object"
+    },
+    "BehaviourRatings": {
+      "additionalProperties": false,
+      "description": "How much an Expected Behaviour matters, and how hard it is to test well.",
+      "properties": {
+        "importance": {
+          "$ref": "#/$defs/Rating"
+        },
+        "complexity": {
+          "$ref": "#/$defs/Rating"
+        }
+      },
+      "required": [
+        "importance",
+        "complexity"
+      ],
+      "title": "BehaviourRatings",
       "type": "object"
     },
     "Criterion": {
@@ -183,6 +212,15 @@
       ],
       "title": "Persona",
       "type": "object"
+    },
+    "Rating": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Rating",
+      "type": "string"
     },
     "Scenario": {
       "additionalProperties": false,

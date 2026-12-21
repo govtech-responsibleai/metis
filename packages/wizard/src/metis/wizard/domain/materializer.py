@@ -13,6 +13,7 @@ from metis.wizard.domain.documents import (
 from metis.wizard.domain.patch import PatchOrigin
 from metis.wizard.domain.specification import (
     Behaviour,
+    BehaviourRatings,
     Criterion,
     Feature,
     Persona,
@@ -100,6 +101,9 @@ def add_behaviour(
         name=draft.name,
         description=draft.description,
         measured=True,
+        ratings=BehaviourRatings(
+            importance=draft.importance, complexity=draft.complexity
+        ),
     )
     _record(issued_ids, user_typed, behaviour.id, origin)
     return behaviour
