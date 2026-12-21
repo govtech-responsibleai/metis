@@ -101,9 +101,11 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
         combine = AGGREGATION_DEFINITIONS[self.aggregation]
         results = []
         for label, thing in selected.items():
-            evidence = scope.render(thing)
+            scope_item = scope.render(thing)
             per_rule = [
-                await judge(self, llm, label, evidence, self.criteria(source))
+                await judge(
+                    self, llm, label, scope_item, self.criteria(source), evidence=""
+                )
                 for source in self.args.sources
             ]
             results.append(combine(per_rule, label))

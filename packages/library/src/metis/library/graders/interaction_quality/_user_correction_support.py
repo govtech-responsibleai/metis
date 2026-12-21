@@ -9,7 +9,7 @@ user message, using the Phoenix correction signal and its no-friction cases. A r
 pause or stop also counts as a correction, because it is the user taking control. The
 frustration and retry signals are removed, and a second step checks whether the assistant
 supported each correction. The template variables and output format are replaced by the
-session evidence and the shared judge instructions.
+scope item and the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
@@ -115,7 +115,12 @@ class UserCorrectionSupportGrader(Grader[UserCorrectionSupportArgs]):
         return GradingOutput(
             results=[
                 await judge(
-                    self, llm, label, render_turns_brief(piece), self.criteria()
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(piece),
+                    self.criteria(),
+                    evidence="",
                 )
                 for label, piece in selected.items()
             ]

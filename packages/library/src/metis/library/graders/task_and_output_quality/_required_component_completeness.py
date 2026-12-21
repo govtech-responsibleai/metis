@@ -58,7 +58,7 @@ class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     """``last`` judges only the final reply. ``each`` judges every reply."""
     required_components: tuple[NonEmptyText, ...] = Field(
         min_length=1,
-        description="Components that must be present in the assessed evidence.",
+        description="Components that must be present in the scope item.",
     )
 
     @model_validator(mode="after")
@@ -98,7 +98,7 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
 
     def criteria(self, component: str) -> str:
         return (
-            "You are an expert evaluator labeling whether the assessed evidence contains "
+            "You are an expert evaluator labeling whether the scope item contains "
             "one explicitly required component."
             f"\n\n<required_component>\n{component}\n</required_component>"
             "\n\nArtifacts\n"
@@ -131,9 +131,11 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
         combine = AGGREGATION_DEFINITIONS[self.aggregation]
         results = []
         for label, thing in selected.items():
-            evidence = scope.render(thing)
+            scope_item = scope.render(thing)
             per_rule = [
-                await judge(self, llm, label, evidence, self.criteria(component))
+                await judge(
+                    self, llm, label, scope_item, self.criteria(component), evidence=""
+                )
                 for component in self.args.required_components
             ]
             results.append(combine(per_rule, label))

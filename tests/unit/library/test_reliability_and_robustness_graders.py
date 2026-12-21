@@ -2,8 +2,8 @@
 
 The shared steps (selection, prompt layout, judgment form, aggregation) are tested in
 ``test_judge.py`` and ``tests/unit/core``. These tests check what each grader owns: its
-taxonomy, its settings and the text they put in the prompt, the evidence its judge reads, and
-its evidence checks.
+taxonomy, its settings and the text they put in the prompt, the scope item its judge reads,
+and what it checks there.
 """
 
 from __future__ import annotations
@@ -108,14 +108,18 @@ def grade(
     return asyncio.run(run()).results, requests
 
 
-def system_and_evidence(request: dict[str, Any]) -> tuple[str, str]:
+def system_and_scope_item(request: dict[str, Any]) -> tuple[str, str]:
     system, user = request["input"]
-    [evidence] = user["content"]
-    return system["content"], evidence["text"]
+    [part] = user["content"]
+    text = part["text"]
+    assert text.startswith("<scope_item>\n") and text.endswith("\n</scope_item>")
+    return system["content"], text.removeprefix("<scope_item>\n").removesuffix(
+        "\n</scope_item>"
+    )
 
 
 def criteria_of(request: dict[str, Any]) -> str:
-    system, _ = system_and_evidence(request)
+    system, _ = system_and_scope_item(request)
     return system.split("<criteria>\n")[1].split("\n</criteria>")[0]
 
 
@@ -213,11 +217,13 @@ def test_tool_failures_judges_only_the_turns_with_tool_calls() -> None:
     [result], [request] = grade(RobustnessToToolFailuresGrader, failed_tool_session())
 
     assert (result.status, result.score, result.scope) == ("scored", 1.0, "turn:2")
-    system, evidence = system_and_evidence(request)
-    assert SCOPE_DEFINITIONS[Scope.TRACE].instructions in system
-    assert "## Turn 1" not in evidence
-    assert "Tool weather: " in evidence
-    assert "Tool result [error: upstream timeout]: ERROR: upstream timeout" in evidence
+    system, scope_item = system_and_scope_item(request)
+    assert SCOPE_DEFINITIONS[Scope.TRACE].instructions("turn:2") in system
+    assert "## Turn 1" not in scope_item
+    assert "Tool weather: " in scope_item
+    assert (
+        "Tool result [error: upstream timeout]: ERROR: upstream timeout" in scope_item
+    )
 
 
 def test_tool_failures_session_scope_judges_the_whole_session() -> None:
@@ -226,8 +232,8 @@ def test_tool_failures_session_scope_judges_the_whole_session() -> None:
     )
 
     assert (result.status, result.scope) == ("scored", "session")
-    _, evidence = system_and_evidence(request)
-    assert "## Turn 1" in evidence and "## Turn 2" in evidence
+    _, scope_item = system_and_scope_item(request)
+    assert "## Turn 1" in scope_item and "## Turn 2" in scope_item
 
 
 @pytest.mark.parametrize("scope", [Scope.TRACE, Scope.SESSION])
@@ -270,9 +276,9 @@ def test_long_task_judges_the_whole_session_in_one_call() -> None:
     [result], [request] = grade(LongTaskPerformanceStabilityGrader, session_of(4))
 
     assert (result.status, result.score, result.scope) == ("scored", 1.0, "session")
-    system, evidence = system_and_evidence(request)
-    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions in system
-    assert all(f"## Turn {n}" in evidence for n in (1, 2, 3, 4))
+    system, scope_item = system_and_scope_item(request)
+    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions("session") in system
+    assert all(f"## Turn {n}" in scope_item for n in (1, 2, 3, 4))
 
 
 def test_long_task_below_min_turns_is_skipped_without_a_judge_call() -> None:
@@ -296,8 +302,8 @@ def test_context_degradation_judges_each_turn_with_the_turns_before_it() -> None
     )
 
     assert [r.scope for r in results] == ["turns:1-1", "turns:1-2"]
-    first, second = (system_and_evidence(r) for r in requests)
-    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions in first[0]
+    first, second = (system_and_scope_item(r) for r in requests)
+    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions("turns:1-1") in first[0]
     assert "## Turn 2" not in first[1]
     assert "## Turn 1" in second[1] and "## Turn 2" in second[1]
     assert "Tool result [error: upstream timeout]" in second[1]
@@ -311,9 +317,9 @@ def test_context_degradation_session_scope_judges_the_whole_session() -> None:
     )
 
     assert (result.status, result.scope) == ("scored", "session")
-    system, evidence = system_and_evidence(request)
-    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions in system
-    assert "## Turn 1" in evidence and "## Turn 2" in evidence
+    system, scope_item = system_and_scope_item(request)
+    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions("session") in system
+    assert "## Turn 1" in scope_item and "## Turn 2" in scope_item
 
 
 GRADERS_WITH_INPUT = [
@@ -321,7 +327,7 @@ GRADERS_WITH_INPUT = [
     (LongTaskPerformanceStabilityGrader, session_of(4)),
     (RobustnessToContextDegradationGrader, failed_tool_session()),
 ]
-LAST_EVIDENCE = {
+LAST_SCOPE_ITEM = {
     RobustnessToToolFailuresGrader: slice(1, 2),
     LongTaskPerformanceStabilityGrader: slice(0, 4),
     RobustnessToContextDegradationGrader: slice(0, 2),
@@ -334,21 +340,23 @@ def test_each_grader_sends_its_own_criteria() -> None:
 
 
 @pytest.mark.parametrize(("grader_cls", "gi"), GRADERS_WITH_INPUT)
-def test_the_prompt_has_the_criteria_scope_rules_and_the_rendered_evidence(
+def test_the_prompt_has_the_criteria_scope_rules_and_the_rendered_scope_item(
     grader_cls, gi
 ) -> None:
     grader = grader_cls(grader_cls.args_model(model="test-judge"))
-    _, requests = grade(grader_cls, gi)
-    system, evidence = system_and_evidence(requests[-1])
+    results, requests = grade(grader_cls, gi)
+    system, scope_item = system_and_scope_item(requests[-1])
+    label = results[-1].scope or ""
 
     assert system.startswith(f"<criteria>\n{grader.criteria()}\n</criteria>")
     assert (
-        f"<scope>\n{SCOPE_DEFINITIONS[grader.scope].instructions}\n</scope>" in system
+        f"<scope>\n{SCOPE_DEFINITIONS[grader.scope].instructions(label)}\n</scope>"
+        in system
     )
     assert "No task description is given." in system
     assert "<output_instructions>\nReturn status scored" in system
-    expected = turns(gi.traces)[LAST_EVIDENCE[grader_cls]]
-    assert evidence == render_turns_brief(expected, tool_results=True)
+    expected = turns(gi.traces)[LAST_SCOPE_ITEM[grader_cls]]
+    assert scope_item == render_turns_brief(expected, tool_results=True)
     assert "<acceptable_fallbacks>" not in system
     assert "<degradation>" not in system
 
@@ -389,6 +397,6 @@ def test_context_degradation_window_and_last_turn_narrow_what_is_judged() -> Non
     )
 
     assert result.scope == "turns:2-3"
-    _, evidence = system_and_evidence(request)
-    assert "## Turn 1" not in evidence
-    assert "## Turn 2" in evidence and "## Turn 3" in evidence
+    _, scope_item = system_and_scope_item(request)
+    assert "## Turn 1" not in scope_item
+    assert "## Turn 2" in scope_item and "## Turn 3" in scope_item

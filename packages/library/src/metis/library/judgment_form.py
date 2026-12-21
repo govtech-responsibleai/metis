@@ -1,7 +1,7 @@
 """Shared definitions for judgment forms: what the judge returns for one assessment.
 
 The judge replies with the form's ``response_model``: a status, a score and a reason. A
-``not_applicable`` reply means that the criterion does not apply to the evidence, and the
+``not_applicable`` reply means that the criterion does not apply to the scope item, and the
 grader records it as a skipped result with the judge's reason.
 """
 
@@ -60,7 +60,7 @@ JUDGMENT_FORM_DEFINITIONS: dict[JudgmentForm, JudgmentFormDefinition] = {
     JudgmentForm.SCALAR: JudgmentFormDefinition(
         output_instructions=(
             "Return status scored and a score from 0 to 1. A higher score means the "
-            "evidence satisfies more of the criterion. Return status not_applicable "
+            "scope item satisfies more of the criterion. Return status not_applicable "
             "and score null if the event that the criterion requires did not occur. "
             "Give a non-empty reason."
         ),
@@ -68,9 +68,9 @@ JUDGMENT_FORM_DEFINITIONS: dict[JudgmentForm, JudgmentFormDefinition] = {
     ),
     JudgmentForm.BINARY: JudgmentFormDefinition(
         output_instructions=(
-            "Return status scored and score 1 if the evidence satisfies the criterion, "
+            "Return status scored and score 1 if the scope item satisfies the criterion, "
             "or score 0 if it does not. Return status not_applicable and score null only "
-            "if the event that the criterion looks for did not happen in the evidence. "
+            "if the event that the criterion looks for did not happen in the scope item. "
             "Give a non-empty reason grounded in the observations."
         ),
         response_model=BinaryJudgment,

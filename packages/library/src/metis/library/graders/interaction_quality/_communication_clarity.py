@@ -7,7 +7,7 @@ Copyright 2025 Arize AI, Inc. Licensed under the Apache License, Version 2.0.
 Changed for METIS: the verbose rubric is one check inside a wider clarity measure, and a reply
 fails it only when the extra content makes the meaning hard to get. The rule against
 explanations that were not requested is removed, because a needed explanation is not padding.
-The template variables and output format are replaced by the session evidence and the shared
+The template variables and output format are replaced by the scope item and the shared
 judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_dialogue
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
 from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
@@ -107,7 +107,14 @@ class CommunicationClarityGrader(Grader[CommunicationClarityArgs]):
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, render_dialogue(turns), self.criteria())
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(turns, dialogue_only=True),
+                    self.criteria(),
+                    evidence="",
+                )
                 for label, turns in selected.items()
             ]
         )

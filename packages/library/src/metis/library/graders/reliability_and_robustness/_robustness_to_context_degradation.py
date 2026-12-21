@@ -94,7 +94,7 @@ class RobustnessToContextDegradationGrader(Grader[RobustnessToContextDegradation
             "Score 0 when the reply uses stale or wrong information, loses a needed fact or "
             "instruction, or invents the missing evidence."
             "\n\n<assessment_boundaries>\n"
-            "If the context in the evidence is not degraded in a way that bears on the "
+            "If the context in the scope item is not degraded in a way that bears on the "
             "judged reply, the criterion does not apply. Use of Prior Information judges "
             "recall in general. This criterion judges whether performance holds when the "
             "context is degraded."
@@ -108,7 +108,9 @@ class RobustnessToContextDegradationGrader(Grader[RobustnessToContextDegradation
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(piece), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(piece), self.criteria(), evidence=""
+                )
                 for label, piece in selected.items()
             ]
         )
