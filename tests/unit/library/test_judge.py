@@ -319,7 +319,7 @@ class _ObservationGrader(Grader[JudgeArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

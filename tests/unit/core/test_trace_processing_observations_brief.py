@@ -2,8 +2,8 @@
 for each observation (#448).
 
 The evidence that a judge reads as background is built from it, so these tests pin which
-sections each observation brings, what their headings say, and where the scope item's
-marker goes.
+sections each observation brings, what their headings say, and where the transcript
+stops for a scope item.
 """
 
 from __future__ import annotations
@@ -42,15 +42,6 @@ def _pair(turn: Turn, observation_id: str) -> tuple[Turn, Observation]:
 
 def _every(selected: tuple[Turn, ...]) -> list[tuple[Turn, Observation]]:
     return [(turn, o) for turn in selected for o in turn.observations]
-
-
-def _marked(turn: Turn, observation_id: str) -> str:
-    return render_observations_brief(
-        _every((turn,)),
-        tool_results=True,
-        scope_item=[_pair(turn, observation_id)],
-        marker="[Here.]",
-    )
 
 
 TURN_1 = """\
@@ -295,61 +286,21 @@ def test_sections_keep_the_turns_time_order_whatever_the_selection_order() -> No
     ]
 
 
-def test_a_marker_under_a_judged_turn_takes_the_place_of_all_its_sections() -> None:
-    session = _session()
-    first, _ = session
-    text = render_observations_brief(
-        _every(session),
-        scope_item=_every((first,)),
-        marker="[The judged turn.]",
-    )
-    assert text == f"## Turn 1\n\n[The judged turn.]\n\n{TURN_2}"
-
-
-def test_a_judged_agents_marker_goes_under_its_hand_off_and_its_return_drops_out() -> (
-    None
-):
-    text = _marked(_turn(planner_trace()), "a1")
-    assert f"{HAND_OFF}\n[Here.]\n\n#### Observation" in text
-    assert "#### Return" not in text
-    assert "researcher returned" not in text
-    assert 'id: "s2"' in text
-
-
-def test_a_judged_dialogue_observations_marker_goes_under_the_user_message() -> None:
-    text = _marked(_turn(planner_trace()), "d1")
-    assert text.startswith(
-        '## Turn 1\n\n### User message (type: "AGENT", name: "planner", id: "d1")\n'
-        "[Here.]\n\n### Observations\n\n"
-    )
-    assert "### Assistant reply" not in text
-    assert text.endswith(ANSWER)
-
-
-def test_a_marker_takes_the_place_of_a_judged_observations_note() -> None:
-    text = _marked(_turn(planner_trace()), "p1")
-    assert (
-        '#### Observation (type: "SPAN", name: "retrieve", id: "p1", '
-        'ancestors: root › AGENT "researcher", parent_id: "a1")\n[Here.]\n\n'
-    ) in text
-    assert "nothing to show here. The observations inside" not in text
-
-
 def _before(turn: Turn, observation_id: str) -> str:
-    """The transcript without a marker, as the cumulative window prints it."""
+    """The transcript up to a scope item, as the cumulative window prints it."""
     return render_observations_brief(
         _every((turn,)), tool_results=True, scope_item=[_pair(turn, observation_id)]
     )
 
 
-def test_without_a_marker_a_leaf_shows_only_what_came_before_it() -> None:
+def test_up_to_the_scope_item_a_leaf_shows_only_what_came_before_it() -> None:
     text = _before(_turn(planner_trace()), "g2")
     assert text == (
         f"## Turn 1\n\n{USER_MESSAGE}\n\n### Observations\n\n{PLAN}\n\n{HANDED_OFF}"
     )
 
 
-def test_without_a_marker_an_agent_also_shows_the_work_it_ran() -> None:
+def test_up_to_the_scope_item_an_agent_also_shows_the_work_it_ran() -> None:
     # The agent's output in <scope_item> came after this work, so the judge needs it to
     # see how the agent reached its output. The agent's own Return is in <scope_item>.
     text = _before(_turn(planner_trace()), "a1")
@@ -359,7 +310,7 @@ def test_without_a_marker_an_agent_also_shows_the_work_it_ran() -> None:
     )
 
 
-def test_without_a_marker_a_span_shows_the_observations_inside_it() -> None:
+def test_up_to_the_scope_item_a_span_shows_the_observations_inside_it() -> None:
     # The span has no Return section, so the work inside it is found by its parent
     # links rather than by where the span ends. The agent's Return came later.
     text = _before(_turn(planner_trace()), "p1")
@@ -369,7 +320,9 @@ def test_without_a_marker_a_span_shows_the_observations_inside_it() -> None:
     )
 
 
-def test_without_a_marker_the_dialogue_observation_shows_the_whole_turns_work() -> None:
+def test_up_to_the_scope_item_the_dialogue_observation_shows_the_whole_turns_work() -> (
+    None
+):
     # Its input and output, the user's message and the reply, are in <scope_item>.
     text = _before(_turn(planner_trace()), "d1")
     assert text == f"## Turn 1\n\n### Observations\n\n{PLAN}\n\n{RESEARCH}\n\n{ANSWER}"
@@ -398,12 +351,9 @@ def test_dialogue_only_keeps_the_flat_layout() -> None:
     )
 
 
-def test_dialogue_only_still_places_the_marker() -> None:
+def test_dialogue_only_stops_where_the_scope_item_starts() -> None:
     first, _ = _session()
     text = render_observations_brief(
-        _every((first,)),
-        scope_item=[_pair(first, "g1")],
-        marker="[Here.]",
-        dialogue_only=True,
+        _every((first,)), scope_item=[_pair(first, "g1")], dialogue_only=True
     )
-    assert text == "## Turn 1\nUser: q1\n[Here.]\nAssistant: a1"
+    assert text == "## Turn 1\nUser: q1"

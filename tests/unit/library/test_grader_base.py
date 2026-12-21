@@ -238,9 +238,9 @@ def _taxonomy(**overrides: object) -> GraderTaxonomy:
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
         "evidence_windows": (
-            EvidenceWindow.FULL,
             EvidenceWindow.CUMULATIVE,
             EvidenceWindow.SINGLE,
+            EvidenceWindow.FULL,
         ),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
@@ -270,7 +270,7 @@ class TestTaxonomyPicks:
             grader.aggregation,
         ) == (
             Scope.TRACE,
-            EvidenceWindow.FULL,
+            EvidenceWindow.CUMULATIVE,
             JudgmentForm.BINARY,
             Aggregation.NONE_SINGLE_SCORE,
         )

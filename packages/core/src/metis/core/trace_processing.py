@@ -849,7 +849,6 @@ def render_observations_brief(
     dialogue_only: bool = False,
     user_messages: bool = True,
     scope_item: Sequence[tuple[Turn, Observation]] = (),
-    marker: str | None = None,
 ) -> str:
     """Observations as one Markdown transcript, with a ``## Turn N`` heading each time the
     turn changes, and a section for each observation.
@@ -922,16 +921,11 @@ def render_observations_brief(
     - *user_messages*: ``False`` leaves out the ``User:`` lines, and with them the
       ``### User message`` section.
     - *scope_item*: the observations that the judge grades elsewhere in the prompt. Their
-      lines are never shown here. With a ``marker``, the marker line goes once, under the
-      heading of the scope item's first section, and its later sections, such as an
-      agent's ``Return``, drop out. When the scope item is every observation of a turn, the
-      marker goes under the turn's heading in place of all its sections. Without a marker,
-      the transcript shows what came before the scope item's first section. After that it
-      shows only the observations inside the scope item, such as a judged agent's model
-      calls and tool runs, because they ran before the output that ``<scope_item>`` shows,
-      and then it stops. Under ``dialogue_only``, the marker goes where the scope item's first
-      line would be, and an observation that gives no lines starts at the first line from
-      an observation that started at the same time or later.
+      lines are never shown here. The transcript shows what came before the scope item's
+      first section. After that it shows only the observations inside the scope item, such
+      as a judged agent's model calls and tool runs, because they ran before the output
+      that ``<scope_item>`` shows, and then it stops. A scope item that gives no lines
+      starts at the first line from an observation that started at the same time or later.
     """
     shown = _Shown()
     judged: dict[int, set[str]] = {}
@@ -947,14 +941,10 @@ def render_observations_brief(
     for turn, chosen in _grouped_by_turn(selected):
         turn_judged = judged.get(turn.index, set())
         if dialogue_only:
-            lines, stopped = _turn_dialogue_lines(
-                turn, chosen, turn_judged, marker, options
-            )
+            lines, stopped = _turn_dialogue_lines(turn, chosen, turn_judged, options)
             separator = "\n"
         else:
-            lines, stopped = _turn_sections(
-                turn, chosen, turn_judged, marker, shown, options
-            )
+            lines, stopped = _turn_sections(turn, chosen, turn_judged, shown, options)
             separator = "\n\n"
         if lines:
             blocks.append(separator.join([f"## Turn {turn.index + 1}", *lines]))
@@ -2146,12 +2136,11 @@ def _turn_dialogue_lines(
     turn: Turn,
     chosen: set[str],
     judged: set[str],
-    marker: str | None,
     options: _BriefOptions,
 ) -> tuple[list[str], bool]:
     """One turn's ``User:`` and ``Assistant:`` lines for ``render_observations_brief`` with
     ``dialogue_only``, and whether the transcript stops here, at the scope item. The other
-    observations' events give no lines, but they still place the marker."""
+    observations' events give no lines, but they still place where the scope item starts."""
     dialogue_id = turn.dialogue_observation.id
     entries: list[_Entry] = [
         (dialogue_id, None),
@@ -2162,9 +2151,7 @@ def _turn_dialogue_lines(
     lines: list[str] = []
     for position, (owner, event) in enumerate(entries):
         if position == at:
-            if marker is None:
-                return lines, True
-            lines.append(marker)
+            return lines, True
         if owner in judged or owner not in chosen:
             continue
         if event is not None:
@@ -2217,26 +2204,21 @@ def _turn_sections(
     turn: Turn,
     chosen: set[str],
     judged: set[str],
-    marker: str | None,
     shown: _Shown,
     options: _BriefOptions,
 ) -> tuple[list[str], bool]:
     """One turn's sections for ``render_observations_brief``, each a heading and its lines,
     and whether the transcript stops here, at the scope item.
 
-    A scope item that is the whole turn gives the marker alone, under the turn's heading.
-    Otherwise the marker goes under the heading of the scope item's first section, and its
-    later sections drop out, since ``<scope_item>`` already holds their lines.
-
-    Without a marker, the turn gives what came before the scope item, then only the
-    sections of the observations inside it.
+    The turn gives what came before the scope item, then only the sections of the
+    observations inside it. A scope item that is the whole turn gives nothing.
     """
     by_id = {observation.id: observation for observation in turn.observations}
     shown_ids = {
         o.id for o in turn.observations if o.id in chosen and o.type != "EVALUATOR"
     }
     if judged and shown_ids and shown_ids <= judged:
-        return ([marker], False) if marker is not None else ([], True)
+        return [], True
     dialogue_id = turn.dialogue_observation.id
     # The work inside a judged agent or span ran before the output that <scope_item>
     # shows, so the judge needs it to see how that output came about.
@@ -2246,7 +2228,6 @@ def _turn_sections(
         if o.id not in judged and judged.intersection(_ancestors(o, by_id))
     }
     parts: list[str] = []
-    marked = False
     reached = False
     grouped = False
     for section in _sections_in_order(turn, shown_ids, by_id):
@@ -2254,14 +2235,9 @@ def _turn_sections(
         if framing and not section.returns and not options.user_messages:
             continue
         if section.observation.id in judged:
-            if marker is None:
-                reached = True
-                continue
-            if marked:
-                continue
-            marked = True
-            lines = [marker]
-        elif reached and section.observation.id not in inside:
+            reached = True
+            continue
+        if reached and section.observation.id not in inside:
             continue
         else:
             lines = _section_lines(section, turn, shown, options) or [
