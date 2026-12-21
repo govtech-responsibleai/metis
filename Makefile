@@ -1,4 +1,4 @@
-.PHONY: check-pnpm install-docs run-docs build-docs check-docs generate-grader-docs install-landing run-landing build-landing run-site build-site help install install-wizard install-engine install-api install-web install-extras install-extras-playwright run run-api run-web lint lint-fix format format-check fix typecheck check check-env ci test test-unit format-check-web typecheck-web test-web build-web check-api-web check-web docker-build docker-run clean release-branch
+.PHONY: check-pnpm install-docs run-docs build-docs check-docs generate-docs install-landing run-landing build-landing run-site build-site help install install-wizard install-engine install-api install-web install-extras install-extras-playwright run run-api run-web lint lint-fix format format-check fix typecheck check check-env ci test test-unit format-check-web typecheck-web test-web build-web check-api-web check-web docker-build docker-run clean release-branch
 
 help:
 	@printf "Available targets:\n"
@@ -43,7 +43,7 @@ help:
 	@printf "  make build-docs        Build the docs site\n"
 	@printf "  make build-landing     Build the landing page\n"
 	@printf "  make build-site        Build the GitHub Pages site into _site/ (landing page + docs)\n"
-	@printf "  make generate-grader-docs  Regenerate the grader data that the docs read\n"
+	@printf "  make generate-docs     Regenerate the grader pages and the data that the docs read\n"
 	@printf "\n"
 	@printf "Other:\n"
 	@printf "  make clean             Remove all generated/cached files\n"
@@ -107,8 +107,9 @@ build-site: build-landing build-docs
 	cp -R website/landing-page/dist _site
 	cp -R website/docs-site/build _site/docs
 
-generate-grader-docs:
+generate-docs:
 	uv run python packages/library/scripts/generate_grader_docs.py
+	uv run python packages/library/scripts/generate_judge_docs.py
 
 install-extras: install-extras-playwright install-docs install-landing
 

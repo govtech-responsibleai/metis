@@ -169,7 +169,7 @@ def _page(grader: type[Grader[Any]], adapted_from: str) -> str:
         f"description: {json.dumps(_description(grader))}",
         "---",
         "",
-        f"{{/* Generated from {source} by make generate-grader-docs. Do not edit. */}}",
+        f"{{/* Generated from {source} by make generate-docs. Do not edit. */}}",
         "",
         "import {GraderCode, GraderTags} from '@site/src/components/Graders';",
         "",
@@ -268,7 +268,7 @@ def main() -> None:
         for path in problems:
             console.print(f"Missing or stale: {path.relative_to(REPO_ROOT)}")
         if problems:
-            console.print("Run make generate-grader-docs.")
+            console.print("Run make generate-docs.")
             raise SystemExit(1)
         console.print("Grader docs OK")
         return

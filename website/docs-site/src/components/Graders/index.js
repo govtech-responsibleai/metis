@@ -11,7 +11,7 @@ const GRADERS = new Map(
 function grader(name) {
   const found = GRADERS.get(name);
   if (!found) {
-    throw new Error(`${name} is not in graders.json. Run make generate-grader-docs.`);
+    throw new Error(`${name} is not in graders.json. Run make generate-docs.`);
   }
   return found;
 }
