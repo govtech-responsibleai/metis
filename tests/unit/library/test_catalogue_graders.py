@@ -404,11 +404,17 @@ def test_the_tool_list_setting_reaches_the_prompt_beside_the_menus(name: str) ->
 
 
 def test_coordination_skips_without_delegation() -> None:
-    [result], requests = _grade(
+    results, requests = _grade(
         _grader("CoordinationQualityGrader"), _session(agent=None), VERDICT
     )
-    assert result.status == "skipped"
-    assert "delegation" in result.reason
+    assert [r.scope for r in results] == [
+        "turn:1/observation:r1",
+        "turn:2/observation:r2",
+        "turn:2/observation:g2",
+        "turn:2/observation:tool",
+    ]
+    assert all(r.status == "skipped" for r in results)
+    assert all("delegation" in r.reason for r in results)
     assert requests == []
 
 
@@ -437,13 +443,17 @@ def test_coordination_skips_with_an_agent_root_but_no_sub_agent() -> None:
             ),
         ),
     )
-    [result], requests = _grade(
+    results, requests = _grade(
         _grader("CoordinationQualityGrader"),
         GradingInput(traces=(trace,)),
         VERDICT,
     )
-    assert result.status == "skipped"
-    assert "delegation" in result.reason
+    assert [r.scope for r in results] == [
+        "turn:1/observation:r",
+        "turn:1/observation:tool",
+    ]
+    assert all(r.status == "skipped" for r in results)
+    assert all("delegation" in r.reason for r in results)
     assert requests == []
 
 
