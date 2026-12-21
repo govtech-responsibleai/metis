@@ -16,13 +16,7 @@ Adapted from [Phoenix conciseness](https://github.com/Arize-ai/phoenix/blob/d5f5
 <GraderCode>
 
 ```python
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class CommunicationClarityArgs(JudgeArgs, TraceArgs):
+class CommunicationClarityArgs(JudgeArgs):
     audience: NonEmptyText | None = Field(
         default=None,
         description=(

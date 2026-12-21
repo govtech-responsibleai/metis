@@ -225,9 +225,13 @@ def test_rejects_a_blank_list_entry(grader_cls, field) -> None:
         grader_cls.args_model(model="test-judge", **{field: ("ok", " ")})
 
 
-def test_tool_failures_judges_only_the_turns_with_tool_calls() -> None:
-    [result], [request] = grade(RobustnessToToolFailuresGrader, failed_tool_session())
+def test_tool_failures_judges_the_turns_with_tool_calls_and_skips_the_rest() -> None:
+    [skipped, result], [request] = grade(
+        RobustnessToToolFailuresGrader, failed_tool_session()
+    )
 
+    assert (skipped.status, skipped.scope) == ("skipped", "turn:1")
+    assert skipped.reason == "Turn 1 has no tool calls, so no tool response can fail."
     assert (result.status, result.score, result.scope) == ("scored", 1.0, "turn:2")
     system, scope_item = system_and_scope_item(request)
     assert SCOPE_DEFINITIONS[Scope.TRACE].instructions("turn:2") in system
@@ -248,28 +252,22 @@ def test_tool_failures_session_scope_judges_the_whole_session() -> None:
     assert "## Turn 1" in scope_item and "## Turn 2" in scope_item
 
 
-@pytest.mark.parametrize("scope", [Scope.TRACE, Scope.SESSION])
-def test_tool_failures_without_tool_calls_is_skipped_without_a_judge_call(
-    scope,
-) -> None:
+def test_tool_failures_skips_each_turn_of_a_session_without_tool_calls() -> None:
+    results, requests = grade(RobustnessToToolFailuresGrader, session_of(2))
+
+    assert [r.scope for r in results] == ["turn:1", "turn:2"]
+    assert [r.status for r in results] == ["skipped", "skipped"]
+    assert all("no tool calls" in r.reason for r in results)
+    assert requests == []
+
+
+def test_tool_failures_skips_a_session_without_tool_calls_once() -> None:
     [result], requests = grade(
-        RobustnessToToolFailuresGrader, session_of(2), scope=scope
+        RobustnessToToolFailuresGrader, session_of(2), scope=Scope.SESSION
     )
 
     assert result.status == "skipped"
     assert "no tool calls" in result.reason
-    assert requests == []
-
-
-def test_tool_failures_last_turn_without_tool_calls_is_skipped_without_a_judge_call() -> (
-    None
-):
-    gi = GradingInput(
-        traces=(*failed_tool_session().traces, turn(3, "Thanks.", "Bye."))
-    )
-    [result], requests = grade(RobustnessToToolFailuresGrader, gi, turn="last")
-
-    assert result.status == "skipped"
     assert requests == []
 
 
@@ -279,9 +277,11 @@ def test_tool_failures_last_turn_without_tool_calls_is_skipped_without_a_judge_c
 def test_not_applicable_is_skipped_with_the_judges_reason(grader_cls) -> None:
     results, _ = grade(grader_cls, failed_tool_session(), reply=NOT_APPLICABLE)
 
-    assert {(r.status, r.reason) for r in results} == {
-        ("skipped", "No tool response failed.")
-    }
+    assert all(r.status == "skipped" for r in results)
+    assert (results[-1].scope, results[-1].reason) == (
+        "turn:2",
+        "No tool response failed.",
+    )
 
 
 def test_long_task_judges_the_whole_session_in_one_call() -> None:
@@ -408,10 +408,10 @@ def test_context_degradation_last_turn_is_judged_with_every_turn_before_it() -> 
     gi = GradingInput(
         traces=(*failed_tool_session().traces, turn(3, "And Rome?", "Sunny."))
     )
-    [result], [request] = grade(RobustnessToContextDegradationGrader, gi, turn="last")
+    results, requests = grade(RobustnessToContextDegradationGrader, gi)
 
-    assert result.scope == "turn:3"
-    _, evidence, scope_item = prompt_parts(request)
+    assert [r.scope for r in results] == ["turn:1", "turn:2", "turn:3"]
+    _, evidence, scope_item = prompt_parts(requests[-1])
     assert "## Turn 1" in evidence and "## Turn 2" in evidence
     assert "## Turn 3" not in evidence
     assert "## Turn 2" not in scope_item and "## Turn 3" in scope_item

@@ -10,7 +10,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -39,7 +39,7 @@ _CRITERIA = (
 )
 
 
-class ToneAppropriatenessArgs(JudgeArgs, TraceArgs):
+class ToneAppropriatenessArgs(JudgeArgs):
     expected_tone: NonEmptyText | None = Field(
         default=None,
         description=(

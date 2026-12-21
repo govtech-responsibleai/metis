@@ -14,13 +14,7 @@ Whether the assistant's replies read as fluent, idiomatic text in their language
 <GraderCode>
 
 ```python
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class OutputNaturalnessArgs(JudgeArgs, TraceArgs):
+class OutputNaturalnessArgs(JudgeArgs):
     conventions: NonEmptyText | None = Field(
         default=None,
         description=(

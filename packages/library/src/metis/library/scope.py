@@ -4,18 +4,23 @@ A grader declares its scopes in ``taxonomy.scopes``, and ``Grader.scope`` is the
 for a criterion. ``SCOPE_DEFINITIONS[grader.scope]`` holds what to tell the judge about that
 scope, the evidence windows it allows, the trace processor function that selects each scope
 item, and the one that renders it. A grader judges each scope item and returns one result
-for each. ``render_evidence_brief`` renders the evidence for a scope item: the rest of the
-session that ``Grader.evidence_window`` lets the judge read as background.
+for each.
 
-The ``*Args`` classes here are the settings a scope reads. A grader's args model inherits the
-ones for its declared scopes, as ``SCOPE_SETTINGS`` lists, and ``Grader`` checks that they
-match. The session and observation scopes have no settings, so they have no entry there.
+Each scope gives one result for every unit of the session it defines, such as every
+recorded turn or every observation. A result can be a skip, but no scope setting may leave a
+unit out, so a reader of the results can tell that every unit was graded.
+
+``render_evidence_brief`` renders the evidence for a scope item: the rest of the session that
+``Grader.evidence_window`` lets the judge read as background.
+
+``ArtifactArgs`` is the setting of the artifact scope, the only scope that has one. A grader
+that declares the artifact scope inherits it, and ``Grader`` checks that it does.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
@@ -42,28 +47,12 @@ if TYPE_CHECKING:
     from metis.core.traces import GradingInput, Observation
 
 
-class TraceArgs(BaseModel):
-    """The setting of the ``trace`` scope."""
-
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
 class ArtifactArgs(BaseModel):
     """The setting of the ``artifact`` scope."""
 
     artifact: NonEmptyText | None = None
     """The name of the file to judge. When the target revised the file, the judge reads the
     latest version."""
-
-
-SCOPE_SETTINGS: dict[Scope, type[BaseModel]] = {
-    Scope.TRACE: TraceArgs,
-    Scope.ARTIFACT: ArtifactArgs,
-}
-"""The settings class that a grader's args model inherits for each scope it declares. A scope
-with no settings has no entry, so a grader that declares it inherits nothing for it."""
 
 
 EVIDENCE_WINDOW_DEFINITIONS: frozenset[EvidenceWindow] = frozenset(EvidenceWindow)
@@ -115,9 +104,7 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
             f"assistant did, and its reply. {_BACKGROUND}"
         ),
         windows=frozenset(EvidenceWindow),
-        select=lambda input, args: select_by_turn(
-            turns(input.traces), last_only=args.turn == "last"
-        ),
+        select=lambda input, _: select_by_turn(turns(input.traces)),
         render=lambda turn: render_turns_brief(turn, tool_results=True),
     ),
     Scope.SESSION: ScopeDefinition(

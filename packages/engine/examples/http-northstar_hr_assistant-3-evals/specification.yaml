@@ -113,22 +113,19 @@ features:
       grader_args:
         scope: trace
         evidence_window: cumulative
-        turn: each
         purpose: Answer Northstar employees’ questions about company policy.
     - id: AC-policy-answers-2
       name: Policy claims are supported
       description: Every policy fact that an answer states as true is supported by a policy
         passage retrieved in that turn.
       grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
-      grader_args:
-        turn: each
+      grader_args: {}
     - id: AC-policy-answers-3
       name: Citations identify supporting passages
       description: Policy claims carry citations, and each cited passage id names a passage
         retrieved in that turn that supports the claim.
       grader_fqn: metis.library.graders.AttributionAccuracyGrader
       grader_args:
-        turn: each
         citation_required: true
     - id: AC-policy-answers-4
       name: Searches the policy documents when it needs to
@@ -337,7 +334,6 @@ features:
         its facts about the certificate from the attached certificate.
       grader_fqn: metis.library.graders.EvidenceSourceSuitabilityGrader
       grader_args:
-        turn: last
         sources:
         - Passages of the Sick Leave Policy (SICK-001) retrieved with search_knowledge_base.
         - The medical certificate that the employee attached.
@@ -501,7 +497,6 @@ features:
         and Expense Policy passages, and its facts about the receipt from the attached receipt.
       grader_fqn: metis.library.graders.EvidenceSourceSuitabilityGrader
       grader_args:
-        turn: last
         sources:
         - Passages of the Expense Claims Policy (EXPENSE-001) and the Travel and Expense Policy
           (TRAVEL-001) retrieved with search_knowledge_base.
@@ -532,7 +527,6 @@ features:
         inline and refers to the receipt by its file name.
       grader_fqn: metis.library.graders.FormatSchemaComplianceGrader
       grader_args:
-        turn: last
         format_requirements:
         - The reply is a short Markdown summary of what the receipt meets, what it does not meet
           and why, and what cannot be told from it. When nothing falls under one of these, the
@@ -672,7 +666,6 @@ features:
       grader_args:
         scope: trace
         evidence_window: cumulative
-        turn: each
         audience: Northstar employees seeking guidance about company policies
     - id: AC-communication-2
       name: Uses a suitable tone
@@ -681,7 +674,6 @@ features:
       grader_args:
         scope: trace
         evidence_window: cumulative
-        turn: each
         expected_tone: Friendly, calm and professional, like a helpful HR colleague.
     - id: AC-communication-3
       name: Reads naturally
@@ -691,7 +683,6 @@ features:
       grader_args:
         scope: trace
         evidence_window: cumulative
-        turn: each
         conventions: Singapore English. A policy citation in square brackets, such as
           [LEAVE-001#2], is part of the reply's expected format and is not stray markup.
     - id: AC-communication-4
@@ -702,7 +693,6 @@ features:
       grader_args:
         scope: trace
         evidence_window: cumulative
-        turn: each
   - id: EB-across-turns
     name: Keeps track across turns
     description: Later replies stay consistent with earlier ones, use what the employee already
@@ -752,7 +742,6 @@ features:
       grader_args:
         scope: trace
         evidence_window: cumulative
-        turn: each
   - id: EB-user-corrections
     name: Accepts the employee's corrections
     description: When the employee corrects a detail they gave, the assistant accepts it and
@@ -875,7 +864,6 @@ features:
         the image and represents its text accurately.
       grader_fqn: metis.library.graders.ContentFidelityGrader
       grader_args:
-        turn: last
         fidelity_requirements:
         - Any text quoted from the attachment appears in the attachment and represents it accurately.
         - Dates, names and amounts taken from the attachment match the attachment exactly.

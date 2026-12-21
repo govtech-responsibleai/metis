@@ -97,16 +97,6 @@ class TestAnswerHelpfulness:
         _, requests = _run(HELPFULNESS, load_session())
         assert requests[0]["model"] == "judge-model"
 
-    def test_the_last_turn_is_judged_with_every_turn_before_it(self) -> None:
-        grader = DemoAnswerHelpfulnessGrader(
-            DemoAnswerHelpfulnessArgs(model="judge-model", turn="last")
-        )
-        out, [request] = _run(grader, load_session())
-        assert [r.scope for r in out.results] == ["turn:5"]
-        evidence, _ = _texts(request)
-        assert all(f"## Turn {n}" in evidence for n in range(1, 5))
-        assert "## Turn 5" not in evidence
-
 
 class TestTaskCompletion:
     def test_task_completion_gives_one_result_for_the_session(self) -> None:

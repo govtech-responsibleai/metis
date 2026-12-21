@@ -16,12 +16,6 @@ Adapted from [Phoenix tool_response_handling](https://github.com/Arize-ai/phoeni
 <GraderCode>
 
 ```python
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
 class TaskArgs(BaseModel):
     task_description: NonEmptyText | None = None
     """What the agent was asked to do. When unset, the judge infers the goal from the user's
@@ -29,7 +23,7 @@ class TaskArgs(BaseModel):
     to the scenarios of all those tasks."""
 
 
-class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs, TraceArgs):
+class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs):
     acceptable_fallbacks: tuple[str, ...] = Field(
         default=(),
         description=(

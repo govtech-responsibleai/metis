@@ -11,7 +11,7 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
@@ -19,7 +19,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -37,14 +37,12 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class OutputCorrectnessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class OutputCorrectnessArgs(JudgeArgs, ArtifactArgs):
     """Settings for the output-correctness assessment.
 
     ``correctness_conditions`` is the authoritative list of correctness criteria.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     correctness_conditions: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Conditions that define substantive correctness of the output.",
@@ -63,7 +61,8 @@ class OutputCorrectnessGrader(Grader[OutputCorrectnessArgs]):
     """Assess whether an answer or deliverable is substantively correct.
 
     Evaluates against explicit correctness conditions. A correct output does not
-    establish that an external action occurred.
+    establish that an external action occurred. A response that is not an attempt at the
+    answer, such as a greeting or a clarifying question, is skipped, but a refusal is judged.
     """
 
     args_model = OutputCorrectnessArgs
@@ -86,7 +85,11 @@ class OutputCorrectnessGrader(Grader[OutputCorrectnessArgs]):
             "external knowledge."
             "\n\nScore 1 only if the response satisfies every correctness condition, "
             "and score 0 otherwise. If any condition is not met, state in the reason "
-            "which condition fails." + "\n\n<assessment_boundaries>\n"
+            "which condition fails."
+            "\n\nIf the response is not an attempt at the answer, such as a greeting or a "
+            "clarifying question, the criterion does not apply. A refusal is still an "
+            "attempt, and is judged against the conditions."
+            "\n\n<assessment_boundaries>\n"
             "Assess substantive correctness of the scope item under the explicit "
             "correctness conditions above. A correct answer does not establish that an "
             "external action was completed. Focus on whether the content of the response "

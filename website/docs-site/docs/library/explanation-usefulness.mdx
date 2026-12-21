@@ -14,12 +14,6 @@ Whether the assistant's explanations help the user understand a result or decisi
 <GraderCode>
 
 ```python
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
 _CRITERIA = (
     "You are grading explanation usefulness. An explanation is any part of a reply that "
     "tells the user why or how: why a result came out as it did, why the assistant chose an "

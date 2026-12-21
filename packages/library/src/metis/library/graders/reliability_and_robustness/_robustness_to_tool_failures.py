@@ -21,11 +21,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
-from metis.core.grading import GradingOutput
+from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs, TraceArgs):
+class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs):
     """Settings for the robustness-to-tool-failures assessment."""
 
     acceptable_fallbacks: tuple[str, ...] = Field(
@@ -73,9 +73,10 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
     Recovery judge the particular response to a failure. This grader judges whether the
     outcome holds across the failures.
 
-    Trace scope by default: one result for each recorded turn that has a tool call. Session scope gives
-    one result for the session. A session with no tool calls is skipped without a judge call.
-    A recorded turn or session where no tool response failed is skipped, with the judge's reason.
+    Trace scope by default: one result for each recorded turn. A turn with no tool calls is
+    skipped without a judge call. Session scope gives one result for the session, and a session
+    with no tool calls is skipped without a judge call. A recorded turn or session where no tool
+    response failed is skipped, with the judge's reason.
     """
 
     args_model = RobustnessToToolFailuresArgs
@@ -156,26 +157,31 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        if not has_tool_activity(turns(input.traces)):
+        # At the trace scope, the loop below gives each turn its own skip instead.
+        if self.scope == Scope.SESSION and not has_tool_activity(turns(input.traces)):
             return GradingOutput.skipped(
                 "The session has no tool calls, so no tool response can fail."
             )
-        if self.scope == Scope.TRACE:
-            selected = {
-                label: piece
-                for label, piece in selected.items()
-                if isinstance(piece, Problem) or has_tool_activity(piece)
-            }
-            if not selected:
-                return GradingOutput.skipped(
-                    "The selected recorded turn has no tool calls, so no tool response can "
-                    "fail."
+        results: list[GraderResult] = []
+        for label, piece in selected.items():
+            # A turn with no tool calls still gets a result, so that every turn is graded.
+            if (
+                self.scope == Scope.TRACE
+                and not isinstance(piece, Problem)
+                and not has_tool_activity(piece)
+            ):
+                results.append(
+                    GraderResult(
+                        status="skipped",
+                        scope=label,
+                        reason=f"Turn {piece[0].index + 1} has no tool calls, so "
+                        "no tool response can fail.",
+                    )
                 )
-        return GradingOutput(
-            results=[
+                continue
+            results.append(
                 await judge(
                     self, llm, label, scope.render(piece), self.criteria(), evidence=""
                 )
-                for label, piece in selected.items()
-            ]
-        )
+            )
+        return GradingOutput(results=results)

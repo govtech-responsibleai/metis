@@ -12,13 +12,13 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -36,7 +36,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class AttributionAccuracyArgs(JudgeArgs, ArtifactArgs):
     """Settings for the attribution-accuracy assessment.
 
     ``citation_required`` controls behaviour when no citations are found:
@@ -44,8 +44,6 @@ class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     - False: with no citations the criterion does not apply, and the result is skipped.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     citation_required: bool = Field(
         default=True,
         description=(
@@ -64,7 +62,8 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
     evidence with no citations is skipped, with the judge's reason. Correct source naming is
     distinct from claim support. A session with no sources (only the reply, and no source
     file) is left to the judge, which returns not applicable, so the result is skipped with
-    its reason.
+    its reason. So is an output that is not an attempt at the answer, such as a greeting or a
+    clarifying question, under either citation policy, because it has no claims to cite.
     """
 
     args_model = AttributionAccuracyArgs
@@ -95,6 +94,9 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
                 "If the session has no source content, the criterion does not apply.",
             )
             + f"\n\n<citation_policy>\n{citation_policy}\n</citation_policy>"
+            "\n\nIf the assessed output is not an attempt at the answer, such as a greeting "
+            "or a clarifying question, the criterion does not apply. This holds under "
+            "either citation policy."
             "\n\nA citation may take any form, such as a [N] marker, a source name, a "
             "link, or a footnote. Match each citation to the source it points to in the "
             "sources above.\n"

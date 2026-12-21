@@ -89,8 +89,8 @@ example of all three:
 
 1. **An arguments model.** It validates `grader_args`. Every grader gets `threshold` from
    `GraderArgs`. A model-based grader extends `JudgeArgs`, which adds `model` and
-   `max_input_tokens`. It also inherits the settings
-   class for each scope that it supports, such as `TraceArgs` (see [Scopes](#scopes)).
+   `max_input_tokens`. A grader that supports the artifact scope also inherits
+   `ArtifactArgs`, which adds the `artifact` setting (see [Scopes](#scopes)).
    Unknown keys fail validation before the run starts.
 2. **A `taxonomy` declaration.** It names the one measure that the grader assesses and the
    values that it supports (see [Taxonomy](#taxonomy)).
@@ -128,8 +128,8 @@ rest:
 
 ## Scopes
 
-In this guide, in the `turn` setting, in `turn:N` labels, and in the prompts sent to the judge,
-"turn" means a **recorded turn**: one trace of the target's session, as defined in
+In this guide, in `turn:N` labels, and in the prompts sent to the judge, "turn" means a
+**recorded turn**: one trace of the target's session, as defined in
 [`GLOSSARY.md`](../../../GLOSSARY.md). It never means a simulated turn, which is one exchange
 in the engine's simulation loop. The prompts keep the bare word because the transcript the
 judge reads has `## Turn N` headings.
@@ -138,10 +138,14 @@ The scope decides what one result is about. A grader declares the scopes that it
 A criterion selects one with `grader_args.scope`. When `scope` is not set, the grader uses the
 first scope that it declares.
 
+Each scope gives one result for every unit of the session that it defines, such as every
+recorded turn or every observation. A result can be a skip, but no setting leaves a unit out,
+so the results show that every unit was graded.
+
 | Scope | One result is about | Label | Settings |
 |---|---|---|---|
 | `OBSERVATION` | One observation of a turn, such as a model call or a tool call | `"turn:3/observation:<id>"` | None |
-| `TRACE` | One recorded turn | `"turn:3"` | `turn`: `each` or `last` |
+| `TRACE` | One recorded turn | `"turn:3"` | None |
 | `SESSION` | The whole session | `"session"` | None |
 | `ARTIFACT` | The latest version of one file that the target produced | `"artifact:a.pdf"` | `artifact`: the file name |
 
@@ -235,15 +239,14 @@ trace, so for a session of N traces:
 | Scope | Setting | Results | Labels |
 |---|---|---|---|
 | `OBSERVATION` | None | One per observation, except `EVALUATOR` ones | `turn:N/observation:<id>`, oldest first |
-| `TRACE` | `turn: each` | N | `turn:1` … `turn:N` |
-| `TRACE` | `turn: last` | 1 | `turn:N` |
+| `TRACE` | None | N | `turn:1` … `turn:N` |
 | `SESSION` | None | 1 | `session` |
 | `ARTIFACT` | `artifact: <name>` | 1 | `artifact:<name>`, the latest version of the file |
 
 A grader that checks several rules still gives one result for each entry. It calls `judge`
 once for each rule, and the aggregation combines the rule results into one result. So
-`RequiredComponentCompletenessGrader` with 5 components at `turn: last` makes 5 judge calls
-and gives 1 result.
+`RequiredComponentCompletenessGrader` with 5 components makes 5 judge calls for each recorded
+turn and gives 1 result for that turn.
 
 There is always at least one result:
 
@@ -366,7 +369,8 @@ To review an adaptation, compare `criteria()` with the linked upstream file.
 
 ## Checklist for a new grader
 
-1. Write the arguments model. Extend `JudgeArgs` and the settings class for each scope.
+1. Write the arguments model. Extend `JudgeArgs`, and `ArtifactArgs` if the grader supports
+   the artifact scope.
 2. Subclass `Grader[YourArgs]` and set `args_model = YourArgs`.
 3. Declare the `taxonomy`.
 4. Write `criteria()`, and use the `grade()` pattern that fits.

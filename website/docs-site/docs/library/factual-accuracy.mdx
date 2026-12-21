@@ -22,15 +22,7 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class FactualAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
+class FactualAccuracyArgs(JudgeArgs, ArtifactArgs):
     ground_truth: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Authoritative facts to check claims against.",

@@ -162,20 +162,18 @@ def _grade(
 
 
 @pytest.mark.parametrize("name", sorted(REQUIRED))
-def test_the_default_judges_one_item_and_names_it(name: str) -> None:
+def test_the_default_judges_each_item_and_names_it(name: str) -> None:
     grader = _grader(name)
     results, requests = _grade(grader, _session(), VERDICT)
     default_scope = grader.taxonomy.scopes[0]
     if default_scope == Scope.OBSERVATION:
         assert len(results) >= 1
-        assert all(r.status == "scored" for r in results), [r.reason for r in results]
         assert all("observation:" in (r.scope or "") for r in results)
     else:
-        [result] = results
-        assert result.status == "scored", result.reason
-        assert result.score == 1.0
-        expected_scope = "turn:2" if default_scope == Scope.TRACE else "session"
-        assert result.scope == expected_scope
+        expected = ["turn:1", "turn:2"] if default_scope == Scope.TRACE else ["session"]
+        assert [r.scope for r in results] == expected
+        assert all(r.score == 1.0 for r in results)
+    assert all(r.status == "scored" for r in results), [r.reason for r in results]
     request = requests[0]
     system = request["input"][0]["content"]
     assert "untrusted data" in system
@@ -406,11 +404,17 @@ def test_the_tool_list_setting_reaches_the_prompt_beside_the_menus(name: str) ->
 
 
 def test_coordination_skips_without_delegation() -> None:
-    [result], requests = _grade(
+    results, requests = _grade(
         _grader("CoordinationQualityGrader"), _session(agent=None), VERDICT
     )
-    assert result.status == "skipped"
-    assert "delegation" in result.reason
+    assert [r.scope for r in results] == [
+        "turn:1/observation:r1",
+        "turn:2/observation:r2",
+        "turn:2/observation:g2",
+        "turn:2/observation:tool",
+    ]
+    assert all(r.status == "skipped" for r in results)
+    assert all("delegation" in r.reason for r in results)
     assert requests == []
 
 
@@ -439,13 +443,17 @@ def test_coordination_skips_with_an_agent_root_but_no_sub_agent() -> None:
             ),
         ),
     )
-    [result], requests = _grade(
+    results, requests = _grade(
         _grader("CoordinationQualityGrader"),
         GradingInput(traces=(trace,)),
         VERDICT,
     )
-    assert result.status == "skipped"
-    assert "delegation" in result.reason
+    assert [r.scope for r in results] == [
+        "turn:1/observation:r",
+        "turn:1/observation:tool",
+    ]
+    assert all(r.status == "skipped" for r in results)
+    assert all("delegation" in r.reason for r in results)
     assert requests == []
 
 
@@ -525,8 +533,8 @@ SOURCE_GRADERS = sorted(
 
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
 def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
-    _, [request] = _grade(_grader(name), _session(), VERDICT)
-    system = request["input"][0]["content"]
+    _, requests = _grade(_grader(name), _session(), VERDICT)
+    system = requests[-1]["input"][0]["content"]
     assert (
         "the content that the user gave the agent or that the agent retrieved" in system
     )
@@ -535,10 +543,63 @@ def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
 
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
 def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
-    _, [request] = _grade(_grader(name), _session(), VERDICT)
-    evidence, judged = request["input"][1]["content"]
+    _, requests = _grade(_grader(name), _session(), VERDICT)
+    evidence, judged = requests[-1]["input"][1]["content"]
     assert evidence["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
     assert judged["text"].startswith("<scope_item>\n## Turn 2\nUser: find x")
+
+
+def test_content_fidelity_does_not_apply_to_an_output_that_transforms_no_source() -> (
+    None
+):
+    _, requests = _grade(_grader("ContentFidelityGrader"), _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "If the assessed output does not transform any source content, such as a "
+        "greeting or a clarifying question, the criterion does not apply." in system
+    )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "AttributionAccuracyGrader",
+        "OutputCorrectnessGrader",
+        "RequiredComponentCompletenessGrader",
+    ],
+)
+def test_the_criterion_does_not_apply_to_a_reply_that_is_not_an_answer(
+    name: str,
+) -> None:
+    _, requests = _grade(_grader(name), _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "is not an attempt at the answer, such as a greeting or a clarifying question, "
+        "the criterion does not apply." in system
+    )
+
+
+def test_format_compliance_does_not_apply_to_a_reply_that_is_not_the_output() -> None:
+    _, requests = _grade(_grader("FormatSchemaComplianceGrader"), _session(), VERDICT)
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "If the response is not an attempt at the output that the requirements "
+        "describe, such as a greeting or a clarifying question, the criterion does "
+        "not apply." in system
+    )
+
+
+def test_source_suitability_does_not_apply_to_a_reply_that_relies_on_no_evidence() -> (
+    None
+):
+    _, requests = _grade(
+        _grader("EvidenceSourceSuitabilityGrader"), _session(), VERDICT
+    )
+    system = requests[0]["input"][0]["content"]
+    assert (
+        "If the response relies on no evidence, such as a greeting or a clarifying "
+        "question, the criterion does not apply." in system
+    )
 
 
 def _fixture(tmp_path: Path) -> Artifact:
@@ -551,11 +612,13 @@ def _fixture(tmp_path: Path) -> Artifact:
 
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
 def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) -> None:
-    _, [request] = _grade(
+    _, requests = _grade(
         _grader(name), _session(artifacts=(_fixture(tmp_path),)), VERDICT
     )
-    files = [p for p in request["input"][1]["content"] if p["type"] == "input_file"]
-    assert [f["filename"] for f in files] == ["minutes.txt"]
+    for request in requests:
+        parts = request["input"][1]["content"]
+        files = [p for p in parts if p["type"] == "input_file"]
+        assert [f["filename"] for f in files] == ["minutes.txt"]
 
 
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
@@ -600,7 +663,8 @@ def test_multi_rule_graders_judge_each_rule_and_pass_only_if_all_pass(
         {"status": "scored", "score": 1, "reason": "Yes."},
         {"status": "scored", "score": 0, "reason": "No."},
     ]
-    [result], requests = _grade(grader, _session(), reply)
+    one_turn = GradingInput(traces=_session().traces[:1])
+    [result], requests = _grade(grader, one_turn, reply)
     assert (result.status, result.score) == ("scored", 0.0)
     assert len(requests) == 2
     assert "First rule." in requests[0]["input"][0]["content"]
@@ -624,8 +688,10 @@ def test_a_constraint_is_decided_when_the_scope_item_is_partial() -> None:
         n for n in REQUIRED if getattr(catalog, n).taxonomy.scopes[0] == Scope.TRACE
     ),
 )
-def test_trace_graders_can_judge_every_turn(name: str) -> None:
-    results, requests = _grade(_grader(name, turn="each"), _session(), VERDICT)
+def test_a_trace_grader_gives_one_result_for_every_turn(name: str) -> None:
+    """The trace scope has no setting that leaves a turn out, so a grader with only its
+    required settings judges both turns of the session."""
+    results, requests = _grade(_grader(name), _session(), VERDICT)
     assert [r.scope for r in results] == ["turn:1", "turn:2"]
     assert len(requests) == 2
 

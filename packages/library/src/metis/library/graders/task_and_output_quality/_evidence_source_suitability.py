@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
@@ -11,7 +11,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class EvidenceSourceSuitabilityArgs(JudgeArgs, ArtifactArgs):
     """Settings for the evidence-source-suitability assessment.
 
     ``sources`` lists the evidence sources to assess. Each source is judged on its own,
@@ -37,8 +37,6 @@ class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     no source is unsuitable but one cannot be judged.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     suitability_requirements: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Requirements for authority, relevance, and currency of sources.",
@@ -62,7 +60,8 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
 
     Suitability is independent of whether the source supports a particular claim. Each
     source is judged on its own, and a result scores 1 only when every source is
-    suitable.
+    suitable. A response that relies on no evidence, such as a greeting or a clarifying
+    question, is skipped.
     """
 
     args_model = EvidenceSourceSuitabilityArgs
@@ -83,7 +82,9 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
             "is suitable."
             f"\n\n<source>\n{source}\n</source>"
             + section("suitability_requirements", self.args.suitability_requirements)
-            + "\n\n<assessment_boundaries>\n"
+            + "\n\nIf the response relies on no evidence, such as a greeting or a "
+            "clarifying question, the criterion does not apply."
+            "\n\n<assessment_boundaries>\n"
             "Assess whether each source is appropriate to rely on for the task. "
             "Suitability is independent of whether the source supports a particular "
             "claim. An outdated manual may support a claim about an old product version "

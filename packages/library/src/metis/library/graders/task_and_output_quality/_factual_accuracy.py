@@ -13,7 +13,7 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field
 
@@ -21,7 +21,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class FactualAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class FactualAccuracyArgs(JudgeArgs, ArtifactArgs):
     """Settings for the factual-accuracy assessment.
 
     ``ground_truth`` is the authoritative reference. Claims not addressed by the
@@ -47,8 +47,6 @@ class FactualAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     the judge's own knowledge.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     ground_truth: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Authoritative facts to check claims against.",
