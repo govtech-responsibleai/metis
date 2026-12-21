@@ -454,7 +454,10 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
 def test_the_user_corrects_the_type_of_a_persona_or_scenario_in_its_form(
     step: InterviewStep, collection: str
 ) -> None:
-    """A form offers the types that the Wizard writes, and saves only one of them."""
+    """A form offers the types that the Wizard writes, and saves only one of them.
+
+    The card shows the type as a tag beside its title.
+    """
     from metis.wizard.contracts import ChoiceResponse, FormField, FormResponse
     from metis.wizard.contracts.conversation import CardDetails
 
@@ -469,10 +472,11 @@ def test_the_user_corrects_the_type_of_a_persona_or_scenario_in_its_form(
     node.type = PersonaScenarioType.TYPICAL
     node.metadata = {"Role": "Policy reviewer"}
 
-    def shown() -> list[tuple[str | None, str]]:
+    def shown() -> tuple[tuple[str, str, str] | None, list[tuple[str | None, str]]]:
         card = next(card for card in driver.compose(state).cards if card.id == node.id)
         (details,) = [c for c in card.components if isinstance(c, CardDetails)]
-        return [(row.label, row.text) for row in details.components]
+        tag = (card.tag.label, card.tag.text, card.tag.tone) if card.tag else None
+        return tag, [(row.label, row.text) for row in details.components]
 
     def open_form(choice: str) -> dict[str, FormField]:
         screen = driver.compose(state)
@@ -491,11 +495,11 @@ def test_the_user_corrects_the_type_of_a_persona_or_scenario_in_its_form(
     assert json.loads(fields["metadata"].value) == [["Role", "Policy reviewer"]]
     values = {name: form_field.value for name, form_field in fields.items()}
 
-    assert shown() == [("Type", "Typical"), ("Role", "Policy reviewer")]
+    assert shown() == (("Type", "Typical", "neutral"), [("Role", "Policy reviewer")])
     driver.handle(state, state.pending, FormResponse(values={**values, "type": "edge"}))
     assert node.type is PersonaScenarioType.EDGE
     assert node.metadata == {"Role": "Policy reviewer"}
-    assert shown() == [("Type", "Edge"), ("Role", "Policy reviewer")]
+    assert shown() == (("Type", "Edge", "gold"), [("Role", "Policy reviewer")])
 
     fields = open_form(f"edit:{node.id}")
     form = state.pending

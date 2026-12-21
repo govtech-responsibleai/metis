@@ -255,6 +255,21 @@ ProfileSectionId: TypeAlias = Literal[
 ]
 
 
+CardTagTone: TypeAlias = Literal["neutral", "gold", "periwinkle"]
+
+
+class CardTag(BaseModel):
+    """A short value beside the card title, such as the type of a Persona.
+
+    `tone` names a hue, so a door can tell tags apart without knowing what they mean. A door
+    that cannot draw colour shows `label` and `text` only.
+    """
+
+    label: str  # "Type": a door gives it to a screen reader or shows it on hover
+    text: str  # "Edge"
+    tone: CardTagTone = "neutral"
+
+
 class Card(BaseModel):
     """`Card` holds one hundred percent of the data.
 
@@ -280,6 +295,7 @@ class Card(BaseModel):
     # Show the item id beside the title. False where the id only repeats the name, such as a
     # Persona id made from its name.
     show_id: bool = True
+    tag: CardTag | None = None
     components: list[AnyCardComponent] = Field(default_factory=list)
     columns: list[CardColumn] = Field(default_factory=list)
     options: list[Option] = Field(default_factory=list)  # actions scoped to this card

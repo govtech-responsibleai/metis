@@ -204,6 +204,21 @@ def test_a_checkbox_less_card_gets_a_bullet_and_indent() -> None:
     assert "  • Does a thing" in text
 
 
+def test_a_card_tag_reads_as_its_label_and_text_after_the_title() -> None:
+    """A terminal has no chip, so the tag names what it is."""
+    from metis.wizard.contracts import CardTag
+
+    card = BehaviourCard(
+        id="P-1",
+        title="Off-topic requester",
+        show_id=False,
+        tag=CardTag(label="Type", text="Edge", tone="gold"),
+    )
+    text, _ = draw(a_screen(cards=[card]))
+
+    assert "  • Off-topic requester  Type: Edge" in text
+
+
 def test_blocking_and_advisory_warnings_read_differently() -> None:
     text, _ = draw(a_screen())
 
