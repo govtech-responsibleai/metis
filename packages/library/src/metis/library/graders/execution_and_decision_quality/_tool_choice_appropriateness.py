@@ -27,6 +27,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from pydantic import Field
+
 from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import GenerationObservation, Problem
 from metis.library.grader import Grader, JudgeArgs
@@ -52,6 +54,11 @@ _NOT_A_MODEL_CALL = (
     "Not a model call (GENERATION observation), so it made no tool choice."
 )
 _OFFERED_NO_TOOLS = "Offered no tools, so it made no tool choice."
+_NO_RECORDED_MENU = (
+    "This model call recorded no tool list, so it has no menu to judge against. Set "
+    "require_tool_menu to false to let the judge find the choices in the call's "
+    "instructions."
+)
 _NO_INPUT_UNDER_SINGLE = (
     "The model call's input was not recorded, and the single window shows nothing "
     "else, so its tool choice cannot be judged."
@@ -61,40 +68,52 @@ _NO_INPUT_UNDER_SINGLE = (
 class ToolChoiceAppropriatenessArgs(JudgeArgs):
     """Settings for the tool-choice appropriateness assessment.
 
-    The grader takes only the shared settings. Each model call's menu, read from the trace,
-    says what that call could choose from.
+    Each model call's menu, read from the trace, says what that call could choose from.
+    ``require_tool_menu`` decides whether a call with no recorded menu is skipped or judged.
     """
+
+    require_tool_menu: bool = Field(
+        default=True,
+        description=(
+            "Judge only model calls that recorded a tool list. False: a call with no "
+            "recorded tool list also goes to the judge, which finds its choices in the "
+            "call's instructions, as when an app offers them through structured output."
+        ),
+    )
 
 
 class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     """Assess whether each model call (``GENERATION`` observation) chose a tool that suits
     the task. Only model calls are judged, because a tool choice happens only there. Every
     other observation, such as a tool run (``TOOL``), an agent run (``AGENT``) or a
-    ``SPAN``, gets a skipped result. So does a model call that was offered no tools. Some
-    apps send no tool list and write the choices into the model's instructions instead, and
-    the model replies with its choice as text or JSON. Such a call is still judged: the
-    judge finds the choices in the instructions it reads.
+    ``SPAN``, gets a skipped result. So does a model call that was offered no tools and, by
+    default, a model call that recorded no tool list. Some apps send no tool list and write
+    the choices into the model's instructions instead, and the model replies with its
+    choice as text or JSON. To judge such calls, set ``require_tool_menu`` to false: the
+    judge then finds the choices in the instructions it reads.
 
     Evaluates tool suitability, including whether a tool is needed at all and whether an
     offered alternative clearly fits the task better. Each model call that was offered
-    tools, or whose menu was not recorded, is judged on its own and gets its own result.
-    Under the cumulative window, the default, the judge reads the session before the call
-    as context. Under the single window it reads only the call. A call that was offered
-    tools or actions and chose no tool fails when the task needed one, and passes when it
-    did not. The judge skips a call that was given nothing to choose from, such as one whose
-    menu was not recorded and that only transcribes a document or writes a summary. Tool
-    arguments are assessed separately.
+    tools is judged on its own and gets its own result. With ``require_tool_menu`` off, so
+    is a call whose menu was not recorded. Under the cumulative window, the default, the
+    judge reads the session before the call as context. Under the single window it reads
+    only the call. A call that was offered tools or actions and chose no tool fails when
+    the task needed one, and passes when it did not. With ``require_tool_menu`` off, the
+    judge skips a call that was given nothing to choose from, such as one that only
+    transcribes a document or writes a summary. Tool arguments are assessed separately.
 
     A model call is judged against the menu it was offered, which METIS reads only from
     the ``tools`` list in the call's input. A call that offers its options another way,
     such as a structured-output schema or a list in the system prompt, has no menu, and
-    its menu line reads ``not recorded``. For such a call, the judge works out the options
-    from the call's input and output.
+    its menu line reads ``not recorded``. With ``require_tool_menu`` off, the judge works
+    out the options for such a call from the call's input and output.
 
-    Two cases are settled without a judge call:
+    Three cases are settled without a judge call:
 
     - *A tool that is not on a recorded menu*: the call fails, because the check is
       certain.
+    - *A call with no recorded menu, while ``require_tool_menu`` is on*: the call is
+      skipped, because there is no menu to check the choice against.
     - *A call whose input was not recorded, under the single window*: the call is
       skipped, because the judge would see the choice but not the request.
     """
@@ -221,6 +240,12 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
 
         if menu == ():
             return GraderResult(status="skipped", scope=label, reason=_OFFERED_NO_TOOLS)
+
+        # Without a recorded menu, only the judge can find the choices, by reading the
+        # call's instructions. The default asks for a menu, because only then can the
+        # choice be checked against what the call was really offered.
+        if menu is None and self.args.require_tool_menu:
+            return GraderResult(status="skipped", scope=label, reason=_NO_RECORDED_MENU)
 
         input_missing = observation.input in (None, "", {}, [])
         if self.evidence_window == EvidenceWindow.SINGLE and input_missing:

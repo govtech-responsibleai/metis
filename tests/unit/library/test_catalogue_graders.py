@@ -475,8 +475,14 @@ def test_tool_choice_with_the_single_window_shows_only_the_model_call() -> None:
 
 
 def test_tool_choice_with_the_single_window_skips_a_call_with_no_input() -> None:
+    # A call with no recorded input has no recorded menu either, so the default would
+    # skip it for that reason first. Allowing unrecorded menus reaches the window check.
     results, requests = _grade(
-        _grader("ToolChoiceAppropriatenessGrader", evidence_window="single"),
+        _grader(
+            "ToolChoiceAppropriatenessGrader",
+            evidence_window="single",
+            require_tool_menu=False,
+        ),
         _one_model_call(tools=["search"], input_recorded=False),
         VERDICT,
     )
@@ -592,9 +598,24 @@ def test_without_the_setting_the_judge_reads_each_calls_menu(name: str) -> None:
     assert "complete set" not in system
 
 
-def test_tool_choice_judges_a_model_call_whose_menu_is_not_recorded() -> None:
+def test_tool_choice_skips_a_model_call_whose_menu_is_not_recorded_by_default() -> None:
+    grader = _grader("ToolChoiceAppropriatenessGrader")
+    assert grader.args.require_tool_menu is True
+    results, requests = _grade(grader, _choices_only(), VERDICT)
+    model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
+    assert model_call.status == "skipped"
+    assert "recorded no tool list" in model_call.reason
+    assert "require_tool_menu" in model_call.reason
+    assert requests == []
+
+
+def test_tool_choice_judges_a_model_call_whose_menu_is_not_recorded_when_allowed() -> (
+    None
+):
     results, requests = _grade(
-        _grader("ToolChoiceAppropriatenessGrader"), _choices_only(), VERDICT
+        _grader("ToolChoiceAppropriatenessGrader", require_tool_menu=False),
+        _choices_only(),
+        VERDICT,
     )
     request = _judged_by_scope(results, requests)["turn:1/observation:g1"]
     assert "Tools offered: not recorded\n" in _text_sent(request)

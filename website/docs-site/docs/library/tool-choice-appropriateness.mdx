@@ -9,13 +9,24 @@ import {GraderCode, GraderTags} from '@site/src/components/Graders';
 
 <GraderTags name="ToolChoiceAppropriatenessGrader" />
 
-Assess whether each model call (`GENERATION` observation) chose a tool that suits the task. Only model calls are judged, because a tool choice happens only there. Every other observation, such as a tool run (`TOOL`), an agent run (`AGENT`) or a `SPAN`, gets a skipped result. So does a model call that was offered no tools. Some apps send no tool list and write the choices into the model's instructions instead, and the model replies with its choice as text or JSON. Such a call is still judged: the judge finds the choices in the instructions it reads.
+Assess whether each model call (`GENERATION` observation) chose a tool that suits the task. Only model calls are judged, because a tool choice happens only there. Every other observation, such as a tool run (`TOOL`), an agent run (`AGENT`) or a `SPAN`, gets a skipped result. So does a model call that was offered no tools and, by default, a model call that recorded no tool list. Some apps send no tool list and write the choices into the model's instructions instead, and the model replies with its choice as text or JSON. To judge such calls, set `require_tool_menu` to false: the judge then finds the choices in the instructions it reads.
 
 Adapted from [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d5f5e054756e98d05172a1651c6ffa3fc6f2ff27/js/packages/phoenix-evals/src/__generated__/default_templates/TOOL_SELECTION_CLASSIFICATION_EVALUATOR_CONFIG.ts), [DeepEval Tool Selection](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/tool_correctness/templates/get_tool_selection_score.txt).
 
 <GraderCode>
 
 ```python
+class ToolChoiceAppropriatenessArgs(JudgeArgs):
+    require_tool_menu: bool = Field(
+        default=True,
+        description=(
+            "Judge only model calls that recorded a tool list. False: a call with no "
+            "recorded tool list also goes to the judge, which finds its choices in the "
+            "call's instructions, as when an app offers them through structured output."
+        ),
+    )
+
+
 class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     def criteria(self) -> str:
         return (
