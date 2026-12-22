@@ -67,7 +67,19 @@ def _session(*, reply: object = "a") -> GradingInput:
 
 def test_transcript_tags_each_part_in_order() -> None:
     assert render_turns_brief(turns(_session().traces)) == (
-        '## Turn 1\nUser: q\nTool search (A): {"q": "x"}\nAssistant: a'
+        "## Turn 1\n\n"
+        '### User message (type: "SPAN", id: "root")\n'
+        "- User: q\n\n"
+        "### Observations\n\n"
+        '#### Observation (type: "AGENT", name: "A", id: "agent", ancestors: root, '
+        'parent_id: "root")\n'
+        "[This observation has nothing to show here. The observations inside it have "
+        "their own sections.]\n\n"
+        '#### Observation (type: "TOOL", name: "search", id: "tool", '
+        'ancestors: root › AGENT "A", parent_id: "agent")\n'
+        '- Tool search (A): {"q": "x"}\n\n'
+        '### Assistant reply (type: "SPAN", id: "root")\n'
+        "- Assistant: a"
     )
 
 
@@ -126,17 +138,26 @@ def _tool_session(arguments: object = None, **tool: object) -> GradingInput:
     )
 
 
+def _tool_turn(*lines: str) -> str:
+    """The turn of ``_tool_session``, with ``lines`` as the tool's items."""
+    items = "".join(f"- {line}\n" for line in lines)
+    return (
+        '## Turn 1\n\n### User message (id: "root")\n- User: q\n\n### Observations\n\n'
+        '#### Observation (type: "TOOL", name: "search", id: "tool", ancestors: root, '
+        f'parent_id: "root")\n{items}\n'
+        '### Assistant reply (id: "root")\n- Assistant: done'
+    )
+
+
 def test_tool_results_follow_each_call_with_its_status() -> None:
     gi = _tool_session(
         output="ERROR: index unavailable",
         level="ERROR",
         status_message="index unavailable",
     )
-    assert render_turns_brief(turns(gi.traces), tool_results=True) == (
-        "## Turn 1\nUser: q\n"
-        'Tool search: {"q": "x"}\n'
-        "Tool result [error: index unavailable]: ERROR: index unavailable\n"
-        "Assistant: done"
+    assert render_turns_brief(turns(gi.traces), tool_results=True) == _tool_turn(
+        'Tool search: {"q": "x"}',
+        "Tool result [error: index unavailable]: ERROR: index unavailable",
     )
 
 
@@ -148,16 +169,14 @@ def test_a_tool_warning_is_labelled_a_warning() -> None:
 
 def test_the_default_transcript_shows_no_tool_results() -> None:
     gi = _tool_session(output={"hits": 2})
-    assert render_turns_brief(turns(gi.traces)) == (
-        '## Turn 1\nUser: q\nTool search: {"q": "x"}\nAssistant: done'
-    )
+    assert render_turns_brief(turns(gi.traces)) == _tool_turn('Tool search: {"q": "x"}')
 
 
 def test_max_chars_cuts_long_arguments_and_results() -> None:
     gi = _tool_session({"q": "y" * 700}, output="x" * 700)
     text = render_turns_brief(turns(gi.traces), tool_results=True, max_chars=600)
     assert f"Tool result [ok]: {'x' * 600} …[cut off]" in text
-    assert "…[cut off]\nTool result" in text
+    assert "…[cut off]\n- Tool result" in text
     uncut = render_turns_brief(turns(gi.traces), tool_results=True)
     assert "cut off" not in uncut
 
@@ -411,18 +430,35 @@ def _agent_session() -> GradingInput:
 
 
 def test_the_session_shows_every_recorded_event_in_time_order() -> None:
+    planner = 'ancestors: root › AGENT "planner", parent_id: "planner"'
+    researcher = 'ancestors: root › AGENT "planner" › AGENT "researcher", parent_id: "researcher"'
     assert render_turns_brief(turns(_agent_session().traces), tool_results=True) == (
-        "## Turn 1\nUser: Plan Osaka\n"
-        "System prompt (planner): You plan trips.\n"
-        "Tools offered to planner: not recorded\n"
-        "Model (planner): I should ask the researcher.\n"
-        "Handoff to researcher (from planner): Find hotels\n"
-        'Tool search (researcher): {"q": "hotels"}\n'
-        'Tool result [ok]: [{"name": "Hotel A"}]\n'
-        "Tools offered to researcher: not recorded\n"
-        "[error on GENERATION llm (researcher): rate limited]\n"
-        "researcher returned (to planner): Hotel A\n"
-        "Assistant: Here is your plan."
+        "## Turn 1\n\n"
+        '### User message (type: "SPAN", id: "root")\n'
+        "- User: Plan Osaka\n\n"
+        "### Observations\n\n"
+        '#### Observation (type: "AGENT", name: "planner", id: "planner", '
+        'ancestors: root, parent_id: "root")\n'
+        "[This observation has nothing to show here. The observations inside it have "
+        "their own sections.]\n\n"
+        f'#### Observation (type: "GENERATION", name: "llm", id: "think", {planner})\n'
+        "- System prompt (planner): You plan trips.\n"
+        "- Tools offered (planner): not recorded\n"
+        "- Model (planner): I should ask the researcher.\n\n"
+        f'#### Hand-off (type: "AGENT", name: "researcher", id: "researcher", {planner})\n'
+        "- Handoff to researcher (from planner): Find hotels\n\n"
+        f'#### Observation (type: "TOOL", name: "search", id: "tool", {researcher})\n'
+        '- Tool search (researcher): {"q": "hotels"}\n'
+        '- Tool result [ok]: [{"name": "Hotel A"}]\n\n'
+        f'#### Observation (type: "GENERATION", name: "llm", id: "retry", {researcher})\n'
+        "- Tools offered (researcher): not recorded\n"
+        "- [error on GENERATION llm (researcher): rate limited]\n\n"
+        f'#### Return (type: "AGENT", name: "researcher", id: "researcher", {planner})\n'
+        "- researcher returned (to planner): Hotel A\n\n"
+        f'#### Observation (type: "GENERATION", name: "llm", id: "final", {planner})\n'
+        "[This observation has nothing to show here.]\n\n"
+        '### Assistant reply (type: "SPAN", id: "root")\n'
+        "- Assistant: Here is your plan."
     )
 
 
@@ -443,10 +479,9 @@ def test_a_structured_model_output_is_shown_as_recorded() -> None:
         session_id="s",
         observations=tuple(Observation.model_validate(row) for row in rows),
     )
-    assert render_turns_brief(turns((trace,))) == (
-        f"## Turn 1\nUser: q\nTools offered: not recorded\nModel: {action}\n"
-        "Assistant: Revenue rose."
-    )
+    text = render_turns_brief(turns((trace,)))
+    assert isinstance(text, str)
+    assert f"- Tools offered: not recorded\n- Model: {action}\n\n" in text
 
 
 def test_a_system_prompt_is_shown_once_per_session() -> None:

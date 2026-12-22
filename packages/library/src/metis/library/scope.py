@@ -163,10 +163,13 @@ def render_evidence_brief(
       not.]"
     - *cumulative*: at the ``trace`` scope, every earlier turn, or the marker line "[There
       are no turns before the scope item.]" for the first turn. At the ``observation``
-      scope, every earlier turn, and the judged turn up to where the judged observation
-      starts.
+      scope, every earlier turn, the judged turn up to the judged observation's first
+      section, and the observations inside the judged observation. A judged agent's
+      output came after the work it ran, so the judge sees that work.
     - *full*: at the ``trace`` and ``observation`` scopes, the whole session, with a marker
-      line in place of the scope item. At the ``session`` scope, the marker line "[The whole
+      line in place of the scope item. At the ``trace`` scope, it goes under the judged
+      turn's heading. At the ``observation`` scope, it goes under the judged observation's
+      section heading, which stays. At the ``session`` scope, the marker line "[The whole
       session is shown in <scope_item>.]", because the scope item already holds all of it.
       At the ``artifact`` scope, the whole conversation, with no marker, or the marker
       line "[The session has no conversation.]" when there is none.

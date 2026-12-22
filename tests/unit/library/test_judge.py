@@ -115,7 +115,11 @@ def test_sends_the_criteria_scope_rule_and_transcript() -> None:
     assert request["input"][1]["content"] == [
         {
             "type": "input_text",
-            "text": "<scope_item>\n## Turn 1\nUser: q\nAssistant: a\n</scope_item>",
+            "text": (
+                "<scope_item>\n## Turn 1\n\n"
+                '### User message (id: "r")\n- User: q\n\n'
+                '### Assistant reply (id: "r")\n- Assistant: a\n</scope_item>'
+            ),
         }
     ]
     assert request["text"]["format"]["name"] == "binary_judgment"

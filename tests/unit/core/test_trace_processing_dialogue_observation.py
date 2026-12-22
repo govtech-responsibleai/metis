@@ -285,14 +285,17 @@ def _moderation_call(parent: str) -> Observation:
     )
 
 
-def test_fastapi_transcript_matches_the_plain_one() -> None:
+def test_fastapi_transcript_shows_the_same_lines_as_the_plain_one() -> None:
     wrapped = render_turns_brief(
         turns([_fastapi_trace(_app_steps("endpoint"))]), tool_results=True
     )
     plain = render_turns_brief(turns([_plain_trace()]), tool_results=True)
 
-    assert wrapped == plain
+    # The headings differ, because the request has a section of its own and every
+    # observation of the app runs inside it, but the lines under them are the same.
     assert isinstance(wrapped, str)
+    assert isinstance(plain, str)
+    assert _items(wrapped) == _items(plain)
     assert "[target error" not in wrapped
     assert wrapped.count(_REPLY) == 1
 
@@ -353,3 +356,7 @@ def test_tie_with_mixed_time_zones_does_not_fail() -> None:
     turn = turns([_fastapi_trace((*aware, *naive))])[0]
 
     assert turn.dialogue_observation.id in {"naive", "aware"}
+
+
+def _items(transcript: str) -> list[str]:
+    return [line for line in transcript.splitlines() if line.startswith("- ")]

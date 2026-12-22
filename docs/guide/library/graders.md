@@ -172,7 +172,7 @@ some windows, and `Grader` rejects any other:
 | Scope | Allowed windows | What the evidence shows |
 |---|---|---|
 | `TRACE` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; every earlier recorded turn, or "[There are no turns before the scope item.]" for the first; or the whole session with a marker line in place of the judged turn |
-| `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation; or the whole session with a marker line in place of the judged observation |
+| `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation, and the observations inside it; or the whole session with a marker line in place of the judged observation |
 | `SESSION` | `full` | "[The whole session is shown in <scope_item>.]", because the scope item already holds all of it |
 | `ARTIFACT` | `full` | The whole conversation |
 
@@ -305,7 +305,7 @@ Do not read trace or observation fields in a grader. Use `metis.core.trace_proce
 - `turns(input.traces)` gives one recorded turn for each trace, oldest first.
 - `render_turns_brief` gives the text that the judge reads. It shows the user's message, system
   prompts, model output, sub-agent handoffs, tool calls and their results, errors, and the
-  reply, in time order. The
+  reply, in time order, with a section for each observation. The
   [criterion judge guide](criterionjudge.md#evidence-that-the-judge-reads) shows an example.
 - `render_turns_brief(selected, dialogue_only=True)` shows only what the user and the agent
   said to each other.

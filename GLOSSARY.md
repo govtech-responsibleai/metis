@@ -24,10 +24,10 @@
 | Experiment | One execution of a **specification**, for one **target**: a collection of **runs**, one per **task**. Each start creates a new experiment with a frozen copy of the specification, so one specification can have many experiments, each keeping the version it ran. An experiment goes through two **experiment phases**. |
 | Experiment Phase | One stage of an **experiment**: `simulating` runs its **trials**, and `evaluating` grades them into `results.json`. Insights has no experiment phase. |
 | Grader | A procedure that evaluates a **trial** against one or more **criteria** and produces a **trial score**. |
-| Scope | What a **grader** grades: an observation, a trace, a session, or an artefact. A grader declares its supported scopes, and each **criterion** uses one. One judgment selects one attribute within one Scope subdimension. See [Scope](#scope). |
+| Scope | The kind of piece a **grader** grades: an observation, a trace, a session, or an artefact. A scope picks out the **scope items** in a **session**, and the grader grades each one separately. How much of the rest of the session the grader also sees is a separate setting, the **evidence window**. A grader declares its supported scopes, and each **criterion** uses one. See [Scope](#scope). |
 | Scope item | One piece of a **session** that a **scope** picks out and a **grader** grades, such as the third **recorded turn** (`turn:3`) under the trace scope. Each scope item gets its own `GraderResult`. |
 | Evidence | The other parts of the **session** that a **grader** is shown as background while it grades one **scope item**, but does not grade. Source files that the user gave the **target** are not evidence. |
-| Evidence window | How much **evidence** a **grader** is shown for each **scope item**: `single` shows none, `cumulative` shows everything before the scope item, and `full` shows the whole session. |
+| Evidence window | How much **evidence** a **grader** is shown for each **scope item**. `single` shows no evidence, only a line saying that the rest of the session is not shown. `cumulative` shows everything before the scope item: the earlier recorded turns and, at the observation scope, the judged turn up to the judged observation. At the observation scope it also shows the observations inside the judged one, such as an agent's model calls and tool runs, because they ran before the output the grader is judging. `full` shows the whole session, with a line in place of the scope item, because the grader is shown the scope item on its own. When there is nothing to show, such as before the first recorded turn, the evidence is a line that says so, never empty. |
 | Trial Score | The value produced by applying a **grader** to a **trial** for a particular **criterion**. In code, it is the score of one `GraderRecord`: one grader on one trial for one criterion. A grader returns one `GraderResult` per **scope item**, and insights combines their scores into the record's score. |
 | Grader Passing Threshold | A configurable rule applied to the **trial score** from the **grader** to mark it as pass or fail. |
 | Result | The pass rate of a set of **trial scores**. `results.json` holds one record per trial score, and a Result is the pass rate computed from them. |
@@ -43,10 +43,13 @@ Note: `GraderResult` and `RecordedResult` are single judgments, and the report's
 
 ## Scope
 
-Scope is what one assessment is about. The `Scope` enum defines the scopes. Each grader
-declares the scopes that it supports, and its configuration selects one when several are
-available. See the [grader guide](docs/guide/library/graders.md)
-for every value that a grader declares.
+A scope is the kind of piece that a grader grades. The `Scope` enum defines the scopes,
+grouped as parts of a session (observation, trace and session) and files (artefact). A scope
+picks out the scope items in a session, and each scope item gets its own `GraderResult`. How
+much of the rest of the session the grader also sees while it grades one scope item is a
+separate setting, the evidence window. Each grader declares the scopes that it supports,
+and its configuration selects one when several are available. See the
+[grader guide](docs/guide/library/graders.md) for every value that a grader declares.
 
 Graders assess what the target recorded. A `GraderResult` names its scope item only as a
 text label in its `scope` field, such as `turn:3`, and has no structured field for it.

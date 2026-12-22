@@ -88,8 +88,8 @@ def section(tag: str, items: Sequence[str]) -> str:
 
 _TOOL_MENUS = (
     "\n\n<tool_menus>\n"
-    'The transcript shows the tools each model call was offered, as a "Tools offered to '
-    '<agent>:" line before what the call did, followed by a description of each tool the '
+    'The transcript shows the tools each model call was offered, as a "Tools offered '
+    '(<agent>):" line before what the call did, followed by a description of each tool the '
     "first time it is offered. The line is repeated only when the menu changes, so the "
     "latest line for an agent holds until the next one. Judge each choice against the "
     "menu of the model call that made it, never against tools offered on another call. "
@@ -103,8 +103,8 @@ _TOOL_MENUS = (
 
 _ONE_OBSERVATION_MENU = (
     "\n\n<tool_menus>\n"
-    'The scope item is one observation. When it is a model call, a "Tools offered to '
-    '<agent>:" line before its input lists the tools the call was offered, followed by a '
+    'The scope item is one observation. When it is a model call, a "Tools offered '
+    '(<agent>):" line before its input lists the tools the call was offered, followed by a '
     "description of each tool that has one. Judge a choice against the menu of the model "
     "call that made it, never against tools the agent may have been offered on another "
     'call. "none" means the call was offered no tools. "not recorded" means the trace does '

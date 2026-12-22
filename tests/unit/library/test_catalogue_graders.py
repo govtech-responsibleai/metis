@@ -328,7 +328,7 @@ def test_tool_choice_judges_each_observation_on_its_own() -> None:
     ]
     assert all(r.status == "scored" for r in results), [r.reason for r in results]
     sent = {scope: _text_sent(r) for scope, r in _by_scope(results, requests).items()}
-    assert "Tools offered to planner: search\n" in sent["turn:2/observation:g2"]
+    assert "Tools offered (planner): search\n" in sent["turn:2/observation:g2"]
     assert "Tools offered" not in sent["turn:2/observation:tool"]
 
 
@@ -364,7 +364,7 @@ def test_on_turn_3_the_judge_sees_a_menu_without_route_analysis() -> None:
     )
     turn_3 = _by_scope(results, requests)["turn:3/observation:t3-coordinator"]
     sent = _text_sent(turn_3)
-    assert "Tools offered to agent-turn: answer, clarify, route_rag\n" in sent
+    assert "Tools offered (agent-turn): answer, clarify, route_rag\n" in sent
     assert "route_analysis" not in sent
     assert "route_analysis" not in turn_3["input"][0]["content"]
 
@@ -374,7 +374,7 @@ def test_without_the_setting_the_judge_reads_each_calls_menu(name: str) -> None:
     _, requests = _grade(_grader(name), GradingInput(traces=toyapp_session()), VERDICT)
     system = requests[0]["input"][0]["content"]
     assert "<available_tools>" not in system
-    assert '"Tools offered to' in system
+    assert '"Tools offered (' in system
     assert "the menu of the model call that made it" in system
     assert "complete set" not in system
 
@@ -399,7 +399,7 @@ def test_the_tool_list_setting_reaches_the_prompt_beside_the_menus(name: str) ->
     system = requests[0]["input"][0]["content"]
     assert "<available_tools>\n1. search(query): Searches the index\n" in system
     assert "the person who set up this grader" in system
-    assert '"Tools offered to' in system
+    assert '"Tools offered (' in system
     assert "complete set" not in system
 
 
@@ -545,8 +545,10 @@ def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
 def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
     _, requests = _grade(_grader(name), _session(), VERDICT)
     evidence, judged = requests[-1]["input"][1]["content"]
-    assert evidence["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
-    assert judged["text"].startswith("<scope_item>\n## Turn 2\nUser: find x")
+    assert evidence["text"].startswith("<evidence>\n## Turn 1\n\n### User message")
+    assert "- User: hi\n" in evidence["text"]
+    assert judged["text"].startswith("<scope_item>\n## Turn 2\n\n### User message")
+    assert "- User: find x\n" in judged["text"]
 
 
 def test_content_fidelity_does_not_apply_to_an_output_that_transforms_no_source() -> (
@@ -635,7 +637,8 @@ def test_on_a_file_the_session_and_the_given_files_are_the_sources(
         grader, _session(artifacts=(output, _fixture(tmp_path))), VERDICT
     )
     parts = request["input"][1]["content"]
-    assert parts[0]["text"].startswith("<evidence>\n## Turn 1\nUser: hi")
+    assert parts[0]["text"].startswith("<evidence>\n## Turn 1\n\n### User message")
+    assert "- User: hi\n" in parts[0]["text"]
     assert [p.get("filename", p.get("text")) for p in parts[1:]] == [
         "<scope_item>",
         "report.txt",

@@ -816,14 +816,14 @@ def render_turns_brief(
     dialogue_only: bool = False,
     user_messages: bool = True,
 ) -> str | Problem:
-    """Turns as one plain-text transcript: one turn, several turns, or the whole session.
+    """Turns as one Markdown transcript: one turn, several turns, or the whole session.
 
     It is ``render_observations_brief`` of every observation of every turn, so each turn
-    shows everything the trace records, in the lines that function describes, and the
-    options mean the same there.
+    shows everything the trace records, in the sections and lines that function describes,
+    and the options mean the same there.
 
     - *dialogue_only*: only the ``User:`` and ``Assistant:`` lines, and the
-      ``[target error: …]`` line, for a judge of what the user reads.
+      ``[target error: …]`` line, with no sections, for a judge of what the user reads.
     - *user_messages*: ``False`` leaves out the ``User:`` lines. With ``dialogue_only``, this
       is for a judge of the replies' own wording.
 
@@ -851,26 +851,48 @@ def render_observations_brief(
     scope_item: Sequence[tuple[Turn, Observation]] = (),
     marker: str | None = None,
 ) -> str:
-    """Observations as one plain-text transcript, with a ``## Turn N`` heading each time the
-    turn changes.
+    """Observations as one Markdown transcript, with a ``## Turn N`` heading each time the
+    turn changes, and a section for each observation.
 
-    Each observation gives the lines below, in the time order of its turn, whatever the
-    order of ``selected``. A turn's dialogue observation gives its ``User:`` line first
-    and its ``Assistant:`` line last, followed by a ``[target error: …]`` line when the
-    target returned no reply. Anything unreadable is shown as
-    ``[unreadable: kind: detail]`` rather than dropped, so the judge sees the gap. A turn
-    whose selected observations give no lines, such as a lone span, gets no heading.
+    The sections of a turn are in the order things happened, whatever the order of
+    ``selected``:
+
+    - *``### User message``*: the dialogue observation's ``User:`` line, first.
+    - *``### Observations``*: a ``####`` section for every other observation, in the order
+      of its lines. A sub-agent's ``AGENT`` observation has a ``#### Hand-off`` section
+      where it starts and a ``#### Return`` section where its answer comes back. The
+      heading is left out when no other observation is selected.
+    - *``### Assistant reply``*: the dialogue observation's ``Assistant:`` line, last,
+      followed by a ``[target error: …]`` line when the target returned no reply.
+
+    Each heading names its observation in labelled fields: ``type``, ``name``, ``id``, then
+    ``ancestors``, the observations it ran inside, from ``root`` down to its parent, and
+    ``parent_id``. A field that does not apply is left out, and an observation whose parent
+    is not in the trace is treated as a root. ``EVALUATOR`` observations get no section,
+    because they record a score about the target rather than its work.
+
+    An observation with no lines is placed after the start of each of its ancestors, so a
+    parent comes before its children, and then before the first section that happened at
+    the same moment or later. It gets the line "[This observation has nothing to show
+    here.]", which goes on "The observations inside it have their own sections." when it
+    holds others.
+
+    Under each heading, each line is a Markdown list item. A value over several lines goes
+    on indented four spaces, and a tool's description is an item nested under its menu.
+    Anything unreadable is shown as ``[unreadable: kind: detail]`` rather than dropped, so
+    the judge sees the gap. A turn whose selected observations are all ``EVALUATOR`` ones
+    gets no heading. The observations give these lines:
 
     - ``Tool name (agent): arguments`` for a tool run.
     - ``System prompt (agent):`` for a model call, shown the first time each of an agent's
       system prompts appears, so a long prompt is not repeated in every turn.
-    - ``Tools offered to agent: name, name`` for the menu a model call was offered, from
+    - ``Tools offered (agent): name, name`` for the menu a model call was offered, from
       ``GenerationObservation.offered_tools``, so the judge reads each choice next to the
       tools it was made from. It reads ``none`` for an empty menu and ``not recorded`` when
       the call records none. It is shown only when it differs from the last menu shown for
       that agent, so a run of turns starts with the menu in force at its first call. A
       ``- name: description`` line follows for each tool with a description, the first
-      time that agent is offered it.
+      time that agent is offered it, nested under the menu.
     - ``Model (agent):`` for what a model call wrote, such as reasoning or a message between
       tool calls. Only a call's output is shown, never its input, which repeats the history.
       A structured output that is not chat messages, such as a JSON action, is shown as the
@@ -895,35 +917,47 @@ def render_observations_brief(
       nor text.
     - *max_chars*: an argument or result longer than this ends in ``…[cut off]``. ``None``
       cuts nothing, and the judge's ``max_input_tokens`` limits the size.
-    - *dialogue_only*: only the dialogue observation's lines.
-    - *user_messages*: ``False`` leaves out the ``User:`` lines.
-    - *scope_item*: the observations that the judge grades elsewhere in the prompt. They are
-      never shown here. With a ``marker``, the marker line takes their place, once. Without
-      one, the transcript stops where they start, so it shows only what came before them.
-      An observation that gives no lines starts at the first line from an observation that
-      started at the same time or later.
+    - *dialogue_only*: only the dialogue observation's lines, as plain lines with no
+      sections, since their ``User:`` and ``Assistant:`` prefixes already say what each is.
+    - *user_messages*: ``False`` leaves out the ``User:`` lines, and with them the
+      ``### User message`` section.
+    - *scope_item*: the observations that the judge grades elsewhere in the prompt. Their
+      lines are never shown here. With a ``marker``, the marker line goes once, under the
+      heading of the scope item's first section, and its later sections, such as an
+      agent's ``Return``, drop out. When the scope item is every observation of a turn, the
+      marker goes under the turn's heading in place of all its sections. Without a marker,
+      the transcript shows what came before the scope item's first section. After that it
+      shows only the observations inside the scope item, such as a judged agent's model
+      calls and tool runs, because they ran before the output that ``<scope_item>`` shows,
+      and then it stops. Under ``dialogue_only``, the marker goes where the scope item's first
+      line would be, and an observation that gives no lines starts at the first line from
+      an observation that started at the same time or later.
     """
     shown = _Shown()
     judged: dict[int, set[str]] = {}
     for turn, observation in scope_item:
         judged.setdefault(turn.index, set()).add(observation.id)
+    options = _BriefOptions(
+        tool_results=tool_results,
+        max_chars=max_chars,
+        dialogue_only=dialogue_only,
+        user_messages=user_messages,
+    )
     blocks: list[str] = []
     for turn, chosen in _grouped_by_turn(selected):
-        lines, stopped = _turn_brief_lines(
-            turn,
-            chosen,
-            judged.get(turn.index, set()),
-            marker,
-            shown,
-            _BriefOptions(
-                tool_results=tool_results,
-                max_chars=max_chars,
-                dialogue_only=dialogue_only,
-                user_messages=user_messages,
-            ),
-        )
+        turn_judged = judged.get(turn.index, set())
+        if dialogue_only:
+            lines, stopped = _turn_dialogue_lines(
+                turn, chosen, turn_judged, marker, options
+            )
+            separator = "\n"
+        else:
+            lines, stopped = _turn_sections(
+                turn, chosen, turn_judged, marker, shown, options
+            )
+            separator = "\n\n"
         if lines:
-            blocks.append("\n".join([f"## Turn {turn.index + 1}", *lines]))
+            blocks.append(separator.join([f"## Turn {turn.index + 1}", *lines]))
         if stopped:
             break
     return "\n\n".join(blocks)
@@ -935,7 +969,7 @@ def render_observation_detailed(selected: tuple[Turn, Observation]) -> str:
     Langfuse recorded that level on it.
 
     A model call also shows its menu before its input, in the same lines as
-    ``render_turns_brief``: ``Tools offered to agent: name, name``, then a description of each
+    ``render_turns_brief``: ``Tools offered (agent): name, name``, then a description of each
     tool that has one. The menu reads ``none`` when the call was offered no tools and
     ``not recorded`` when the call records no menu.
 
@@ -2108,16 +2142,16 @@ def _grouped_by_turn(
 _Entry = tuple[str, "Event | None"]
 
 
-def _turn_brief_lines(
+def _turn_dialogue_lines(
     turn: Turn,
     chosen: set[str],
     judged: set[str],
     marker: str | None,
-    shown: _Shown,
     options: _BriefOptions,
 ) -> tuple[list[str], bool]:
-    """One turn's lines for ``render_observations_brief``, and whether the transcript
-    stops here, at the scope item."""
+    """One turn's ``User:`` and ``Assistant:`` lines for ``render_observations_brief`` with
+    ``dialogue_only``, and whether the transcript stops here, at the scope item. The other
+    observations' events give no lines, but they still place the marker."""
     dialogue_id = turn.dialogue_observation.id
     entries: list[_Entry] = [
         (dialogue_id, None),
@@ -2134,9 +2168,8 @@ def _turn_brief_lines(
         if owner in judged or owner not in chosen:
             continue
         if event is not None:
-            if not options.dialogue_only:
-                lines.extend(_brief_event_lines(event, shown, options))
-        elif position == 0:
+            continue
+        if position == 0:
             if options.user_messages:
                 lines.append(f"User: {_shown(turn.user)}")
         else:
@@ -2161,6 +2194,259 @@ def _scope_item_position(turn: Turn, entries: list[_Entry], judged: set[str]) ->
     return len(entries) - 1
 
 
+_NOTHING_TO_SHOW = "[This observation has nothing to show here.]"
+_NOTHING_TO_SHOW_BUT_INSIDE = (
+    "[This observation has nothing to show here. The observations inside it have their own "
+    "sections.]"
+)
+
+
+@dataclasses.dataclass
+class _Section:
+    """One observation's part of a brief transcript, at one moment: when it starts, or, for
+    a sub-agent's answer and the reply, when it returns. ``time`` places it, and ``events``
+    give its lines."""
+
+    observation: Observation
+    returns: bool
+    time: tuple[bool, float]
+    events: list[Event] = dataclasses.field(default_factory=list)
+
+
+def _turn_sections(
+    turn: Turn,
+    chosen: set[str],
+    judged: set[str],
+    marker: str | None,
+    shown: _Shown,
+    options: _BriefOptions,
+) -> tuple[list[str], bool]:
+    """One turn's sections for ``render_observations_brief``, each a heading and its lines,
+    and whether the transcript stops here, at the scope item.
+
+    A scope item that is the whole turn gives the marker alone, under the turn's heading.
+    Otherwise the marker goes under the heading of the scope item's first section, and its
+    later sections drop out, since ``<scope_item>`` already holds their lines.
+
+    Without a marker, the turn gives what came before the scope item, then only the
+    sections of the observations inside it.
+    """
+    by_id = {observation.id: observation for observation in turn.observations}
+    shown_ids = {
+        o.id for o in turn.observations if o.id in chosen and o.type != "EVALUATOR"
+    }
+    if judged and shown_ids and shown_ids <= judged:
+        return ([marker], False) if marker is not None else ([], True)
+    dialogue_id = turn.dialogue_observation.id
+    # The work inside a judged agent or span ran before the output that <scope_item>
+    # shows, so the judge needs it to see how that output came about.
+    inside = {
+        o.id
+        for o in turn.observations
+        if o.id not in judged and judged.intersection(_ancestors(o, by_id))
+    }
+    parts: list[str] = []
+    marked = False
+    reached = False
+    grouped = False
+    for section in _sections_in_order(turn, shown_ids, by_id):
+        framing = section.observation.id == dialogue_id
+        if framing and not section.returns and not options.user_messages:
+            continue
+        if section.observation.id in judged:
+            if marker is None:
+                reached = True
+                continue
+            if marked:
+                continue
+            marked = True
+            lines = [marker]
+        elif reached and section.observation.id not in inside:
+            continue
+        else:
+            lines = _section_lines(section, turn, shown, options) or [
+                _nothing_to_show(section.observation, turn, shown_ids)
+            ]
+        if not framing and not grouped:
+            parts.append("### Observations")
+            grouped = True
+        parts.append("\n".join([_section_heading(section, by_id, framing), *lines]))
+    return parts, reached
+
+
+def _sections_in_order(
+    turn: Turn, shown_ids: set[str], by_id: dict[str, Observation]
+) -> list[_Section]:
+    """The sections of the observations in ``shown_ids``, in the order things happened.
+
+    Each observation has a section where its first event falls, and a sub-agent has a
+    second one where its answer comes back. An observation with no events is placed after
+    the start of each of its ancestors, so a parent comes before its children, and then
+    before the first section that happened at the same moment or later. The dialogue
+    observation's
+    sections come first and last, around the rest.
+    """
+    sections: dict[tuple[str, bool], _Section] = {}
+    for event in turn.events:
+        owner = _owner(event)
+        if owner not in shown_ids:
+            continue
+        returns = isinstance(event, Handoff) and event.direction == "return"
+        if (owner, returns) not in sections:
+            sections[owner, returns] = _Section(
+                by_id[owner], returns, _event_time(event, by_id)
+            )
+        sections[owner, returns].events.append(event)
+    ordered = list(sections.values())
+    dialogue = turn.dialogue_observation
+    without_events = [
+        o
+        for o in turn.observations
+        if o.id in shown_ids
+        and o.id != dialogue.id
+        and (o.id, False) not in sections
+        and (o.id, True) not in sections
+    ]
+    for observation in sorted(
+        without_events,
+        key=lambda o: (_when(o.start_time), len(_ancestors(o, by_id))),
+    ):
+        start = _when(observation.start_time)
+        ordered.insert(
+            _position_by_start(observation, start, ordered, by_id),
+            _Section(observation, False, start),
+        )
+    if dialogue.id not in shown_ids:
+        return ordered
+    return [
+        _Section(dialogue, False, _when(dialogue.start_time)),
+        *ordered,
+        _Section(dialogue, True, _when(dialogue.end_time or dialogue.start_time)),
+    ]
+
+
+def _position_by_start(
+    observation: Observation,
+    start: tuple[bool, float],
+    ordered: list[_Section],
+    by_id: dict[str, Observation],
+) -> int:
+    """Where a section with no events goes among ``ordered``: after the start of each of its
+    ancestors, then before the first section that happened later, or at the same moment
+    unless that one has no events itself."""
+    above = set(_ancestors(observation, by_id))
+    after_ancestors = 1 + max(
+        (
+            position
+            for position, section in enumerate(ordered)
+            if section.observation.id in above and not section.returns
+        ),
+        default=-1,
+    )
+    for position in range(after_ancestors, len(ordered)):
+        section = ordered[position]
+        if section.time > start or (section.time == start and section.events):
+            return position
+    return len(ordered)
+
+
+def _section_lines(
+    section: _Section, turn: Turn, shown: _Shown, options: _BriefOptions
+) -> list[str]:
+    """A section's list items. The dialogue observation's are the user's message, or the
+    reply and a ``[target error: …]`` line when the target returned none."""
+    if section.observation.id != turn.dialogue_observation.id:
+        return [
+            item
+            for event in section.events
+            for item in _brief_event_items(event, shown, options)
+        ]
+    if not section.returns:
+        return [_item(f"User: {_shown(turn.user)}")]
+    lines = [_item(f"Assistant: {_shown(turn.reply)}")]
+    if turn.dialogue_observation.output is None:
+        lines.append(_item("[target error: the target returned no reply]"))
+    return lines
+
+
+def _nothing_to_show(observation: Observation, turn: Turn, shown_ids: set[str]) -> str:
+    """The note under a section with no lines, so the heading does not read as a failure."""
+    holds_others = any(
+        o.parent_observation_id == observation.id and o.id in shown_ids
+        for o in turn.observations
+    )
+    return _NOTHING_TO_SHOW_BUT_INSIDE if holds_others else _NOTHING_TO_SHOW
+
+
+def _section_heading(
+    section: _Section, by_id: dict[str, Observation], framing: bool
+) -> str:
+    """A section's heading, such as ``#### Observation (type: "TOOL", name: "search", …)``."""
+    if framing:
+        title = "### Assistant reply" if section.returns else "### User message"
+    elif section.returns:
+        title = "#### Return"
+    elif any(isinstance(event, Handoff) for event in section.events):
+        title = "#### Hand-off"
+    else:
+        title = "#### Observation"
+    return f"{title} ({', '.join(_heading_fields(section.observation, by_id))})"
+
+
+def _heading_fields(
+    observation: Observation, by_id: dict[str, Observation]
+) -> list[str]:
+    """The labelled fields of a section heading: the observation's type, name and id, then
+    the observations it ran inside, starting from the trace's ``root``, and its parent's id.
+
+    An observation whose parent is not in the trace is treated as a root, so it has no
+    ``ancestors`` or ``parent_id``.
+    """
+    fields = [f"type: {_quoted(observation.type)}"] if observation.type else []
+    if observation.name:
+        fields.append(f"name: {_quoted(observation.name)}")
+    fields.append(f"id: {_quoted(observation.id)}")
+    above = [by_id[ancestor_id] for ancestor_id in _ancestors(observation, by_id)]
+    if above:
+        # The topmost ancestor is the root, so it is named only by the word "root".
+        path = ["root", *(_ancestor_label(a) for a in reversed(above[:-1]))]
+        fields.append(f"ancestors: {' › '.join(path)}")
+        fields.append(f"parent_id: {_quoted(above[0].id)}")
+    return fields
+
+
+def _ancestor_label(observation: Observation) -> str:
+    kind = observation.type or "observation"
+    return f"{kind} {_quoted(observation.name)}" if observation.name else kind
+
+
+def _quoted(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _item(text: str, depth: int = 0) -> str:
+    """``text`` as a Markdown list item, ``depth`` levels in, with each further line of a
+    value indented four spaces more, so it stays inside the item."""
+    indent = "    " * depth
+    first, *rest = text.split("\n")
+    continued = "".join(f"\n{indent}    {line}" if line else "\n" for line in rest)
+    return f"{indent}- {first}{continued}"
+
+
+def _brief_event_items(
+    event: Event, shown: _Shown, options: _BriefOptions
+) -> list[str]:
+    """The list items of one event in a section. A menu's tool descriptions are items
+    nested under its ``Tools offered`` line."""
+    if not isinstance(event, OfferedMenu):
+        return [_item(line) for line in _brief_event_lines(event, shown, options)]
+    parts = _offered_menu(event, shown.menus, shown.described)
+    if parts is None:
+        return []
+    offered, descriptions = parts
+    return [_item(offered), *(_item(line, depth=1) for line in descriptions)]
+
+
 def _owner(event: Event) -> str:
     """The id of the observation an event was read from."""
     return event.id if isinstance(event, ToolObservation) else event.observation_id
@@ -2179,10 +2465,9 @@ def _event_time(event: Event, by_id: dict[str, Observation]) -> tuple[bool, floa
 def _brief_event_lines(
     event: Event, shown: _Shown, options: _BriefOptions
 ) -> list[str]:
-    """The lines of one event in a brief transcript."""
+    """The lines of one event in a brief transcript, other than a menu, which
+    ``_brief_event_items`` shows."""
     max_chars = options.max_chars
-    if isinstance(event, OfferedMenu):
-        return _offered_menu_lines(event, shown.menus, shown.described)
     if isinstance(event, UnmatchedChoice):
         choice = event.chosen_tool
         arguments = _shown_payload(
@@ -2243,19 +2528,33 @@ def _offered_menu_lines(
     shown_menus: dict[str | None, tuple[str, ...] | None],
     described: set[tuple[str | None, str]],
 ) -> list[str]:
-    """The lines of one model call's menu: none when it is the last menu shown for the
-    agent, else the menu and a description of each tool not yet described for it."""
+    """The lines of one model call's menu, with a ``- name: description`` line for each
+    tool described, or none when it is the last menu shown for the agent."""
+    parts = _offered_menu(menu, shown_menus, described)
+    if parts is None:
+        return []
+    offered, descriptions = parts
+    return [offered, *(f"- {description}" for description in descriptions)]
+
+
+def _offered_menu(
+    menu: OfferedMenu,
+    shown_menus: dict[str | None, tuple[str, ...] | None],
+    described: set[tuple[str | None, str]],
+) -> tuple[str, list[str]] | None:
+    """One model call's ``Tools offered`` line and a ``name: description`` for each tool not
+    yet described for the agent, or ``None`` when it is the last menu shown for the agent."""
     names = None if menu.tools is None else tuple(tool.name for tool in menu.tools)
     if menu.agent in shown_menus and shown_menus[menu.agent] == names:
-        return []
+        return None
     shown_menus[menu.agent] = names
     offered = "not recorded" if names is None else ", ".join(names) or "none"
-    lines = [f"Tools offered{f' to {menu.agent}' if menu.agent else ''}: {offered}"]
+    descriptions: list[str] = []
     for tool in menu.tools or ():
         if tool.description and (menu.agent, tool.name) not in described:
             described.add((menu.agent, tool.name))
-            lines.append(f"- {tool.name}: {tool.description}")
-    return lines
+            descriptions.append(f"{tool.name}: {tool.description}")
+    return f"Tools offered{_by(menu.agent)}: {offered}", descriptions
 
 
 def _by(agent: str | None, word: str = "") -> str:
