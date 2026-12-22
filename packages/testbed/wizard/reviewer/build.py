@@ -15,6 +15,10 @@ from urllib.parse import quote
 import yaml
 
 from metis.core.console import console
+from metis.testbed.wizard.use_cases import (
+    IMPLICIT_REQUIREMENTS_NAME,
+    load_implicit_requirements,
+)
 
 HERE = Path(__file__).resolve().parent
 SUITE = HERE.parent
@@ -38,6 +42,29 @@ def _file(root: Path, relative: str) -> dict[str, Any]:
     return result
 
 
+def _inputs(root: Path, relative: str, folder: str) -> dict[str, Any]:
+    """One initial input of a case: its prompt, its Documents, and its implicit requirements."""
+    inputs = root / "inputs" / folder
+    requirements = inputs / IMPLICIT_REQUIREMENTS_NAME
+    return {
+        "prompt": _file(root, f"inputs/{folder}/prompt.md"),
+        "documents": sorted(
+            item.relative_to(inputs).as_posix()
+            for item in inputs.rglob("*")
+            if item.is_file()
+            and item.name not in ("prompt.md", IMPLICIT_REQUIREMENTS_NAME)
+            and not any(part.startswith(".") for part in item.relative_to(inputs).parts)
+        ),
+        "documents_url": quote(f"../cases/{relative}/inputs/{folder}/"),
+        "implicit_requirements": [
+            requirement.model_dump()
+            for requirement in load_implicit_requirements(requirements)
+        ]
+        if requirements.is_file()
+        else None,
+    }
+
+
 def build() -> Path:
     """Write generated previews only to the ignored reviewer directory."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
@@ -58,22 +85,15 @@ def build() -> Path:
         root = (CASES / relative).resolve()
         if not root.is_relative_to(CASES.resolve()) or root == CASES.resolve():
             raise ValueError(f"Case is outside the evaluation folder: {relative}")
-        output = _file(root, "outputs/specification.yaml")
+        output = _file(root, "outputs/reference/specification.yaml")
         spec = yaml.safe_load(output["text"])
         cases.append(
             {
                 "id": root.name,
-                "prompt": _file(root, "inputs/prompt.md"),
-                "documents_url": quote(f"../cases/{relative}/inputs/"),
-                "has_documents": any(
-                    item.is_file()
-                    and item.name != "prompt.md"
-                    and not any(
-                        part.startswith(".")
-                        for part in item.relative_to(root / "inputs").parts
-                    )
-                    for item in (root / "inputs").rglob("*")
-                ),
+                "inputs": {
+                    "full": _inputs(root, relative, "full"),
+                    "short": _inputs(root, relative, "short"),
+                },
                 "output": output,
                 "specification": spec,
             }

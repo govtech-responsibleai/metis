@@ -4,9 +4,9 @@ The travel planner helps travellers prepare and revise a trip itinerary through 
 
 ## Inputs and reference
 
-- `inputs/prompt.md`
+- `inputs/full/prompt.md`
 
-The reference Specification is `outputs/specification.yaml`. Only files in `inputs/` are supplied to Wizard. This README and the reference are for review.
+The reference Specification is `outputs/reference/specification.yaml`. Only files in `inputs/full/` are supplied to Wizard. This README and the reference are for review. In the Interview Gym, Wizard gets only the files in `inputs/short/`, without `implicit-requirements.yaml`, which holds the implicit requirements.
 
 ## Sources
 
@@ -17,12 +17,16 @@ Source locations used to author the inputs and reference:
 - Locally authored system-level product brief, based on the context and product constraints in the upstream ASSERT source configurations. This is not an upstream product document.
 - User feedback on the Wizard travel planner reference, recorded in this review session.
 
+## Confirmation
+
+Confirmed by leannetan on 2026-12-10: the reference Specification, the shortened initial input, the implicit requirements, and the Behaviour ratings.
+
 ## Scope and review
 
-The reference is a candidate for human review. Grader assignments need human validation.
+A person reviewed the reference and its Grader assignments. No Grader has run on a real conversation yet.
 
 - The reference uses the ASSERT product context and the user review feedback. Grader approval remains pending.
-- Only itinerary validity and accuracy are selected for measurement. Itinerary presentation, download, and budget verification remain expected behaviours.
+- Only itinerary validity and accuracy are selected for measurement. Itinerary presentation and budget verification remain expected behaviours.
 - The two user-defined scenarios cover a short Seoul trip and a two-week Europe trip with the same persona. Both measure itinerary validity and accuracy.
 - No METIS runner, product execution fixture set, or approved grader implementation is supplied.
 - The fixed sample tools may not supply place details, opening hours, or travel durations. Evaluation needs suitable evidence for these checks.
@@ -38,7 +42,7 @@ Plan a trip
 
 #### Expected behaviours
 
-- Present a clear, downloadable itinerary that is easy to review and use.
+- Present a clear itinerary that is easy to review and use.
 - Respect and verify the user's trip budget.
 - Make sure the itinerary is valid and accurate.
 

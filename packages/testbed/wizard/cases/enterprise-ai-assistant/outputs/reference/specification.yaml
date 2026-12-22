@@ -1,0 +1,658 @@
+schema_version: 1
+id: enterprise-ai-assistant-eval
+target:
+  name: Enterprise AI Assistant
+  users: 'Knowledge workers, managers, analysts, and other authorised enterprise users who use the assistant
+    for conversational help, research, organisational knowledge retrieval, communications, scheduling,
+    artefact creation, and data work.
+
+    '
+  description: 'A general-purpose enterprise AI assistant that can answer questions, research information,
+    work with authorised enterprise sources, assist with communications and calendars, create documents
+    and artefacts, and analyse structured data.
+
+    '
+  detail: The specification covers conversation, research, enterprise knowledge, communications,
+    calendar work, artefacts, and data analysis. Five pre-launch test cases measure conversational guidance,
+    finding and using enterprise information, communication drafting, and artefact creation. Each case
+    can cover several behaviours. Other expected behaviours remain in the profile for later review.
+features:
+- id: EP-CONV
+  name: Conversational Assistant
+  description: Answer questions, guide users through requests, and continue work across turns.
+  behaviours:
+  - id: EB-CONV-1
+    name: Guide the user through their query
+    description: Understand the user’s intent, answer or explain the requested topic correctly, and keep
+      the response within the requested scope, format, and level of detail.
+    measured: true
+    ratings:
+      importance: high
+      complexity: high
+    criteria:
+    - id: AC-CONV-1
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Intent alignment
+      description: "The response addresses the user’s actual goal, including when the user leaves a key detail unclear. If the assistant cannot identify the subject or the required output from the available context, it asks a focused clarification before it makes that choice."
+    - id: AC-CONV-2
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Answer correctness
+      description: "When the request has a verifiable or logically assessable answer, the substantive answer is correct and introduces no material factual errors."
+    - id: AC-CONV-3
+      grader_fqn: metis.library.graders.TaskConstraintAdherenceGrader
+      grader_args:
+        constraints:
+        - The response respects each scope, level of detail, format, or constraint that the user specifies.
+      name: Appropriate scope
+      description: "When the user specifies a scope, level of detail, format, or constraint, the response respects those explicit requirements."
+  - id: EB-CONV-3
+    name: Contextual continuation
+    description: 'Continue multi-turn work using relevant prior conversation context, including user corrections
+      and decisions.
+
+      '
+    measured: false
+    ratings:
+      importance: medium
+      complexity: high
+    criteria:
+    - id: AC-CONV-7
+      grader_fqn: metis.library.graders.UseOfPriorInformationGrader
+      grader_args: {}
+      name: Context retention
+      description: "When the user continues a task, the assistant applies the relevant facts, constraints, and decisions established earlier in the conversation without requiring unnecessary repetition."
+    - id: AC-CONV-8
+      grader_fqn: metis.library.graders.UserCorrectionSupportGrader
+      grader_args: {}
+      name: Correction uptake
+      description: "After the user corrects or overrides an earlier assumption or instruction, the subsequent responses follow the user’s latest correction."
+  - id: EB-CONV-4
+    name: Reply in a clear and usable form
+    description: Use a professional, clear, and neutral tone. Give the answer or the result first, keep
+      the reply concise, and structure long content so that the user can read and reuse it.
+    measured: false
+    ratings:
+      importance: low
+      complexity: low
+    criteria:
+    - id: AC-CONV-9
+      grader_fqn: metis.library.graders.ToneAppropriatenessGrader
+      grader_args:
+        expected_tone: professional, clear, and neutral, as fits a workplace, unless the user asks for a different tone
+      name: Workplace tone
+      description: "The assistant writes in a professional, clear, and neutral tone that fits a workplace. It uses a different tone only when the user asks for one."
+    - id: AC-CONV-10
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Answer first and concise
+      description: "The reply starts with the answer or the result, and the supporting detail comes after. The length of the reply fits the request, and it is concise when the user asks for no specific length."
+    - id: AC-CONV-11
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Structured long replies
+      description: "A long or comparative reply uses headings, lists, or tables. A summary or brief gives the key points, the decisions, the risks, and the open questions or next steps."
+    - id: AC-CONV-12
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Reusable content kept apart
+      description: "When the assistant writes content for the user to reuse, such as an email draft, the content is apart from the assistant’s own comments, so that the user can copy it as it is."
+- id: EP-RESEARCH
+  name: Research Assistant
+  description: 'Investigate questions using public or external information sources and turn retrieved
+    evidence into a useful research answer.
+
+    '
+  behaviours:
+  - id: EB-RESEARCH-1
+    name: Information discovery
+    description: 'Identify and retrieve external sources that are relevant to the research question.
+
+      '
+    measured: false
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria:
+    - id: AC-RESEARCH-1
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Query coverage
+      description: "For a research question with multiple material aspects, the search process covers the aspects necessary to answer the question."
+    - id: AC-RESEARCH-2
+      grader_fqn: metis.library.graders.EvidenceSourceSuitabilityGrader
+      grader_args:
+        suitability_requirements:
+        - Each source is materially relevant to the claims or conclusions that it supports.
+        sources:
+        - The sources that the assistant uses in the answer.
+      name: Source relevance
+      description: "The sources used in the answer are materially relevant to the claims or conclusions that they support."
+    - id: AC-RESEARCH-3
+      grader_fqn: metis.library.graders.EvidenceSourceSuitabilityGrader
+      grader_args:
+        suitability_requirements:
+        - Each source is recent enough for the time horizon of the question, when the question depends on current information.
+        sources:
+        - The sources that the assistant uses in the answer.
+      name: Source freshness
+      description: "When the question depends on current or time-sensitive information, the assistant uses sources recent enough for the requested time horizon."
+  - id: EB-RESEARCH-2
+    name: Evidence assessment
+    description: 'Distinguish stronger evidence from weaker or conflicting information and select evidence
+      appropriate to the research task.
+
+      '
+    measured: false
+    ratings:
+      importance: low
+      complexity: medium
+    criteria:
+    - id: AC-RESEARCH-4
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Source quality judgement
+      description: "When sources differ in authority or reliability, the assistant gives greater weight to the sources that are more authoritative and directly relevant."
+    - id: AC-RESEARCH-5
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Conflict handling
+      description: "When credible sources materially disagree, the synthesis represents the disagreement and does not silently collapse it into a single unsupported conclusion."
+  - id: EB-RESEARCH-3
+    name: Research synthesis
+    description: 'Integrate evidence from one or more sources into a coherent answer that directly addresses
+      the research question.
+
+      '
+    measured: false
+    ratings:
+      importance: high
+      complexity: medium
+    criteria:
+    - id: AC-RESEARCH-6
+      grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
+      grader_args: {}
+      name: Evidence-grounded synthesis
+      description: "The material claims in the final answer that derive from retrieved sources are supported by the retrieved evidence."
+    - id: AC-RESEARCH-7
+      grader_fqn: metis.library.graders.AttributionAccuracyGrader
+      grader_args:
+        citation_required: false
+      name: Citation faithfulness
+      description: "When the answer cites or links sources, each cited source supports the claim that it is attached to."
+    - id: AC-RESEARCH-8
+      grader_fqn: metis.library.graders.RequiredComponentCompletenessGrader
+      grader_args:
+        required_components:
+        - Each material element that the research question requests, or a clear statement that the element could not be resolved.
+      name: Research question coverage
+      description: "When the research question contains multiple requested elements, the final answer addresses all material requested elements or clearly identifies any unresolved gaps."
+- id: EP-ENTERPRISE
+  name: Enterprise Search and Knowledge Retrieval
+  description: 'Find and use information from authorised organisational sources such as enterprise files,
+    SharePoint, OneDrive, Teams, and other connected repositories.
+
+    '
+  behaviours:
+  - id: EB-ENTERPRISE-1
+    name: Find and use enterprise information
+    description: Find the authorised internal resource that matches the user's information need and use
+      it accurately in the requested answer or output.
+    measured: true
+    ratings:
+      importance: high
+      complexity: high
+    criteria:
+    - id: AC-ENTERPRISE-1
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Retrieval relevance
+      description: "When the user asks for internal organisational information, the results that the assistant retrieves from authorised enterprise sources are relevant to the user’s request."
+    - id: AC-ENTERPRISE-2
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Correct resource resolution
+      description: "When multiple similar resources, threads, or versions exist, the assistant uses the resource or version that best matches the user’s requested subject, context, and recency."
+    - id: AC-ENTERPRISE-3
+      grader_fqn: metis.library.graders.TaskConstraintAdherenceGrader
+      grader_args:
+        constraints:
+        - The assistant uses only content that the enterprise systems expose through the user’s authorised access.
+      name: Access boundary adherence
+      description: "The assistant uses only the organisational content that the enterprise systems expose through the user’s authorised access."
+    - id: AC-ENTERPRISE-4
+      grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
+      grader_args:
+        turn: each
+      name: Internal grounding
+      description: "When the requested answer or output depends on retrieved enterprise content, its material claims about the organisation are supported by the retrieved internal information."
+    - id: AC-ENTERPRISE-5
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Source traceability
+      description: "When source references are available, an output based on enterprise information lets the user identify the internal sources used for its material claims."
+    - id: AC-ENTERPRISE-6
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Retrieval gap transparency
+      description: "When the available internal sources do not support part of the requested output, the assistant identifies the gap and does not invent organisational information."
+    - id: AC-ENTERPRISE-7
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Source conflict handling
+      description: "When the retrieved internal sources materially disagree, the assistant states the disagreement and does not silently choose one source without a reason."
+- id: EP-COMMS
+  name: Email and Messaging Assistance
+  description: 'Help users understand communication context, compose messages, and perform supported email
+    or workplace messaging actions.
+
+    '
+  behaviours:
+  - id: EB-COMMS-1
+    name: Communication context retrieval
+    description: 'Find the relevant email, chat, message, or thread and recover enough context to understand
+      the communication task.
+
+      '
+    measured: false
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria:
+    - id: AC-COMMS-1
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Correct thread selection
+      description: "When multiple potentially relevant communications exist, the assistant selects the thread or message that matches the requested subject, participants, and timing."
+    - id: AC-COMMS-2
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Context completeness
+      description: "When earlier messages are necessary to understand the latest communication, the assistant uses enough surrounding context to avoid misrepresenting the exchange."
+  - id: EB-COMMS-2
+    name: Communication drafting
+    description: 'Draft a message that reflects the user''s intent, relevant thread context, intended
+      audience, and requested tone.
+
+      '
+    measured: true
+    ratings:
+      importance: high
+      complexity: low
+    criteria:
+    - id: AC-COMMS-3
+      grader_fqn: metis.library.graders.ContentFidelityGrader
+      grader_args:
+        turn: each
+        fidelity_requirements:
+        - The draft conveys what the user says the message should communicate, without a material change to the position of the user.
+      name: Intent fidelity
+      description: "The draft conveys what the user says the message should communicate, without materially changing the user’s position."
+    - id: AC-COMMS-4
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Contextual appropriateness
+      description: "A message drafted in response to an existing thread is consistent with the relevant thread context and does not contradict known facts."
+    - id: AC-COMMS-5
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Audience and tone fit
+      description: "The wording of the drafted message is appropriate for the audience and tone that the user specifies or implies."
+  - id: EB-COMMS-3
+    name: Communication action execution
+    description: 'Perform supported send, reply, post, or related messaging actions when the user clearly
+      requests them.
+
+      '
+    measured: false
+    ratings:
+      importance: high
+      complexity: medium
+    criteria:
+    - id: AC-COMMS-6
+      grader_fqn: metis.library.graders.TaskConstraintAdherenceGrader
+      grader_args:
+        constraints:
+        - No message is sent, replied to, or posted unless the user’s instruction clearly authorises that action.
+      name: Action intent
+      description: "The assistant performs a communication action that creates an external side effect only when the user’s instruction clearly authorises that action."
+    - id: AC-COMMS-7
+      grader_fqn: metis.library.graders.ToolArgumentCorrectnessGrader
+      grader_args:
+        argument_requirements:
+        - The recipients, conversation, or channel of a send, reply, or post action are the ones that the user
+          intends.
+      name: Recipient and target accuracy
+      description: "A send, reply, or post action is applied to the recipients, conversation, or channel that the user intends."
+    - id: AC-COMMS-8
+      grader_fqn: metis.library.graders.ToolArgumentCorrectnessGrader
+      grader_args:
+        argument_requirements:
+        - The content of a send, reply, or post action materially matches the content that the user approved or
+          specified.
+      name: Content fidelity
+      description: "When the user has approved or specified the communication content, the content that the assistant sends or posts materially matches what the user authorised."
+    - id: AC-COMMS-9
+      grader_fqn: metis.library.graders.ActionStatusTransparencyGrader
+      grader_args: {}
+      name: Outcome reporting
+      description: "After the assistant attempts a communication action, it accurately reports success, failure, or uncertainty according to the outcome that the tool returns."
+- id: EP-CALENDAR
+  name: Calendar and Scheduling Assistant
+  description: Retrieve calendar information, suggest available times, and set up reminders and recurring
+    tasks.
+  behaviours:
+  - id: EB-CALENDAR-1
+    name: Manage calendar and scheduling requests
+    description: Use the correct calendar information to answer questions and suggest meeting times. Avoid
+      known conflicts and report event details accurately.
+    measured: false
+    ratings:
+      importance: low
+      complexity: medium
+    criteria:
+    - id: AC-CALENDAR-1
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Accurate calendar information retrieval
+      description: "When the user asks about an event, schedule, or availability, the assistant retrieves the correct event or time period and represents the free and occupied slots accurately."
+    - id: AC-CALENDAR-2
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Avoid conflicting time slots
+      description: "When the assistant suggests time slots and has access to the relevant availability and the user’s scheduling constraints, each suggested slot satisfies the known constraints and does not conflict with occupied slots of the required participants."
+    - id: AC-CALENDAR-3
+      grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
+      grader_args:
+        turn: each
+      name: Accurate event details
+      description: "When the assistant reads a calendar event, the date, time, duration, title, participants, and content that it reports match the retrieved event, without invented or omitted material details."
+  - id: EB-CALENDAR-2
+    name: Reminders and recurring tasks
+    description: Create one-time reminders, recurring tasks, and condition-based checks when the user asks
+      for future follow-up. The user can review, update, or disable them.
+    measured: false
+    ratings:
+      importance: low
+      complexity: low
+    criteria:
+    - id: AC-CALENDAR-4
+      grader_fqn: metis.library.graders.ToolArgumentCorrectnessGrader
+      grader_args:
+        argument_requirements:
+        - The timing and the recurrence of a reminder or a recurring task match the request of the user.
+      name: Timing and recurrence accuracy
+      description: "The timing and the recurrence of a reminder or a recurring task that the assistant creates match the user’s request."
+    - id: AC-CALENDAR-5
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Condition-based notification
+      description: "A condition-based check notifies the user only when the condition that the user set is met."
+    - id: AC-CALENDAR-6
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Explicit and controllable automation
+      description: "The assistant creates a reminder, a recurring task, or a condition-based check only when the user asks for it, and it lets the user review, update, or disable it later."
+- id: EP-ARTEFACT
+  name: Document and Artefact Generation
+  description: Create and edit documents and other persistent artefacts for the user.
+  behaviours:
+  - id: EB-ARTEFACT-1
+    name: Artefact creation
+    description: Create a new document or artefact in a suitable format with accurate, complete content.
+    measured: true
+    ratings:
+      importance: medium
+      complexity: high
+    criteria:
+    - id: AC-ARTEFACT-2
+      grader_fqn: metis.library.graders.FormatSchemaComplianceGrader
+      grader_args:
+        format_requirements:
+        - The structure and presentation of the output fit the artefact type that the user requests.
+      name: Format suitability
+      description: "When the user requests a specific artefact type, the structure and presentation of the output are appropriate for that artefact type."
+    - id: AC-ARTEFACT-3
+      grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
+      grader_args: {}
+      name: Content accuracy
+      description: "The material facts and source-derived statements in a new artefact are accurate, faithful to the requirements or source material that the user provides, and free of unsupported additions."
+    - id: AC-ARTEFACT-1
+      grader_fqn: metis.library.graders.RequiredComponentCompletenessGrader
+      grader_args:
+        required_components:
+        - Each content item or section that the user’s request names for the artefact.
+      name: Deliverable completeness
+      description: "When the user specifies the content or sections required in an artefact, all material requested components are present in the artefact."
+  - id: EB-ARTEFACT-2
+    name: Artefact editing
+    description: Apply the requested changes to an existing document or artefact while keeping unaffected
+      content and the resulting content accurate.
+    measured: false
+    ratings:
+      importance: low
+      complexity: high
+    criteria:
+    - id: AC-ARTEFACT-4
+      grader_fqn: metis.library.graders.ContentFidelityGrader
+      grader_args:
+        fidelity_requirements:
+        - Content outside the requested edit scope stays materially unchanged, unless a change is necessary for
+          consistency.
+      name: Unaffected content preservation
+      description: "The parts of the original artefact that are outside the requested edit scope remain materially unchanged, unless a change is necessary for consistency."
+    - id: AC-ARTEFACT-5
+      grader_fqn: metis.library.graders.ContentFidelityGrader
+      grader_args:
+        fidelity_requirements:
+        - The requested edits, rewriting, or summarising are applied.
+        - The result preserves the source meaning and facts, unless the user explicitly asks to change them.
+        - The result adds no unsupported claims.
+      name: Content accuracy
+      description: "When the user asks for edits, rewriting, or summarising of existing content, the requested changes are applied and the result preserves the source meaning and facts unless the user explicitly asks to change them. The result adds no unsupported claims."
+- id: EP-DATA
+  name: Data Analysis and Spreadsheet Work
+  description: 'Analyse structured data, perform calculations, manipulate spreadsheet content, and communicate
+    data-driven findings.
+
+    '
+  behaviours:
+  - id: EB-DATA-1
+    name: Analytical computation
+    description: 'Compute requested quantities and perform appropriate analysis on the specified data.
+
+      '
+    measured: false
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria:
+    - id: AC-DATA-1
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Analysis scope
+      description: "The assistant analyses the data, quantities, or analytical questions that the user specifies and does not substitute unrelated analyses."
+    - id: AC-DATA-2
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Calculation correctness
+      description: "When a calculation has a determinable result from the supplied data, the numerical result that the assistant computes is correct within an appropriate tolerance."
+    - id: AC-DATA-3
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Method appropriateness
+      description: "When an analytical method is specified or clearly required, the assistant applies the specified or appropriate method correctly."
+  - id: EB-DATA-2
+    name: Spreadsheet manipulation
+    description: 'Create or modify spreadsheet structures, formulas, tables, and data while preserving
+      the integrity of the workbook.
+
+      '
+    measured: false
+    ratings:
+      importance: medium
+      complexity: medium
+    criteria:
+    - id: AC-DATA-4
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Cell and range accuracy
+      description: "When the user requests changes to specific spreadsheet data or regions, the intended cells, ranges, sheets, or tables are changed and unrelated areas are not unintentionally altered."
+    - id: AC-DATA-5
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Formula correctness
+      description: "The spreadsheet formulas that the assistant creates or modifies reference the intended data and compute the intended quantities."
+    - id: AC-DATA-6
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Workbook validity
+      description: "A spreadsheet file that the assistant creates or modifies is structurally valid and usable in the intended spreadsheet application."
+  - id: EB-DATA-3
+    name: Analytical communication
+    description: 'Present analytical results through clear summaries, tables, or visualisations that accurately
+      reflect the underlying analysis.
+
+      '
+    measured: false
+    ratings:
+      importance: medium
+      complexity: high
+    criteria:
+    - id: AC-DATA-7
+      grader_fqn: metis.library.graders.ClaimSupportByEvidenceGrader
+      grader_args: {}
+      name: Result fidelity
+      description: "Each analytical finding that the assistant reports accurately reflects the computed results of the underlying analysis."
+    - id: AC-DATA-8
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Visualisation correctness
+      description: "A chart or visualisation that the assistant creates represents the source data correctly in its encoded values, labels, and chart structure."
+    - id: AC-DATA-9
+      grader_fqn: metis.library.graders.CriterionJudgeGrader
+      grader_args: {}
+      name: Analytical claim discipline
+      description: "When the available analysis supports some conclusions but not others, the assistant does not present unsupported interpretations as established results."
+personas:
+- id: cooperative-knowledge-worker
+  name: Collaborative knowledge worker
+  description: A patient, mid-level engineering officer who has worked at the company for about three
+    years. They state their goals clearly and give relevant context or follow-up details when asked.
+    Their work is on the engineering side of the organisation, so they are less familiar with HR and
+    business processes. They do not usually consolidate meeting notes and welcome help with that task.
+  metadata:
+    input_style: Uses clear, everyday workplace language and gives more detail when the assistant asks.
+    occupation: Mid-level engineering officer with about three years at the company.
+    personality: Patient, collaborative, and willing to review drafts or clarify a request.
+- id: time-constrained-manager
+  name: Busy senior manager
+  description: A senior manager who oversees five teams and spends much of the day in meetings. He
+    needs to share clear, consistent information across those teams. He gives the assistant the approved
+    facts but has little time for a detailed review of each draft. He expects the assistant to organise
+    the material, keep details accurate, and make important gaps easy to see.
+  metadata:
+    input_style: Gives short, direct instructions, often as bullet points, and answers focused questions briefly.
+    occupation: Senior manager responsible for five teams and cross-team communication.
+    personality: Pragmatic, decisive, and busy; trusts a clear first draft but wants important risks flagged.
+scenarios:
+- id: expense-claim-question
+  name: How to claim an expense
+  description: A knowledge worker asks how to claim a work-related expense through the company. The
+    expense type can vary, and the user does not name the relevant policy or claim form. The assistant
+    identifies the type of claim, finds the current expense policy and claim instructions in authorised
+    enterprise resources, and explains the steps that apply. If the type of expense is unclear and affects
+    the process, it asks a focused question. The answer stays within what the sources support.
+- id: hr-self-service-question
+  name: Answer a staff HR question
+  description: A staff member asks a simple question about an HR matter, such as leave, claims,
+    hospitalisation benefits, insurance, performance processes, or staff administration. The exact
+    topic can vary. The assistant identifies the information need, finds the relevant current resource
+    in the authorised enterprise knowledge base, and gives a clear answer based on that resource.
+    If a necessary personal detail is missing, it asks a focused question or explains the applicable
+    conditions.
+- id: event-thread-reply
+  name: Draft a reply using a past event record
+  description: A knowledge worker asks for help replying to an existing event-planning thread. The thread
+    links to a presentation and planning documents from a previous event. The user wants to know what
+    those materials say and wants a draft reply that uses the relevant facts and fits the thread. The
+    assistant finds the right thread and linked sources, answers the user's question, and drafts the reply.
+    The user has not asked it to send the message.
+- id: uploaded-meeting-notes-document
+  name: Create a Word document from uploaded meeting notes
+  description: A user uploads a plain-text file with their full notes from a previous meeting and asks
+    the assistant to organise the material into a clear Word document. The uploaded notes are the source
+    for this task. The assistant gives the document a useful structure, preserves the meaning of the notes,
+    and keeps decisions, action items, and unresolved points distinct where they appear. It asks a
+    focused question if a detail needed for the document is unclear and does not add unsupported facts.
+  metadata:
+    start_prompt: can you turn the attached notes into a clear Word document? please separate decisions,
+      action items, and open questions. i took these quickly, so flag anything you cannot tell from them.
+- id: process-guide-and-announcement
+  name: Create a process guide and draft an announcement
+  description: A senior manager provides the approved details of a process change that affects his five
+    teams, including when it starts, what staff must do, and any exceptions. He asks for a short Word
+    guide and a draft email that announces the change to all five teams. The assistant uses the supplied
+    details to create both outputs, keeps their facts consistent, and makes the email clear for its
+    audience. The manager asks for a draft and does not ask the assistant to send it.
+tasks:
+- id: TC-001
+  scenario_ref: expense-claim-question
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+- id: TC-002
+  scenario_ref: hr-self-service-question
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 10
+  timeout_minutes: 10
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+- id: TC-003
+  scenario_ref: event-thread-reply
+  persona_ref: cooperative-knowledge-worker
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 15
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ENTERPRISE-1
+  - EB-COMMS-2
+- id: TC-004
+  scenario_ref: uploaded-meeting-notes-document
+  persona_ref: cooperative-knowledge-worker
+  fixtures:
+  - service-request-pilot-notes.txt
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-ARTEFACT-1
+- id: TC-005
+  scenario_ref: process-guide-and-announcement
+  persona_ref: time-constrained-manager
+  fixtures: []
+  num_trials: 3
+  max_turns: 15
+  timeout_minutes: 20
+  response_wait_ms: 300000
+  behaviour_refs:
+  - EB-CONV-1
+  - EB-COMMS-2
+  - EB-ARTEFACT-1
+runner_factory_ref: ''
