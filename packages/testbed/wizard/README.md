@@ -60,9 +60,9 @@ Ecological validity needs a comparison with real usage logs. It is deferred.
 | Score | Question | In short |
 |---|---|---|
 | Coverage | Do the Test Cases cover the measured Expected Behaviours? | The share of the recommended Test Cases that each Expected Behaviour has, weighted by its importance and complexity. A curve shows the Coverage that each number of Test Cases can reach. |
-| Distinctness of the Test Cases | Do the Personas and the Scenarios differ from each other? | Vendi scores ([Friedman and Dieng, 2023]) on the Personas and on the Scenarios, with a warning for repeated pairs. |
-| Distinctness of the Expected Behaviours | Do the Expected Behaviours differ from each other? | A Vendi score on the Expected Behaviours, with the pairs that are most alike. |
-| Groundedness | Does each Test Case test the Expected Behaviours that it names? | An LLM judge that a person checks. It is not in the testbed yet. |
+| Distinctness of the Test Cases | Do the Personas and the Scenarios differ from each other? | Vendi scores ([Friedman and Dieng, 2023]) on the Personas and on the Scenarios, with a warning for each Persona and Scenario combination that occurs more than one time. |
+| Distinctness of the Expected Behaviours | Do the Expected Behaviours differ from each other? | A Vendi score on the Expected Behaviours, with at most five sets of two Expected Behaviours that are most alike. |
+| Groundedness | Does each Test Case test the Expected Behaviours that it names? | The share of the Test Cases whose pairs the Test Case judge accepts. A pair is one Test Case with one Expected Behaviour that it names. A person checks the judge. It is not in the testbed yet. |
 
 Wizard rates the importance and the complexity of each Expected Behaviour, and the user can
 correct the ratings. The ratings give the recommended number of Test Cases and the weight in
@@ -695,8 +695,9 @@ set or a call fails. The report says why.
 
 ## Test Case judge rubric
 
-The person who labels a link and the Test Case judge answer the same three questions. The
-prompt of the judge has the same text.
+A pair is one Test Case with one Expected Behaviour that the Test Case names. The person who
+labels a pair and the Test Case judge answer the same three questions. The prompt of the judge
+has the same text.
 
 | Key of the answer | Name | Question | How to answer |
 |---|---|---|---|
@@ -714,8 +715,8 @@ scope, and review decisions. Keep reference material outside `inputs/`; only the
 prompt and supporting documents go to Wizard. Store generated Specifications in
 `results/`, outside `outputs/reference/`.
 
-Review source coverage, assessable Criteria, and Task links. Different wording and
-Feature groupings can be valid. Record missing input as unresolved. A human must
+Review source coverage, assessable Criteria, and the Expected Behaviours that each Test Case
+names. Different wording and Feature groupings can be valid. Record missing input as unresolved. A human must
 review each product Grader before it is treated as approved. Schema validation
 alone does not establish reference quality.
 

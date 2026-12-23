@@ -55,7 +55,7 @@ BAD_PAIR_QUESTION: dict[BadPairKind, str] = {
 
 QUESTION_IDS = frozenset(question.id for question in TEST_CASE_JUDGE.questions)
 
-Link = tuple[str, str, str]
+Pair = tuple[str, str, str]
 """The name of a Specification, the id of a Test Case, and the id of an Expected Behaviour."""
 
 
@@ -212,16 +212,16 @@ def _item(
 
 def _marked_questions(
     specifications: Mapping[str, Specification], marks: Sequence[BadPairMark]
-) -> dict[Link, str]:
-    """Return the question of each mark, by the link that the mark names."""
-    names: dict[Link, list[str]] = {}
+) -> dict[Pair, str]:
+    """Return the question of each mark, by the pair that the mark names."""
+    names: dict[Pair, list[str]] = {}
     for name, specification in specifications.items():
         for task in specification.tasks:
             for behaviour_id in task.behaviour_refs:
                 names.setdefault((specification.id, task.id, behaviour_id), []).append(
                     name
                 )
-    questions: dict[Link, str] = {}
+    questions: dict[Pair, str] = {}
     for mark in marks:
         pair = (
             f"the Test Case {mark.test_case} with the Expected Behaviour "
@@ -238,21 +238,21 @@ def _marked_questions(
         if len(found) != 1:
             raise ValueError(
                 f"A mark names {pair}. {len(found)} of the Specifications have "
-                "that link, and exactly one must have it."
+                "that pair, and exactly one must have it."
             )
-        link = (found[0], mark.test_case, mark.expected_behaviour)
-        if link in questions:
+        key = (found[0], mark.test_case, mark.expected_behaviour)
+        if key in questions:
             raise ValueError(f"More than one mark names {pair}.")
-        questions[link] = mark.question
+        questions[key] = mark.question
     return questions
 
 
 def claimed_pairs(
     name: str,
     specification: Specification,
-    marked: Mapping[Link, str] | None = None,
+    marked: Mapping[Pair, str] | None = None,
 ) -> list[AnnotationItem]:
-    """Return one item for each link from a Test Case to an Expected Behaviour.
+    """Return one item for each pair of a Test Case and an Expected Behaviour that it names.
 
     `name` says which Specification the pair comes from. It goes into the metadata
     with the ids of the Test Case and of the Expected Behaviour. `marked` gives the
@@ -362,7 +362,7 @@ def build_queue(
     """Build the queue of the Test Case judge from the Specifications, by name.
 
     Each mark names a claimed pair that its writer wrote to be bad. It must name a
-    link of exactly one of the Specifications. `bad_share` of the items are bad
+    pair of exactly one of the Specifications. `bad_share` of the items are bad
     pairs that code makes, in equal numbers for each kind while the Specifications
     give enough of each. Without `size`, the queue has every claimed pair. With
     `size`, it has a random sample of that many items. When the Specifications
@@ -382,7 +382,9 @@ def build_queue(
         for item in claimed_pairs(name, specification, marked)
     )
     if not claimed:
-        raise ValueError("The Specifications have no Test Case with a link.")
+        raise ValueError(
+            "The Specifications have no pair of a Test Case and an Expected Behaviour."
+        )
     if size is None or size - round(size * bad_share) > len(claimed):
         claimed_count = len(claimed)
         bad_count = round(claimed_count * bad_share / (1 - bad_share))

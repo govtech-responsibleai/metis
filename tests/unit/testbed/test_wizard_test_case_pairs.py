@@ -47,7 +47,9 @@ def _fixtures(item: AnnotationItem) -> object:
     return _test_case(item)["Fixtures"]
 
 
-def test_each_link_of_a_test_case_is_one_claimed_pair() -> None:
+def test_each_expected_behaviour_that_a_test_case_names_gives_one_claimed_pair() -> (
+    None
+):
     items = claimed_pairs("library", library_desk())
 
     assert [_source(item) for item in items] == [
@@ -190,14 +192,14 @@ def test_a_mark_makes_a_claimed_pair_a_written_bad_pair() -> None:
 @pytest.mark.parametrize(
     ("marks", "message"),
     [
-        ([_mark(test_case="TC-009")], "0 of the Specifications have that link"),
-        ([_mark(expected_behaviour="EB-3")], "0 of the Specifications have that link"),
+        ([_mark(test_case="TC-009")], "0 of the Specifications have that pair"),
+        ([_mark(expected_behaviour="EB-3")], "0 of the Specifications have that pair"),
         ([_mark(specification="reading-room")], "0 of the Specifications have"),
         ([_mark(question="is_good")], "names the question 'is_good'"),
         ([_mark(), _mark(question="information_sufficiency")], "More than one mark"),
     ],
 )
-def test_a_mark_names_one_link_and_one_question_of_the_rubric(
+def test_a_mark_names_one_pair_and_one_question_of_the_rubric(
     marks: list[BadPairMark], message: str
 ) -> None:
     with pytest.raises(ValueError, match=message):
@@ -207,7 +209,7 @@ def test_a_mark_names_one_link_and_one_question_of_the_rubric(
 def test_a_mark_does_not_choose_between_two_specifications_with_one_id() -> None:
     specifications = {"first": library_desk(), "second": library_desk()}
 
-    with pytest.raises(ValueError, match="2 of the Specifications have that link"):
+    with pytest.raises(ValueError, match="2 of the Specifications have that pair"):
         build_queue(specifications, marks=[_mark()])
 
 
@@ -324,9 +326,9 @@ def test_a_queue_with_labels_is_not_replaced(tmp_path: Path) -> None:
     assert path.read_text() == before
 
 
-def test_specifications_without_a_linked_test_case_give_no_queue() -> None:
+def test_specifications_without_a_pair_give_no_queue() -> None:
     specification = library_desk()
     specification.tasks = []
 
-    with pytest.raises(ValueError, match="no Test Case"):
+    with pytest.raises(ValueError, match="no pair"):
         build_queue({"library": specification})

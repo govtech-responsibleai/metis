@@ -69,7 +69,7 @@ def test_a_specification_without_test_cases_has_no_groundedness() -> None:
     assert groundedness(_specification({}), {}).value is None
 
 
-def test_a_link_without_a_verdict_is_an_error() -> None:
+def test_a_pair_without_a_verdict_is_an_error() -> None:
     specification = _specification({"TC-001": ["EB-1", "EB-2"]})
 
     with pytest.raises(ValueError, match="EB-2"):

@@ -70,7 +70,7 @@ def test_each_mark_of_the_judge_set_names_a_pair_of_the_queue() -> None:
 
     queue = build_queue(specifications, marks=marks)
 
-    links = sum(
+    pairs = sum(
         len(task.behaviour_refs)
         for specification in specifications.values()
         for task in specification.tasks
@@ -80,7 +80,7 @@ def test_each_mark_of_the_judge_set_names_a_pair_of_the_queue() -> None:
         for item in queue.items
         if item.metadata.get("bad_pair") == "written"
     )
-    assert len(queue.items) == links
+    assert len(queue.items) == pairs
     assert written.total() == len(marks)
     assert set(written) == QUESTION_IDS
     assert {str(item.metadata["specification"]) for item in queue.items} == set(CASES)

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from metis.core.specification import Specification
-    from metis.wizard.metrics.groundedness import TestCaseLink
+    from metis.wizard.metrics.groundedness import TestCasePair
 
 JUDGE_SUFFIX = ".judge.jsonl"
 
@@ -238,8 +238,8 @@ def judge_queue(
 
 def judge_specification(
     specification: Specification, model: JudgeModel
-) -> dict[TestCaseLink, bool]:
-    """Return the verdict of the judge for each link of each Test Case.
+) -> dict[TestCasePair, bool]:
+    """Return the verdict of the judge for each pair of each Test Case.
 
     The result is the input of `metis.wizard.metrics.groundedness.groundedness`.
     """

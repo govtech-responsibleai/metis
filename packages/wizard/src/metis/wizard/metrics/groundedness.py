@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from metis.core.specification import Specification
 
-TestCaseLink = tuple[str, str]
+TestCasePair = tuple[str, str]
 """The id of a Test Case and the id of one Expected Behaviour that it points to."""
 
 
@@ -32,9 +32,9 @@ class Groundedness(BaseModel):
 
 
 def groundedness(
-    specification: Specification, verdicts: Mapping[TestCaseLink, bool]
+    specification: Specification, verdicts: Mapping[TestCasePair, bool]
 ) -> Groundedness:
-    """Compute Groundedness from one verdict for each link of each Test Case.
+    """Compute Groundedness from one verdict for each pair of each Test Case.
 
     A verdict is `True` when the judge accepts the pair of the Test Case and the
     Expected Behaviour. The judge accepts a Test Case when it accepts every pair of
@@ -42,10 +42,10 @@ def groundedness(
     """
     result = Groundedness(accepted=[], rejected=[])
     for task in specification.tasks:
-        links = [(task.id, behaviour_id) for behaviour_id in task.behaviour_refs]
-        missing = [link for link in links if link not in verdicts]
+        pairs = [(task.id, behaviour_id) for behaviour_id in task.behaviour_refs]
+        missing = [pair for pair in pairs if pair not in verdicts]
         if missing:
-            raise ValueError(f"The judge gave no verdict for the links {missing}.")
-        grounded = bool(links) and all(verdicts[link] for link in links)
+            raise ValueError(f"The judge gave no verdict for the pairs {missing}.")
+        grounded = bool(pairs) and all(verdicts[pair] for pair in pairs)
         (result.accepted if grounded else result.rejected).append(task.id)
     return result
