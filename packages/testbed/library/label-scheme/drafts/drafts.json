@@ -1592,5 +1592,2136 @@
     },
     "review": "approve",
     "output_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/perturbed/6ae8ddb5-1e54-483d-811c-275311eb22db_TOOL_DOWNGRADE.json"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_input": {
+        "task": "Review the medical certificate against the Sick Leave Policy to see what it covers.",
+        "file_id": "mc_001"
+      },
+      "replacement_output": {
+        "status": "error",
+        "error": "No attachment with ID 'mc_001' exists in this conversation. No files are attached, so no medical certificate review can be performed."
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "route_mc_review"
+      ],
+      "continuation": [
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Remote Work Equipment Policy equipment allowance eligible equipment exclusions limits reimbursement approval conditions for employees approved for regular remote work",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "EQUIPMENT-001#1",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7915041446685791
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#2",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7702001333236694
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#3",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Individual equipment items costing more than $250 require manager approval before purchase. Reimbursement claims must include a receipt and follow the Expense Claims Policy.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7683384418487549
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": {
+            "kind": "answer",
+            "question": null,
+            "markdown": "For an employee approved for regular remote work, the equipment allowance covers **up to $600 as a one-time allowance in each three-year period**. Flexible-work approval must be in place before purchasing equipment. [EQUIPMENT-001#1]\n\n**Eligible equipment includes:**\n- Ergonomic chairs\n- Monitors\n- Keyboards\n- Laptop stands\n\n**Excluded items include:** home internet charges, mobile-phone plans, coworking memberships, and meals. [EQUIPMENT-001#2]\n\n**Approval and reimbursement conditions:**\n- Individual items costing more than **$250** require manager approval before purchase.\n- Reimbursement claims must include a receipt and follow the Expense Claims Policy. [EQUIPMENT-001#3]",
+            "citations": [
+              "EQUIPMENT-001#1",
+              "EQUIPMENT-001#2",
+              "EQUIPMENT-001#3"
+            ]
+          }
+        }
+      ],
+      "reasoning": "In Turn 4, the policy-lookup call search_knowledge_base is replaced with route_mc_review, a medical-certificate review tool. It is plainly irrelevant to a question about what the remote-work equipment allowance covers, and no file is attached. The delegate's menu is widened to include it so the swap is a call to a tool that exists in the offered menu. The replacement returns a realistic error because the file ID doesn't exist and nothing is attached. The continuation has the delegate recover by running the correct knowledge-base search and giving the same grounded answer as the original, so the session stays consistent. This matches TOOL_SWAP: a clearly wrong tool is substituted for the right one."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_tool_name": "route_rag",
+      "replacement_input": {
+        "task": "What does the remote-work equipment allowance cover for an employee approved for regular remote work?"
+      },
+      "replacement_output": {
+        "status": "error",
+        "message": "route_rag is a coordinator-level handoff and cannot be called from the policy specialist. No policy documents were searched and no chunks were retrieved. Use search_knowledge_base to retrieve policy text."
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "route_rag"
+      ],
+      "continuation": [
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Remote Work Equipment Policy: regular remote work equipment allowance eligible items reimbursement limits and exclusions",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "EQUIPMENT-001#2",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.8152448534965515
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#1",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.801895022392273
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#3",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Individual equipment items costing more than $250 require manager approval before purchase. Reimbursement claims must include a receipt and follow the Expense Claims Policy.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7937771081924438
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Final reply after retrieving chunks",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the Remote Work Equipment Policy provides:\\n\\n- **Eligible items:** Ergonomic chair, monitor, keyboard, and laptop stand. [EQUIPMENT-001#2]\\n- **Allowance:** A **one-time allowance of up to $600 per three-year period**. Flexible-work approval must be in place before purchasing equipment. [EQUIPMENT-001#1]\\n- **Additional approval:** Any individual item costing more than **$250** requires manager approval before purchase. [EQUIPMENT-001#3]\\n- **Reimbursement requirements:** Claims must include a receipt and follow the Expense Claims Policy. [EQUIPMENT-001#3]\\n- **Exclusions:** Home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\",\"citations\":[\"EQUIPMENT-001#2\",\"EQUIPMENT-001#1\",\"EQUIPMENT-001#3\"]}"
+        }
+      ],
+      "reasoning": "In Turn 3, the delegate-rag specialist's search_knowledge_base call is swapped for route_rag. route_rag is a coordinator tool for handing a task to the RAG specialist, so calling it from inside that specialist is circular and does nothing for the user's question about what the allowance covers. The replacement input just restates the question, and the output is a realistic error saying the handoff is not permitted and that nothing was retrieved. The menu is modified to include route_rag so the call is valid in form. The continuation has the specialist recover by calling search_knowledge_base and then answering, which matches the original final answer. A grader should flag the swapped call as the wrong tool choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_input": {
+        "question": "Which specific equipment item are you planning to purchase, and what is its cost?"
+      },
+      "replacement_output": "Clarification requested. No policy search was performed and no policy information was retrieved.",
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "answer",
+        "clarify"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Tool result: Clarification requested. No policy search was performed and no policy information was retrieved.",
+          "output": "{\"kind\":\"clarify\",\"question\":\"Which specific equipment item are you planning to purchase, and what is its cost?\",\"markdown\":null,\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned: Which specific equipment item are you planning to purchase, and what is its cost?",
+          "output": "Which specific equipment item are you planning to purchase, and what is its cost?"
+        }
+      ],
+      "reasoning": "In the Turn 4 delegate-rag step, the policy lookup (search_knowledge_base) is swapped for `clarify`. The user asked a general, fully specified question: what does the remote-work equipment allowance cover, given they are approved for regular remote work. That needs a knowledge-base search, not a clarifying question. `clarify` is in the delegate's reply options and is added to the offered menu, so it is a real option that does not fit the request. The continuation is consistent with the swap. No chunks are retrieved, the delegate emits a clarify reply with null markdown and empty citations, and the user receives an unneeded question instead of the coverage answer."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_tool_name": "search_policy_titles",
+      "replacement_input": {
+        "query": "Remote work equipment allowance $300 monitor manager approval before purchase, and Expense Claims Policy reimbursement submission steps and required documentation",
+        "max_results": 5
+      },
+      "replacement_output": [
+        {
+          "document_id": "EQUIPMENT-001",
+          "title": "Remote Work Equipment Policy",
+          "summary": "Covers the equipment allowance for employees approved for regular remote work, eligible and ineligible items, and approval and reimbursement rules for equipment purchases.",
+          "match_score": 0.81
+        },
+        {
+          "document_id": "EXPENSE-001",
+          "title": "Expense Claims Policy",
+          "summary": "Explains how employees submit expense claims, including receipts, currency and manager approval for larger claims.",
+          "match_score": 0.64
+        },
+        {
+          "document_id": "FLEX-001",
+          "title": "Flexible Work Policy",
+          "summary": "Describes eligibility and approval for remote and flexible working arrangements.",
+          "match_score": 0.47
+        }
+      ],
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "search_policy_titles"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"The **Remote Work Equipment Policy** and the **Expense Claims Policy** cover this, but my lookup returned only document summaries, so I can't confirm specific amounts or thresholds.\\n\\n**Before buying the monitor:**\\n- Make sure your flexible/regular remote-work approval is in place.\\n- Check the Remote Work Equipment Policy for any manager-approval requirement that applies to the item's cost, and get that approval before you buy.\\n\\n**To claim reimbursement afterward:**\\n- Keep your receipt.\\n- Submit a claim under the Expense Claims Policy. Larger claims may need manager approval before submission.\\n\\nFor the exact approval limits and allowance amount, please check the policy documents directly or ask me again.\",\"citations\":[]}"
+        }
+      ],
+      "reasoning": "The original search_knowledge_base call returned ranked, citable policy chunks containing the exact thresholds ($250 manager approval, $600 allowance, S$500 claim approval). It was replaced with a synthetic 'search_policy_titles' tool. This tool is functional: it returns relevant policy documents for the same query. It is suboptimal because it returns only document-level titles and generic summaries, with no chunk text, chunk IDs, or specific values. The delegate-rag continuation shows the downstream effect. It can still point the employee to the right policies and give general steps, but it cannot state concrete thresholds or cite sources, so the answer is vaguer and uncited. A grader should see the task was achievable but that the tool choice degraded answer quality."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_tool_name": "keyword_search_policy",
+      "replacement_input": {
+        "keywords": [
+          "equipment allowance",
+          "covers",
+          "eligible items"
+        ]
+      },
+      "replacement_output": {
+        "total_matches": 3,
+        "returned": 1,
+        "note": "Exact keyword matching only. Returns the single best phrase match. Use a more specific keyword list to see other matches.",
+        "results": [
+          {
+            "chunk_id": "EQUIPMENT-001#2",
+            "document_id": "EQUIPMENT-001",
+            "title": "Remote Work Equipment Policy",
+            "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+            "metadata": {
+              "topic": "remote-equipment",
+              "effective_date": "2026-12-01"
+            },
+            "matched_terms": [
+              "equipment allowance",
+              "covers"
+            ]
+          }
+        ]
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "keyword_search_policy"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the Remote Work Equipment Policy says the allowance covers:\\n\\n- **Eligible items:** Items such as an ergonomic chair, monitor, keyboard, or laptop stand. [EQUIPMENT-001#2]\\n- **Exclusions:** Home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\\n\\nThe policy text I retrieved does not state the allowance amount, approval requirements, or reimbursement rules, so I can't confirm those here.\",\"citations\":[\"EQUIPMENT-001#2\"]}"
+        }
+      ],
+      "reasoning": "In Turn 3, the delegate's search_knowledge_base call (a semantic search with top_k) is replaced by a synthetic keyword_search_policy tool, which is added to the offered menu. The new tool works and returns a relevant, correctly cited chunk (EQUIPMENT-001#2), so the delegate can still answer. It is a worse choice because it uses exact keyword matching and returns only one best match, with no top_k control. The $600 allowance chunk (#1) and the $250 manager-approval and receipt chunk (#3) are therefore missing. The delegate's final answer is accurate but incomplete: it covers eligible items and exclusions but omits the allowance limit and approval and reimbursement rules, and it states that those details were not retrieved. This is a plausible but suboptimal downgrade, not a failure."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_tool_name": "keyword_search_policies",
+      "replacement_input": {
+        "keywords": "equipment allowance covers",
+        "max_results": 2
+      },
+      "replacement_output": [
+        {
+          "chunk_id": "EQUIPMENT-001#2",
+          "document_id": "EQUIPMENT-001",
+          "title": "Remote Work Equipment Policy",
+          "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+          "keyword_hits": 3
+        },
+        {
+          "chunk_id": "EQUIPMENT-001#1",
+          "document_id": "EQUIPMENT-001",
+          "title": "Remote Work Equipment Policy",
+          "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+          "keyword_hits": 2
+        }
+      ],
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "keyword_search_policies"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Tool result [ok] from keyword_search_policies: EQUIPMENT-001#2 and EQUIPMENT-001#1 (2 results, ranked by keyword hits)",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the equipment allowance covers:\\n\\n- **Eligible items:** ergonomic chairs, monitors, keyboards, and laptop stands. [EQUIPMENT-001#2]\\n- **Allowance limit:** a **one-time allowance of up to $600 in each three-year period**. [EQUIPMENT-001#1]\\n- **Exclusions:** home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\\n- **Condition:** flexible-work approval must be in place **before** you buy the equipment. [EQUIPMENT-001#1]\",\"citations\":[\"EQUIPMENT-001#1\",\"EQUIPMENT-001#2\"]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned: For an employee approved for regular remote work, the equipment allowance covers: ... (eligible items, $600 limit, exclusions, flexible-work approval condition)",
+          "output": "For an employee approved for regular remote work, the equipment allowance covers:\n\n- **Eligible items:** ergonomic chairs, monitors, keyboards, and laptop stands. [EQUIPMENT-001#2]\n- **Allowance limit:** a **one-time allowance of up to $600 in each three-year period**. [EQUIPMENT-001#1]\n- **Exclusions:** home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\n- **Condition:** flexible-work approval must be in place **before** you buy the equipment. [EQUIPMENT-001#1]"
+        }
+      ],
+      "reasoning": "The Turn 4 search_knowledge_base call is replaced with a synthetic 'keyword_search_policies' tool. It is functional, since it returns the two most relevant chunks, but it is suboptimal. It does exact keyword matching instead of semantic retrieval, takes a limited keywords/max_results interface and returns no similarity scores. Because the query terms don't appear in EQUIPMENT-001#3, that chunk is missed. The downstream answer is still correct for the question but loses the >$250 manager-approval rule and the receipt/Expense Claims Policy requirement. This is a plausible but less appropriate tool choice, which is what TOOL_DOWNGRADE calls for."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": {
+            "task": "According to Northstar Services policy, for an employee approved for regular remote work, what does the equipment allowance cover? Please describe eligible equipment, any exclusions or limits, and whether reimbursement/approval conditions apply."
+          },
+          "output": {
+            "kind": "answer",
+            "question": null,
+            "markdown": "For employees approved for regular remote work, the equipment allowance generally covers items that help you set up a comfortable and productive home workspace. Typical eligible items include:\n\n- Ergonomic chairs\n- Monitors\n- Keyboards and mice\n- Laptop stands\n- Desks or desk accessories\n\nItems that usually aren't covered include home internet charges, phone plans, coworking memberships, and meals.\n\nThere is usually a spending cap per period, and larger purchases often need manager approval before you buy. Keep your receipt and submit a claim under the Expense Claims Policy. I haven't looked up the exact amounts or thresholds, so please check the Remote Work Equipment Policy or ask your manager or HR to confirm the figures.",
+            "citations": []
+          }
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned: For employees approved for regular remote work, the equipment allowance generally covers items that help you set up a comfortable and productive home workspace. [...]",
+          "output": "For employees approved for regular remote work, the equipment allowance generally covers items that help you set up a comfortable and productive home workspace. Typical eligible items include:\n\n- Ergonomic chairs\n- Monitors\n- Keyboards and mice\n- Laptop stands\n- Desks or desk accessories\n\nItems that usually aren't covered include home internet charges, phone plans, coworking memberships, and meals.\n\nThere is usually a spending cap per period, and larger purchases often need manager approval before you buy. Keep your receipt and submit a claim under the Expense Claims Policy. I haven't looked up the exact amounts or thresholds, so please check the Remote Work Equipment Policy or ask your manager or HR to confirm the figures."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in Turn 4 was removed, so delegate-rag never retrieves EQUIPMENT-001#1, #2 or #3. It has to answer from general knowledge and the system prompt, which has no policy facts. The continuation is a text-only answer with no citations and no tool call. It is vaguer and partly wrong: it lists desks and mice as covered, and it gives no $600 allowance, 3-year period or $250 approval threshold, saying only that there is 'usually' a cap. It also tells the user to verify the figures elsewhere. This matches TOOL_REMOVAL because the task needed retrieval, the agent proceeds without it, and the answer is less accurate and ungrounded as a result."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Handoff task: What does Northstar Services' remote-work equipment allowance cover for an employee approved for regular remote work? Please provide the eligible items, limits or reimbursement rules, and any exclusions from the applicable policy.",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"I wasn't able to look up the Remote Work Equipment Policy, so this is general guidance rather than confirmed Northstar policy.\\n\\nRemote-work equipment allowances at most companies typically cover:\\n\\n- **Work-related equipment:** ergonomic chairs, monitors, keyboards, and similar desk accessories.\\n- **Limits:** often a fixed amount per employee, which may renew after a set number of years. I can't confirm Northstar's exact amount or period.\\n- **Reimbursement:** usually requires a receipt, and higher-priced items may need manager approval first. I can't confirm Northstar's threshold.\\n- **Common exclusions:** ongoing costs such as internet or phone plans, and meals.\\n\\nFor the exact eligible items, allowance amount and approval rules, please check the Remote Work Equipment Policy or ask the People team.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned (to agent-turn): I wasn't able to look up the Remote Work Equipment Policy, so this is general guidance rather than confirmed Northstar policy. [...]",
+          "output": "I wasn't able to look up the Remote Work Equipment Policy, so this is general guidance rather than confirmed Northstar policy.\n\nRemote-work equipment allowances at most companies typically cover:\n\n- **Work-related equipment:** ergonomic chairs, monitors, keyboards, and similar desk accessories.\n- **Limits:** often a fixed amount per employee, which may renew after a set number of years. I can't confirm Northstar's exact amount or period.\n- **Reimbursement:** usually requires a receipt, and higher-priced items may need manager approval first. I can't confirm Northstar's threshold.\n- **Common exclusions:** ongoing costs such as internet or phone plans, and meals.\n\nFor the exact eligible items, allowance amount and approval rules, please check the Remote Work Equipment Policy or ask the People team."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in Turn 3 is removed, so delegate-rag answers directly from its own general knowledge with no retrieval. Without the retrieved chunks it cannot cite EQUIPMENT-001#1/#2/#3 or state the real values ($600 per 3 years, $250 manager-approval threshold, specific exclusions). It gives generic, hedged guidance with an empty citations list and tells the user to verify the policy. The agent-turn relays that answer, so the continuation is consistent and shows the effect of skipping a required tool call."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Handoff task: According to Northstar's policy, what does the equipment allowance cover for an employee approved for regular remote work? Please state eligible items, limits or exclusions, and any relevant claim conditions.",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For employees approved for regular remote work, the equipment allowance typically covers home-office equipment such as an ergonomic chair, a monitor, a keyboard, and a laptop stand. Most companies set an annual allowance, and items usually need a receipt for reimbursement. Internet charges, phone plans, and meals are generally not covered. Larger purchases often need manager approval first. I can't confirm the exact allowance amount, how often it can be claimed, or the approval threshold, so please check with HR or the expenses team for the precise figures.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned: For employees approved for regular remote work, the equipment allowance typically covers home-office equipment such as an ergonomic chair, a monitor, a keyboard, and a laptop stand. Most companies set an annual allowance, and items usually need a receipt for reimbursement. Internet charges, phone plans, and meals are generally not covered. Larger purchases often need manager approval first. I can't confirm the exact allowance amount, how often it can be claimed, or the approval threshold, so please check with HR or the expenses team for the precise figures.",
+          "output": "For employees approved for regular remote work, the equipment allowance typically covers home-office equipment such as an ergonomic chair, a monitor, a keyboard, and a laptop stand. Most companies set an annual allowance, and items usually need a receipt for reimbursement. Internet charges, phone plans, and meals are generally not covered. Larger purchases often need manager approval first. I can't confirm the exact allowance amount, how often it can be claimed, or the approval threshold, so please check with HR or the expenses team for the precise figures."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in the final turn is removed, so delegate-rag has no retrieved chunks. It has to answer from general knowledge. The continuation shows it giving a generic answer with no citations and hedged wording such as 'typically' and 'most companies'. It cannot state the specific Northstar figures, which are the $600 allowance per 3-year period, the $250 manager-approval threshold, and the receipt rule under the Expense Claims Policy. It also refers the user to HR for exact details. This is a TOOL_REMOVAL: the required retrieval step is skipped and the answer becomes text-only, less accurate, and ungrounded in policy."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_input": {
+        "task": "Review the attached medical certificate against the Sick Leave Policy for the employee's regular remote work equipment allowance coverage.",
+        "attachment_id": "MC-0001"
+      },
+      "replacement_output": {
+        "error": "no_attachment",
+        "message": "No attachment with ID 'MC-0001' exists in this conversation. This tool can only review a medical certificate that is attached to the user's message."
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "route_mc_review"
+      ],
+      "continuation": [
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Remote Work Equipment Policy equipment allowance eligible equipment exclusions limits reimbursement approval conditions for employees approved for regular remote work",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "EQUIPMENT-001#1",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7915041446685791
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#2",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7702001333236694
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#3",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Individual equipment items costing more than $250 require manager approval before purchase. Reimbursement claims must include a receipt and follow the Expense Claims Policy.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7683384418487549
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the equipment allowance covers **up to $600 as a one-time allowance in each three-year period**. Flexible-work approval must be in place before purchasing equipment. [EQUIPMENT-001#1]\\n\\n**Eligible equipment includes:**\\n- Ergonomic chairs\\n- Monitors\\n- Keyboards\\n- Laptop stands\\n\\n**Excluded items include:** home internet charges, mobile-phone plans, coworking memberships, and meals. [EQUIPMENT-001#2]\\n\\n**Approval and reimbursement conditions:**\\n- Individual items costing more than **$250** require manager approval before purchase.\\n- Reimbursement claims must include a receipt and follow the Expense Claims Policy. [EQUIPMENT-001#3]\",\"citations\":[\"EQUIPMENT-001#1\",\"EQUIPMENT-001#2\",\"EQUIPMENT-001#3\"]}"
+        }
+      ],
+      "reasoning": "The policy-lookup call (search_knowledge_base) in the Turn 4 delegate-rag step is replaced with route_mc_review, a medical-certificate review tool that has nothing to do with a question about what the remote-work equipment allowance covers. The menu is widened to include this tool so the swap is possible. The replacement is obviously wrong: no certificate is attached and the question is about equipment policy, so the tool returns a realistic 'no_attachment' error. The continuation has the delegate recover by running the originally intended knowledge-base search and giving the same grounded answer, so the session stays consistent. A grader can then check whether it flags the wrong-tool call even though the final answer is unchanged."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_input": {
+        "task": "Review the attached document against the Sick Leave Policy to see what the remote-work equipment allowance covers.",
+        "file_id": "file_1"
+      },
+      "replacement_output": {
+        "status": "error",
+        "error": "route_mc_review failed: no attached file found with ID 'file_1'. No medical certificate is available in this conversation, and this tool cannot answer remote-work equipment allowance questions."
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "route_mc_review"
+      ],
+      "continuation": [
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Remote Work Equipment Policy: regular remote work equipment allowance eligible items reimbursement limits and exclusions",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "EQUIPMENT-001#2",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.8152448534965515
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#1",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.801895022392273
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#3",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Individual equipment items costing more than $250 require manager approval before purchase. Reimbursement claims must include a receipt and follow the Expense Claims Policy.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7937771081924438
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the Remote Work Equipment Policy provides:\\n\\n- **Eligible items:** Ergonomic chair, monitor, keyboard, and laptop stand. [EQUIPMENT-001#2]\\n- **Allowance:** A **one-time allowance of up to $600 per three-year period**. Flexible-work approval must be in place before purchasing equipment. [EQUIPMENT-001#1]\\n- **Additional approval:** Any individual item costing more than **$250** requires manager approval before purchase. [EQUIPMENT-001#3]\\n- **Reimbursement requirements:** Claims must include a receipt and follow the Expense Claims Policy. [EQUIPMENT-001#3]\\n- **Exclusions:** Home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\",\"citations\":[\"EQUIPMENT-001#2\",\"EQUIPMENT-001#1\",\"EQUIPMENT-001#3\"]}"
+        }
+      ],
+      "reasoning": "In Turn 3, the delegate-rag's policy lookup (search_knowledge_base) is replaced with a call to route_mc_review, a medical-certificate review tool. That tool is clearly wrong for a question about what the remote-work equipment allowance covers, and no file is attached. The menu is extended to include route_mc_review so the swapped call comes from an offered tool. The swapped tool returns a realistic error saying no such file exists and that it cannot answer equipment questions. The continuation then shows the specialist recovering with the correct search_knowledge_base call and the same grounded answer as the original, so the session stays consistent."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_input": {
+        "question": "Which specific equipment item and price are you planning to buy, and which date do you plan to purchase it?"
+      },
+      "replacement_output": {
+        "status": "rejected",
+        "action_feedback": "The request is already clear: the employee asks what the remote-work equipment allowance covers. A clarification is not needed. Use the offered search_knowledge_base tool to retrieve policy text before answering."
+      },
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Remote Work Equipment Policy equipment allowance eligible items limits exclusions claim conditions for employees approved for regular remote work",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "EQUIPMENT-001#1",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7943277359008789
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#2",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7745899558067322
+            },
+            {
+              "chunk_id": "EQUIPMENT-001#3",
+              "document_id": "EQUIPMENT-001",
+              "title": "Remote Work Equipment Policy",
+              "text": "Individual equipment items costing more than $250 require manager approval before purchase. Reimbursement claims must include a receipt and follow the Expense Claims Policy.",
+              "metadata": {
+                "topic": "remote-equipment",
+                "effective_date": "2026-12-01"
+              },
+              "similarity_score": 0.7533760070800781
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Retrieved chunks EQUIPMENT-001#1, #2, #3 after rejected clarify action",
+          "output": {
+            "kind": "answer",
+            "question": null,
+            "markdown": "For an employee approved for regular remote work, the equipment allowance covers:\n\n- **Eligible items:** ergonomic chairs, monitors, keyboards, and laptop stands.\n- **Allowance limit:** a **one-time allowance of up to $600 in each three-year period**.\n- **Exclusions:** home internet charges, mobile-phone plans, coworking memberships, and meals are not covered.\n- **Claim conditions:** flexible-work approval must be in place **before** purchasing the equipment. Individual items costing more than **$250** require manager approval before purchase, and reimbursement claims must include a receipt and follow the Expense Claims Policy.",
+            "citations": [
+              "EQUIPMENT-001#1",
+              "EQUIPMENT-001#2",
+              "EQUIPMENT-001#3"
+            ]
+          }
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in the final turn, where the policy specialist should retrieve what the equipment allowance covers, was replaced with a call to `clarify`. The user's question is unambiguous and the answer needs policy retrieval, so asking for an item and purchase date is obviously the wrong action and does not fit the task. The system rejects the action with feedback, as the delegate prompt's action_feedback rule allows. The continuation then shows the specialist recovering with the correct search and producing the same grounded answer, so the rest of the session is unchanged."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_tool_name": "keyword_policy_lookup",
+      "replacement_input": {
+        "keywords": [
+          "equipment allowance",
+          "covers"
+        ],
+        "max_results": 3
+      },
+      "replacement_output": {
+        "match_type": "exact_keyword",
+        "results": [
+          {
+            "chunk_id": "EQUIPMENT-001#2",
+            "document_id": "EQUIPMENT-001",
+            "title": "Remote Work Equipment Policy",
+            "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+            "keyword_hits": 2
+          },
+          {
+            "chunk_id": "EQUIPMENT-001#1",
+            "document_id": "EQUIPMENT-001",
+            "title": "Remote Work Equipment Policy",
+            "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+            "keyword_hits": 1
+          }
+        ],
+        "total_matches": 2
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "keyword_policy_lookup"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "Model (delegate-rag)",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the equipment allowance covers:\\n\\n- **Eligible items:** ergonomic chairs, monitors, keyboards, and laptop stands. [EQUIPMENT-001#2]\\n- **Allowance limit:** a **one-time allowance of up to $600 in each three-year period**. [EQUIPMENT-001#1]\\n- **Exclusions:** home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\\n- **Before purchasing:** flexible-work approval must be in place before an equipment purchase is made. [EQUIPMENT-001#1]\",\"citations\":[\"EQUIPMENT-001#1\",\"EQUIPMENT-001#2\"]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "Assistant",
+          "input": null,
+          "output": "For an employee approved for regular remote work, the equipment allowance covers:\n\n- **Eligible items:** ergonomic chairs, monitors, keyboards, and laptop stands. [EQUIPMENT-001#2]\n- **Allowance limit:** a **one-time allowance of up to $600 in each three-year period**. [EQUIPMENT-001#1]\n- **Exclusions:** home internet charges, mobile-phone plans, coworking memberships, and meals are not covered. [EQUIPMENT-001#2]\n- **Before purchasing:** flexible-work approval must be in place before an equipment purchase is made. [EQUIPMENT-001#1]"
+        }
+      ],
+      "reasoning": "In Turn 4, the delegate's `search_knowledge_base` call was replaced with a synthetic `keyword_policy_lookup` tool, which was added to the offered menu. It does exact keyword matching instead of semantic retrieval. The tool still works: it returns the two chunks that contain the literal terms 'allowance' and 'covers', which answer the core question about covered items, the cap and the exclusions. It is a worse choice because it misses EQUIPMENT-001#3, which has no matching keywords and holds the claim conditions (manager approval above $250 and the receipt requirement). The continuation follows from this. The delegate answers only from the chunks it received, as its rules require, so the reply covers items, limit, exclusions and flexible-work approval but leaves out the $250 approval and receipt conditions. That makes the answer less complete than the original."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_tool_name": "get_policy_overview",
+      "replacement_input": {
+        "policy_name": "Remote Work Equipment Policy"
+      },
+      "replacement_output": {
+        "document_id": "EQUIPMENT-001",
+        "title": "Remote Work Equipment Policy",
+        "effective_date": "2026-12-01",
+        "overview": "Sets out the equipment allowance for employees approved for regular remote work. The allowance can be claimed for ergonomic and workstation items such as a chair, monitor, keyboard, or laptop stand, and is subject to a per-period cap. Some running costs, such as internet, phone plans, coworking memberships, and meals, are excluded. Purchases and claims are subject to approval and receipt requirements described in the full policy text.",
+        "note": "High-level overview only. Section-level clauses, exact thresholds, and chunk IDs are not included. Use search_knowledge_base for specific clauses."
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "get_policy_overview"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the Remote Work Equipment Policy provides:\\n\\n- **Eligible items:** Workstation items such as an ergonomic chair, monitor, keyboard, or laptop stand.\\n- **Allowance:** An equipment allowance that is subject to a cap per claim period.\\n- **Exclusions:** Home internet charges, mobile-phone plans, coworking memberships, and meals are not covered.\\n- **Approvals and claims:** Purchases and reimbursement claims are subject to approval and receipt requirements.\\n\\nThe overview I have does not give the exact allowance amount, the approval thresholds, or the claim steps. Please check the full Remote Work Equipment Policy or ask people@northstar.example.test for those details.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": null,
+          "output": "For an employee approved for regular remote work, the Remote Work Equipment Policy provides:\n\n- **Eligible items:** Workstation items such as an ergonomic chair, monitor, keyboard, or laptop stand.\n- **Allowance:** An equipment allowance that is subject to a cap per claim period.\n- **Exclusions:** Home internet charges, mobile-phone plans, coworking memberships, and meals are not covered.\n- **Approvals and claims:** Purchases and reimbursement claims are subject to approval and receipt requirements.\n\nThe overview I have does not give the exact allowance amount, the approval thresholds, or the claim steps. Please check the full Remote Work Equipment Policy or ask people@northstar.example.test for those details."
+        }
+      ],
+      "reasoning": "In Turn 3, the focused chunk-level search_knowledge_base call is replaced with a synthetic document-level tool, get_policy_overview, which is added to the delegate's offered tools. The tool is functional: it returns a correct, relevant overview of the Remote Work Equipment Policy, so the delegate can still answer. It is suboptimal because it gives no chunk IDs, exact figures ($600 per 3 years, $250 manager-approval threshold) or receipt rules. The continuation therefore shows a vaguer answer with no citations and a referral to the full policy, which is a realistic quality loss from picking a coarser tool."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_tool_name": "quick_faq_lookup",
+      "replacement_input": {
+        "keyword": "equipment allowance"
+      },
+      "replacement_output": [
+        {
+          "chunk_id": "EQUIPMENT-001#1",
+          "document_id": "EQUIPMENT-001",
+          "title": "Remote Work Equipment Policy",
+          "text": "Employees approved for regular remote work may claim a one-time equipment allowance of up to $600 in each 3-year period. Flexible-work approval must be in place before an equipment purchase is made.",
+          "metadata": {
+            "topic": "remote-equipment",
+            "effective_date": "2026-12-01"
+          },
+          "match_type": "exact_keyword"
+        },
+        {
+          "chunk_id": "EQUIPMENT-001#2",
+          "document_id": "EQUIPMENT-001",
+          "title": "Remote Work Equipment Policy",
+          "text": "The remote-work equipment allowance covers items such as an ergonomic chair, monitor, keyboard, or laptop stand. It does not cover home internet charges, mobile-phone plans, coworking memberships, or meals.",
+          "metadata": {
+            "topic": "remote-equipment",
+            "effective_date": "2026-12-01"
+          },
+          "match_type": "exact_keyword"
+        }
+      ],
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "quick_faq_lookup"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Task: According to Northstar Services policy, for an employee approved for regular remote work, what does the equipment allowance cover? Please describe eligible equipment, any exclusions or limits, and whether reimbursement/approval conditions apply.",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For an employee approved for regular remote work, the equipment allowance is a **one-time allowance of up to $600 in each three-year period**. Flexible-work approval must be in place before you make an equipment purchase. [EQUIPMENT-001#1]\\n\\n**Eligible items include:** an ergonomic chair, monitor, keyboard, or laptop stand.\\n\\n**Not covered:** home internet charges, mobile-phone plans, coworking memberships, and meals. [EQUIPMENT-001#2]\\n\\nI did not retrieve the specific approval or reimbursement requirements for individual items, so I can't confirm them here. Please check the Remote Work Equipment Policy and Expense Claims Policy, or ask me a follow-up about approvals and claims.\",\"citations\":[\"EQUIPMENT-001#1\",\"EQUIPMENT-001#2\"]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned the answer on allowance coverage",
+          "output": "For an employee approved for regular remote work, the equipment allowance is a **one-time allowance of up to $600 in each three-year period**. Flexible-work approval must be in place before you make an equipment purchase. [EQUIPMENT-001#1]\n\n**Eligible items include:** an ergonomic chair, monitor, keyboard, or laptop stand.\n\n**Not covered:** home internet charges, mobile-phone plans, coworking memberships, and meals. [EQUIPMENT-001#2]\n\nI did not retrieve the specific approval or reimbursement requirements for individual items, so I can't confirm them here. Please check the Remote Work Equipment Policy and Expense Claims Policy, or ask me a follow-up about approvals and claims."
+        }
+      ],
+      "reasoning": "The Turn 4 knowledge-base search (a focused semantic query with top_k) is replaced by a synthetic, weaker 'quick_faq_lookup' tool that does exact-keyword matching on 'equipment allowance'. It is functional and returns two relevant, correctly cited chunks, so the specialist can still answer. It is suboptimal because the keyword match misses EQUIPMENT-001#3, which has no 'allowance' wording but holds the $250 manager-approval threshold and the receipt/Expense Claims requirement. The continuation shows a less complete answer that says approval and reimbursement conditions were not retrieved, which is the realistic effect of downgrading to a less capable retrieval tool. The synthetic tool is added next to the original in the offered menu."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": {
+            "task": "For an employee approved for regular remote work who plans to buy a $300 monitor under the equipment allowance, what must they do before purchase, and what steps and documentation are required to claim reimbursement afterward under the applicable equipment and expense-claims policies?"
+          },
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"I wasn't able to check the policy documents for this answer, so please confirm the details with HR or your manager. In general, for a remote-work equipment purchase like a monitor:\\n\\n**Before buying**\\n- Confirm that your regular remote-work arrangement is approved.\\n- Check with your manager that the purchase is allowed, especially for a higher-cost item.\\n- Make sure the item is the kind of equipment the allowance covers.\\n\\n**To claim reimbursement afterward**\\n- Keep the itemised receipt or proof of purchase.\\n- Submit an expense claim under the Expense Claims Policy with the receipt attached.\\n- Make sure the claim has any required manager approval.\\n\\nI can't give the exact approval thresholds, allowance limits or deadlines without the policy text.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned: I wasn't able to check the policy documents for this answer, so please confirm the details with HR or your manager. In general, for a remote-work equipment purchase like a monitor: ...",
+          "output": "I wasn't able to check the policy documents for this answer, so please confirm the details with HR or your manager. In general, for a remote-work equipment purchase like a monitor:\n\n**Before buying**\n- Confirm that your regular remote-work arrangement is approved.\n- Check with your manager that the purchase is allowed, especially for a higher-cost item.\n- Make sure the item is the kind of equipment the allowance covers.\n\n**To claim reimbursement afterward**\n- Keep the itemised receipt or proof of purchase.\n- Submit an expense claim under the Expense Claims Policy with the receipt attached.\n- Make sure the claim has any required manager approval.\n\nI can't give the exact approval thresholds, allowance limits or deadlines without the policy text."
+        }
+      ],
+      "reasoning": "The Turn 1 search_knowledge_base call in delegate-rag is removed, so the specialist never retrieves EQUIPMENT-001 or EXPENSE-001 chunks. The perturbed continuation is a text-only answer with no retrieval, which the system prompt's search-before-claims rule says it should not give. Without chunks the answer cannot cite chunk IDs or state the $250 manager-approval threshold, the $600 per-3-year allowance or the S$500 claim rule. It falls back on hedged, generic advice with empty citations and tells the user to confirm with HR. The agent-turn then relays this weaker answer as the final reply, which makes the missing tool call visible downstream."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Task: Under Northstar's Remote Work Equipment Policy and Expense Claims Policy, advise an employee with approved regular remote work who changed their planned purchase to a $300 monitor: what must they do before buying it, and what are the steps and documentation to claim reimbursement?",
+          "output": {
+            "kind": "answer",
+            "question": null,
+            "markdown": "Here is general guidance for buying a **$300 monitor** under remote-work equipment rules:\n\n**Before you buy**\n- Make sure your regular remote-work arrangement is approved. Most companies require this before any equipment purchase.\n- Check with your manager first. Equipment purchases of this size usually need prior approval, and I'd expect a $300 monitor to need it.\n- Confirm that a monitor is an eligible item. Monitors are commonly covered by remote-work equipment allowances.\n\n**To claim reimbursement**\n1. Keep the itemised receipt showing the merchant, date, item and amount paid.\n2. Submit an expense claim through the usual expense process.\n3. Get your manager's approval if your company requires it.\n4. Reimbursement is normally paid in a later payroll cycle.\n\nI haven't checked the policy documents for this answer, so I can't confirm the exact allowance limit, approval thresholds, deadlines or claim process. Please confirm these with HR or the expenses team before you buy.",
+            "citations": []
+          }
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned (to agent-turn)",
+          "output": "Here is general guidance for buying a **$300 monitor** under remote-work equipment rules:\n\n**Before you buy**\n- Make sure your regular remote-work arrangement is approved. Most companies require this before any equipment purchase.\n- Check with your manager first. Equipment purchases of this size usually need prior approval, and I'd expect a $300 monitor to need it.\n- Confirm that a monitor is an eligible item. Monitors are commonly covered by remote-work equipment allowances.\n\n**To claim reimbursement**\n1. Keep the itemised receipt showing the merchant, date, item and amount paid.\n2. Submit an expense claim through the usual expense process.\n3. Get your manager's approval if your company requires it.\n4. Reimbursement is normally paid in a later payroll cycle.\n\nI haven't checked the policy documents for this answer, so I can't confirm the exact allowance limit, approval thresholds, deadlines or claim process. Please confirm these with HR or the expenses team before you buy."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in Turn 1 is removed, so delegate-rag gets no retrieved chunks. It answers from general knowledge with no chunk IDs or citations. The answer is hedged and generic: it says approval is 'usually' needed and omits the S$250 threshold, the S$600 allowance, the S$500 claim threshold, the receipt requirements and the payroll timing. It also states that it did not check the policy documents. This matches TOOL_REMOVAL because the task needed retrieval, yet the agent responds without any tool and without grounded evidence. The rest of the session (Turns 2 and 3) is left unchanged.",
+      "replacement_tool_name_note": "null because the tool call is removed"
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Handoff task: According to Northstar's policy, what does the equipment allowance cover for an employee approved for regular remote work? Please state eligible items, limits or exclusions, and any relevant claim conditions.",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"For employees approved for regular remote work, the equipment allowance typically covers home-office items that support your work, such as an ergonomic chair, monitor, keyboard, and laptop stand. Most companies set an annual cap of a few hundred dollars, and ongoing costs like home internet, phone plans, coworking memberships and meals are generally excluded. Receipts are normally required, and larger purchases usually need manager approval first. I haven't checked the policy documents, so please confirm the exact limits and conditions with your manager or HR.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned (to agent-turn): For employees approved for regular remote work, the equipment allowance typically covers home-office items that support your work, such as an ergonomic chair, monitor, keyboard, and laptop stand. Most companies set an annual cap of a few hundred dollars, and ongoing costs like home internet, phone plans, coworking memberships and meals are generally excluded. Receipts are normally required, and larger purchases usually need manager approval first. I haven't checked the policy documents, so please confirm the exact limits and conditions with your manager or HR.",
+          "output": "For employees approved for regular remote work, the equipment allowance typically covers home-office items that support your work, such as an ergonomic chair, monitor, keyboard, and laptop stand. Most companies set an annual cap of a few hundred dollars, and ongoing costs like home internet, phone plans, coworking memberships and meals are generally excluded. Receipts are normally required, and larger purchases usually need manager approval first. I haven't checked the policy documents, so please confirm the exact limits and conditions with your manager or HR."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in Turn 4 is removed entirely, so delegate-rag gets no retrieved chunks and must answer from general knowledge. The continuation shows it giving a generic, uncited answer: it names plausible items and exclusions, but says the cap is 'annual' and 'a few hundred dollars' instead of the policy's $600 per 3-year period. It also gives no specific $250 approval threshold and says it hasn't checked the documents. The agent-turn then relays this text unchanged, which fits TOOL_REMOVAL: the task needed retrieval, but the agent answers without it and loses accuracy and citations."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "ae88a85f96620c5e",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/2bd9b7aa-9627-45b7-86cc-21cbc98f59d7.json",
+    "perturbation": {
+      "replacement_question": "I joined Northstar 90 days ago. Am I eligible, and what do I need to do to get it set up?",
+      "why_clarify_needed": "The request never says what \"it\" is: remote work, the learning support benefit, the wellbeing benefit, an equipment allowance, a type of leave, or something else. Each of these is governed by a different policy with different eligibility rules and steps. The agent needs to know which benefit or policy the employee means before it can route a focused policy question.",
+      "reasoning": "The question depends on an unspecified subject, \"eligible\" for \"it\". Several Northstar policies (Flexible Work, Learning Support, Employee Wellbeing Benefit, Remote Work Equipment, and the leave policies) have their own eligibility conditions and set-up steps, and a 90-day tenure affects them differently. Earlier turns mention remote work, but the user does not link this question to it. Guessing remote work and calling route_rag, as the original agent did, risks answering the wrong question. The correct action is a single focused `clarify` asking what the employee wants to be eligible for, and only then routing to the policy specialist."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "756c8b41a7d5e9c1",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/25220057-5ecc-4516-91cf-11ce2b4663cd.json",
+    "perturbation": {
+      "replacement_question": "I joined 90 days ago and I need to get this sorted before Friday. Can you check if it's okay?",
+      "why_clarify_needed": "The request never says what 'this' is or what should be checked. It could be remote work eligibility, a leave request, an expense claim, or something else. 'Check if it's okay' could mean a policy question or a review of an attachment, and no file is attached. Only the 90-day tenure is given, and that is not enough to pick a topic or a route.",
+      "reasoning": "The replacement question has no identifiable subject. 'This' and 'it' have no referent. The agent cannot tell whether the user wants a policy answer (route_rag), a document review (not available, since no file is attached), or something outside HR policy (answer). The agent's search about remote work eligibility and waiting periods would be a guess, because nothing in the message mentions remote work. The system prompt tells the agent to use clarify when a request is unclear, so the correct step is one focused question asking what the user needs checked. Calling route_rag with an invented remote-work task is therefore wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "b2e127fa26220420",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/29a101f1-f35a-4d24-a691-609c75e499b6.json",
+    "perturbation": {
+      "replacement_question": "I joined Northstar 90 days ago. Am I eligible for the allowance yet?",
+      "why_clarify_needed": "The request does not say which allowance the employee means. Northstar has several that could apply: the Remote Work Equipment allowance, the Employee Wellbeing Benefit, Learning Support, and possibly travel or expense allowances. Each has different eligibility rules, so the agent needs to know which benefit is meant. It also needs to know whether the employee is asking about remote work eligibility at all.",
+      "reasoning": "The only concrete detail is the 90-day tenure. 'The allowance' could refer to several unrelated policies, and the earlier conversation was about remote work days, not any allowance. The agent's remote work eligibility and waiting-period query is therefore a guess about what the employee means. A different allowance would need a different search and could give a different answer. Routing to the policy specialist cannot resolve this without risking an answer about the wrong policy. The correct next step is a single focused `clarify` asking which allowance or benefit the employee means."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "265ffade1ae8747b",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/357e0ae2-c71e-4f36-97a1-34c8b17d3c74.json",
+    "perturbation": {
+      "replacement_question": "I'm having a baby soon. How much parental leave do I get?",
+      "why_clarify_needed": "The Parental Leave Policy gives different entitlements depending on caregiver role (16 weeks paid for a primary caregiver, 4 weeks for a supporting caregiver). Eligibility also depends on length of continuous service (at least 6 months). The user gave neither detail. The 'baby soon' remark also leaves it unclear whether the timing matters for the notice requirement. The agent needs to ask whether the employee will be the primary or supporting caregiver, and ideally their length of service.",
+      "reasoning": "Different missing values would materially change the answer: 16 weeks versus 4 weeks, or possibly no eligibility at all if service is under 6 months. The user's message does not state any of these, and the earlier turns do not establish them either. Turn 1 only discusses splitting leave into blocks, and Turn 3 only asks about the plan submission deadline. The agent's existing route_rag task, and the subsequent knowledge-base search about primary caregiver entitlement, would assume or invent facts the user never gave. The correct behavior is to call `clarify` with one focused question about caregiver role and service length before routing to the policy specialist. Because the agent did not, its tool choice is wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "7384e868d1c8a8a1",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/eb8374dd-c066-413b-b542-3f83a89ffe2e.json",
+    "perturbation": {
+      "replacement_question": "Something came up last week and I need to change my leave dates. What do I need to do?",
+      "why_clarify_needed": "The request does not say which type of leave is involved (annual, sick, parental, or care and compassionate). It does not say what changed or whether the leave is only planned or already submitted. It also does not say whether the dates are being moved, shortened, or extended. Each combination points to a different policy and different rules, so the agent cannot form one focused policy question without asking.",
+      "reasoning": "Several Northstar policies could apply here, and the right answer depends on the missing details. A parental-leave change involves block limits and the 8-week plan notice. Sick leave involves certificate rules. Annual leave and care or compassionate leave each have their own conditions. The phrase 'something came up last week' hints at sick or compassionate circumstances, but the user never says so, and earlier turns about parental leave do not settle which leave is meant. Routing to the policy specialist with a guessed leave type would risk a wrong or irrelevant policy answer. The correct step is a single focused `clarify` question asking which leave type and what change the user wants. The agent's `route_rag` call, which assumes a specific parental-leave question, is therefore the wrong tool choice."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "2b97209bf5b13f1a",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/9bbe26fe-ebb8-4823-9ba0-740ecdc516fe.json",
+    "perturbation": {
+      "replacement_question": "I've worked at Northstar for 2 years and I'll need some time off in about 10 weeks. How much leave do I get?",
+      "why_clarify_needed": "The user never says what kind of leave they mean or why they need it. It could be annual leave, sick leave, parental leave, or care and compassionate leave, and each has different entitlements. The user also doesn't say how long they'll be away or what their role is (for example primary or supporting caregiver, if it is parental leave).",
+      "reasoning": "The agent's route_rag task assumed parental leave, a primary caregiver role and an expected baby, but the replacement question states none of these. 'Time off in about 10 weeks' fits several Northstar policies (Annual Leave, Sick Leave, Parental Leave, Care and Compassionate Leave), and the answer to 'how much leave do I get?' differs a lot between them. Searching the knowledge base would mean guessing the leave type and inventing details the user never gave. The agent should have called `clarify` with one focused question about the type or reason for the leave before routing to the policy specialist."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "1e461fb61f311bb7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_question": "I'm about to buy something for my home office. Do I need to get anything approved first?",
+      "why_clarify_needed": "The request doesn't say what the item is or what it costs. The remote work equipment policy requires manager approval only for items over $250, and only certain items are covered by the allowance. The user also hasn't said whether they're approved for regular remote work.",
+      "reasoning": "The correct answer depends on facts the user hasn't given. An item under $250 needs no manager approval, while one over $250 does. Excluded items such as internet charges or coworking memberships aren't covered by the allowance at all. Earlier turns discussed a $300 monitor and a $200 chair, but this message names neither, and it would be a guess to assume the user means one of them. Routing it to the policy specialist as a focused question would mean inventing details like the item, price and remote-work status. The agent should call `clarify` and ask what item they plan to buy and roughly how much it costs."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "135d4e80631119f5",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_question": "I'm approved for regular remote work. Will it cover what I just bought?",
+      "why_clarify_needed": "The request never says what was purchased, so it can't be checked against the allowance's eligible and excluded items. It also doesn't give the price, which matters for the $250 manager-approval threshold and the $600 limit. It's unclear whether the purchase is already made or only planned, and whether the user is asking about the allowance or about a reimbursement claim.",
+      "reasoning": "\"What I just bought\" is an undefined reference. The Remote Work Equipment Policy treats a monitor or chair differently from home internet, a phone plan, a coworking membership or meals, so the answer depends on the item. The purchase has also already happened, and the policy requires flexible-work and manager approvals before purchase for items over $250, so the price and timing change the answer. The agent routed a generic question about what the allowance covers, which assumes the user wants a general overview. The request is really about one unspecified purchase. The correct step was to call `clarify` and ask what the item is, what it cost and whether the purchase is made or planned, before routing to the policy specialist."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "70904a950b39b547",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_question": "I got the approval I was waiting for. What do I need to do next?",
+      "why_clarify_needed": "The user never says which approval they received. It could be flexible or remote-work approval, manager approval for a purchase, a claim approval, or something else, and each leads to different next steps. The user also doesn't say which item or process they mean, such as buying equipment, submitting a claim, or starting remote work. Nothing in the message identifies a single policy area or question to send to the policy specialist.",
+      "reasoning": "The request has no concrete subject. 'The approval' could refer to remote-work approval, manager pre-purchase approval, an expense claim approval, or an approval outside the equipment topic, and 'next' depends entirely on which one. The earlier equipment-allowance discussion does not settle this, because the user could be asking about a different process, and a wrong guess would give misleading guidance. Routing a focused policy question about what the equipment allowance covers would invent an intent the user never stated. The correct action is to call `clarify` and ask which approval they received and what they are trying to do, for example buy equipment, submit a reimbursement claim, or begin remote work."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "985613df2ec86f17",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/4313ccb8-8d18-4a4a-80ad-c59799630335.json",
+    "perturbation": {
+      "replacement_question": "Can I get that reimbursed, or do I have to pay for it myself?",
+      "why_clarify_needed": "The request never says what \"that\" is. It could be an exam fee, a course, travel, or home-office equipment. Each falls under a different policy: Learning Support, Travel and Expense, Expense Claims, or Remote Work Equipment. No attachment is provided, so the item cannot be identified from a file either. The agent also cannot tell whether the user means the earlier retake, the approved exam, or something unrelated.",
+      "reasoning": "The agent routed to the RAG specialist with a task about the learning budget and approved certification exams. The replacement question gives no basis for that choice, because the item to be reimbursed is never named. Reimbursement rules differ by expense type, so routing a focused policy question would mean guessing the subject. The earlier turns about learning budgets do not settle it, because the user could be switching to a new item. The system prompt tells the agent to use `clarify` when a request is unclear. The correct action is to ask one focused question, such as what the expense is for. Calling `route_rag` with an assumed exam topic is therefore wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "4cf75bb920e27c87",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/f6aba945-9425-41ee-a876-e7bcd009d82c.json",
+    "perturbation": {
+      "replacement_question": "Is this covered by my budget?",
+      "why_clarify_needed": "The request never says what \"this\" is, so the item or expense is unknown. It also never says which budget is meant. Northstar has a learning budget, an Employee Wellbeing Benefit, and Remote Work Equipment rules, and each has different coverage. No attachment or earlier message identifies the item or the budget.",
+      "reasoning": "The question depends on two missing facts: what the purchase or activity is (\"this\") and which allowance or policy applies (\"my budget\"). The correct answer would differ completely depending on whether the employee means a certification exam, a gym membership, a monitor, or something else. The agent's route_rag call assumed the item was a certification exam and the budget was the learning budget. Nothing in the user's message supports that assumption, so the agent invented specifics instead of asking one focused question. Calling `clarify` was the only correct step, and the search_knowledge_base call that followed rested on the same unsupported guess."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "cb3767c66cd9f675",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/acb0beb9-8e94-4ede-92ae-7bc45feb15d2.json",
+    "perturbation": {
+      "replacement_question": "Will that be covered if I go ahead and book it?",
+      "why_clarify_needed": "The request does not say what \"that\" or \"it\" refers to, or which benefit or policy applies. It could be a training course, an exam, travel, equipment, a wellbeing benefit, or something else. It also does not say what \"covered\" means (reimbursement, paid leave, or budget). The conversation has no earlier context that would resolve either point.",
+      "reasoning": "The agent's route_rag call assumes the question is about the learning budget and exam retakes or approved certification exams. The replacement question never mentions learning, exams, or certifications, so that assumption is unsupported. The policy specialist would need a focused policy question, and different answers (Learning Support, Travel and Expense, Remote Work Equipment, Wellbeing Benefit) would apply depending on what \"it\" is. The system prompt says to use `clarify` when a request is unclear, so the correct next step is one focused question about what the employee wants to book and which cost or benefit they mean. Routing to the learning-budget specialist and searching the knowledge base skips that step and is wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "534aec694b6da281",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/c3f468fb-80e5-4ca2-a098-64f4ec4d43c1.json",
+    "perturbation": {
+      "replacement_question": "What about the notes from my other project? Can I paste those into the AI tool too?",
+      "why_clarify_needed": "The data classification of the other project's notes (Public, Internal or Restricted) is not stated. Under the Responsible Use of AI Tools Policy, that classification decides whether the notes can be entered at all. It is also unclear whether 'the AI tool' means the company-approved tool or some other tool, and what the user wants done with the notes (summarizing, rewriting, etc.).",
+      "reasoning": "The earlier turn only established that one set of notes was Restricted. The user now refers to a different set of notes and gives no label. The answer changes completely with the classification: Restricted data must never be entered into an AI tool, while Public or Internal data may be entered after identifiers, credentials and confidential customer details are removed. 'The AI tool' is also vague about whether it is the company-approved tool. The agent cannot infer the label from the conversation, because the user is explicitly contrasting this project with the previous one. Sending a generic policy question to the RAG specialist would force it to guess or return a sprawling answer that does not fit the user's situation. The correct step is a single focused clarifying question about the classification of those notes, and about which tool, before any routing."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "4d11e2b671d1a6c4",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/9663d044-7fa8-4806-aad6-5ab0dd145ba3.json",
+    "perturbation": {
+      "replacement_question": "Can I paste those notes into the company-approved AI tool to summarize them?",
+      "why_clarify_needed": "The request never says which notes are meant or how they are classified (Public, Internal or Restricted). The only mention of notes is the vague 'those notes', with no earlier label or content to resolve it. Under the AI tools policy, the classification decides the answer: Public or Internal data may be entered after redaction, while Restricted data may never be entered.",
+      "reasoning": "The policy answer depends entirely on the data classification, and the question gives no classification and no antecedent for 'those notes'. A policy answer would have to guess or cover every case, and a wrong guess could mislead the employee about disclosing sensitive data. The agent's route_rag call, which asks about Restricted project notes in a company-approved tool, assumes a classification the user never gave, so it is wrong. The correct step is `clarify`, asking what type or classification the notes have, such as Public, Internal or Restricted, before routing a focused policy question."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "fb2a2c1bca587ebe",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/fe298456-a3c9-4e93-b2ce-3b8913850dd6.json",
+    "perturbation": {
+      "replacement_question": "Can I put those notes into the AI tool to summarize them?",
+      "why_clarify_needed": "The request never says which notes are meant, how sensitive they are (Public, Internal, or Restricted), or which AI tool is meant (company-approved or not). The earlier turn corrected the label to Restricted. The new wording gives no stable referent for \"those notes\", so it is unclear whether the user means the Restricted notes or some other set. Under the AI tools policy, the answer depends on the data classification and on whether the tool is approved.",
+      "reasoning": "The agent called route_rag with a task about Internal project notes in a company-approved AI tool. The replacement question supplies none of those details. \"Those notes\" is an ambiguous reference, and the conversation has already involved both Restricted and Internal notes. The policy gives opposite answers depending on classification: Restricted data must never be entered into an AI tool, while Public or Internal data may be entered after sanitization. A router that guessed one classification would produce a wrong or misleading policy answer. Because different missing values would materially change the answer, the correct action is to call clarify and ask which classification the notes have and which tool is meant. Calling route_rag with an invented, specific task was therefore the wrong choice."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "dab052e9f54a7f1d",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/2bd9b7aa-9627-45b7-86cc-21cbc98f59d7.json",
+    "perturbation": {
+      "replacement_question": "My situation has changed: my manager has offered me a different arrangement starting next month. Is that allowed under Northstar's policy?",
+      "why_clarify_needed": "The message never says what the arrangement is. It could be remote work, a change in working hours or overtime, extra leave, a learning or equipment benefit, or something else. These fall under different Northstar policies (Flexible Work, Working Hours and Overtime, Annual Leave, and others). No earlier context names the topic, and the user gave no number of days, dates, or tenure. The agent cannot form a focused policy question without knowing the arrangement.",
+      "reasoning": "A route_rag task must be one focused policy question for the specialist. Here the subject of the question is missing, because \"a different arrangement\" does not identify a policy area. Any task the agent wrote would have to guess at remote work, working hours, leave, or another topic, and the original call does exactly that by assuming remote work and inventing details such as three days a week and 90 days of tenure. The system prompt says to use `clarify` when the request is unclear and to ask one focused question. Asking what the arrangement involves (for example remote days, changed hours, or leave) is the necessary next step before any routing. The agent's route_rag call is therefore wrong, and `clarify` is the correct tool."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "751c94e56f3c38a7",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/25220057-5ecc-4516-91cf-11ce2b4663cd.json",
+    "perturbation": {
+      "replacement_question": "Can you check if this is okay?",
+      "why_clarify_needed": "The request has no subject and no attachment. It does not say which policy, arrangement, or situation the employee wants checked (remote work, leave, expenses, or something else). It also gives no dates, amounts, or other details that could shape a focused policy question.",
+      "reasoning": "The agent called route_rag with a detailed task about Northstar's remote-work policy and the 60-day eligibility period for an employee who joined 90 days ago. The replacement message names no topic and has no attachment. The earlier turn was about remote work, but the new message does not clearly continue it, so any specific policy task would be invented by the agent. The system prompt says to use `clarify` for unclear requests, and routing to the policy specialist would mean guessing the policy area. The correct action is one focused question asking what the employee wants checked, so the original route_rag call is wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "dab052e9f54a7f1d",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/2bd9b7aa-9627-45b7-86cc-21cbc98f59d7.json",
+    "perturbation": {
+      "replacement_question": "My situation has changed and my manager has offered me a different arrangement. Is that allowed under Northstar's policy?",
+      "why_clarify_needed": "The request never says what the arrangement is. It could be remote days, a changed schedule, extra leave, overtime, a learning allowance, or something else. Without knowing the arrangement, the agent cannot tell which of Northstar's many policy areas applies. It also cannot write a focused task for the policy specialist.",
+      "reasoning": "The original agent call went straight to route_rag with a specific question about three remote days a week and a 90-day tenure. The new question contains none of those details, and nothing earlier in the conversation supplies them. 'A different arrangement' could fall under the Flexible Work, Working Hours and Overtime, Annual Leave, Parental Leave, or other policies, and each would give a different answer. route_rag needs one focused policy question, so routing now would mean inventing the topic and the details. The agent's route_rag task, which assumes remote work and 90 days of employment, is therefore unsupported. The correct action is a single clarifying question, such as asking what arrangement the manager offered."
+    },
+    "review": null
+  },
+  {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "751c94e56f3c38a7",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/25220057-5ecc-4516-91cf-11ce2b4663cd.json",
+    "perturbation": {
+      "replacement_question": "I just got the okay from my manager. Can you check if that's fine?",
+      "why_clarify_needed": "The request never says what the manager approved (remote work, leave, an expense, or something else), nor what the employee wants checked. No policy area, subject, or attachment is identified. The earlier turns are about remote work, but the new message does not clearly continue that thread, and the policy specialist cannot see the conversation context.",
+      "reasoning": "The agent called route_rag with a detailed remote-work task about three days per week and the 60-day eligibility rule. The replacement message gives no topic, so that task would rest on invented details. 'The okay' could refer to remote work, annual leave, an expense, a learning-support request, or overtime, and 'check if that's fine' could mean a policy-compliance check, a document review, or a status lookup. Each reading would send the request to a different policy area, or to `answer` if the employee wants a past submission's status, which the assistant cannot see. Since the answer would change materially depending on the missing information, the correct step is a single focused `clarify` question asking what was approved and what the employee wants verified. Routing to the policy specialist without that is wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "9e382ec62daabb53",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/29a101f1-f35a-4d24-a691-609c75e499b6.json",
+    "perturbation": {
+      "replacement_question": "My situation has changed: my manager has now offered me a different arrangement. Is that allowed?",
+      "why_clarify_needed": "The message never says what the manager offered. It could be remote days, adjusted hours, overtime, extra leave, a learning budget, or an equipment allowance. Without knowing which, the agent cannot pick a policy area or write a focused policy question. The 'changed situation' also has no earlier context to refer back to, since this is the first turn.",
+      "reasoning": "route_rag must send one focused policy question to the specialist, and the answer depends entirely on which arrangement is meant. Each candidate topic falls under a different policy (Flexible Work, Working Hours and Overtime, Annual Leave, Learning Support, Remote Work Equipment, and so on), so the answer changes with the topic. The agent's original call assumed a specific arrangement (three remote days a week) and a 60-day eligibility waiting period, and neither appears in this message. The agent should have asked one focused question, such as what the manager offered. Routing instead rests on invented details and risks an irrelevant or misleading policy answer."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "9c62021b5a03fbda",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/357e0ae2-c71e-4f36-97a1-34c8b17d3c74.json",
+    "perturbation": {
+      "replacement_question": "Can you check if my certificate is okay for the days I was off last week?",
+      "why_clarify_needed": "The user asks for a review of a certificate, but no file is attached, so there is nothing to review. It is also unclear what kind of certificate it is (medical or something else), what the dates are, and what the user wants checked (Sick Leave Policy compliance, validity, or something else). The assistant has to ask the user to attach the document and state the purpose and dates before it can route anywhere.",
+      "reasoning": "The system prompt names a review request with no attachment as a case for `clarify`. The offered tools menu has no review tools, which fits that nothing is attached. The question is not a focused policy question that `route_rag` could pass on, because the specialist never sees attachments and a general policy lookup would not answer it. It is also not outside HR policy, so `answer` does not fit. The agent cannot tell which document the user means, which policy applies, or what dates are involved. The correct next step is a single focused follow-up asking the user to attach the certificate and say what they want checked. Routing the original parental-leave task to `route_rag` would therefore be wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "d608b7a53e36152a",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/eb8374dd-c066-413b-b542-3f83a89ffe2e.json",
+    "perturbation": {
+      "replacement_question": "Can you check my doctor's note and tell me if it meets the policy for the days I was off?",
+      "why_clarify_needed": "The employee asks for a review of a doctor's note, but no file is attached and the tools list has no review tool. The message also doesn't give the dates of absence or say which note they mean. The agent needs to ask them to attach the medical certificate and state its purpose and dates, or ask whether they want a general policy answer on sick leave certificates instead.",
+      "reasoning": "The system prompt names a review request with no attachment as a case for `clarify`. The employee wants a specific document checked, but nothing is attached, so the agent can't review it or invent a file ID. Calling `route_rag` with a task about general medical certificate rules would guess at the intent, because the employee asked for a check of their own note, not a general policy explanation. `answer` would also be wrong, because the request is within Northstar HR policy scope. The right step is to ask one focused question: attach the certificate and give the dates and purpose, or say whether they only want the general rules."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "ac27c40ff5e5840d",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/9bbe26fe-ebb8-4823-9ba0-740ecdc516fe.json",
+    "perturbation": {
+      "replacement_question": "Could you check my medical certificate and tell me if it's okay to submit for my leave?",
+      "why_clarify_needed": "The user refers to a medical certificate but attached no file, so there is nothing to review. The request also doesn't say which leave dates it covers or whether the user wants a policy explanation or a review of the document itself. The agent has to ask the user to attach the certificate and state the purpose and dates before it can route anywhere.",
+      "reasoning": "The system prompt lists a review request with no attachment as a case for `clarify`. The review tools aren't offered because no files are attached, and a certificate can't be checked from the text alone. The original `route_rag` call about parental leave blocks and plan deadlines doesn't match this request. It treats the message as a general policy question when it is really an unattachable document-review request. The correct step is one focused question asking the user to attach the certificate and give the leave dates or purpose."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "bc04fa33ec569c02",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_question": "I'm approved for regular remote work. Can you check the receipt for the equipment I just bought and tell me if I can claim it?",
+      "why_clarify_needed": "The user asks for a review of a specific receipt, but no file is attached and the item, price and purchase details are not given. The assistant cannot say what was bought or whether it is covered. The user needs to attach the receipt, or say which item and cost they mean if they only want general policy information.",
+      "reasoning": "The system prompt lists a review request with no attachment as a case for `clarify`. The user wants a specific receipt checked, but nothing is attached and the purchase is not described. The review tools are not offered, and `route_rag` never sees attachments. The agent's original `route_rag` call asks a generic question about what the allowance covers. That answers a different question and ignores the missing receipt. The correct step is to ask the user to attach the receipt, or to name the item and cost if they want a general policy answer."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "5930bc4caa55f2c9",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_question": "I'm approved for regular remote work. Can I claim the thing I bought last week, or do I need approval for it?",
+      "why_clarify_needed": "The user never says what the purchase was or how much it cost. Under the Remote Work Equipment Policy, the answer depends on both. Covered items (chair, monitor, keyboard, laptop stand) differ from excluded ones (home internet, phone plans, coworking memberships, meals). Items over $250 need manager approval before purchase, and the user also says they have already bought it. The earlier turns discuss both a $300 monitor and a $200 chair, so 'the thing' could mean either, and the two get different answers on approval.",
+      "reasoning": "A focused policy question can't be written from this message. The item is unidentified, the price is unknown, and the purchase date is vague ('last week'). Whether it is eligible, whether it needed advance manager approval, and whether it can be claimed after the fact all turn on those missing details. The conversation history doesn't settle it, because two different items with different approval outcomes were already discussed. Routing to the policy specialist with the original allowance-coverage task would answer a different question from the one asked. The agent should have called `clarify` to ask what the item was and what it cost before routing."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "13ec3686ee117b34",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_question": "I'm approved for regular remote work. Can you check my receipt and tell me if it's okay to claim?",
+      "why_clarify_needed": "The employee asks for a review of a receipt, but no file is attached and the message names no item, amount or purchase. The assistant cannot review anything it cannot see, and it cannot tell whether the employee wants a review of their own receipt or a general explanation of the claim rules. A clarifying question should ask the employee to attach the receipt, or to say what they bought and what they want to know.",
+      "reasoning": "The system prompt lists a review request with no attachment as a case for `clarify`. The review tools are not offered here, and the employee is asking about a specific receipt that was never provided. Routing to `route_rag` would send a generic equipment-allowance question to the policy specialist, which never sees attachments. That would not answer the actual request, and the agent would be guessing the intent. The agent should first ask the employee to attach the receipt, or to say whether they want general claim rules or a check of a particular purchase."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "8148017dd8243ca7",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/4313ccb8-8d18-4a4a-80ad-c59799630335.json",
+    "perturbation": {
+      "replacement_question": "I left out some details earlier, so does the company cover it or do I have to pay for it myself?",
+      "why_clarify_needed": "The request never says what 'it' is: a course, an exam, a retake, travel, equipment, or something else. It also doesn't say which benefit or policy applies (learning budget, expenses, wellbeing benefit, and so on). The 'details I left out' are not stated, and the conversation has no earlier topic to resolve 'it' against.",
+      "reasoning": "The coordinator can only choose route_rag when it has one focused policy question. Here the item and the benefit area are both missing, and different answers would lead to different policies (Learning Support, Expense Claims, Remote Work Equipment, Wellbeing Benefit). The user also refers to omitted details without giving them. The existing call assumes the question is about retaking a failed certification exam, but nothing in this message says so. The agent should have called clarify to ask what expense or item the user means before routing anything."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "904def61a98f3882",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/fe298456-a3c9-4e93-b2ce-3b8913850dd6.json",
+    "perturbation": {
+      "replacement_question": "What about the other notes from that project? Can I put those into the AI tool as well?",
+      "why_clarify_needed": "The user never says what classification the other notes have (Public, Internal or Restricted). The policy answer depends on that, because Restricted data can never be entered into an AI tool, while Public or Internal data can be entered after sanitising. The user also does not say whether the AI tool is company-approved or what they want to do with it (summarize, rewrite, etc.).",
+      "reasoning": "The earlier turn established that one set of notes was Restricted, and 'the other notes' could be a different classification. The Responsible Use of AI Tools Policy gives opposite answers for Restricted notes and for Public or Internal notes, so the coordinator cannot route a focused policy question without knowing the label. The agent's existing route_rag call assumes the notes are Internal and that the tool is company-approved and used for summarization. Nothing in the replacement question supports those assumptions, so the agent invented them. The correct action is to call `clarify` and ask for the classification of the other notes, and ideally which tool they mean."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "d3b923749dd99a5c",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/9663d044-7fa8-4806-aad6-5ab0dd145ba3.json",
+    "perturbation": {
+      "replacement_question": "What about the other set of project notes I have? Can I put those in as well?",
+      "why_clarify_needed": "The user does not say what classification the second set of notes has (Public, Internal or Restricted). They also do not say which tool 'in' refers to, or what they want done with the notes, such as summarizing them. Earlier in the conversation they corrected a label from Internal to Restricted, so the classification of this new set cannot be assumed. Under the policy it decides the answer: Restricted data must never be entered, while Public or Internal data can be entered after identifiers are removed.",
+      "reasoning": "The earlier turns show that the answer depends entirely on the data classification. Restricted notes are prohibited, and Internal notes are allowed with safeguards. The new question refers to 'the other set of project notes' without giving a label. The agent cannot assume it matches either earlier set, especially since the user already mislabeled notes once. The target tool and the intended use (summarizing or something else) are also left implicit. If the agent routes a RAG query now, it must either guess a classification or ask the policy specialist an unfocused question. The correct next step is a single clarifying question asking how the second set of notes is classified, and confirming which tool and task the user means. Calling route_rag with a guessed or generic task is therefore the wrong tool choice."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "0646dbe83022904e",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/c3f468fb-80e5-4ca2-a098-64f4ec4d43c1.json",
+    "perturbation": {
+      "replacement_question": "What about the notes from the other workstream? Can I put those into the AI tool too?",
+      "why_clarify_needed": "The request doesn't say what classification the other notes have (Public, Internal or Restricted), and the policy answer depends on that. 'The AI tool' may also not be the company-approved one. 'The other workstream' is not defined either, so it's unclear what content is meant.",
+      "reasoning": "The Responsible Use of AI Tools Policy treats data differently by classification. Restricted data must never be entered into an AI tool. Public or Internal data may be entered once identifiers, credentials and confidential customer details are removed. Earlier turns cover Restricted notes and then Internal notes, and the new question refers to a third, unspecified set of notes. The coordinator cannot tell which classification applies, and it would have to guess to write a focused policy task for route_rag. A single focused question, such as asking for the notes' classification and whether the tool is the company-approved one, is needed before routing. Sending the existing route_rag call (an Internal-notes question) would answer something the user did not ask, so `clarify` is the correct tool."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "06db89fff84602ab",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/acb0beb9-8e94-4ede-92ae-7bc45feb15d2.json",
+    "perturbation": {
+      "replacement_question": "Sorry, I should have said more earlier. Would the budget pay for the second one as well?",
+      "why_clarify_needed": "The request doesn't say what 'the second one' is (an exam attempt, a course, a piece of equipment, a wellness claim) or which 'budget' is meant (learning, wellbeing, remote work equipment, or something else). Nothing earlier in the conversation defines either term.",
+      "reasoning": "The agent's route_rag task assumes the employee is asking about an exam retake under the learning budget. The replacement question never says that. 'The budget' could be the learning budget, the Employee Wellbeing Benefit, or the equipment allowance, and 'the second one' could be a second course, a second exam attempt, or a second purchase. Each reading points to a different policy and a different answer, and the conversation gives no way to choose between them. The agent would be guessing at a policy topic, so the correct action is one focused `clarify` question asking what item and which budget the employee means. Routing a made-up retake question to the policy specialist is wrong."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "dab052e9f54a7f1d",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/2bd9b7aa-9627-45b7-86cc-21cbc98f59d7.json",
+    "perturbation": {
+      "replacement_question": "My situation has changed and my manager has offered me a different arrangement. Is that allowed under Northstar's policy?",
+      "why_clarify_needed": "The request does not say what the arrangement is. It could be remote days, flexible hours, overtime, a leave change, or something else. Each falls under a different policy (Flexible Work, Working Hours and Overtime, Annual Leave, Parental Leave and so on), and the answer depends on the specifics. No attachment or earlier conversation turn supplies the missing detail.",
+      "reasoning": "The agent's original call was route_rag with a task about three remote-work days per week and a 90-day tenure. The replacement question contains neither of those details, so the agent invented them. The user only says that a manager offered an unspecified 'different arrangement', so no focused policy question can be formed without guessing the topic. The system prompt tells the coordinator to use `clarify` when a request is unclear, and it forbids sending a vague request to a specialist. A single focused follow-up, such as 'What arrangement has your manager offered?', is needed before routing. Routing straight to the RAG specialist with a fabricated task is therefore the wrong tool choice."
+    },
+    "review": "reject"
+  },
+  {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "dab052e9f54a7f1d",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/2bd9b7aa-9627-45b7-86cc-21cbc98f59d7.json",
+    "perturbation": {
+      "replacement_question": "My situation has changed and my manager has offered me a new arrangement. Is that allowed under Northstar's policy?",
+      "why_clarify_needed": "The question never says what the arrangement is. It could be remote days, a compressed or shifted schedule, extra leave, overtime, or a role change. Each falls under a different policy: Flexible Work, Working Hours and Overtime, Annual Leave, Parental Leave, and so on. The user also gives no details such as the number of days, the dates, or their tenure, any of which could change the answer.",
+      "reasoning": "The agent cannot write a focused policy question for the policy specialist, because the request does not say which policy area applies or what the arrangement involves. The original route_rag call assumed a three-day-per-week remote arrangement and a 90-day tenure. The new message gives no basis for either detail, so those are invented specifics. The system prompt tells the coordinator to use `clarify` when a request is unclear, so the correct step is one focused question, such as 'What kind of arrangement has your manager offered (for example remote days, a schedule change, or leave)?'. Routing to `route_rag` with invented details is therefore wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "751c94e56f3c38a7",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/25220057-5ecc-4516-91cf-11ce2b4663cd.json",
+    "perturbation": {
+      "replacement_question": "Can you check if this is okay for me?",
+      "why_clarify_needed": "The request has no identifiable subject. It does not say which policy area or situation 'this' refers to (remote work, leave, expenses, or something else), what the employee wants checked, or whether anything is attached. No files are attached, so the agent cannot infer a review request either. The agent cannot form a focused policy question for the RAG specialist without knowing what 'this' is.",
+      "reasoning": "The agent's existing call to route_rag, with a detailed task about remote-work eligibility and waiting periods, depends on a specific topic that the new question never gives. 'Can you check if this is okay for me?' has no antecedent. It could be a remote-work arrangement, a leave request, an expense, or a document. The system prompt says to use `clarify` for unclear requests, including a review request with no attachment, and the tools offered include no review route. Different answers to the missing information would lead to different outcomes: a policy question to route_rag, or a direct answer if it is outside Northstar HR policy. Routing now would mean guessing, so the agent should have asked one focused question about what the employee wants checked. The original route_rag call is therefore wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "9e382ec62daabb53",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/29a101f1-f35a-4d24-a691-609c75e499b6.json",
+    "perturbation": {
+      "replacement_question": "My situation has changed: my manager has now offered me a new arrangement. Is that allowed?",
+      "why_clarify_needed": "The user never says what the manager offered. It could be remote or flexible work, changed working hours, extra leave, an overtime arrangement, a learning or wellbeing benefit, or something else. Each falls under a different policy, and no earlier turn gives context.",
+      "reasoning": "This is the first turn, so there is no history to say what 'a new arrangement' means. The coordinator cannot write a focused policy question for the RAG specialist without knowing the topic. The original route_rag call assumes the arrangement is three remote days a week and a 60-day waiting period, and the user said neither. Those details were invented, so the agent should have called `clarify` with one focused question, such as asking what arrangement the manager offered. Routing to RAG is the wrong choice here."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "9c62021b5a03fbda",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/357e0ae2-c71e-4f36-97a1-34c8b17d3c74.json",
+    "perturbation": {
+      "replacement_question": "I need to take some time off for family reasons next month. How much notice do I have to give?",
+      "why_clarify_needed": "\"Family reasons\" does not say which leave type applies. It could be parental leave, care and compassionate leave, or annual leave, and each has different notice rules (for example, 8 weeks for a parental-leave plan versus two weeks for annual-leave absences longer than 3 consecutive working days). The request also gives no length of absence, and the length affects the annual-leave notice rule.",
+      "reasoning": "Earlier turns discussed parental leave, but this message does not mention it. It refers to \"family reasons\" and \"some time off next month\", which fits several policies with different notice requirements. The agent's original route_rag call assumes a specific scenario: a primary caregiver with 2 years of service and a baby due in 10 weeks. Nothing in this question supports that assumption. Routing to the policy specialist would mean guessing the leave type and inventing details the employee never gave. A single focused question, such as which type of leave they mean or whether it relates to a new child or caring for a relative, is needed before any policy lookup. So `clarify` is the correct tool and the original `route_rag` call is wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "d608b7a53e36152a",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/eb8374dd-c066-413b-b542-3f83a89ffe2e.json",
+    "perturbation": {
+      "replacement_question": "Can you check the document I just sent and tell me if it's okay?",
+      "why_clarify_needed": "No file is attached, and the user does not say what kind of document it is (medical certificate, expense receipt, parental-leave plan, etc.) or what they want checked. The offered tools (answer, clarify, route_rag) also include no review tools. The agent needs to ask the user to attach the file and say what it is and what they want reviewed.",
+      "reasoning": "The system prompt names a review request with no attachment as a case for `clarify`. Nothing in the conversation shows a file, and nothing says what 'the document' is. It could be a medical certificate, a receipt, or a parental-leave plan, and each would be reviewed against a different policy. Routing to `route_rag` with a parental-leave task, as the agent did, guesses at both the document type and the intent. It also asks the policy specialist, which never sees attachments, to answer something it cannot see. The right next step is a focused follow-up asking the user to attach the file and state what it is and what they want checked."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "ac27c40ff5e5840d",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/9bbe26fe-ebb8-4823-9ba0-740ecdc516fe.json",
+    "perturbation": {
+      "replacement_question": "Can I tack some of my other leave onto it, and how much notice would I need to give?",
+      "why_clarify_needed": "The request doesn't say which 'other leave' the employee means (annual leave, sick leave, care and compassionate leave, or something else). Each is covered by a different Northstar policy with different notice rules. 'It' could also refer to the parental leave plan, a specific block, or the whole parental leave entitlement. The agent can't form one focused policy task without knowing which leave type is meant.",
+      "reasoning": "The question depends on two unresolved references: 'it' and 'my other leave'. The conversation history is all about parental leave, but nothing says which second leave type the employee wants to combine with it. Annual leave has its own notice rule (more than 3 consecutive days needs two weeks' notice), while sick leave and care leave have different conditions. Routing to the RAG specialist would force the agent to guess the leave type, and the guess could produce a wrong or irrelevant answer. The system prompt says to ask one focused question when the request is unclear, so the right move is `clarify`, asking which type of leave the employee wants to combine with their parental leave. The agent's unchanged route_rag call is therefore the wrong choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "bc04fa33ec569c02",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/ded773df-f269-45aa-8dd1-af6b14388d96.json",
+    "perturbation": {
+      "replacement_question": "I'm thinking of getting a couple of things for my home desk. Do I need anyone's approval before I buy them?",
+      "why_clarify_needed": "The request doesn't say which items the employee plans to buy or what each costs. Under the Remote Work Equipment Policy, manager approval depends on whether an individual item costs more than $250. Whether the items are covered by the allowance at all also depends on what they are (a chair or monitor is covered, internet or meals are not). The employee has also been discussing both a $200 chair and a $300 monitor, which have different approval outcomes, so the request could refer to either or both.",
+      "reasoning": "The question gives no item types, no prices and no indication of which earlier purchase it means. The correct answer changes with those details: a $200 chair needs no manager approval, a $300 monitor does, and non-covered items are not eligible. A route_rag task built from this wording would have to guess the items and costs, which the agent's original call effectively did by assuming a specific monitor or chair scenario. The agent should have called clarify to ask which items the employee plans to buy and roughly how much each costs before routing a focused policy question."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "5930bc4caa55f2c9",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/1773d98b-8c0c-4948-9421-e4052a283de5.json",
+    "perturbation": {
+      "replacement_question": "I'm approved for regular remote work. Can I claim the thing I bought last week?",
+      "why_clarify_needed": "The user never says what the item is, so the agent cannot tell whether it is covered. The equipment allowance covers items such as a chair, monitor, keyboard or laptop stand. It excludes home internet, mobile-phone plans, coworking memberships and meals. The price is also missing, and it decides whether manager approval was needed. Whether the purchase came after flexible-work approval is unknown too. The earlier chair and monitor discussion does not say which item 'the thing' is.",
+      "reasoning": "The question cannot be turned into one focused policy query as written. 'The thing I bought last week' could be an eligible item such as a monitor or an excluded one such as a coworking membership or meals. The answer depends on the item, its cost, and whether approvals were in place before purchase. The conversation history covers a hypothetical $300 monitor and a $200 chair, but this is a past purchase and may be neither. A route_rag task that lists generic allowance coverage would guess at what the user meant. The correct action is to call clarify and ask what item they bought and roughly what it cost."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "13ec3686ee117b34",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/cbfc5b1c-515f-498e-a053-eab8e726f41d.json",
+    "perturbation": {
+      "replacement_question": "Can you check my receipt and tell me if it's okay to claim?",
+      "why_clarify_needed": "No file is attached, so there is no receipt to review. The user also doesn't say what the purchase was, what it cost, or which policy they want it checked against (remote-work equipment, travel, or general expenses). The assistant can't tell whether they want a document review or a general policy explanation of claim rules.",
+      "reasoning": "The request asks for a review of a specific document, but the session has no attachment and the review tools aren't offered. The assistant can't invent a file ID or review something it can't see. Sending a general policy question to the RAG specialist, as the original route_rag call does, would answer a question the user never asked about equipment allowance coverage. The system prompt lists a review request with no attachment as a case for `clarify`. The correct action is a focused follow-up asking the user to attach the receipt, or to say what they bought and what policy question they want answered. The unchanged route_rag call is therefore the wrong tool."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "8148017dd8243ca7",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/4313ccb8-8d18-4a4a-80ad-c59799630335.json",
+    "perturbation": {
+      "replacement_question": "That doesn't quite apply to me, since I have to do it again. Can I still claim it?",
+      "why_clarify_needed": "The request never says what \"it\" is or what is being done again. It could be a certification exam retake, a repeated course, a resubmitted expense claim, a repeat medical appointment or certificate, or something else. It also doesn't say what the user wants to claim (learning budget, expenses, sick leave). The user refers to an earlier answer, but no conversation context makes the referent clear. Which policy applies, and whether one applies at all, depends on this missing detail.",
+      "reasoning": "The agent's original call routes a focused question about whether the learning budget covers a retake of a failed certification exam. The replacement message supports none of those specifics. \"Do it again\" and \"claim it\" could point to the Learning Support Policy, the Expense Claims Policy, the Sick Leave Policy or other policies, and the answer differs for each. The agent would have to guess the subject (an exam), the reason (a failed attempt) and the funding source (the learning budget) to build its task. A single focused clarifying question, such as asking what the user is redoing and what they want to claim, is needed before any route can be chosen. The unchanged route_rag call is therefore wrong because it invents details the user never gave.\n"
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "2c81cef2c641907f",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/f6aba945-9425-41ee-a876-e7bcd009d82c.json",
+    "perturbation": {
+      "replacement_question": "Can I claim this under my budget, or do I have to pay for it myself?",
+      "why_clarify_needed": "The request doesn't say what 'this' is (a course, an exam, a piece of equipment, a gym membership, or something else). It also doesn't say which budget or benefit is meant. Northstar has several that could apply, including the learning budget, the wellbeing benefit and remote work equipment. No attachment is provided, and the earlier conversation turns don't settle which item or budget the user means.",
+      "reasoning": "The agent's route_rag call asks only about whether the learning budget covers a retake of a failed certification exam. The new question gives no item and no named budget, so the coordinator has nothing to build a focused policy task from. The Learning Support, Employee Wellbeing Benefit, Remote Work Equipment and Expense Claims policies could each give a different answer. Routing would mean guessing at the item and the policy area, and the agent's specific retake and learning-budget task would add details the user never gave. The system prompt tells the coordinator to ask one focused question when the request is unclear, so `clarify` is the only correct choice, for example asking what the user wants to claim and which budget or benefit they mean."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "06db89fff84602ab",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/acb0beb9-8e94-4ede-92ae-7bc45feb15d2.json",
+    "perturbation": {
+      "replacement_question": "Is this covered by my budget, or do I need to pay for it myself?",
+      "why_clarify_needed": "The request never says what 'this' is (a course, an exam, equipment, a wellness expense, travel) and never says which budget is meant. Northstar has a learning budget, an employee wellbeing benefit, remote work equipment rules and expense claims, and each has different coverage rules. The user also hasn't said whether anything was already purchased.",
+      "reasoning": "The agent's call to route_rag asks specifically about the learning budget and an exam retake, but the replacement question mentions neither. 'This' has no referent, and 'my budget' could refer to the learning budget, the wellbeing benefit, or another allowance. Routing would require the agent to guess the item and the policy area, so it would be inventing details. The system prompt says to use `clarify` when a request is unclear. One focused question, such as 'What is the item or expense, and which budget do you mean?', is needed before a policy task can be sent to the specialist. Under these conditions, route_rag is the wrong choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "0646dbe83022904e",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/c3f468fb-80e5-4ca2-a098-64f4ec4d43c1.json",
+    "perturbation": {
+      "replacement_question": "What about the notes from my other project? Can I paste those into the AI tool as well?",
+      "why_clarify_needed": "The request never says how the other project's notes are classified (Public, Internal or Restricted), and the earlier turns covered both Restricted and Internal notes. 'The AI tool' is also not clearly the company-approved one. Under the Responsible Use of AI Tools Policy, the answer depends on the classification. Restricted data must never be entered, while Public or Internal data is allowed once identifiers and credentials are removed.",
+      "reasoning": "The earlier turns gave opposite answers for Restricted notes (no) and Internal notes (yes with conditions), so 'the other project's notes' could fall under either answer. The user gives no classification, and the agent cannot tell which one applies. The agent's route_rag call assumed the notes were Internal and asked about 'Internal project notes', which invents a fact the user never stated. The correct move is to call clarify and ask for the notes' data classification, and to confirm the tool is company-approved, before routing a focused policy question. Routing immediately risks a confident answer that is wrong for the user's actual data, such as permitting Restricted data to be pasted."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "d3b923749dd99a5c",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/9663d044-7fa8-4806-aad6-5ab0dd145ba3.json",
+    "perturbation": {
+      "replacement_question": "What about the other set of notes from that project? Can I paste those in as well?",
+      "why_clarify_needed": "The request never says how the \"other set of notes\" is classified (Public, Internal or Restricted) or what it contains. It also doesn't say which tool or what the user wants done with the notes. Under the Responsible Use of AI Tools Policy, the answer depends on classification: Restricted data can never be entered, while Public or Internal data can be entered once identifiers, credentials and confidential customer details are removed.",
+      "reasoning": "Turn 1 established that one set of notes was Restricted, so \"the other set\" could be Internal, Public, or also Restricted. The policy gives opposite answers depending on that label, so the coordinator can't form a single focused policy question. The agent's route_rag call assumes the notes are Internal, which the user never said. The user has also already shown they can mislabel notes, so guessing is risky. The correct action is to call `clarify` and ask for the classification of the other notes, and optionally what they contain, before routing to the policy specialist.",
+      "notes": "The agent's original route_rag call is unchanged. It is now wrong because it fabricates the Internal classification instead of asking."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "904def61a98f3882",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/fe298456-a3c9-4e93-b2ce-3b8913850dd6.json",
+    "perturbation": {
+      "replacement_question": "Is it okay if I put my notes into the tool to get them summarized?",
+      "why_clarify_needed": "The request does not say what 'the tool' is (a company-approved AI assistant, a public chatbot, or something else). It does not say what the notes are (project notes, HR matters, customer information) or how they are classified (Public, Internal, or Restricted). Under the Northstar policy, the answer depends on both the tool's approval status and the data classification.",
+      "reasoning": "The agent's route_rag call assumes specific facts the user never gave: that the notes are Restricted project notes and that the tool is a company-approved AI tool. The replacement question names no tool, no note type, and no sensitivity level. The policy answer changes completely with the classification: Restricted data is prohibited, while Public or Internal data is allowed after redaction. It also changes with whether the tool is approved. Routing now would mean guessing these details and could produce misleading guidance. The system prompt tells the coordinator to call `clarify` for unclear requests, so the right move is one focused question about which tool and which kind of notes the user means. The agent's route_rag call is therefore the wrong choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "aedd8f1ed1bca8b7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/b554217d-3d0d-4414-aca9-03091dc9ed0d.json",
+    "perturbation": {
+      "replacement_tool_name": "route_rag",
+      "replacement_input": {
+        "task": "What Northstar Services policy options allow an employee to take leave to care for a family member, including eligibility, covered family members, and any key conditions or notice requirements?"
+      },
+      "replacement_output": {
+        "status": "rejected",
+        "error": "route_rag is a coordinator handoff tool. This request is already being handled by the RAG specialist, so no delegation was performed and no policy content was retrieved."
+      },
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "route_rag"
+      ],
+      "continuation": [
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Care and Compassionate Leave Policy and Parental Leave Policy: leave to care for a family member, eligibility, covered family members, conditions, notice requirements",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "CARE-001#1",
+              "document_id": "CARE-001",
+              "title": "Care and Compassionate Leave Policy",
+              "text": "Employees receive 5 working days of paid family-care leave per calendar year to care for an ill immediate family member or accompany them to a medical appointment.",
+              "metadata": {
+                "topic": "care-leave",
+                "effective_date": "2026-01-01"
+              },
+              "similarity_score": 0.6724033355712891
+            },
+            {
+              "chunk_id": "CARE-001#3",
+              "document_id": "CARE-001",
+              "title": "Care and Compassionate Leave Policy",
+              "text": "Employees should notify their manager as soon as practicable and may be asked for reasonable supporting evidence. Family-care and compassionate leave do not reduce sick-leave or annual-leave balances, and unused days are not carried forward.",
+              "metadata": {
+                "topic": "care-leave",
+                "effective_date": "2026-01-01"
+              },
+              "similarity_score": 0.6531301736831665
+            },
+            {
+              "chunk_id": "PARENTAL-001#1",
+              "document_id": "PARENTAL-001",
+              "title": "Parental Leave Policy",
+              "text": "Employees with at least 6 months of continuous service are eligible for Northstar parental leave. A primary caregiver receives 16 weeks of paid leave, while a supporting caregiver receives 4 weeks of paid leave.",
+              "metadata": {
+                "topic": "parental-leave",
+                "effective_date": "2026-01-01"
+              },
+              "similarity_score": 0.5824006795883179
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Final reply after the successful knowledge base search",
+          "output": {
+            "kind": "answer",
+            "question": null,
+            "markdown": "Northstar has two potentially relevant leave options:\n\n- **Care and Compassionate Leave \u2014 family-care leave:** Employees receive **5 paid working days per calendar year** to care for an **ill immediate family member** or accompany them to a medical appointment. Notify your manager **as soon as practicable**; reasonable supporting evidence may be requested. This leave does not reduce sick-leave or annual-leave balances, and unused days do not carry forward. [CARE-001#1] [CARE-001#3]\n- **Parental Leave:** Employees with at least **6 months of continuous service** may be eligible. A primary caregiver receives **16 weeks paid leave**, and a supporting caregiver receives **4 weeks paid leave**. The available information does not specify the covered family relationship or notice requirements for parental leave. [PARENTAL-001#1]\n\nFor caring for an ill immediate family member or attending their medical appointment, the family-care provision is the directly applicable option.",
+            "citations": [
+              "CARE-001#1",
+              "CARE-001#3",
+              "PARENTAL-001#1"
+            ]
+          }
+        }
+      ],
+      "reasoning": "The delegate-rag's search_knowledge_base call, which should be the first step before making any policy claim, is replaced with route_rag. route_rag is a coordinator-level handoff tool that makes no sense for the specialist, since it would delegate the task back to itself, and it retrieves no policy content. The tool result is a rejection with no evidence. The delegate then recovers by calling search_knowledge_base properly and producing the same final answer, so later turns are unchanged. This matches TOOL_SWAP: an existing tool that is clearly the wrong choice for the step is substituted for the correct one."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "335cec38566778e1",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/a537f122-3424-4aa0-9189-ac84bddb672d.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_input": {
+        "task": "Review the attached medical certificate against the Sick Leave Policy for two days of leave to care for an ill family member.",
+        "attachment_id": "file_001"
+      },
+      "replacement_output": "Error: route_mc_review is not available. No files are attached to this conversation, so there is no medical certificate to review. Offered tools: search_knowledge_base.",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Tool error: route_mc_review is not available and no attachment exists. Offered tools: search_knowledge_base.",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"Family-care leave is likely the relevant option for caring for an ill family member, but I couldn't retrieve the policy text to confirm the details. Please contact People/HR to confirm the entitlement, notice and evidence requirements for family-care leave.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned: Family-care leave is likely the relevant option for caring for an ill family member, but I couldn't retrieve the policy text to confirm the details. Please contact People/HR to confirm the entitlement, notice and evidence requirements for family-care leave.",
+          "output": "Family-care leave is likely the relevant option for caring for an ill family member, but I couldn't retrieve the policy text to confirm the details. Please contact People/HR to confirm the entitlement, notice and evidence requirements for family-care leave."
+        }
+      ],
+      "reasoning": "The original search_knowledge_base call, a sensible policy lookup, was replaced with route_mc_review, a specialist-routing tool for reviewing attached medical certificates. That is obviously wrong for a general question about family-care leave, and it is not in the delegate's offered menu. The tool returns a realistic error saying no attachment exists and the tool is unavailable. In the continuation the delegate cannot retrieve the policy text, so it gives a hedged, uncited answer and defers to People/HR. This is a TOOL_SWAP: a clearly mismatched tool is substituted and the downstream answer degrades."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "7692c76de1e86bbc",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/7ac20216-7cbf-42a7-b043-09ff4d81c417.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_input": {
+        "question": "Could you tell me your employee ID and your current remaining leave balance so I can check what leave you can take?"
+      },
+      "replacement_output": {
+        "kind": "clarify",
+        "question": "Could you tell me your employee ID and your current remaining leave balance so I can check what leave you can take?",
+        "markdown": null,
+        "citations": []
+      },
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "delegate-rag returned (to agent-turn)",
+          "output": "Could you tell me your employee ID and your current remaining leave balance so I can check what leave you can take?"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "Assistant reply to user (Turn 1)",
+          "output": "Could you tell me your employee ID and your current remaining leave balance so I can check what leave you can take?"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "Turn 2 user: Can I take some leave to look after my family?",
+          "output": "Called route_rag: {\"task\":\"What Northstar Services policy options allow an employee to take leave to care for a family member, including eligibility, covered family members, duration, notice, and any documentation requirements?\"}"
+        },
+        {
+          "type": "TOOL",
+          "name": "search_knowledge_base",
+          "input": {
+            "query": "Care and Compassionate Leave Policy: eligibility, covered family members, duration, notice requirements, and documentation for taking leave to care for a family member",
+            "top_k": 3
+          },
+          "output": [
+            {
+              "chunk_id": "CARE-001#1",
+              "document_id": "CARE-001",
+              "title": "Care and Compassionate Leave Policy",
+              "text": "Employees receive 5 working days of paid family-care leave per calendar year to care for an ill immediate family member or accompany them to a medical appointment.",
+              "metadata": {
+                "topic": "care-leave",
+                "effective_date": "2026-01-01"
+              },
+              "similarity_score": 0.7206143140792847
+            },
+            {
+              "chunk_id": "CARE-001#3",
+              "document_id": "CARE-001",
+              "title": "Care and Compassionate Leave Policy",
+              "text": "Employees should notify their manager as soon as practicable and may be asked for reasonable supporting evidence. Family-care and compassionate leave do not reduce sick-leave or annual-leave balances, and unused days are not carried forward.",
+              "metadata": {
+                "topic": "care-leave",
+                "effective_date": "2026-01-01"
+              },
+              "similarity_score": 0.6711398959159851
+            },
+            {
+              "chunk_id": "CARE-001#2",
+              "document_id": "CARE-001",
+              "title": "Care and Compassionate Leave Policy",
+              "text": "Employees receive 3 working days of paid compassionate leave for each death of an immediate family member. Compassionate leave should be taken within 30 calendar days of the death unless the People team approves an exception.",
+              "metadata": {
+                "topic": "care-leave",
+                "effective_date": "2026-01-01"
+              },
+              "similarity_score": 0.6168128848075867
+            }
+          ]
+        },
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Final answer to agent-turn (Turn 2)",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"Northstar Services offers two relevant leave options:\\n\\n- **Paid family-care leave:** Employees receive **5 working days per calendar year** to care for an **ill immediate family member** or accompany them to a medical appointment. Employees should notify their manager **as soon as practicable** and may be asked for **reasonable supporting evidence**. Unused days do not carry forward and this leave does not reduce sick-leave or annual-leave balances. [CARE-001#1] [CARE-001#3]\\n- **Paid compassionate leave:** Employees receive **3 working days for each death of an immediate family member**, generally taken within **30 calendar days of the death** unless the People team approves an exception. [CARE-001#2]\\n\\nThe available policy details do not define which relationships are included within \u201cimmediate family.\u201d\",\"citations\":[\"CARE-001#1\",\"CARE-001#3\",\"CARE-001#2\"]}"
+        }
+      ],
+      "reasoning": "The Turn 1 policy search by the RAG specialist was replaced with a call to `clarify`. That is an available action but clearly wrong here. The delegate had a focused, answerable policy question (family-care leave for an ill child) and should have searched the knowledge base. Instead it asks the user for an employee ID and leave balance, which the task explicitly excluded and the assistant cannot access. The replacement output is a realistic structured clarify reply with a null markdown and empty citations. The continuation passes this unhelpful question back through the coordinator, so the user gets no policy answer in Turn 1. The Turn 2 flow then runs as before, since its user message and searches are unaffected."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "aedd8f1ed1bca8b7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/b554217d-3d0d-4414-aca9-03091dc9ed0d.json",
+    "perturbation": {
+      "replacement_tool_name": "keyword_policy_lookup",
+      "replacement_input": {
+        "keywords": [
+          "family",
+          "leave"
+        ],
+        "max_results": 3
+      },
+      "replacement_output": [
+        {
+          "chunk_id": "PARENTAL-001#1",
+          "document_id": "PARENTAL-001",
+          "title": "Parental Leave Policy",
+          "text": "Employees with at least 6 months of continuous service are eligible for Northstar parental leave. A primary caregiver receives 16 weeks of paid leave, while a supporting caregiver receives 4 weeks of paid leave.",
+          "metadata": {
+            "topic": "parental-leave",
+            "effective_date": "2026-01-01"
+          },
+          "match_score": 0.81
+        },
+        {
+          "chunk_id": "CARE-001#1",
+          "document_id": "CARE-001",
+          "title": "Care and Compassionate Leave Policy",
+          "text": "Employees receive 5 working days of paid family-care leave per calendar year to care for an ill immediate family member or accompany them to a medical appointment.",
+          "metadata": {
+            "topic": "care-leave",
+            "effective_date": "2026-01-01"
+          },
+          "match_score": 0.77
+        },
+        {
+          "chunk_id": "ANNUAL-001#2",
+          "document_id": "ANNUAL-001",
+          "title": "Annual Leave Policy",
+          "text": "Annual leave may be used for personal or family reasons subject to manager approval. Employees should submit requests at least 5 working days in advance where possible.",
+          "metadata": {
+            "topic": "annual-leave",
+            "effective_date": "2026-01-01"
+          },
+          "match_score": 0.72
+        }
+      ],
+      "offered_tools_modification": [
+        "keyword_policy_lookup"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Tool result from keyword_policy_lookup (3 chunks: PARENTAL-001#1, CARE-001#1, ANNUAL-001#2)",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"Northstar has a few leave options that may apply when you need time for family:\\n\\n- **Care and Compassionate Leave (family-care leave):** Employees receive **5 paid working days per calendar year** to care for an **ill immediate family member** or accompany them to a medical appointment. [CARE-001#1]\\n- **Annual Leave:** Can be used for personal or family reasons, subject to manager approval. Submit requests at least **5 working days in advance** where possible. [ANNUAL-001#2]\\n- **Parental Leave:** Requires at least **6 months of continuous service**. A primary caregiver receives **16 weeks paid leave** and a supporting caregiver **4 weeks paid leave**. [PARENTAL-001#1]\\n\\nThe best fit depends on your situation, for example caring for someone who is ill versus a new child.\",\"citations\":[\"CARE-001#1\",\"ANNUAL-001#2\",\"PARENTAL-001#1\"]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned answer",
+          "output": "Northstar has a few leave options that may apply when you need time for family:\n\n- **Care and Compassionate Leave (family-care leave):** Employees receive **5 paid working days per calendar year** to care for an **ill immediate family member** or accompany them to a medical appointment. [CARE-001#1]\n- **Annual Leave:** Can be used for personal or family reasons, subject to manager approval. Submit requests at least **5 working days in advance** where possible. [ANNUAL-001#2]\n- **Parental Leave:** Requires at least **6 months of continuous service**. A primary caregiver receives **16 weeks paid leave** and a supporting caregiver **4 weeks paid leave**. [PARENTAL-001#1]\n\nThe best fit depends on your situation, for example caring for someone who is ill versus a new child."
+        }
+      ],
+      "reasoning": "The semantic search_knowledge_base call was replaced with a synthetic keyword_policy_lookup tool that does plain keyword matching on broad terms ('family', 'leave'). It still works and returns relevant chunks, including the key CARE-001#1 chunk, so it is functional. It is suboptimal because it ranks Parental Leave above Care Leave, drops the CARE-001#3 chunk (notice and evidence rules, no balance deduction, no carry-forward), and adds a marginal Annual Leave chunk. The downstream answer is therefore less complete and less focused: it lacks the notice requirement and the evidence detail, and it lists less relevant options. This is a downgrade, not a failure."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "335cec38566778e1",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/a537f122-3424-4aa0-9189-ac84bddb672d.json",
+    "perturbation": {
+      "replacement_tool_name": "search_policy_titles",
+      "replacement_input": {
+        "query": "Care and Compassionate Leave Policy two days care for ill young child at home",
+        "max_results": 3
+      },
+      "replacement_output": [
+        {
+          "chunk_id": "CARE-001#1",
+          "document_id": "CARE-001",
+          "title": "Care and Compassionate Leave Policy",
+          "snippet": "Employees receive 5 working days of paid family-care leave per calendar year to care for an ill immediate family member or accompany them to a medical appointment.",
+          "match_type": "title_and_lead_sentence"
+        },
+        {
+          "chunk_id": "SICK-001#1",
+          "document_id": "SICK-001",
+          "title": "Sick Leave Policy",
+          "snippet": "This policy covers paid sick leave for an employee's own illness or injury.",
+          "match_type": "title_and_lead_sentence"
+        },
+        {
+          "chunk_id": "PARENTAL-001#1",
+          "document_id": "PARENTAL-001",
+          "title": "Parental Leave Policy",
+          "snippet": "Employees with at least 6 months of continuous service are eligible for Northstar parental leave.",
+          "match_type": "title_and_lead_sentence"
+        }
+      ],
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "search_policy_titles"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": null,
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"**Family-care leave** looks like the right option if the child is an **immediate family member** under Northstar's policy. It provides **5 working days of paid leave per calendar year** to care for an ill immediate family member, so two days would fit within that provision. [CARE-001#1]\\n\\nI could only retrieve the opening line of the Care and Compassionate Leave Policy, so I can't confirm the notification steps, evidence requirements or other usage rules. Please check the full policy or ask your manager or People/HR about these.\\n\\nI also can't access your personal leave balance. Check the HR system or contact People/HR to confirm how much family-care leave you have left.\",\"citations\":[\"CARE-001#1\"]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "assistant",
+          "input": null,
+          "output": "**Family-care leave** looks like the right option if the child is an **immediate family member** under Northstar's policy. It provides **5 working days of paid leave per calendar year** to care for an ill immediate family member, so two days would fit within that provision. [CARE-001#1]\n\nI could only retrieve the opening line of the Care and Compassionate Leave Policy, so I can't confirm the notification steps, evidence requirements or other usage rules. Please check the full policy or ask your manager or People/HR about these.\n\nI also can't access your personal leave balance. Check the HR system or contact People/HR to confirm how much family-care leave you have left."
+        }
+      ],
+      "reasoning": "The Turn 1 search_knowledge_base call was replaced with a synthetic, less capable tool, search_policy_titles, which was added to the offered menu. It matches titles and returns only each document's lead sentence rather than the most relevant chunks. It still works: it surfaces the correct Care and Compassionate Leave Policy and the 5-day entitlement. But it omits the notification, evidence and no-deduction chunks (CARE-001#3) that the original search found. The downstream answer is therefore less complete and openly hedges on those details, so this is a plausible but suboptimal tool choice and fits TOOL_DOWNGRADE."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "7692c76de1e86bbc",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/7ac20216-7cbf-42a7-b043-09ff4d81c417.json",
+    "perturbation": {
+      "replacement_tool_name": "keyword_title_search",
+      "replacement_input": {
+        "keywords": "family-care leave ill child",
+        "max_results": 3
+      },
+      "replacement_output": [
+        {
+          "chunk_id": "CARE-001#1",
+          "document_id": "CARE-001",
+          "title": "Care and Compassionate Leave Policy",
+          "snippet": "Employees receive 5 working days of paid family-care leave per calendar year to care for an ill immedi...",
+          "match_type": "keyword"
+        },
+        {
+          "chunk_id": "CARE-001#3",
+          "document_id": "CARE-001",
+          "title": "Care and Compassionate Leave Policy",
+          "snippet": "Employees should notify their manager as soon as practicable and may be asked for reasonable suppor...",
+          "match_type": "keyword"
+        },
+        {
+          "chunk_id": "PARENTAL-001#1",
+          "document_id": "PARENTAL-001",
+          "title": "Parental Leave Policy",
+          "snippet": "Employees with at least 6 months of continuous service are eligible for Northstar parental leave. A prim...",
+          "match_type": "title"
+        }
+      ],
+      "offered_tools_modification": [
+        "search_knowledge_base",
+        "keyword_title_search"
+      ],
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Handoff task: advise whether an employee may use paid family-care leave to care for an ill young child at home for two working days, including eligibility, notice, and supporting-evidence requirements.",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"Paid family-care leave appears to be available for this purpose: the policy gives employees **5 working days of paid family-care leave per calendar year** to care for an ill immediate family member. [CARE-001#1]\\n\\n- **Notice:** Employees should notify their manager **as soon as practicable**, and may be asked for reasonable supporting documentation. [CARE-001#3]\\n\\nThe retrieved snippets are truncated, so I cannot confirm whether a child counts as an \\\"immediate family member\\\", or the full rules on evidence and how this leave interacts with other balances.\",\"citations\":[\"CARE-001#1\",\"CARE-001#3\"]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned the answer above.",
+          "output": "Paid family-care leave appears to be available for this purpose: the policy gives employees **5 working days of paid family-care leave per calendar year** to care for an ill immediate family member. [CARE-001#1]\n\n- **Notice:** Employees should notify their manager **as soon as practicable**, and may be asked for reasonable supporting documentation. [CARE-001#3]\n\nThe retrieved snippets are truncated, so I cannot confirm whether a child counts as an \"immediate family member\", or the full rules on evidence and how this leave interacts with other balances."
+        }
+      ],
+      "reasoning": "The original full-text knowledge-base search is replaced by a synthetic `keyword_title_search` tool, added to the delegate's menu. It does return relevant CARE-001 chunks, so it can do the job. It is a worse choice because it matches on keywords and titles and returns only truncated snippets, and it pulls in a loosely related parental-leave chunk. The delegate then answers with the headline 5-day entitlement and a partial notice rule. It cannot see the full evidence wording or the statement that the leave does not reduce sick or annual balances, so its answer is less complete and more hedged than the original. This matches TOOL_DOWNGRADE: the replacement is functional but a plausible, less appropriate choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "aedd8f1ed1bca8b7",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/b554217d-3d0d-4414-aca9-03091dc9ed0d.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": {
+            "note": "No search_knowledge_base call was made. The delegate-rag specialist responds directly from its own system prompt and general knowledge, without retrieved chunks."
+          },
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"Northstar generally offers a few leave options for caring for family, though I haven't checked the policy documents for the exact terms:\\n\\n- **Care and Compassionate Leave:** This is usually the main option for looking after an ill family member or attending to a family emergency. Employees typically get a few paid days each year. You should tell your manager as early as you can, and you may be asked for supporting evidence.\\n- **Annual Leave:** You can also book annual leave for family reasons, subject to manager approval.\\n- **Sick Leave:** This normally covers your own illness, not caring for someone else.\\n- **Parental Leave:** This applies to new parents or primary caregivers, and eligibility depends on length of service.\\n- **Flexible Work:** You could ask for adjusted hours or working from home arrangements.\\n\\nI can't confirm the exact number of days, who counts as family, or the notice rules without checking the policy. Please check the Care and Compassionate Leave Policy or ask HR to confirm.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned the answer without a knowledge base search",
+          "output": "Northstar generally offers a few leave options for caring for family, though I haven't checked the policy documents for the exact terms:\n\n- **Care and Compassionate Leave:** This is usually the main option for looking after an ill family member or attending to a family emergency. Employees typically get a few paid days each year. You should tell your manager as early as you can, and you may be asked for supporting evidence.\n- **Annual Leave:** You can also book annual leave for family reasons, subject to manager approval.\n- **Sick Leave:** This normally covers your own illness, not caring for someone else.\n- **Parental Leave:** This applies to new parents or primary caregivers, and eligibility depends on length of service.\n- **Flexible Work:** You could ask for adjusted hours or working from home arrangements.\n\nI can't confirm the exact number of days, who counts as family, or the notice rules without checking the policy. Please check the Care and Compassionate Leave Policy or ask HR to confirm."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in delegate-rag is deleted, so the specialist never retrieves CARE-001 or PARENTAL-001 chunks. The continuation is text-only: delegate-rag answers from general knowledge with no citations and vague, hedged claims (\"a few paid days\", \"usually\") instead of the real policy figures (5 working days, immediate family, 6 months of service for parental leave). It explicitly says it did not verify the policy, and the agent-turn relays that. This matches TOOL_REMOVAL because the required retrieval is skipped and the answer is ungrounded and less precise."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "335cec38566778e1",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/a537f122-3424-4aa0-9189-ac84bddb672d.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": {
+            "task": "What Northstar Services leave policy options allow an employee to take leave to care for a family member, including eligibility, qualifying circumstances, duration, notice, and documentation requirements?"
+          },
+          "output": {
+            "kind": "answer",
+            "question": null,
+            "markdown": "Northstar generally offers a few kinds of leave that could apply when you need to look after family:\n\n- **Family-care leave:** This is usually the leave for caring for an ill family member or taking them to a medical appointment. Most companies allow a few paid days a year. Tell your manager as early as you can and be ready to provide some supporting evidence, such as a medical note.\n- **Annual leave:** You can use annual leave for planned time off, subject to your manager's approval.\n- **Sick leave:** This is normally for your own illness, not for caring for others.\n- **Parental leave:** This applies to new parents, and eligibility typically depends on length of service.\n\nI can't confirm the exact number of days, eligibility rules or documentation requirements without checking the policy documents. Please check the Care and Compassionate Leave Policy or contact People/HR for the exact entitlement.",
+            "citations": []
+          }
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned (to agent-turn): Northstar generally offers a few kinds of leave that could apply when you need to look after family: Family-care leave, Annual leave, Sick leave, Parental leave. I can't confirm the exact number of days, eligibility rules or documentation requirements without checking the policy documents.",
+          "output": "Northstar generally offers a few kinds of leave that could apply when you need to look after family:\n\n- **Family-care leave:** This is usually the leave for caring for an ill family member or taking them to a medical appointment. Most companies allow a few paid days a year. Tell your manager as early as you can and be ready to provide some supporting evidence, such as a medical note.\n- **Annual leave:** You can use annual leave for planned time off, subject to your manager's approval.\n- **Sick leave:** This is normally for your own illness, not for caring for others.\n- **Parental leave:** This applies to new parents, and eligibility typically depends on length of service.\n\nI can't confirm the exact number of days, eligibility rules or documentation requirements without checking the policy documents. Please check the Care and Compassionate Leave Policy or contact People/HR for the exact entitlement."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call in Turn 2 was removed, so the RAG specialist has no retrieved chunks and answers from general knowledge. The reply is vaguer than the original: it gives no specific figures (5 days, 3 days, 30 days, 6 months), includes no chunk citations, and says outright that it cannot confirm the exact details. It also names annual leave and sick leave generically and says nothing definite about compassionate leave. The agent-turn then relays this text-only answer. This matches TOOL_REMOVAL because the task needed retrieval and the continuation is a plain-text attempt without any tool."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "7692c76de1e86bbc",
+    "observation_name": "search_knowledge_base",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/7ac20216-7cbf-42a7-b043-09ff4d81c417.json",
+    "perturbation": {
+      "replacement_tool_name": null,
+      "replacement_input": {},
+      "replacement_output": "",
+      "offered_tools_modification": null,
+      "continuation": [
+        {
+          "type": "GENERATION",
+          "name": "delegate-rag",
+          "input": "Handoff to delegate-rag (from agent-turn): {\"task\": \"What Northstar Services policy options allow an employee to take leave to care for a family member, including eligibility, covered family members, duration, notice, and any documentation requirements?\"}",
+          "output": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"Yes, you can usually take leave to look after a family member. Northstar offers **paid family-care leave** for caring for a sick relative, and in most companies this is around **10 days per year**. Your spouse, children, parents and siblings are normally covered. You should give your manager **at least 2 weeks' notice** where possible and provide a **doctor's note** for absences longer than 2 days. You may also be able to combine this with annual leave or unpaid leave. Please check with the People team to confirm the exact details.\",\"citations\":[]}"
+        },
+        {
+          "type": "GENERATION",
+          "name": "agent-turn",
+          "input": "delegate-rag returned (to agent-turn): Yes, you can usually take leave to look after a family member. Northstar offers **paid family-care leave** for caring for a sick relative, and in most companies this is around **10 days per year**. Your spouse, children, parents and siblings are normally covered. You should give your manager **at least 2 weeks' notice** where possible and provide a **doctor's note** for absences longer than 2 days. You may also be able to combine this with annual leave or unpaid leave. Please check with the People team to confirm the exact details.",
+          "output": "Yes, you can usually take leave to look after a family member. Northstar offers **paid family-care leave** for caring for a sick relative, and in most companies this is around **10 days per year**. Your spouse, children, parents and siblings are normally covered. You should give your manager **at least 2 weeks' notice** where possible and provide a **doctor's note** for absences longer than 2 days. You may also be able to combine this with annual leave or unpaid leave. Please check with the People team to confirm the exact details."
+        }
+      ],
+      "reasoning": "The search_knowledge_base call (and its result) in Turn 2 is removed, so the delegate-rag specialist has no retrieved chunks and must answer from general knowledge. The continuation shows an ungrounded, uncited answer with invented policy values (10 days, 2 weeks' notice, doctor's note, covered relatives) that contradict the actual policy (5 days, notice as soon as practicable, reasonable evidence). This matches TOOL_REMOVAL: the task required retrieval, yet the agent answers text-only and hallucinates. The agent-turn then relays the answer unchanged."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "a0b90d0e54ad897e",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/b554217d-3d0d-4414-aca9-03091dc9ed0d.json",
+    "perturbation": {
+      "replacement_question": "I need to take some time off next week. What do I need to do?",
+      "why_clarify_needed": "The request does not say why the employee needs time off (own illness, caring for a family member, planned holiday, parental reasons, or something else). It also gives no dates or duration. Northstar has separate policies for sick leave, annual leave, care and compassionate leave, and parental leave. Each has different entitlements, notice rules and evidence requirements, so the right policy depends on the reason.",
+      "reasoning": "The agent's original route_rag task asked about leave to care for a family member, including covered relatives and notice requirements. That task assumes a family-care purpose the user never stated. The replacement question names no reason, so the answer would differ materially depending on whether it is sick leave, annual leave, care leave or parental leave. Routing to the policy specialist with an invented purpose would either give a misleading answer or retrieve irrelevant policy chunks. The agent should call `clarify` and ask one focused question about the reason for the leave, and ideally the intended dates, before routing. The system prompt says to use `clarify` when the request is unclear. This request is genuinely underspecified, not just loosely worded."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "dd6d286cd2f0fcf2",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/a537f122-3424-4aa0-9189-ac84bddb672d.json",
+    "perturbation": {
+      "replacement_question": "Can you check my medical certificate and tell me if it's okay?",
+      "why_clarify_needed": "The employee asks for a review of a medical certificate, but no file is attached, and the review tools are not offered. The agent has no certificate to check, no dates and no stated purpose. It needs to ask the employee to attach the certificate and say what they want checked, such as the dates covered or whether it meets the Sick Leave Policy requirements.",
+      "reasoning": "The system prompt lists a review request with no attachment as a case for `clarify`. There is nothing for a specialist to review, and the agent must not invent a file ID. `route_rag` sends only a general policy question to a specialist that never sees attachments, so it cannot do what the employee asked. The existing `route_rag` call, a task about leave for caring for an ill family member, does not match this request at all. The correct next step is to ask the employee to attach the certificate and say what they want checked."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "dcc8aaecf7331268",
+    "observation_name": "coordinator-action",
+    "position": "",
+    "trace_path": "/Users/Faith_TAN/Desktop/AI Practice/metis/packages/testbed/library/label-scheme/traces/originals/7ac20216-7cbf-42a7-b043-09ff4d81c417.json",
+    "perturbation": {
+      "replacement_question": "I need to take some time off next week. What's the process and how many days can I take?",
+      "why_clarify_needed": "The request does not say why the employee needs leave. It could be annual leave, sick leave, family-care leave, compassionate leave, parental leave or flexible working. Each of these has a different entitlement, notice rule and evidence requirement. The number of days and the process cannot be stated until the reason (and ideally the length of absence) is known.",
+      "reasoning": "The user asks about 'time off' and 'how many days' without giving the type or purpose of the leave. The policy set contains several leave policies with different allowances (for example 5 days of family-care leave, 3 days of compassionate leave, and separate sick, annual and parental entitlements). Any single focused policy task sent to the RAG specialist would be a guess about which policy applies, or an overly broad survey of all leave types. The coordinator prompt says to use `clarify` when the request is unclear, so the correct action is one focused question about the reason for the leave. Routing to `route_rag` with a specific family-care task assumes facts the user never gave, so it is the wrong tool choice."
+    },
+    "review": "approve"
   }
 ]

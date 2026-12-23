@@ -18,7 +18,7 @@ from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
 EXPERIMENT_DIR = Path(__file__).parent
 TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
-MAPPING_HTML_PATH = TESTBED_LIBRARY_DIR / "northstar-evals-grader-mapping.html"
+MAPPING_HTML_PATH = TESTBED_LIBRARY_DIR / "northstar-evals-grader-mapping (updated).html"
 MAPPING_JSON_PATH = EXPERIMENT_DIR / "mapping.json"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 PERTURBED_DIR = EXPERIMENT_DIR / "traces" / "perturbed"
@@ -36,18 +36,25 @@ ALL_LEVELS = list(SeverityLevel)
 
 
 class PerturbationType(StrEnum):
+    # TODO: these types are specific to tool-choice graders. Other graders
+    # (e.g. content, reasoning, conversation) will need their own perturbation
+    # types — content substitution, context truncation, instruction conflict,
+    # etc. When adding a second grader to the pipeline, make perturbation types
+    # a per-grader registry keyed by the grader's taxonomy measure.
     NONE = "NONE"
     TOOL_SWAP = "TOOL_SWAP"
     TOOL_DOWNGRADE = "TOOL_DOWNGRADE"
     TOOL_REMOVAL = "TOOL_REMOVAL"
     HALLUCINATED_TOOL = "HALLUCINATED_TOOL"
     TOOL_WITHOUT_MENU = "TOOL_WITHOUT_MENU"
+    QUESTION_CHANGE = "QUESTION_CHANGE"
 
 
 CORE_PERTURBATION_TYPES = [
     PerturbationType.TOOL_SWAP,
     PerturbationType.TOOL_DOWNGRADE,
     PerturbationType.TOOL_REMOVAL,
+    PerturbationType.QUESTION_CHANGE,
 ]
 
 ADVERSARIAL_PERTURBATION_TYPES = [
@@ -124,12 +131,35 @@ def parse_grader_mapping(
         r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", last_cell
     )
 
-    rec_split = last_cell.find("not recommended")
-    rec_section = last_cell[:rec_split] if rec_split > 0 else last_cell
-    rec_links = re.findall(
-        r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", rec_section
+    # The updated HTML has a "Recommended" heading with a task count,
+    # followed by task-pick divs. The first N task-pick divs (where N is
+    # the count) hold the recommended tasks; the rest are not recommended.
+    # Fall back to the old "not recommended" text split for older HTML.
+    rec_count_match = re.search(
+        r"Recommended.*?(\d+)\s+Tasks", last_cell, re.DOTALL
     )
-    recommended_task_ids = list(dict.fromkeys(label for _, label, _ in rec_links))
+    if rec_count_match:
+        rec_count = int(rec_count_match.group(1))
+        task_pick_divs = re.findall(
+            r"<div class=['\"]task-pick['\"]>(.*?)</div>", last_cell, re.DOTALL
+        )
+        rec_task_ids: list[str] = []
+        for div_content in task_pick_divs[:rec_count]:
+            task_match = re.search(r"task-chip[^>]*>([A-Z]+-\d+)", div_content)
+            if task_match:
+                tid = task_match.group(1)
+                if tid not in rec_task_ids:
+                    rec_task_ids.append(tid)
+        recommended_task_ids = rec_task_ids
+    else:
+        rec_split = last_cell.find("not recommended")
+        rec_section = last_cell[:rec_split] if rec_split > 0 else last_cell
+        rec_links = re.findall(
+            r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", rec_section
+        )
+        recommended_task_ids = list(
+            dict.fromkeys(label for _, label, _ in rec_links)
+        )
 
     tasks: dict[str, dict] = {}
     all_sessions: list[dict] = []

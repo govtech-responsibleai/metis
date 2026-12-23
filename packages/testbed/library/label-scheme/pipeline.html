@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grader Validation Pipeline</title>
+<style>
+:root {
+  --bg: #ffffff; --surface: #f8f9fa; --surface2: #f0f1f3;
+  --border: #d1d5db; --text: #1f2937; --muted: #6b7280;
+  --accent: #4f46e5; --highlight: rgba(79, 70, 229, 0.08);
+  --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  --green: #16a34a; --yellow: #ca8a04; --red: #dc2626; --orange: #ea580c;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: #c1c5cd; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Header ── */
+.header {
+  padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0;
+  display: flex; align-items: center; gap: 1.5rem;
+}
+.header h1 { font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.header .selected-grader {
+  font-size: 0.8125rem; color: var(--accent); font-weight: 600;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex; gap: 0; border-bottom: 2px solid var(--border);
+  background: var(--surface); flex-shrink: 0; padding: 0 1.5rem;
+}
+.tab {
+  padding: 0.625rem 1.25rem; font-size: 0.8125rem; font-weight: 600;
+  cursor: pointer; border: none; background: none; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s; white-space: nowrap;
+  display: flex; align-items: center; gap: 0.375rem;
+}
+.tab:hover:not(:disabled) { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.tab:disabled { opacity: 0.35; cursor: not-allowed; }
+.tab .step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.25rem; height: 1.25rem; border-radius: 50%;
+  font-size: 0.6875rem; font-weight: 700;
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+}
+.tab.active .step-num { background: var(--accent); color: #fff; border-color: var(--accent); }
+.tab.done .step-num { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* ── Step panels ── */
+.step-panel { flex: 1; overflow-y: auto; display: none; }
+.step-panel.active { display: flex; flex-direction: column; }
+.step-content { flex: 1; overflow-y: auto; padding: 1.5rem; }
+.step-content.split { display: flex; overflow: hidden; padding: 0; }
+
+/* ── Shared components ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 0.375rem;
+  padding: 0.5rem 1rem; border-radius: var(--radius); font-size: 0.8125rem;
+  font-weight: 600; cursor: pointer; border: 1px solid var(--border);
+  background: var(--surface2); color: var(--text); transition: all 0.15s;
+}
+.btn:hover { background: var(--surface); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: #4338ca; }
+.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-green:hover { background: #15803d; }
+.btn-red { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-red:hover { background: #b91c1c; }
+.btn-yellow { background: var(--yellow); color: #fff; border-color: var(--yellow); }
+.btn-yellow:hover { background: #a16207; }
+.btn-orange { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+.badge {
+  display: inline-block; padding: 0.125rem 0.5rem; border-radius: 999px;
+  font-size: 0.6875rem; font-weight: 700; text-transform: uppercase;
+}
+.badge-green { background: rgba(22,163,74,0.12); color: var(--green); }
+.badge-yellow { background: rgba(202,138,4,0.12); color: var(--yellow); }
+.badge-red { background: rgba(220,38,38,0.12); color: var(--red); }
+.badge-muted { background: var(--surface2); color: var(--muted); }
+
+.progress-bar-bg {
+  height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden;
+}
+.progress-bar-fill { height: 100%; background: var(--green); border-radius: 3px; transition: width 0.3s; }
+
+.empty-state {
+  text-align: center; padding: 3rem; color: var(--muted); font-size: 0.875rem;
+}
+.spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.alert {
+  padding: 0.75rem 1rem; border-radius: var(--radius); font-size: 0.8125rem;
+  margin-bottom: 1rem; border: 1px solid;
+}
+.alert-warning { background: #fefce8; border-color: #fde68a; color: #92400e; }
+.alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.alert-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+
+/* ── Step 1: Grader cards ── */
+.grader-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.grader-card {
+  border: 2px solid var(--border); border-radius: var(--radius); padding: 1rem;
+  cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.grader-card:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.grader-card.selected { border-color: var(--accent); background: var(--highlight); box-shadow: 0 0 0 1px var(--accent); }
+.grader-card .name { font-weight: 700; font-size: 0.875rem; margin-bottom: 0.5rem; }
+.grader-card .meta-row { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.25rem; display: flex; gap: 0.5rem; }
+.grader-card .meta-label { font-weight: 600; min-width: 5.5rem; color: var(--text); }
+.grader-card .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-top: 0.5rem; }
+.grader-card .tag {
+  padding: 0.125rem 0.375rem; border-radius: 4px; font-size: 0.6875rem;
+  font-family: var(--mono); background: var(--surface2); border: 1px solid var(--border);
+}
+
+/* ── Step 2: Scenarios ── */
+.scenario-grid { display: grid; gap: 0; }
+.task-row {
+  display: grid; grid-template-columns: auto 1fr auto auto;
+  gap: 1rem; align-items: center; padding: 0.625rem 0.75rem;
+  border-bottom: 1px solid var(--border); font-size: 0.8125rem;
+}
+.task-row:hover { background: var(--surface); }
+.task-row .task-id { font-family: var(--mono); font-weight: 700; }
+.task-row .trials { font-size: 0.75rem; color: var(--muted); }
+.alignment-panel {
+  border: 2px solid #fde68a; background: #fffbeb; border-radius: var(--radius);
+  padding: 1rem; margin-bottom: 1rem;
+}
+.alignment-panel h3 { font-size: 0.875rem; color: #92400e; margin-bottom: 0.5rem; }
+.alignment-item { font-size: 0.8125rem; margin: 0.25rem 0; }
+.alignment-add { color: var(--green); }
+.alignment-remove { color: var(--red); text-decoration: line-through; }
+
+/* ── Step 3: Sanity check ── */
+.sanity-toolbar {
+  display: flex; align-items: center; gap: 1rem; padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+}
+.sanity-toolbar .progress-info { font-size: 0.8125rem; }
+.sanity-toolbar .progress-bar-bg { flex: 1; max-width: 200px; }
+.sanity-actions { display: flex; gap: 0.5rem; margin-left: auto; }
+.sanity-split { display: flex; flex: 1; overflow: hidden; }
+.sanity-panel {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  border-right: 1px solid var(--border);
+}
+.sanity-panel:last-child { border-right: none; }
+.sanity-panel-header {
+  padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border);
+  background: var(--surface); font-size: 0.75rem; font-weight: 600;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.sanity-panel-body { flex: 1; overflow-y: auto; padding: 0.75rem; }
+
+/* ── Trace renderer (matches annotation kit) ── */
+.trace-render {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.8125rem; line-height: 1.6; word-break: break-word; color: var(--text);
+}
+.trace-render .turn-card {
+  border-left: 2px solid var(--border); padding: 0.75rem 0 0.75rem 0.75rem; margin-bottom: 1rem;
+}
+.trace-render .turn-heading {
+  font-weight: 700; color: var(--accent); display: block; font-size: 0.8125rem; margin-bottom: 0.5rem;
+}
+.trace-render .obs-block {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.625rem 0.75rem; margin-bottom: 0.5rem; white-space: pre-wrap;
+}
+.trace-render .obs-block-label {
+  font-family: var(--mono); font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.06em; margin-bottom: 0.25rem; display: block; opacity: 0.7;
+  cursor: pointer; user-select: none;
+}
+.trace-render .obs-block-label::before { content: '\25BE '; font-size: 0.625rem; }
+.trace-render .obs-block.collapsed .obs-block-label::before { content: '\25B8 '; }
+.trace-render .obs-block.collapsed .obs-block-content { display: none; }
+.trace-render .obs-block-user { border-left: 3px solid #1e40af; color: #1e3a5f; font-weight: 500; }
+.trace-render .obs-block-assistant { border-left: 3px solid #2563eb; color: #1e40af; }
+.trace-render .obs-block-system { border-left: 3px solid #9ca3af; color: #6b7280; font-size: 0.75rem; }
+.trace-render .obs-block-menu { border-left: 3px solid #7c3aed; color: #5b21b6; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-tool-call { border-left: 3px solid #ca8a04; color: #854d0e; font-weight: 600; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-tool-result { border-left: 3px solid #059669; color: #065f46; font-family: var(--mono); font-size: 0.75rem; }
+.trace-render .obs-block-model { border-left: 3px solid #9ca3af; color: var(--muted); }
+.trace-render .obs-block-handoff { border-left: 3px solid #9ca3af; color: var(--muted); font-size: 0.75rem; }
+.trace-render .obs-block-error { border-left: 3px solid #dc2626; color: #dc2626; }
+.trace-render .obs-block.highlight-obs { background: rgba(79, 70, 229, 0.1); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.trace-render details { display: inline; }
+.trace-render details summary { cursor: pointer; color: var(--muted); font-size: 0.75rem; display: inline; user-select: none; }
+.trace-render details[open] > .collapsed-content { display: block; white-space: pre-wrap; padding: 0.25rem 0; }
+.collapse-btn {
+  padding: 0.1875rem 0.5rem; border-radius: var(--radius); font-size: 0.75rem; cursor: pointer;
+  background: transparent; color: var(--muted); border: 1px solid var(--border);
+}
+.collapse-btn:hover { color: var(--text); background: var(--surface2); }
+
+/* ── Step 4: Perturbation matrix ── */
+.matrix-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.matrix-table th {
+  text-align: left; padding: 0.5rem 0.625rem; border-bottom: 2px solid var(--border);
+  color: var(--muted); font-size: 0.6875rem; text-transform: uppercase; font-weight: 700;
+  position: sticky; top: 0; background: var(--bg); z-index: 1;
+}
+.matrix-table td { padding: 0.5rem 0.625rem; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.matrix-table tr:hover td { background: var(--surface); }
+.cell-status { display: flex; align-items: center; gap: 0.375rem; }
+.cell-actions { display: flex; gap: 0.25rem; }
+.cell-actions .btn { padding: 0.25rem 0.5rem; font-size: 0.6875rem; }
+
+/* ── Step 5: Kit builder ── */
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.summary-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1rem; text-align: center;
+}
+.summary-card .value { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+.summary-card .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 600; }
+.kit-list { list-style: none; }
+.kit-list li {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border); font-size: 0.8125rem;
+}
+.kit-list li:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<div class="header">
+  <h1>Grader Validation Pipeline</h1>
+  <span class="selected-grader" id="selected-grader-label"></span>
+</div>
+
+<!-- ── Tabs ── -->
+<div class="tabs" id="tabs">
+  <button class="tab active" data-step="1" onclick="switchStep(1)">
+    <span class="step-num">1</span> Choose Grader
+  </button>
+  <button class="tab" data-step="2" disabled onclick="switchStep(2)">
+    <span class="step-num">2</span> Choose Scenarios
+  </button>
+  <button class="tab" data-step="3" disabled onclick="switchStep(3)">
+    <span class="step-num">3</span> Sanity Check
+  </button>
+  <button class="tab" data-step="4" disabled onclick="switchStep(4)">
+    <span class="step-num">4</span> Perturbations
+  </button>
+  <button class="tab" data-step="5" disabled onclick="switchStep(5)">
+    <span class="step-num">5</span> Build Kit
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- STEP 1: Choose Grader                                                -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<div class="step-panel active" id="step-1">
+  <div class="step-content">
+    <div style="margin-bottom:1rem; display:flex; align-items:center; justify-content:space-between">
+      <div>
+        <h2 style="font-size:1rem; margin-bottom:0.25rem">Select a grader to validate</h2>
+        <p style="font-size:0.8125rem; color:var(--muted)">Each grader's taxonomy determines the scope, evidence window, and verdict scheme used throughout the pipeline.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-step1-next" disabled onclick="confirmGrader()">Next: Choose Scenarios</button>
+    </div>
+    <div id="grader-grid" class="grader-grid">
+      <div class="empty-state"><span class="spinner"></span> Loading graders...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- STEP 2: Choose Scenarios                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<div class="step-panel" id="step-2">
+  <div class="step-content">
+    <div style="margin-bottom:1rem; display:flex; align-items:center; justify-content:space-between">
+      <div>
+        <h2 style="font-size:1rem; margin-bottom:0.25rem">Select 5 tasks (15 trials)</h2>
+        <p style="font-size:0.8125rem; color:var(--muted)">Recommended tasks are pre-selected. The alignment check flags mismatches with the northstar mapping.</p>
+      </div>
+      <button class="btn btn-primary" id="btn-step2-confirm" disabled onclick="confirmScenarios()">Confirm Selection</button>
+    </div>
+    <div id="alignment-panel"></div>
+    <div id="scenario-list">
+      <div class="empty-state"><span class="spinner"></span> Loading scenarios...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- STEP 3: Sanity Check                                                 -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<div class="step-panel" id="step-3">
+  <div class="sanity-toolbar">
+    <span class="progress-info" id="sanity-progress-text">0 / 0</span>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="sanity-progress-fill" style="width:0"></div></div>
+    <div class="sanity-actions">
+      <button class="btn btn-green" onclick="sanityLabel('CORRECT')" title="Keyboard: C">Correct (C)</button>
+      <button class="btn btn-red" onclick="sanityLabel('INCORRECT')" title="Keyboard: I">Incorrect (I)</button>
+      <button class="btn" onclick="sanityLabel('SKIPPED')" title="Keyboard: S">Skip (S)</button>
+      <button class="btn btn-primary" id="btn-step3-next" disabled onclick="switchStep(4)">Next: Perturbations</button>
+    </div>
+  </div>
+  <div class="sanity-split" id="sanity-workspace">
+    <div class="sanity-panel" style="max-width:420px">
+      <div class="sanity-panel-header" id="sanity-scope-header">Scope item</div>
+      <div class="sanity-panel-body" id="sanity-scope-body">
+        <div class="empty-state">Select observations to begin.</div>
+      </div>
+    </div>
+    <div class="sanity-panel">
+      <div class="sanity-panel-header">
+        Evidence window
+        <span style="margin-left:auto; display:flex; gap:0.25rem">
+          <button class="collapse-btn" onclick="toggleAllBlocks(true)">Expand all</button>
+          <button class="collapse-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
+        </span>
+      </div>
+      <div class="sanity-panel-body">
+        <div class="trace-render" id="sanity-evidence"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- STEP 4: Create Perturbations                                         -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<div class="step-panel" id="step-4">
+  <div class="step-content">
+    <div style="margin-bottom:1rem; display:flex; align-items:center; justify-content:space-between">
+      <div>
+        <h2 style="font-size:1rem; margin-bottom:0.25rem">Perturbation coverage</h2>
+        <p style="font-size:0.8125rem; color:var(--muted)">Generate, approve, or reject perturbation drafts for each session and type.</p>
+      </div>
+      <div style="display:flex; gap:0.5rem">
+        <button class="btn" onclick="loadPerturbations()">Refresh</button>
+        <button class="btn btn-primary" id="btn-step4-next" disabled onclick="switchStep(5)">Next: Build Kit</button>
+      </div>
+    </div>
+    <div id="perturbation-matrix">
+      <div class="empty-state"><span class="spinner"></span> Loading perturbation data...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- STEP 5: Build & Download Kit                                         -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<div class="step-panel" id="step-5">
+  <div class="step-content">
+    <div style="margin-bottom:1rem">
+      <h2 style="font-size:1rem; margin-bottom:0.25rem">Build annotation kits</h2>
+      <p style="font-size:0.8125rem; color:var(--muted)">Review the pipeline summary and build blinded kits for distribution.</p>
+    </div>
+    <div id="kit-summary" class="summary-grid"></div>
+    <div style="margin-bottom:1.5rem; display:flex; gap:0.5rem; align-items:center">
+      <label style="font-size:0.8125rem; font-weight:600">Annotators:</label>
+      <input type="number" id="kit-annotator-count" value="5" min="1" max="20"
+             style="width:4rem; padding:0.25rem 0.5rem; border:1px solid var(--border); border-radius:var(--radius); font-size:0.8125rem">
+      <button class="btn btn-primary" id="btn-build-kits" onclick="buildKits()">Build Kits</button>
+    </div>
+    <div id="kit-status"></div>
+    <ul class="kit-list" id="kit-downloads"></ul>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- JavaScript                                                           -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<script>
+/* ── Global state ── */
+var STATE = {
+  grader: null,          // selected grader name
+  graderTaxonomy: null,  // taxonomy of selected grader
+  scenarios: null,       // scenario data from API
+  selectedTasks: [],     // task IDs user selected
+  sanityObs: [],         // observations for sanity check
+  sanityIdx: 0,          // current observation index
+  sanityDone: 0,         // count of labelled observations
+};
+
+/* ── Helpers ── */
+function api(method, url, body) {
+  var opts = { method: method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  return fetch(url, opts).then(function(r) { return r.json(); });
+}
+
+function switchStep(n) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.step-panel').forEach(function(p) { p.classList.remove('active'); });
+  var tab = document.querySelector('.tab[data-step="' + n + '"]');
+  if (tab) tab.classList.add('active');
+  var panel = document.getElementById('step-' + n);
+  if (panel) panel.classList.add('active');
+  if (n === 2 && STATE.grader) loadScenarios();
+  if (n === 3) loadSanityCheck();
+  if (n === 4) loadPerturbations();
+  if (n === 5) loadKitStatus();
+}
+
+function enableTab(n) {
+  var tab = document.querySelector('.tab[data-step="' + n + '"]');
+  if (tab) tab.disabled = false;
+}
+function markTabDone(n) {
+  var tab = document.querySelector('.tab[data-step="' + n + '"]');
+  if (tab) tab.classList.add('done');
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/* STEP 1: Choose Grader                                                */
+/* ══════════════════════════════════════════════════════════════════════ */
+function loadGraders() {
+  return api('GET', '/api/graders').then(function(data) {
+    var grid = document.getElementById('grader-grid');
+    if (!data.length) { grid.innerHTML = '<div class="empty-state">No graders found.</div>'; return; }
+    grid.innerHTML = '';
+    data.forEach(function(g) {
+      var card = document.createElement('div');
+      card.className = 'grader-card';
+      card.dataset.name = g.name;
+      card.innerHTML =
+        '<div class="name">' + esc(g.name) + '</div>' +
+        '<div class="meta-row"><span class="meta-label">Measure</span>' + esc(g.measure || '—') + '</div>' +
+        '<div class="meta-row"><span class="meta-label">Scope</span>' + (g.scopes || []).map(esc).join(', ') + '</div>' +
+        '<div class="meta-row"><span class="meta-label">Evidence</span>' + (g.evidence_windows || []).map(esc).join(', ') + '</div>' +
+        '<div class="tags">' + (g.judgment_forms || []).map(function(f) { return '<span class="tag">' + esc(f) + '</span>'; }).join('') + '</div>';
+      card.onclick = function() { selectGrader(g); };
+      grid.appendChild(card);
+    });
+  }).catch(function(e) {
+    document.getElementById('grader-grid').innerHTML = '<div class="empty-state">Failed to load graders: ' + esc(e.message) + '</div>';
+  });
+}
+
+function selectGrader(g) {
+  STATE.grader = g.name;
+  STATE.graderTaxonomy = g;
+  document.querySelectorAll('.grader-card').forEach(function(c) {
+    c.classList.toggle('selected', c.dataset.name === g.name);
+  });
+  document.getElementById('btn-step1-next').disabled = false;
+  document.getElementById('selected-grader-label').textContent = g.name;
+}
+
+function confirmGrader() {
+  if (!STATE.grader) return;
+  enableTab(2);
+  markTabDone(1);
+  switchStep(2);
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/* STEP 2: Choose Scenarios                                             */
+/* ══════════════════════════════════════════════════════════════════════ */
+function loadScenarios() {
+  api('GET', '/api/scenarios?grader=' + encodeURIComponent(STATE.grader)).then(function(data) {
+    STATE.scenarios = data;
+    renderScenarios(data);
+    loadAlignment();
+  }).catch(function(e) {
+    document.getElementById('scenario-list').innerHTML = '<div class="alert alert-warning">Failed: ' + esc(e.message) + '</div>';
+  });
+}
+
+function renderScenarios(data) {
+  var el = document.getElementById('scenario-list');
+  var tasks = data.tasks || {};
+  var recommended = new Set(data.recommended_tasks || []);
+  var taskIds = Object.keys(tasks).sort();
+
+  var html = '<div class="scenario-grid">';
+  html += '<div class="task-row" style="font-weight:700; color:var(--muted); font-size:0.6875rem; text-transform:uppercase">';
+  html += '<span></span><span>Task</span><span>Trials</span><span>Recommended</span></div>';
+
+  taskIds.forEach(function(tid) {
+    var t = tasks[tid];
+    var isRec = recommended.has(tid);
+    var sessions = Object.values(t.sessions || {});
+    html += '<div class="task-row">';
+    html += '<input type="checkbox" class="task-check" data-task="' + esc(tid) + '"' + (isRec ? ' checked' : '') + ' onchange="updateScenarioSelection()">';
+    html += '<span class="task-id">' + esc(tid) + '</span>';
+    html += '<span class="trials">' + sessions.length + ' sessions</span>';
+    html += (isRec ? '<span class="badge badge-green">recommended</span>' : '<span class="badge badge-muted">extra</span>');
+    html += '</div>';
+  });
+  html += '</div>';
+  el.innerHTML = html;
+  updateScenarioSelection();
+}
+
+function updateScenarioSelection() {
+  var checks = document.querySelectorAll('.task-check');
+  var selected = [];
+  checks.forEach(function(c) { if (c.checked) selected.push(c.dataset.task); });
+  STATE.selectedTasks = selected;
+  var btn = document.getElementById('btn-step2-confirm');
+  btn.disabled = selected.length === 0;
+  btn.textContent = 'Confirm ' + selected.length + ' tasks (' + (selected.length * 3) + ' trials)';
+}
+
+function loadAlignment() {
+  api('GET', '/api/alignment-check?grader=' + encodeURIComponent(STATE.grader)).then(function(data) {
+    var el = document.getElementById('alignment-panel');
+    if (!data.mismatches || data.mismatches.length === 0) {
+      el.innerHTML = '<div class="alert alert-success">All selected tasks match the northstar recommendations.</div>';
+      return;
+    }
+    var html = '<div class="alignment-panel">';
+    html += '<h3>Alignment mismatch found</h3>';
+    data.mismatches.forEach(function(m) {
+      if (m.type === 'missing') {
+        html += '<div class="alignment-item alignment-add">+ ' + esc(m.task) + ' — recommended but not selected</div>';
+      } else if (m.type === 'extra') {
+        html += '<div class="alignment-item alignment-remove">&minus; ' + esc(m.task) + ' — selected but not recommended</div>';
+      }
+    });
+    html += '<div style="margin-top:0.75rem"><button class="btn btn-orange" onclick="fixAlignment()">Fix Alignment</button></div>';
+    html += '</div>';
+    el.innerHTML = html;
+  }).catch(function() {
+    document.getElementById('alignment-panel').innerHTML = '';
+  });
+}
+
+function fixAlignment() {
+  api('POST', '/api/alignment-fix', { grader: STATE.grader }).then(function(data) {
+    if (data.status === 'ok') {
+      loadScenarios();
+    } else {
+      alert('Fix failed: ' + (data.error || 'Unknown error'));
+    }
+  });
+}
+
+function confirmScenarios() {
+  if (!STATE.selectedTasks.length) return;
+  api('POST', '/api/scenarios/select', {
+    grader: STATE.grader,
+    tasks: STATE.selectedTasks
+  }).then(function(data) {
+    if (data.status === 'ok' || data.status === 'saved') {
+      enableTab(3);
+      markTabDone(2);
+      switchStep(3);
+    } else {
+      alert('Error: ' + (data.error || JSON.stringify(data)));
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/* STEP 3: Sanity Check                                                 */
+/* ══════════════════════════════════════════════════════════════════════ */
+function loadSanityCheck() {
+  api('GET', '/api/sanity-check/observations').then(function(data) {
+    STATE.sanityObs = data.observations || [];
+    STATE.sanityTotal = data.total || 0;
+    STATE.sanityLabelled = data.labelled || 0;
+    STATE.sanityIdx = 0;
+    updateSanityProgress();
+    if (STATE.sanityObs.length > 0) showSanityObs(0);
+    else {
+      document.getElementById('sanity-scope-body').innerHTML = '<div class="empty-state">All observations labelled — nothing left to check.</div>';
+      document.getElementById('sanity-evidence').innerHTML = '';
+      enableTab(4); markTabDone(3);
+      document.getElementById('btn-step3-next').disabled = false;
+    }
+  });
+}
+
+function updateSanityProgress() {
+  var remaining = STATE.sanityObs.length;
+  var total = STATE.sanityTotal || 0;
+  var labelled = STATE.sanityLabelled || 0;
+  var text = labelled + ' / ' + total + ' labelled';
+  if (remaining > 0) text += '  ·  ' + remaining + ' remaining';
+  document.getElementById('sanity-progress-text').textContent = text;
+  var pct = total ? Math.round(labelled / total * 100) : 0;
+  document.getElementById('sanity-progress-fill').style.width = pct + '%';
+  if (remaining === 0) {
+    enableTab(4); markTabDone(3);
+    document.getElementById('btn-step3-next').disabled = false;
+  }
+}
+
+function showSanityObs(idx) {
+  if (idx < 0 || idx >= STATE.sanityObs.length) return;
+  STATE.sanityIdx = idx;
+  var obs = STATE.sanityObs[idx];
+  var scopeBody = document.getElementById('sanity-scope-body');
+
+  var html = '';
+  html += '<div style="margin-bottom:0.75rem">';
+  html += '<span class="badge badge-muted">' + esc(obs.type || '') + '</span> ';
+  html += '<strong>' + esc(obs.name || '') + '</strong>';
+  html += '<div style="font-size:0.75rem; color:var(--muted); margin-top:0.25rem">Session: ' + esc(obs.session_id || '') + '</div>';
+  if (obs.relevance) html += '<div style="font-size:0.75rem; color:var(--muted)">Relevance: ' + esc(obs.relevance) + '</div>';
+  html += '</div>';
+
+  if (obs.offered_tools) {
+    html += '<div style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools offered:</strong> ' + obs.offered_tools.map(esc).join(', ') + '</div>';
+  }
+  if (obs.chosen_tools) {
+    html += '<div style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools chosen:</strong> ' + obs.chosen_tools.map(esc).join(', ') + '</div>';
+  }
+
+  if (obs.annotation) {
+    html += '<div class="alert ' + (obs.annotation.label === 'CORRECT' ? 'alert-success' : obs.annotation.label === 'INCORRECT' ? 'alert-warning' : 'alert-info') + '">';
+    html += 'Labelled: <strong>' + esc(obs.annotation.label) + '</strong>';
+    html += '</div>';
+  }
+
+  scopeBody.innerHTML = html;
+
+  var renders = obs.renders || {};
+  var evidenceText = renders.cumulative || renders.full || renders.single || '';
+  document.getElementById('sanity-evidence').innerHTML = renderTraceText(evidenceText, obs.name || '');
+
+  document.getElementById('sanity-scope-header').textContent =
+    'Observation ' + (idx + 1) + ' / ' + STATE.sanityObs.length;
+}
+
+function sanityLabel(label) {
+  if (!STATE.sanityObs.length) return;
+  var obs = STATE.sanityObs[STATE.sanityIdx];
+  api('POST', '/api/sanity-check/label', {
+    session_id: obs.session_id,
+    observation_id: obs.id,
+    label: label
+  }).then(function(data) {
+    if (data.status === 'saved') {
+      STATE.sanityLabelled++;
+      STATE.sanityObs.splice(STATE.sanityIdx, 1);
+      updateSanityProgress();
+      if (STATE.sanityObs.length === 0) {
+        document.getElementById('sanity-scope-body').innerHTML = '<div class="empty-state">All observations labelled — nothing left to check.</div>';
+        document.getElementById('sanity-evidence').innerHTML = '';
+      } else {
+        var nextIdx = Math.min(STATE.sanityIdx, STATE.sanityObs.length - 1);
+        showSanityObs(nextIdx);
+      }
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/* STEP 4: Perturbations                                                */
+/* ══════════════════════════════════════════════════════════════════════ */
+function loadPerturbations() {
+  api('GET', '/api/perturbations/coverage').then(function(data) {
+    renderPerturbationMatrix(data);
+  }).catch(function(e) {
+    document.getElementById('perturbation-matrix').innerHTML =
+      '<div class="alert alert-warning">Failed to load: ' + esc(e.message) + '</div>';
+  });
+}
+
+function renderPerturbationMatrix(data) {
+  var sessions = data.sessions || [];
+  var types = data.perturbation_types || [];
+  var coverage = data.coverage || {};
+  var el = document.getElementById('perturbation-matrix');
+
+  if (!sessions.length) {
+    el.innerHTML = '<div class="empty-state">No sessions available. Complete the sanity check first.</div>';
+    return;
+  }
+
+  var allDone = true;
+  var html = '<table class="matrix-table"><thead><tr><th>Session</th>';
+  types.forEach(function(pt) { html += '<th>' + esc(pt) + '</th>'; });
+  html += '</tr></thead><tbody>';
+
+  sessions.forEach(function(sid) {
+    html += '<tr><td style="font-family:var(--mono); font-size:0.75rem">' + esc(sid.substring(0, 12)) + '...</td>';
+    types.forEach(function(pt) {
+      var cell = (coverage[sid] || {})[pt] || {};
+      var status = cell.status || 'missing';
+      html += '<td><div class="cell-status">';
+      if (status === 'approved') {
+        html += '<span class="badge badge-green">approved</span>';
+      } else if (status === 'pending') {
+        var draft = cell.draft || {};
+        html += '<span class="badge badge-yellow">pending</span>';
+        html += '<div class="draft-detail" style="font-size:0.6875rem; margin:0.375rem 0; padding:0.375rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">';
+        if (draft.observation_name) html += '<div><strong>Obs:</strong> ' + esc(draft.observation_name) + '</div>';
+        if (draft.replacement_tool) html += '<div><strong>Replacement:</strong> <code>' + esc(draft.replacement_tool) + '</code></div>';
+        if (draft.reasoning) html += '<div style="margin-top:0.25rem; color:var(--muted); font-style:italic">' + esc(draft.reasoning.substring(0, 200)) + (draft.reasoning.length > 200 ? '...' : '') + '</div>';
+        if (draft.continuation_count) html += '<div><strong>Continuation steps:</strong> ' + draft.continuation_count + '</div>';
+        html += '</div>';
+        html += '<div class="cell-actions">';
+        html += '<button class="btn btn-green" onclick="reviewPerturbation(\'' + esc(sid) + '\',\'' + esc(pt) + '\',\'approve\')">Approve</button>';
+        html += '<button class="btn btn-red" onclick="reviewPerturbation(\'' + esc(sid) + '\',\'' + esc(pt) + '\',\'reject\')">Reject</button>';
+        html += '</div>';
+        allDone = false;
+      } else if (status === 'rejected') {
+        html += '<span class="badge badge-red">rejected</span>';
+        html += '<div class="cell-actions"><button class="btn" onclick="generatePerturbation(\'' + esc(sid) + '\',\'' + esc(pt) + '\')">Regenerate</button></div>';
+        allDone = false;
+      } else {
+        html += '<span class="badge badge-muted">missing</span>';
+        html += '<div class="cell-actions"><button class="btn btn-primary" onclick="generatePerturbation(\'' + esc(sid) + '\',\'' + esc(pt) + '\')">Generate</button></div>';
+        allDone = false;
+      }
+      html += '</div></td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+
+  if (allDone) {
+    enableTab(5); markTabDone(4);
+    document.getElementById('btn-step4-next').disabled = false;
+  }
+}
+
+function generatePerturbation(sessionId, pType) {
+  var btn = event.target;
+  btn.disabled = true; btn.textContent = 'Generating...';
+  api('POST', '/api/perturbations/generate', { session_id: sessionId, perturbation_type: pType }).then(function() {
+    loadPerturbations();
+  }).catch(function() { btn.disabled = false; btn.textContent = 'Generate'; });
+}
+
+function reviewPerturbation(sessionId, pType, action) {
+  api('POST', '/api/perturbations/review', { session_id: sessionId, perturbation_type: pType, action: action }).then(function() {
+    loadPerturbations();
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/* STEP 5: Build Kit                                                    */
+/* ══════════════════════════════════════════════════════════════════════ */
+function loadKitStatus() {
+  api('GET', '/api/kits/status').then(function(data) {
+    var sum = document.getElementById('kit-summary');
+    sum.innerHTML =
+      '<div class="summary-card"><div class="value">' + (data.original_traces || 0) + '</div><div class="label">Original traces</div></div>' +
+      '<div class="summary-card"><div class="value">' + (data.perturbed_traces || 0) + '</div><div class="label">Perturbed traces</div></div>' +
+      '<div class="summary-card"><div class="value">' + (data.total_traces || 0) + '</div><div class="label">Total traces</div></div>' +
+      '<div class="summary-card"><div class="value">' + (data.perturbation_types || 0) + '</div><div class="label">Perturbation types</div></div>';
+
+    // Show existing kits if any
+    if (data.kits && data.kits.length) {
+      renderKitList(data.kits);
+    }
+  });
+}
+
+function buildKits() {
+  var btn = document.getElementById('btn-build-kits');
+  btn.disabled = true; btn.textContent = 'Building...';
+  var count = parseInt(document.getElementById('kit-annotator-count').value) || 5;
+  api('POST', '/api/kits/build', { annotators: count }).then(function(data) {
+    btn.disabled = false; btn.textContent = 'Build Kits';
+    if (data.status === 'ok') {
+      document.getElementById('kit-status').innerHTML = '<div class="alert alert-success">Built ' + (data.kits || []).length + ' kits.</div>';
+      renderKitList(data.kits || []);
+    } else {
+      document.getElementById('kit-status').innerHTML = '<div class="alert alert-warning">' + esc(data.error || 'Build failed') + '</div>';
+    }
+  }).catch(function(e) {
+    btn.disabled = false; btn.textContent = 'Build Kits';
+    document.getElementById('kit-status').innerHTML = '<div class="alert alert-warning">' + esc(e.message) + '</div>';
+  });
+}
+
+function renderKitList(kits) {
+  var el = document.getElementById('kit-downloads');
+  el.innerHTML = '';
+  kits.forEach(function(k) {
+    var li = document.createElement('li');
+    li.innerHTML = '<a href="/api/kits/' + encodeURIComponent(k.name) + '.zip" download>' + esc(k.name) + '.zip</a>' +
+      '<span style="font-size:0.75rem; color:var(--muted)">' + (k.traces || '?') + ' traces</span>';
+    el.appendChild(li);
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════ */
+/* Trace rendering (block-aware parser from annotation kit)             */
+/* ══════════════════════════════════════════════════════════════════════ */
+function esc(text) {
+  var d = document.createElement('div'); d.textContent = text; return d.innerHTML;
+}
+
+var BLOCK_STARTERS = [
+  { re: /^User: /, type: 'user', label: 'User' },
+  { re: /^Assistant: /, type: 'assistant', label: 'Assistant' },
+  { re: /^System prompt /, type: 'system', label: 'System prompt' },
+  { re: /^Tools offered to /, type: 'menu', label: 'Tools offered' },
+  { re: /^Model .* called /, type: 'tool-call', label: 'Tool call' },
+  { re: /^Tool \S.* \(/, type: 'tool-call', label: 'Tool call' },
+  { re: /^Tool result/, type: 'tool-result', label: 'Tool result' },
+  { re: /^Model /, type: 'model', label: 'Model' },
+  { re: /^Handoff to /, type: 'handoff', label: 'Handoff' },
+  { re: /^\S+ returned \(/, type: 'handoff', label: 'Return' },
+  { re: /^\[error[ :]/, type: 'error', label: 'Error' },
+  { re: /^\[target error/, type: 'error', label: 'Error' },
+  { re: /^\[warning[ :]/, type: 'error', label: 'Warning' }
+];
+
+function classifyStart(line) {
+  for (var i = 0; i < BLOCK_STARTERS.length; i++) if (BLOCK_STARTERS[i].re.test(line)) return BLOCK_STARTERS[i];
+  return null;
+}
+function isMenuItemLine(line) { return /^  - \S+/.test(line); }
+
+function collapseLong(escaped, maxLen) {
+  if (escaped.length <= maxLen) return escaped;
+  var cut = escaped.lastIndexOf(' ', maxLen);
+  var breakAt = cut > maxLen * 0.5 ? cut : maxLen;
+  return escaped.substring(0, breakAt) + '<details><summary> &#9656; expand</summary><span class="collapsed-content">' + escaped.substring(breakAt) + '</span></details>';
+}
+
+var COLLAPSED_DEFAULT = { system: 1, handoff: 1, menu: 1, model: 1 };
+
+function parseBlocks(lines) {
+  var blocks = [], current = null;
+  function flush() { if (current) blocks.push(current); current = null; }
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (/^## Turn \d+/.test(line)) { flush(); blocks.push({ type: 'turn-heading', lines: [line] }); continue; }
+    if (current && current.type === 'menu' && isMenuItemLine(line)) { current.lines.push(line); continue; }
+    var starter = classifyStart(line);
+    if (starter) { flush(); current = { type: starter.type, label: starter.label, lines: [line] }; }
+    else if (current) { current.lines.push(line); }
+    else if (line.trim()) { blocks.push({ type: 'default', lines: [line] }); }
+  }
+  flush(); return blocks;
+}
+
+function renderBlock(block, hlName) {
+  if (block.type === 'turn-heading') return '<span class="turn-heading">' + esc(block.lines[0]) + '</span>';
+  var text = block.lines.map(function(l) { return esc(l); }).join('\n');
+  var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
+  var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
+  var hl = hlName && isTC && block.lines[0].indexOf(' called ' + hlName + ':') >= 0;
+  var coll = COLLAPSED_DEFAULT[block.type] && !hl ? ' collapsed' : '';
+  return '<div class="obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '') + coll + '">'
+    + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\'collapsed\')">' + esc(block.label || '') + '</span>'
+    + '<div class="obs-block-content">' + content + '</div></div>';
+}
+
+function renderTraceText(text, hlName) {
+  if (!text) return '';
+  var lines = text.split('\n'), turnGroups = [], cur = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (/^## Turn \d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
+    else { cur.push(lines[i]); }
+  }
+  if (cur.length) turnGroups.push(cur);
+  var html = '';
+  for (var g = 0; g < turnGroups.length; g++) {
+    var tl = turnGroups[g], isHeaded = /^## Turn \d+/.test(tl[0]);
+    var blocks = parseBlocks(tl);
+    var cardHtml = blocks.map(function(b) { return renderBlock(b, hlName); }).join('');
+    if (hlName) {
+      for (var j = 0; j < blocks.length - 1; j++) {
+        if (blocks[j].type === 'tool-call' && blocks[j].lines[0].indexOf(' called ' + hlName + ':') >= 0 && blocks[j + 1].type === 'tool-result') {
+          cardHtml = cardHtml.replace('obs-block obs-block-tool-result">', 'obs-block obs-block-tool-result highlight-obs">');
+          break;
+        }
+      }
+    }
+    html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
+  }
+  return html;
+}
+
+function toggleAllBlocks(expand) {
+  document.querySelectorAll('.trace-render .obs-block').forEach(function(el) {
+    if (expand) el.classList.remove('collapsed'); else el.classList.add('collapsed');
+  });
+}
+
+/* ── Keyboard navigation for sanity check ── */
+document.addEventListener('keydown', function(e) {
+  // Only active on step 3
+  var panel = document.getElementById('step-3');
+  if (!panel.classList.contains('active')) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  switch (e.key.toLowerCase()) {
+    case 'c': sanityLabel('CORRECT'); e.preventDefault(); break;
+    case 'i': sanityLabel('INCORRECT'); e.preventDefault(); break;
+    case 's': sanityLabel('SKIPPED'); e.preventDefault(); break;
+    case 'arrowleft':
+      if (STATE.sanityIdx > 0) showSanityObs(STATE.sanityIdx - 1);
+      e.preventDefault(); break;
+    case 'arrowright':
+      if (STATE.sanityIdx < STATE.sanityObs.length - 1) showSanityObs(STATE.sanityIdx + 1);
+      e.preventDefault(); break;
+  }
+});
+
+/* ── Init ── */
+api('GET', '/api/state').then(function(st) {
+  loadGraders().then(function() {
+    if (st.grader) {
+      // Auto-select the saved grader
+      var cards = document.querySelectorAll('.grader-card');
+      cards.forEach(function(c) {
+        if (c.dataset.name === st.grader) {
+          c.click();
+          // Also unlock tabs based on saved state
+          enableTab(2); markTabDone(1);
+          document.getElementById('selected-grader-label').textContent = st.grader;
+          if (st.sanity_annotations > 0) { enableTab(3); markTabDone(2); }
+          if (st.sanity_annotations > 0) { enableTab(4); markTabDone(3); }
+          if (st.drafts_count > 0) { enableTab(5); markTabDone(4); }
+        }
+      });
+    }
+  });
+}).catch(function() { loadGraders(); });
+</script>
+</body></html>

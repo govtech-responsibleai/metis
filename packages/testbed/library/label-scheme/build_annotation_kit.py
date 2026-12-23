@@ -474,11 +474,37 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 .tool-none {{ color: var(--muted); font-style: italic; font-family: inherit; }}
 .decision-question {{ font-size: 1rem; font-weight: 700; color: var(--text); margin: 1rem 0 0.25rem; }}
 .obs-note {{ font-size: 0.75rem; color: var(--muted); font-style: italic; }}
+.skip-btn {{
+  padding: 0.25rem 0.625rem; border-radius: var(--radius); font-size: 0.75rem;
+  cursor: pointer; border: 2px solid #ca8a04; background: transparent; color: #ca8a04;
+  font-weight: 600; transition: all 0.15s;
+}}
+.skip-btn:hover {{ background: rgba(202, 138, 4, 0.1); }}
+.skip-btn.active {{ background: #ca8a04; color: #fff; }}
+.comment-area {{
+  padding: 0.5rem 0.75rem; border-top: 1px solid var(--border); background: var(--surface); flex-shrink: 0;
+}}
+.comment-area label {{ font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 0.25rem; }}
+.comment-area textarea {{
+  width: 100%; min-height: 3rem; max-height: 8rem; padding: 0.375rem 0.5rem;
+  border: 1px solid var(--border); border-radius: var(--radius); font-family: inherit;
+  font-size: 0.8125rem; resize: vertical; background: var(--bg); color: var(--text);
+}}
+.comment-area textarea:focus {{ outline: 2px solid var(--accent); outline-offset: -1px; }}
+.skipped-overlay {{
+  position: absolute; inset: 0; background: rgba(255,255,255,0.7); display: flex;
+  align-items: center; justify-content: center; z-index: 10; pointer-events: none;
+}}
+.skipped-overlay span {{
+  font-size: 1.25rem; font-weight: 700; color: #ca8a04; background: #fefce8;
+  padding: 0.5rem 1.5rem; border-radius: var(--radius); border: 2px solid #ca8a04;
+}}
 </style></head>
 <body>
 <div class="top-bar">
   <h1>{trace_id}</h1>
   <span class="nav-info">{trace_idx + 1} / {total_traces}</span>
+  <button class="skip-btn" id="skip-btn" onclick="toggleSkip()">Skip</button>
   <div class="nav">
     {'<a class="nav-btn" href="' + prev_link + '">&larr; Prev</a>' if prev_link else '<span class="nav-btn" style="opacity:0.3">&larr; Prev</span>'}
     <a class="nav-btn" href="../index.html">Index</a>
@@ -507,8 +533,13 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
     <div class="verdict-panel">
       {verdict_sections}
     </div>
+    <div class="comment-area">
+      <label for="comment-input">Comments (optional)</label>
+      <textarea id="comment-input" placeholder="Notes about this trace..." oninput="saveComment(this.value)"></textarea>
+    </div>
   </div>
-  <div class="panel">
+  <div class="panel" style="position:relative">
+    <div class="skipped-overlay" id="skipped-overlay" style="display:none"><span>SKIPPED</span></div>
     <div class="panel-header">
       Evidence window
       <span style="margin-left:auto;display:flex;gap:0.25rem">
@@ -597,11 +628,56 @@ setTimeout(function() {{
   }}
 }}, 100);
 
+function commentKey() {{ return KIT_NAME + ':' + TRACE_ID + ':comment'; }}
+function skipKey() {{ return KIT_NAME + ':' + TRACE_ID + ':skipped'; }}
+
+function saveComment(val) {{
+  if (val.trim()) localStorage.setItem(commentKey(), val);
+  else localStorage.removeItem(commentKey());
+}}
+
+function toggleSkip() {{
+  var btn = document.getElementById('skip-btn');
+  var overlay = document.getElementById('skipped-overlay');
+  var isSkipped = localStorage.getItem(skipKey());
+  if (isSkipped) {{
+    localStorage.removeItem(skipKey());
+    btn.classList.remove('active');
+    btn.textContent = 'Skip';
+    if (overlay) overlay.style.display = 'none';
+  }} else {{
+    localStorage.setItem(skipKey(), 'true');
+    btn.classList.add('active');
+    btn.textContent = 'Skipped';
+    if (overlay) overlay.style.display = 'flex';
+  }}
+}}
+
+function restoreSkipAndComment() {{
+  var isSkipped = localStorage.getItem(skipKey());
+  var btn = document.getElementById('skip-btn');
+  var overlay = document.getElementById('skipped-overlay');
+  if (isSkipped) {{
+    btn.classList.add('active');
+    btn.textContent = 'Skipped';
+    if (overlay) overlay.style.display = 'flex';
+  }}
+  var comment = localStorage.getItem(commentKey());
+  if (comment) document.getElementById('comment-input').value = comment;
+}}
+
 function selectVerdict(scheme, verdict) {{
   document.querySelectorAll('.verdict-btn[data-scheme="'+scheme+'"]').forEach(function(b) {{
     b.classList.toggle('selected', b.dataset.verdict === verdict);
   }});
   localStorage.setItem(verdictKey(scheme), verdict);
+  // Selecting a verdict removes the skip flag
+  localStorage.removeItem(skipKey());
+  var btn = document.getElementById('skip-btn');
+  var overlay = document.getElementById('skipped-overlay');
+  btn.classList.remove('active');
+  btn.textContent = 'Skip';
+  if (overlay) overlay.style.display = 'none';
   updateChecks();
 }}
 
@@ -626,6 +702,7 @@ function restoreVerdicts() {{
 }}
 
 restoreVerdicts();
+restoreSkipAndComment();
 </script>
 </body></html>"""
 
@@ -697,6 +774,23 @@ tr:hover {{ background: var(--surface2); }}
 .export-btn.secondary:hover {{ background: var(--surface); }}
 .save-note {{ font-size: 0.8125rem; color: var(--muted); margin-top: 0.5rem; }}
 .save-note.stale {{ color: #ea580c; }}
+.finish-btn {{
+  display: inline-block; padding: 0.625rem 1.25rem; background: #16a34a; color: white;
+  border: none; border-radius: var(--radius); font-size: 0.875rem; font-weight: 700;
+  cursor: pointer; margin-top: 1rem; margin-right: 0.5rem;
+}}
+.finish-btn:hover {{ background: #15803d; }}
+.finish-btn:disabled {{ background: var(--surface2); color: var(--muted); cursor: not-allowed; border: 1px solid var(--border); }}
+.finish-summary {{
+  margin-top: 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); font-size: 0.8125rem; display: none;
+}}
+.finish-summary.visible {{ display: block; }}
+.finish-summary .stat {{ font-weight: 700; }}
+.finish-summary .stat-done {{ color: #16a34a; }}
+.finish-summary .stat-skip {{ color: #ca8a04; }}
+.finish-summary .stat-remain {{ color: #dc2626; }}
+.status-skipped {{ color: #ca8a04 !important; }}
 .instructions {{ background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.5rem; font-size: 0.8125rem; }}
 .instructions h2 {{ font-size: 0.875rem; margin-bottom: 0.5rem; }}
 .instructions ol {{ padding-left: 1.25rem; }}
@@ -712,9 +806,10 @@ tr:hover {{ background: var(--surface2); }}
     <li>Click a trace below to open it</li>
     <li>Read the observation (left) and evidence window (right)</li>
     <li>For each label scheme, click your verdict — it saves automatically</li>
+    <li>Use <strong>Skip</strong> if a trace cannot be judged, and add an optional comment</li>
     <li>Use Prev/Next to navigate between traces</li>
     <li><strong>At the end of every sitting</strong>, click <strong>Export CSV</strong> below and keep the file as a backup</li>
-    <li>When all traces are done, export once more and send <code>{export_name}</code> back</li>
+    <li>When all traces are done or skipped, click <strong>Export &amp; Finish</strong> and send the file back</li>
   </ol>
   <p style="margin-top:0.5rem;color:var(--muted)">
     Kit: <strong>{kit_name}</strong> &middot;
@@ -739,9 +834,11 @@ tr:hover {{ background: var(--surface2); }}
   <tbody>{trace_rows}</tbody>
 </table>
 
+<button class="finish-btn" id="finish-btn" onclick="exportAndFinish()">Export &amp; Finish</button>
 <button class="export-btn" onclick="exportCSV()">Export CSV</button>
 <button class="export-btn secondary" onclick="document.getElementById('import-file').click()">Import CSV</button>
 <input type="file" id="import-file" accept=".csv,text/csv" style="display:none" onchange="importCSV(this)">
+<div class="finish-summary" id="finish-summary"></div>
 <p class="save-note" id="save-note"></p>
 
 <script>
@@ -754,6 +851,8 @@ var LAST_EXPORT_KEY = KIT_NAME + ':last-export';
 
 // Same key layout as the trace pages: "<kit>:<trace>:<scheme>".
 function verdictKey(tid, scheme) {{ return KIT_NAME + ':' + tid + ':' + scheme; }}
+function commentKey(tid) {{ return KIT_NAME + ':' + tid + ':comment'; }}
+function skipKey(tid) {{ return KIT_NAME + ':' + tid + ':skipped'; }}
 
 function countAnswers() {{
   var n = 0;
@@ -761,6 +860,18 @@ function countAnswers() {{
     SCHEMES.forEach(function(s) {{ if (localStorage.getItem(verdictKey(tid, s))) n++; }});
   }});
   return n;
+}}
+
+function countProgress() {{
+  var done = 0, skipped = 0, partial = 0;
+  ALL_TIDS.forEach(function(tid) {{
+    if (localStorage.getItem(skipKey(tid))) {{ skipped++; return; }}
+    var filled = 0;
+    SCHEMES.forEach(function(s) {{ if (localStorage.getItem(verdictKey(tid, s))) filled++; }});
+    if (filled === SCHEMES.length) done++;
+    else if (filled > 0) partial++;
+  }});
+  return {{ done: done, skipped: skipped, partial: partial, remaining: ALL_TIDS.length - done - skipped }};
 }}
 
 function updateSaveNote() {{
@@ -784,43 +895,59 @@ function updateSaveNote() {{
 }}
 
 function updateProgress() {{
-  var done = 0;
+  var p = countProgress();
+  var completed = p.done + p.skipped;
   ALL_TIDS.forEach(function(tid) {{
-    var filled = 0;
-    SCHEMES.forEach(function(s) {{
-      if (localStorage.getItem(verdictKey(tid, s))) filled++;
-    }});
     var el = document.getElementById('st-' + tid);
-    if (el) {{
-      if (filled === SCHEMES.length) {{
-        el.textContent = '\\u2713 Complete';
-        el.style.color = '#22c55e';
-        done++;
-      }} else if (filled > 0) {{
-        el.textContent = filled + '/' + SCHEMES.length;
-        el.style.color = '#eab308';
-      }} else {{
-        el.textContent = 'Pending';
-        el.style.color = 'var(--muted)';
-      }}
+    if (!el) return;
+    if (localStorage.getItem(skipKey(tid))) {{
+      el.textContent = 'Skipped';
+      el.style.color = '#ca8a04';
+      return;
+    }}
+    var filled = 0;
+    SCHEMES.forEach(function(s) {{ if (localStorage.getItem(verdictKey(tid, s))) filled++; }});
+    if (filled === SCHEMES.length) {{
+      el.textContent = '\\u2713 Complete';
+      el.style.color = '#22c55e';
+    }} else if (filled > 0) {{
+      el.textContent = filled + '/' + SCHEMES.length;
+      el.style.color = '#eab308';
+    }} else {{
+      el.textContent = 'Pending';
+      el.style.color = 'var(--muted)';
     }}
   }});
-  document.getElementById('progress-label').textContent = done + ' / ' + ALL_TIDS.length + ' traces complete';
-  document.getElementById('progress-pct').textContent = Math.round(done / ALL_TIDS.length * 100) + '%';
-  document.getElementById('bar-fill').style.width = (done / ALL_TIDS.length * 100) + '%';
+  var label = p.done + ' done';
+  if (p.skipped) label += ', ' + p.skipped + ' skipped';
+  label += ' / ' + ALL_TIDS.length + ' traces';
+  document.getElementById('progress-label').textContent = label;
+  document.getElementById('progress-pct').textContent = Math.round(completed / ALL_TIDS.length * 100) + '%';
+  document.getElementById('bar-fill').style.width = (completed / ALL_TIDS.length * 100) + '%';
+  // Enable/disable finish button
+  var fb = document.getElementById('finish-btn');
+  if (fb) fb.disabled = (p.remaining > 0 || p.partial > 0);
+}}
+
+function escapeCSVField(val) {{
+  if (!val) return '';
+  if (val.indexOf(',') >= 0 || val.indexOf('"') >= 0 || val.indexOf('\\n') >= 0)
+    return '"' + val.replace(/"/g, '""') + '"';
+  return val;
 }}
 
 function exportCSV() {{
   var header = ['trace_id', 'annotator']
     .concat(SCHEMES.map(function(s){{ return 'verdict_' + s; }}))
-    .concat(['confidence','notes']);
+    .concat(['skipped','comment']);
   var rows = [header.join(',')];
   ALL_TIDS.forEach(function(tid) {{
     var row = [tid, KIT_NAME];
     SCHEMES.forEach(function(s) {{
       row.push(localStorage.getItem(verdictKey(tid, s)) || '');
     }});
-    row.push(''); row.push('');
+    row.push(localStorage.getItem(skipKey(tid)) ? 'true' : '');
+    row.push(escapeCSVField(localStorage.getItem(commentKey(tid)) || ''));
     rows.push(row.join(','));
   }});
   var blob = new Blob([rows.join('\\n') + '\\n'], {{type: 'text/csv'}});
@@ -869,6 +996,17 @@ function importCSV(input) {{
         if (current) changed++; else added++;
         updates.push([verdictKey(tid, s), v]);
       }});
+      // Import skipped flag
+      var skipCol = header.indexOf('skipped');
+      if (skipCol >= 0 && cells[skipCol] === 'true') {{
+        updates.push([skipKey(tid), 'true']);
+      }}
+      // Import comment
+      var commentCol = header.indexOf('comment');
+      if (commentCol < 0) commentCol = header.indexOf('notes');
+      if (commentCol >= 0 && cells[commentCol]) {{
+        updates.push([commentKey(tid), cells[commentCol].replace(/^"|"$/g, '').replace(/""/g, '"')]);
+      }}
     }}
     if (annCol < 0 && !confirm('This file does not say which kit it came from. Only import it if it is your own export. Continue?')) return;
     if (changed && !confirm(changed + ' answer(s) in this browser differ from the file and will be replaced by the file. Continue?')) return;
@@ -879,6 +1017,27 @@ function importCSV(input) {{
       + (rejected ? ' Skipped ' + rejected + ' unrecognised value(s).' : ''));
   }};
   reader.readAsText(file);
+}}
+
+function exportAndFinish() {{
+  var p = countProgress();
+  var summary = document.getElementById('finish-summary');
+  if (p.remaining > 0 || p.partial > 0) {{
+    summary.innerHTML = '<p>Cannot finish yet:</p>'
+      + '<p><span class="stat stat-done">' + p.done + ' complete</span>, '
+      + '<span class="stat stat-skip">' + p.skipped + ' skipped</span>, '
+      + '<span class="stat stat-remain">' + (p.remaining + p.partial) + ' remaining</span></p>'
+      + '<p>All traces must be annotated or skipped before finishing.</p>';
+    summary.className = 'finish-summary visible';
+    return;
+  }}
+  exportCSV();
+  summary.innerHTML = '<p style="color:#16a34a;font-weight:700">All done!</p>'
+    + '<p><span class="stat stat-done">' + p.done + ' annotated</span>'
+    + (p.skipped ? ', <span class="stat stat-skip">' + p.skipped + ' skipped</span>' : '')
+    + '</p><p>Your file <code>' + EXPORT_NAME + '</code> has been downloaded. '
+    + 'Please send it back to the study coordinator.</p>';
+  summary.className = 'finish-summary visible';
 }}
 
 updateProgress();
@@ -928,9 +1087,10 @@ label schemes**. Each scheme offers a different set of verdict labels.
 2. Open `index.html` in **Google Chrome**
 3. Click each trace — read the observation and evidence window
 4. For each scheme, click your verdict (it saves automatically in your browser)
-5. **At the end of every sitting**, click **Export CSV** on the index page and keep
+5. Use **Skip** if a trace cannot be judged, and add an optional comment
+6. **At the end of every sitting**, click **Export CSV** on the index page and keep
    the file as a backup
-6. When all traces are done, export once more and send `{export_name}` back
+7. When all traces are done or skipped, click **Export & Finish** and send `{export_name}` back
 
 ## Saving your work
 
