@@ -13,7 +13,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from itertools import zip_longest
 from pathlib import Path
-from typing import Annotated, TypeVar
+from typing import TYPE_CHECKING, Annotated, TypeVar
 
 import typer
 import yaml
@@ -36,6 +36,9 @@ from metis.testbed.wizard.calculation import TESTBED_ROOT, FolderScores
 from metis.testbed.wizard.contracts import SimilarityThreshold
 from metis.testbed.wizard.embeddings import text_hash
 from metis.testbed.wizard.profile_match import PROFILE_LEVELS
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 ANNOTATIONS = TESTBED_ROOT / "wizard/annotations"
 QUEUE_NAME = "similarity-pairs"
@@ -71,6 +74,8 @@ class Pairing(PairingMetadata):
 class LabelledPairing(BaseModel):
     """One pairing with the answer that its annotators agree on."""
 
+    item_id: str
+    run: str
     level: str
     similarity: float
     same_item: bool
@@ -253,6 +258,8 @@ def labelled_pairings(
         metadata = PairingMetadata.model_validate(item.metadata)
         labelled.append(
             LabelledPairing(
+                item_id=item.id,
+                run=metadata.run,
                 level=metadata.level,
                 similarity=metadata.similarity,
                 same_item=next(iter(given)),
@@ -277,25 +284,33 @@ def matching_errors(
     )
 
 
-def propose_threshold(labelled: list[LabelledPairing]) -> float:
-    """Return the threshold with the fewest matching errors on the labels.
+def best_cutoff(scored: Sequence[tuple[float, bool]]) -> float:
+    """Return the cut-off with the fewest errors on scores with their labels.
 
-    The candidates are the similarities of the labelled pairings, and 1.0. When
-    two candidates have the same number of errors, the higher one is returned,
-    because a false match makes a generated Specification look better than it is.
+    Each entry is a score and whether the person said that it is the same item.
+    A score at or above the cut-off decides a match. The candidates are the
+    scores and 1.0. When two candidates have the same number of errors, the
+    higher one is returned, because a false match makes a generated
+    Specification look better than it is.
     """
-    if len({pairing.same_item for pairing in labelled}) < 2:
+    if len({same_item for _, same_item in scored}) < 2:
         raise ValueError(
             "The labels need at least one pairing that is the same item and one "
             "that is not."
         )
 
-    def errors(threshold: float) -> int:
-        counted = matching_errors(labelled, threshold)
-        return counted.false_matches + counted.missed_matches
+    def errors(cutoff: float) -> int:
+        return sum((score >= cutoff) != same_item for score, same_item in scored)
 
-    candidates = sorted({pairing.similarity for pairing in labelled} | {1.0})
+    candidates = sorted({score for score, _ in scored} | {1.0})
     return min(reversed(candidates), key=errors)
+
+
+def best_threshold(labelled: list[LabelledPairing]) -> float:
+    """Return the similarity threshold with the fewest matching errors on the labels."""
+    return best_cutoff(
+        [(pairing.similarity, pairing.same_item) for pairing in labelled]
+    )
 
 
 def threshold_path(queue_path: Path) -> Path:
@@ -384,22 +399,22 @@ def threshold_command(
     value: Annotated[
         float | None,
         typer.Option(
-            min=0.0, max=1.0, help="Threshold to use in place of the proposal."
+            min=0.0, max=1.0, help="Threshold to use in place of the best threshold."
         ),
     ] = None,
     confirm: Annotated[
         bool, typer.Option("--confirm", help="Save the threshold for later runs.")
     ] = False,
 ) -> None:
-    """Propose the similarity threshold from the labels, and save it when confirmed."""
+    """Show the best similarity threshold for the labels, and save it when confirmed."""
     queue_path = annotations / f"{QUEUE_NAME}{QUEUE_SUFFIX}"
     try:
         queue = read_queue(queue_path)
         labelled, disagreed = labelled_pairings(
             queue, read_labels(labels_path(queue_path))
         )
-        proposed = propose_threshold(labelled)
-        chosen = proposed if value is None else value
+        best = best_threshold(labelled)
+        chosen = best if value is None else value
         record = confirmed_threshold(queue_path, chosen, now=datetime.now(UTC))
     except (OSError, ValueError) as exc:
         console.print(f"[red]Cannot set the similarity threshold:[/red] {exc}")
@@ -408,7 +423,7 @@ def threshold_command(
         f"{len(labelled)} of {len(queue.items)} pairings have a label that every "
         f"annotator agrees on. Annotators disagree on {disagreed}."
     )
-    console.print(f"Proposed threshold: {proposed:.3f}")
+    console.print(f"Best threshold: {best:.3f}")
     table = Table(title=f"Matching errors at the threshold {chosen:.3f}")
     table.add_column("Level")
     for heading in ("Labelled", "False matches", "Missed matches", "Error rate"):
@@ -450,11 +465,12 @@ __all__ = [
     "MatchingErrors",
     "Pairing",
     "PairingMetadata",
+    "best_cutoff",
+    "best_threshold",
     "build_queue",
     "confirmed_threshold",
     "labelled_pairings",
     "matching_errors",
-    "propose_threshold",
     "queue_command",
     "read_pairings",
     "read_threshold",

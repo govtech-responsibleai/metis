@@ -222,7 +222,7 @@ def render_scores(result: FolderScores) -> str:
         lines += [
             f"Reference: `{result.reference}`",
             "",
-            "Reference items paired and Generated items paired count every pairing of the scorer, with no similarity threshold. Profile recall and Profile precision are in the run report.",
+            "Reference items paired and Generated items paired are the share of reference items and the share of generated items that the scorer gave a partner, before any match decision. Profile recall and Profile precision are in the run report.",
             "",
             "| Metric | Similarity | Reference items paired | Generated items paired |",
             "|---|---:|---:|---:|",

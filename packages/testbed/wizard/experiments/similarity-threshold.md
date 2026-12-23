@@ -54,7 +54,7 @@ same item?", and the instruction was to decide from the text only, with the pare
 
 ## Results
 
-The results are not in this record. The answers of the person, the proposed threshold, and
+The results are not in this record. The answers of the person, the best threshold, and
 its error rate are held with the labels until the benchmark of the matching methods is
 complete. A result that is published before that benchmark could be read as the final one.
 
@@ -64,7 +64,7 @@ To see the current numbers, put the two files of the queue into `annotations/` a
 ## Limits
 
 - One person labelled the pairings, so the agreement between annotators is not measured.
-- An error rate is counted on the labels that the threshold is proposed from. The rate on new
+- An error rate is counted on the labels that set the best threshold. The rate on new
   pairings can be higher.
 - The pairings come from four cases, and `enterprise-ai-assistant` supplies 90 of the 158.
 - Each interview model has one run, and the runs use one embedding model.

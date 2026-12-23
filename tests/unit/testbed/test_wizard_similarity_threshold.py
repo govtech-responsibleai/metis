@@ -43,10 +43,11 @@ from metis.testbed.wizard.similarity_threshold import (
     LabelledPairing,
     MatchingErrors,
     Pairing,
+    best_cutoff,
+    best_threshold,
     build_queue,
     labelled_pairings,
     matching_errors,
-    propose_threshold,
     read_threshold,
     sample_pairings,
 )
@@ -261,8 +262,14 @@ def _pairing(level: str, case: str, number: int, similarity: float) -> Pairing:
 
 def _labelled(*pairings: tuple[float, bool]) -> list[LabelledPairing]:
     return [
-        LabelledPairing(level="features", similarity=similarity, same_item=same_item)
-        for similarity, same_item in pairings
+        LabelledPairing(
+            item_id=f"item-{number}",
+            run="v1.run",
+            level="features",
+            similarity=similarity,
+            same_item=same_item,
+        )
+        for number, (similarity, same_item) in enumerate(pairings)
     ]
 
 
@@ -403,12 +410,12 @@ def test_an_existing_queue_is_not_replaced(tmp_path: Path) -> None:
     assert queue_path.read_text() == first
 
 
-def test_the_proposed_threshold_has_the_fewest_matching_errors() -> None:
+def test_the_best_threshold_has_the_fewest_matching_errors() -> None:
     labelled = _labelled(
         (0.2, False), (0.4, False), (0.5, True), (0.6, False), (0.7, True), (0.9, True)
     )
 
-    threshold = propose_threshold(labelled)
+    threshold = best_threshold(labelled)
 
     assert threshold == 0.7
     assert matching_errors(labelled, threshold) == MatchingErrors(
@@ -420,15 +427,17 @@ def test_the_proposed_threshold_has_the_fewest_matching_errors() -> None:
     )
 
 
-def test_the_higher_threshold_is_proposed_when_two_have_the_same_errors() -> None:
-    labelled = _labelled((0.3, False), (0.5, True), (0.6, False), (0.8, True))
-
-    assert propose_threshold(labelled) == 0.8
+def test_the_best_cutoff_is_the_higher_one_when_two_have_the_same_errors() -> None:
+    assert best_cutoff([(0.3, False), (0.5, True), (0.6, False), (0.8, True)]) == 0.8
 
 
-def test_no_threshold_is_proposed_when_every_label_has_the_same_answer() -> None:
+def test_the_best_cutoff_can_be_one_when_no_score_separates_the_labels() -> None:
+    assert best_cutoff([(0.4, False), (0.9, False), (0.6, True)]) == 1.0
+
+
+def test_no_cutoff_is_found_when_every_label_has_the_same_answer() -> None:
     with pytest.raises(ValueError, match="at least one pairing"):
-        propose_threshold(_labelled((0.3, True), (0.8, True)))
+        best_cutoff([(0.3, True), (0.8, True)])
 
 
 def test_only_a_pairing_whose_annotators_agree_counts_as_labelled(
@@ -455,7 +464,9 @@ def test_only_a_pairing_whose_annotators_agree_counts_as_labelled(
         read_queue(queue_path), read_labels(labels_path(queue_path))
     )
 
-    assert [(item.level, item.same_item) for item in labelled] == [("features", True)]
+    assert [
+        (item.item_id, item.run, item.level, item.same_item) for item in labelled
+    ] == [(by_level["features"], "v1.20261201T000000Z", "features", True)]
     assert disagreed == 1
 
 
@@ -481,10 +492,10 @@ def test_a_threshold_is_saved_only_when_a_person_confirms_it(tmp_path: Path) -> 
     threshold_path = tmp_path / "similarity-pairs.threshold.json"
     command = ["check", "matcher", "threshold", "--annotations", str(tmp_path)]
 
-    proposed = CliRunner().invoke(app, command)
+    shown = CliRunner().invoke(app, command)
 
-    assert proposed.exit_code == 0, proposed.output
-    assert "Proposed threshold: 0.600" in proposed.output
+    assert shown.exit_code == 0, shown.output
+    assert "Best threshold: 0.600" in shown.output
     assert read_threshold(threshold_path) is None
 
     confirmed = CliRunner().invoke(app, [*command, "--value", "0.7", "--confirm"])
