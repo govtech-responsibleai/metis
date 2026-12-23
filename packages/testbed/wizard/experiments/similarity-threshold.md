@@ -54,9 +54,9 @@ same item?", and the instruction was to decide from the text only, with the pare
 
 ## Results
 
-The results are not in this record. The answers of the person, the best threshold, and
-its error rate are held with the labels until the benchmark of the matching methods is
-complete. A result that is published before that benchmark could be read as the final one.
+The results are not in this record. [The matching benchmark](matching-method.md) compares the
+best threshold with the other matching methods, on labels that the fit of each cut-off did not
+use. Its results stay with the labels.
 
 To see the current numbers, put the two files of the queue into `annotations/` and run
 `uv run metis-testbed check matcher threshold`. The command saves nothing.
@@ -71,9 +71,8 @@ To see the current numbers, put the two files of the queue into `annotations/` a
 
 ## Next step
 
-A benchmark compares the similarity threshold with other matching methods on these labels, for
-example another embedding model, a decision model, and an LLM judge. The decision on the
-threshold waits for that result.
+[The matching benchmark](matching-method.md) compares the best threshold with decision models
+and LLM judges on these labels. The matching method is selected from its result.
 
 ## Data
 
