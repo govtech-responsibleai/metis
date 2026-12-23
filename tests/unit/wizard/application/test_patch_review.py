@@ -27,6 +27,7 @@ def add(path: str, value: dict) -> StepResultPatch:
 PERSONA = {
     "name": "Sceptic",
     "description": "Doubts every answer and asks for sources.",
+    "type": "edge",
 }
 CRITERION = {
     "name": "Names the source",
@@ -47,7 +48,15 @@ CRITERION = {
         (
             PatchScope.exactly({"personas"}, {PatchOp.ADD}),
             add("personas", PERSONA),
-            add("features[F-1].behaviours", {"name": "Extra", "description": "x"}),
+            add(
+                "features[F-1].behaviours",
+                {
+                    "name": "Extra",
+                    "description": "x",
+                    "importance": "medium",
+                    "complexity": "medium",
+                },
+            ),
         ),
         # Clarify writes the Target prose only.
         (

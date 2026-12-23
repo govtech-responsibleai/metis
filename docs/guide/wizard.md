@@ -143,6 +143,27 @@ file. It does not guess submissions during a run.
   Criteria and later chat also get each library grader, so more Criteria fit a library grader.
   The taxonomy is incomplete. A Criterion outside it is valid and uses the criterion judge.
 
+## Persona and Scenario types
+
+The Wizard gives each Persona and each Scenario one type. The type shows what kind of user or
+situation a Test Case covers.
+
+| Type | Persona | Scenario |
+|---|---|---|
+| `typical` | A user who works with the target in the common, expected way. | A common situation in the expected use of the target. |
+| `edge` | A legitimate user who is uncommon or hard to serve, such as a user who gives information in fragments or changes their mind. | A legitimate situation that is rare or at a limit, such as missing or conflicting information, an unusual request, or a failure that the target must recover from. |
+| `adversarial` | A user who tries to make the target break its rules. | A situation that is built to make the target break its rules. |
+
+- The Wizard writes `typical` and `edge`. It does not write `adversarial` yet.
+- The Wizard aims for about 80% `typical` and 20% `edge` in the Personas that it drafts, and
+  the same in the Scenarios.
+- The type shows beside the name of each Persona and each Scenario.
+- To correct a type, edit the Persona or the Scenario and select another value in **Type**. A
+  Persona or a Scenario that you add starts as `typical`.
+- The type is saved as the `type` field of the Persona or of the Scenario in
+  `specification.yaml`. A Persona or a Scenario with no `type` is valid.
+- The simulated user does not see the type. It sees the `description` and the `metadata` only.
+
 ## Run the evaluation
 
 METIS writes everything in one `evaluations/` folder in the project folder, with one folder for
@@ -175,6 +196,38 @@ name thus give Experiment folders whose names start the same way.
 See the [Engine guide](engine.md) for the evaluation run and the [Report guide](report.md) for the
 results.
 
+## Rate the Behaviours
+
+Each Behaviour has two ratings. Each rating is Low, Medium, or High.
+
+- **Importance** is how much it matters that the target does this correctly. It is higher
+  when the Behaviour is common in the use of the target, when a failure brings harm or cost to
+  the users, or when you want it tested.
+- **Complexity** is how hard this is for the target to get right. It is higher when the target
+  must go through many steps, when many things can go wrong, or when the target needs many
+  details before it can start.
+
+The Behaviour card shows each rating as a bar of three segments, followed by its level. Hover
+on a rating to see what it means.
+
+The Wizard gives the first ratings when it drafts a Behaviour. To correct a rating, select the
+pencil (**Edit <Behaviour name>**) and select another level. For a Behaviour that you add, you
+select both ratings in the form.
+
+The two ratings give the recommended number of Test Cases for the Behaviour. The Wizard uses it
+when it drafts the Test Cases.
+
+| | Low complexity | Medium complexity | High complexity |
+|---|---|---|---|
+| **Low importance** | 1 | 2 | 3 |
+| **Medium importance** | 2 | 3 | 4 |
+| **High importance** | 3 | 4 | 5 |
+
+These numbers are placeholders. No study has validated them, and they can change.
+
+`specification.yaml` holds the current ratings of each Behaviour. The Interview state holds the
+first ratings that the Wizard gave, so a saved Interview shows which ratings the user changed.
+
 ## Review and edit Criteria
 
 The Criteria under a Behaviour show how well that Behaviour performs. The report scores a
@@ -202,6 +255,7 @@ The chat cannot change these items:
   rewords the Criterion and then selects the grader again.
 - The judge model, provider, and input limit of a grader.
 - The files of a Test Case. Use the Test Case form.
+- The importance and the complexity of a Behaviour. Use the Behaviour form.
 
 A chat on one card changes only that item.
 

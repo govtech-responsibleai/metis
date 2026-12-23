@@ -921,6 +921,7 @@ export interface components {
              * @default false
              */
             measured: boolean;
+            ratings?: components["schemas"]["BehaviourRatings"] | null;
             /** Criteria */
             criteria?: components["schemas"]["Criterion"][];
         };
@@ -955,8 +956,9 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"] | components["schemas"]["CardLevel"])[];
             /** Columns */
             columns?: components["schemas"]["CardColumn-Input"][];
             /** Options */
@@ -1005,8 +1007,9 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"] | components["schemas"]["CardLevel"])[];
             /** Columns */
             columns?: components["schemas"]["CardColumn-Output"][];
             /** Options */
@@ -1023,6 +1026,14 @@ export interface components {
              * @default false
              */
             inactive: boolean;
+        };
+        /**
+         * BehaviourRatings
+         * @description How much an Expected Behaviour matters, and how hard it is to test well.
+         */
+        BehaviourRatings: {
+            importance: components["schemas"]["Rating"];
+            complexity: components["schemas"]["Rating"];
         };
         /** BlankCause */
         BlankCause: {
@@ -1110,7 +1121,7 @@ export interface components {
             /** Summary */
             summary: string;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"] | components["schemas"]["CardLevel"])[];
         };
         /** CardColumn */
         "CardColumn-Output": {
@@ -1119,7 +1130,7 @@ export interface components {
             /** Summary */
             summary: string;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"] | components["schemas"]["CardLevel"])[];
         };
         /** CardDetails */
         "CardDetails-Input": {
@@ -1140,7 +1151,7 @@ export interface components {
             /** Id */
             id?: string | null;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"] | components["schemas"]["CardLevel"])[];
             /**
              * Expanded
              * @default false
@@ -1166,7 +1177,7 @@ export interface components {
             /** Id */
             id?: string | null;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"] | components["schemas"]["CardLevel"])[];
             /**
              * Expanded
              * @default false
@@ -1190,6 +1201,33 @@ export interface components {
              * @enum {string}
              */
             type: "divider";
+        };
+        /**
+         * CardLevel
+         * @description One value on an ordered scale, such as a rating. `levels` run from the lowest to the highest.
+         */
+        CardLevel: {
+            /** Label */
+            label?: string | null;
+            /**
+             * Muted
+             * @default false
+             */
+            muted: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "level";
+            /** Levels */
+            levels: string[];
+            /** Value */
+            value: string;
+            /**
+             * Help
+             * @default
+             */
+            help: string;
         };
         /** CardNumberField */
         CardNumberField: {
@@ -1235,6 +1273,25 @@ export interface components {
             type: "options";
             /** Options */
             options?: components["schemas"]["Option"][];
+        };
+        /**
+         * CardTag
+         * @description A short value beside the card title, such as the type of a Persona.
+         *
+         *     `tone` names a hue, so a door can tell tags apart without knowing what they mean. A door
+         *     that cannot draw colour shows `label` and `text` only.
+         */
+        CardTag: {
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+            /**
+             * Tone
+             * @default neutral
+             * @enum {string}
+             */
+            tone: "neutral" | "gold" | "periwinkle";
         };
         /** CardText */
         CardText: {
@@ -1911,7 +1968,7 @@ export interface components {
              * @default string
              * @enum {string}
              */
-            input_type: "string" | "integer" | "number" | "boolean" | "pairs";
+            input_type: "string" | "integer" | "number" | "boolean" | "pairs" | "level";
             /**
              * Value
              * @default
@@ -2385,6 +2442,10 @@ export interface components {
             excluded_tasks?: string[];
             /** Issued Ids */
             issued_ids?: string[];
+            /** First Ratings */
+            first_ratings?: {
+                [key: string]: components["schemas"]["BehaviourRatings"];
+            };
             /** Pending */
             pending?: (components["schemas"]["ChatRequest"] | components["schemas"]["ChoiceRequest-Input"] | components["schemas"]["FormRequest"]) | null;
         };
@@ -2420,6 +2481,10 @@ export interface components {
             excluded_tasks?: string[];
             /** Issued Ids */
             issued_ids?: string[];
+            /** First Ratings */
+            first_ratings?: {
+                [key: string]: components["schemas"]["BehaviourRatings"];
+            };
             /** Pending */
             pending?: (components["schemas"]["ChatRequest"] | components["schemas"]["ChoiceRequest-Output"] | components["schemas"]["FormRequest"]) | null;
         };
@@ -2682,11 +2747,20 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+            type?: components["schemas"]["PersonaScenarioType"] | null;
             /** Metadata */
             metadata?: {
                 [key: string]: string;
             };
         };
+        /**
+         * PersonaScenarioType
+         * @description What kind of user a Persona is, or what kind of situation a Scenario is.
+         *
+         *     A Persona and a Scenario take their type from this one list.
+         * @enum {string}
+         */
+        PersonaScenarioType: "typical" | "edge" | "adversarial";
         /**
          * Perspective
          * @description The point of view from which the user answers the Interview.
@@ -2865,6 +2939,11 @@ export interface components {
             /** Gradersscored */
             gradersScored: number;
         };
+        /**
+         * Rating
+         * @enum {string}
+         */
+        Rating: "low" | "medium" | "high";
         /**
          * RecordedResult
          * @description One ``GraderResult`` after the orchestrator has applied the threshold.
@@ -3243,6 +3322,7 @@ export interface components {
             name: string;
             /** Description */
             description: string;
+            type?: components["schemas"]["PersonaScenarioType"] | null;
             /** Metadata */
             metadata?: {
                 [key: string]: string;
@@ -3278,8 +3358,9 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Input"] | components["schemas"]["CardLevel"])[];
             /** Columns */
             columns?: components["schemas"]["CardColumn-Input"][];
             /** Options */
@@ -3329,8 +3410,9 @@ export interface components {
              * @default true
              */
             show_id: boolean;
+            tag?: components["schemas"]["CardTag"] | null;
             /** Components */
-            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"])[];
+            components?: (components["schemas"]["CardText"] | components["schemas"]["CardOptionGroup"] | components["schemas"]["CardNumberField"] | components["schemas"]["CardUploadField"] | components["schemas"]["CardDivider"] | components["schemas"]["CardDetails-Output"] | components["schemas"]["CardLevel"])[];
             /** Columns */
             columns?: components["schemas"]["CardColumn-Output"][];
             /** Options */

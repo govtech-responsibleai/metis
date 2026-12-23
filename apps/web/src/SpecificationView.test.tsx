@@ -574,6 +574,59 @@ test("a card with no tick option draws no checkbox", () => {
   assert.doesNotMatch(markup, /type="checkbox"/);
 });
 
+test("the type of a Persona or Scenario is a tag beside its name, on the card and in the document", () => {
+  const card = renderToStaticMarkup(
+    <ActiveReview
+      request={{
+        type: "choice",
+        prompt: "Review",
+        title: "Personas",
+        stage: "personas",
+        request_id: "review-3",
+        state: "pending",
+        warnings: [],
+        multi: false,
+        options: [],
+        cards: [
+          {
+            kind: "standard",
+            id: "P-1",
+            blocking: false,
+            title: "Off-topic requester",
+            tag: { label: "Type", text: "Edge", tone: "gold" },
+            components: [],
+            options: [],
+          },
+        ],
+      }}
+      busy={false}
+      onRespond={() => undefined}
+    />,
+  );
+  assert.match(
+    card,
+    /Off-topic requester<\/label><span title="Type" class="tag [^"]*tag-reference"><span class="sr-only">Type: <\/span>Edge<\/span>/,
+  );
+
+  const document = render({
+    ...specification({ name: "Research assistant", description: "Answers." }),
+    personas: [
+      {
+        id: "P-1",
+        name: "Off-topic requester",
+        description: "Asks.",
+        type: "edge",
+      },
+      { id: "P-2", name: "Older persona", description: "Has no type." },
+    ],
+  });
+  assert.match(
+    document,
+    /Off-topic requester<\/span><span title="Type" class="tag [^"]*tag-reference"><span class="sr-only">Type: <\/span>Edge<\/span>/,
+  );
+  assert.equal(document.match(/title="Type"/g)?.length, 1);
+});
+
 test("the composer stays open on a review while its edit form waits", () => {
   const review = {
     type: "choice" as const,

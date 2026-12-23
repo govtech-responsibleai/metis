@@ -236,6 +236,8 @@ def _draw_components(
                     _wrapped(f"{component.label}: {component.text}", indent, out)
                 else:
                     _wrapped(component.text, indent, out)
+            case CardComponentType.LEVEL:
+                _wrapped(f"{component.label}: {component.value}", indent, out)
             case CardComponentType.DETAILS:
                 if component.expanded:
                     # An open group is a sub-item: its title, then its parts under it.
@@ -301,6 +303,11 @@ def _draw_components(
                 )
 
 
+def _tag_text(card: Card) -> str:
+    """The tag beside a title. A terminal has no chip, so the tag names its label."""
+    return f"{card.tag.label}: {card.tag.text}" if card.tag else ""
+
+
 def _draw_card(
     card: Card,
     out: Printer,
@@ -318,7 +325,8 @@ def _draw_card(
     else:
         lead = box or "• "
     tag = _dim(f"  ({card.id})") if card.show_id and card.id != card.title else ""
-    out(f"\n  {lead}{_bold(card.title)}{tag}")
+    badge = _dim(f"  {_tag_text(card)}") if card.tag else ""
+    out(f"\n  {lead}{_bold(card.title)}{badge}{tag}")
     body = "       " if toggle is not None and toggle.enabled else "      "
 
     # A column is drawn once: its summary when it has nothing to edit, else its title and the
@@ -748,13 +756,16 @@ def _lines_of(
     details: list[Details] = []
 
     def text_of(component: AnyCardComponent, tone: bool) -> list[Line]:
-        if component.type is not CardComponentType.TEXT:
+        if component.type is CardComponentType.LEVEL:
+            text = f"{component.label}: {component.value}"
+        elif component.type is CardComponentType.TEXT:
+            text = (
+                f"{component.label}: {component.text}"
+                if component.label
+                else component.text
+            )
+        else:
             return []
-        text = (
-            f"{component.label}: {component.text}"
-            if component.label
-            else component.text
-        )
         return [Line(text, "muted" if tone else "plain")]
 
     def walk(group: CardDetails, depth: int, quiet: bool) -> None:
@@ -802,6 +813,8 @@ def _card_item(card: Card, indent: int) -> Item[str]:
     if card.note:
         lines.append(Line(card.note))
     label = card.title
+    if card.tag:
+        label = f"{label}  {_tag_text(card)}"
     if card.show_id and card.id != card.title:
         label = f"{label}  ({card.id})"
     return Item(

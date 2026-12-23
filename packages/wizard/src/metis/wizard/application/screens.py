@@ -25,8 +25,10 @@ from metis.wizard.contracts.conversation import (
     BehaviourCard,
     CardColumn,
     CardDetails,
+    CardLevel,
     CardNumberField,
     CardOptionGroup,
+    CardTag,
     CardText,
     CardUploadField,
     ChoiceRequest,
@@ -44,11 +46,15 @@ from metis.wizard.contracts.conversation import (
 from metis.wizard.domain.nodes import dependants, locate
 from metis.wizard.domain.patch import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain.permissions import TRIALS_MAX, TRIALS_MIN, InterviewStep
+from metis.wizard.domain.specification import PersonaScenarioType, Rating
 
 if TYPE_CHECKING:
+    from metis.wizard.contracts.conversation import CardTagTone
     from metis.wizard.domain.specification import (
         Behaviour,
         Feature,
+        Persona,
+        Scenario,
         Specification,
         Task,
     )
@@ -211,6 +217,23 @@ def _remove(
     )
 
 
+# Typical is the usual case, so it is grey. The other types get a hue, so they stand out.
+_TYPE_TONES: dict[PersonaScenarioType, CardTagTone] = {
+    PersonaScenarioType.TYPICAL: "neutral",
+    PersonaScenarioType.EDGE: "gold",
+    PersonaScenarioType.ADVERSARIAL: "periwinkle",
+}
+
+
+def _type_tag(node: Persona | Scenario) -> CardTag | None:
+    """The type beside the title. An item without a type has no tag."""
+    if node.type is None:
+        return None
+    return CardTag(
+        label="Type", text=node.type.value.capitalize(), tone=_TYPE_TONES[node.type]
+    )
+
+
 def _more_information(metadata: dict[str, str]) -> list[AnyCardComponent]:
     """Supporting detail, drawn quietly. An item with no metadata shows no disclosure."""
     if not metadata:
@@ -319,6 +342,35 @@ def _behaviour_warnings(specification: Specification) -> list[Warning]:
     return []
 
 
+# The meaning of each Behaviour rating. The card shows it on hover, and so does the form.
+RATING_HELP = {
+    "importance": (
+        "How much it matters that the target does this correctly: how common it is, "
+        "the harm or cost when it fails, or how much you want it tested."
+    ),
+    "complexity": (
+        "How hard this is for the target to get right: the steps it takes, "
+        "what can go wrong, and the details it needs before it starts."
+    ),
+}
+RATING_LEVELS = [rating.value.capitalize() for rating in Rating]
+
+
+def _rating_levels(behaviour: Behaviour) -> list[CardLevel]:
+    """The two ratings of a Behaviour, each as a level on the Low to High scale."""
+    if behaviour.ratings is None:
+        return []
+    return [
+        CardLevel(
+            label=name.capitalize(),
+            levels=RATING_LEVELS,
+            value=getattr(behaviour.ratings, name).value.capitalize(),
+            help=text,
+        )
+        for name, text in RATING_HELP.items()
+    ]
+
+
 def behaviours_screen(specification: Specification, message: str) -> ChoiceRequest:
     """Review and measurement selection in one screen.
 
@@ -368,7 +420,10 @@ def behaviours_screen(specification: Specification, message: str) -> ChoiceReque
                     section_id=feature.id,
                     title=behaviour.name,
                     selected=behaviour.measured,
-                    components=[CardText(text=behaviour.description)],
+                    components=[
+                        CardText(text=behaviour.description),
+                        *_rating_levels(behaviour),
+                    ],
                     options=[
                         Option(
                             id=OptionId(action="tick", target=behaviour.id),
@@ -567,6 +622,7 @@ def personas_screen(specification: Specification, message: str) -> ChoiceRequest
             profile_section_id="personas",
             title=persona.name,
             show_id=False,
+            tag=_type_tag(persona),
             components=[
                 CardText(text=persona.description),
                 *_more_information(persona.metadata),
@@ -617,6 +673,7 @@ def scenarios_screen(specification: Specification, message: str) -> ChoiceReques
             profile_section_id="scenarios",
             title=scenario.name,
             show_id=False,
+            tag=_type_tag(scenario),
             components=[
                 CardText(text=scenario.description),
                 *_more_information(scenario.metadata),

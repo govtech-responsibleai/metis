@@ -141,6 +141,7 @@ and a `description`.
 |---|---|---|
 | `behaviours` | Feature | The Behaviours of the Feature. |
 | `measured` | Behaviour | `true` to measure the Behaviour. Default `false`. |
+| `ratings` | Behaviour | Optional. The `importance` and the `complexity` of the Behaviour. Each one is `low`, `medium`, or `high`. Give both or leave `ratings` out. |
 | `criteria` | Behaviour | The checks for the Behaviour. |
 | `grader_fqn` | Criterion | The full Python name of the grader, for example `metis.library.graders.CriterionJudgeGrader`. |
 | `grader_args` | Criterion | The settings of the grader, such as `threshold`. `{}` keeps the defaults. |
@@ -155,6 +156,7 @@ The `description` of a Criterion is the instruction for the
 | `id` | Yes | The ID that the Tasks use. |
 | `name` | Yes | The display name. |
 | `description` | Yes | For a Persona, how the user acts. For a Scenario, the situation. |
+| `type` | No | The kind of user or of situation: `typical`, `edge`, or `adversarial`. The simulated user does not see it. |
 | `metadata` | No | Extra details as names and text values, for example `role: analyst`. |
 
 ### `tasks`

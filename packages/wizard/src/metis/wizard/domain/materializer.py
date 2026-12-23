@@ -13,6 +13,7 @@ from metis.wizard.domain.documents import (
 from metis.wizard.domain.patch import PatchOrigin
 from metis.wizard.domain.specification import (
     Behaviour,
+    BehaviourRatings,
     Criterion,
     Feature,
     Persona,
@@ -100,6 +101,9 @@ def add_behaviour(
         name=draft.name,
         description=draft.description,
         measured=True,
+        ratings=BehaviourRatings(
+            importance=draft.importance, complexity=draft.complexity
+        ),
     )
     _record(issued_ids, user_typed, behaviour.id, origin)
     return behaviour
@@ -140,6 +144,7 @@ def add_persona(
         id=_persona_id(issued_ids, draft.name, manual=origin is PatchOrigin.WIZARD),
         name=draft.name,
         description=draft.description,
+        type=draft.type,
         metadata=draft.metadata,
     )
     _record(issued_ids, user_typed, persona.id, origin)
@@ -160,6 +165,7 @@ def add_scenario(
         id=_next_numeric(issued_ids, "S"),
         name=draft.name,
         description=draft.description,
+        type=draft.type,
         metadata=draft.metadata,
     )
     _record(issued_ids, user_typed, scenario.id, origin)

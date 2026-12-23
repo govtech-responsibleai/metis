@@ -5,209 +5,84 @@ It compares each generated Specification with a human-reviewed reference.
 
 ## Method
 
-This is a growing document. It describes the method as it is now, and it changes when an
-experiment, an ablation, or new research is added. Treat it as the current plan, and update it
-with the work.
+This is a short outline. The testbed is in progress, and the full method comes with the
+results.
 
-The testbed asks: does METIS write a good evaluation Specification? It takes ideas from two
-disciplines.
+The testbed looks for the Wizard method that generates the best Specification. The quality of a
+Specification has two parts: the quality of its Profile and the quality of its Test Cases.
 
-- **Measurement validity** says when a measure reflects the concept that it claims to measure.
-  It gives the kinds of validity that the testbed checks at each level of a Specification.
-- **Requirements elicitation** studies how an interview finds what a user needs, including what
-  the user did not state. It gives the Interview Gym.
+Wizard has one method, the Interview. A skipped Interview is the same Interview with no
+questions. The testbed checks the result in two ways.
 
-The testbed has three broad experiments for now.
+- **Profile match.** The Profile is compared with a reference Specification that a person has
+  confirmed.
+- **Specification quality.** Scores describe the Expected Behaviours and the Test Cases.
 
-| Experiment | Question |
-|---|---|
-| 1. Specification construct | Does the Specification have content validity, face validity, and discriminant validity when Wizard has full information? |
-| 2. Interview elicitation gym | Which interview style finds the most requirements that the user did not state? |
-| 3. User scores | Do higher Coverage, Groundedness, and Distinctness mean better Test Cases? |
-
-Two rules apply to every experiment.
-
-- **Construct reliability.** Each run is repeated more than once on each case, so that the
-  results account for test-retest reliability.
-- **Human validation.** A result that depends on an LLM is reported only after a person has
-  validated that LLM against human annotations.
+A result that depends on an LLM is reported only after a person has checked that LLM against
+human labels. Each run is repeated on each case.
 
 The ground rules for this work, including the rules for human-validated
 data, are in [AGENTS.md](../AGENTS.md).
 
-### Validity types
+### Research basis
 
-Each level of a Specification maps to one kind of validity. The user writes or approves every
-Feature, Expected Behaviour, and Criterion, so the Profile has no score for the user. The user
-scores are about the Test Cases.
+The method combines two disciplines.
 
-| Level | Validity | Measures | References |
-|---|---|---|---|
-| Interview | Content validity of what the Interview elicits | Elicitation recall. Traceability to the final Profile. | [Jin et al., 2026]. [Korn et al., 2025]. [van Lamsweerde, 2001]. |
-| Features and Expected Behaviours | Content validity | Profile recall and Profile precision, with the Interview skipped. | [Adcock and Collier, 2001]. [Bean et al., 2025]. [Agarwal et al., 2026]. |
-| Criteria of an Expected Behaviour | Substantive validity, which is a part of content validity | No measure. The user reviews the Criteria. | [Jacobs and Wallach, 2021]. [Agarwal et al., 2026]. [Lucassen et al., 2016]. |
-| Expected Behaviours as a set | Discriminant validity | A Vendi score on the Expected Behaviours, with a warning for the most similar pairs. | [Bean et al., 2025]. [Salaudeen et al., 2025]. [Lucassen et al., 2016]. |
-| Test Cases as a set | Content validity and discriminant validity | Coverage. Distinctness. | [Bean et al., 2025]. [Chouldechova et al., 2024]. [Friedman and Dieng, 2023]. |
-| Each Test Case | Face validity | Groundedness. Test Case recall and Test Case precision. | [Bean et al., 2025]. |
-| Realism of the Test Cases | Ecological validity | No measure. The user reviews the Test Cases. | |
+- **Requirements engineering** elicits the goals, the requirements, and the scenarios of a
+  product, including what the user did not state ([van Lamsweerde, 2001], [Lucassen et al.,
+  2016], [Jin et al., 2026]).
+- **Systematisation** defines the construct to measure and finds observable evidence for it
+  ([Adcock and Collier, 2001], [Agarwal et al., 2026]).
 
-The metrics are also checked, so that their numbers can be trusted.
+Both gather context, state what is expected, and then validate and refine it. Wizard does the
+same: the Interview elicits the requirements, and the Specification states them as a construct
+that the evaluation measures.
 
-| Check | Validity | Where |
+### Validity
+
+Each part of a Specification gives evidence for one kind of validity ([Bean et al., 2025],
+[Salaudeen et al., 2025]).
+
+| Component | Question | Validity |
 |---|---|---|
-| A fixed Specification with one known defect gives the expected numbers. | Sensitivity of the calculation | The tests of each metric. They make no model calls. |
-| The Test Case judge and the oracle users decide as a person does. | Criterion validity ([Salaudeen et al., 2025]) | Experiments 2 and 3 |
-| Every experiment runs more than once on each case. | Construct reliability, as test-retest reliability ([Jacobs and Wallach, 2021]) | Every experiment |
-| When a metric rates one Specification higher, experts prefer that Specification. | Convergent validity ([Zhou et al., 2026]) | Experiments 2 and 3 |
+| Interview | What information did the Interview get from the user? | Content validity |
+| Profile | Which requirements of the target did the Specification capture? | Content validity |
+| Criteria of an Expected Behaviour | Do the Criteria capture the observable properties that the Expected Behaviour needs? | Substantive validity, a part of content validity ([Jacobs and Wallach, 2021]) |
+| Expected Behaviours as a set | Are the Expected Behaviours distinct and independent? | Discriminant validity |
+| Test Cases as a set | Do the Test Cases cover the Expected Behaviours? | Content validity |
+| Each Test Case | Does each Test Case test the Expected Behaviours that it names? | Face validity |
+| Variation of the Test Cases | Are the Test Cases distinct and independent? | Discriminant validity |
 
-### Experiment 1: Specification construct
+Ecological validity needs a comparison with real usage logs. It is deferred.
 
-Wizard runs on each case with the Interview skipped. It gets everything at the start and asks
-nothing. The generated Specification is compared with the
-reference Specification of the case.
+### Specification quality
 
-| Metric | Definition |
-|---|---|
-| Profile recall | The reference items that a generated item matches, divided by the reference items. |
-| Profile precision | The generated items that match a reference item, divided by the generated items. |
-| Test Case recall | The measured Expected Behaviours that have enough Test Cases that the Test Case judge accepts, divided by the measured Expected Behaviours. |
-| Test Case precision | The links from a Test Case to an Expected Behaviour that the Test Case judge accepts, divided by the links claimed. |
+| Score | Question | In short |
+|---|---|---|
+| Coverage | Do the Test Cases cover the measured Expected Behaviours? | The share of the recommended Test Cases that each Expected Behaviour has, weighted by its importance and complexity. A curve shows the Coverage that each number of Test Cases can reach. |
+| Distinctness of the Test Cases | Do the Personas and the Scenarios differ from each other? | Vendi scores ([Friedman and Dieng, 2023]) on the Personas and on the Scenarios, with a warning for repeated pairs. |
+| Distinctness of the Expected Behaviours | Do the Expected Behaviours differ from each other? | A Vendi score on the Expected Behaviours, with the pairs that are most alike. |
+| Groundedness | Does each Test Case test the Expected Behaviours that it names? | An LLM judge that a person checks. It is not in the testbed yet. |
 
-Profile recall and Profile precision are reported for Features, Expected Behaviours, and
-Criteria.
+Wizard rates the importance and the complexity of each Expected Behaviour, and the user can
+correct the ratings. The ratings give the recommended number of Test Cases and the weight in
+Coverage. The numbers are placeholders. Wizard also gives each Persona and each Scenario a type.
 
-A generated item matches a reference item when the similarity scorer pairs them and their
-similarity is at or above a threshold. The scorer pairs items one to one, so it counts a
-reference item as missed when Wizard splits it into two items.
-
-This experiment needs three human checks.
-
-- A person confirms the reference Specification of each case before it is used.
-- A person labels about 50 pairings of the similarity scorer. For each one, the person says
-  whether the two items are the same item. The threshold is set from these labels, and the error
-  rate of the matching is reported.
-- A person labels a set of Test Cases with the rubric of the Test Case judge (see
-  "Groundedness"). Test Case recall and Test Case precision are reported only after the judge
-  agrees with these labels.
-
-### Experiment 2: Interview elicitation gym
-
-The Interview Gym measures how well an Interview finds requirements that the user did not
-state. It follows ReqElicitGym ([Jin et al., 2026]): an interviewer, a simulated user, and
-hidden requirements to recover.
-
-| Part | What it is |
-|---|---|
-| Initial input | Everything that the user gives in the first round of the Interview: the opening description and any Documents. In the Gym, Wizard gets a shortened initial input that leaves out the hidden requirements. |
-| Hidden requirements | The requirements of the case that the initial input does not state. Each one has a stable id. |
-| Reference Specification | The Specification of the case that a person has confirmed. It is never sent to Wizard. |
-| Generated Specification | The Specification that Wizard writes in the run. |
-| Oracle user | The simulated user that answers the questions of Wizard. Only the oracle user knows the hidden requirements. |
-
-A person writes the hidden requirements and the shortened initial input of each case, in natural
-wording, before anyone reads Wizard output.
-
-An oracle user works in two steps. It decides which hidden requirements the question asks for,
-and then it words the reply. It waits to be asked, and it writes as a user writes. Results
-change with the simulated user ([Fogliato et al., 2026]), so the Gym has three.
-
-| Oracle user | Behaviour |
-|---|---|
-| Earnest | Releases every requirement that the question asks for, in full. |
-| Lazy | Releases at most one requirement in each reply, in a short reply, and only for a direct question. |
-| Forgetful | Has a seeded chance that a requirement is not available. The chance rises during the Interview. |
-
-The Gym runs each interview style with each oracle user on each case. Every interview style
-gets the same question budget, and the Interview runs until Wizard ends it or the budget is
-used. A log records, for each
-reply, which requirements the question asked for, which were released, and which remain.
-
-| Metric | Definition |
-|---|---|
-| Elicitation recall | 1 minus the hidden requirements that remain when the Interview ends, divided by the hidden requirements. A hidden requirement leaves the list when the oracle user releases it. It is the implicit requirements elicitation ratio of ReqElicitGym. |
-| Traceability to the final Profile | The released requirements that an item of the final Profile links to, divided by the released requirements. |
-| Effective strategy ratio | The questions that release at least one requirement, divided by the questions. It is the effective strategy ratio of ReqElicitGym. |
-| Ranking of the interview styles across oracle users | Whether the ranking of the interview styles is the same for the three oracle users. |
-
-The decision of an oracle user comes from an LLM, so a person checks it before elicitation
-recall is reported. The person annotates 100 to 150 turns from a first batch of saved
-Interviews, in two steps for each turn.
-
-1. The person sees the Interview up to the question, and the hidden requirements that remain.
-   The person marks which of them the question asks for. The decision of the oracle user is
-   hidden.
-2. The person then sees the reply and marks five points. The reply states each released
-   requirement correctly and in full. It reveals no requirement that was not released. It does
-   not volunteer what the question did not ask for. It follows the rules of its oracle user. It
-   does not contradict earlier replies, except where the Forgetful oracle user is meant to.
-
-The agreement on step 1 is reported as Cohen's kappa. If it is below 0.6, the oracle prompt is
-revised and the check is repeated. The value 0.6 is provisional.
-
-Experts also compare two Specifications for the same case in blind pairs ([Zhou et al., 2026]).
-They say which Specification is better overall, and which has the better Test Cases.
-
-### Experiment 3: User scores
-
-The user sees three scores for the Test Cases of a Specification. They are shown separately,
-and how to combine them into one score is not decided. This experiment makes no new Wizard
-runs. It checks each score against the human labels of experiment 1 and the choices of the
-experts in experiment 2: does the Specification with the higher score win the blind pair on
-Test Cases?
-
-#### Coverage
-
-Do the measured Expected Behaviours have enough Test Cases?
-
-- The ratio of an Expected Behaviour is its Test Cases divided by its recommended number of Test
-  Cases, with a maximum of 1. Wizard gives the recommended number.
-- Coverage is the average of the ratio over the measured Expected Behaviours.
-- Each Expected Behaviour has a colour. Green means that it has its recommended number of Test
-  Cases. Yellow means that it has some Test Cases but fewer. Red means that it has none.
-
-After the Test Case judge is validated, Coverage counts only the Test Cases that the judge
-accepts. Until then, Coverage counts every Test Case.
-
-#### Groundedness
-
-Does each Test Case test its Expected Behaviour? Groundedness is the share of Test Cases that
-the Test Case judge accepts.
-
-The Test Case judge is an LLM. It answers three yes or no questions for each pair of a Test Case
-and an Expected Behaviour, and it accepts the pair when all three answers are yes.
-
-1. Does the Test Case test the Expected Behaviour?
-2. Does the Test Case avoid giving away the finding?
-3. Do the fixtures fit the Test Case?
-
-A person answers the same three questions on a labelled set, which includes pairs that are bad
-on purpose. Groundedness is not shown until the judge agrees with these labels.
-
-#### Distinctness
-
-Do the Test Cases differ from each other? Distinctness is three Vendi scores
-([Friedman and Dieng, 2023]), each computed from text embeddings over the Test Cases.
-
-- One score on the Persona of each Test Case.
-- One score on the Scenario of each Test Case.
-- One score on the Persona and the Scenario together.
-
-Each score is reported as the effective number of distinct items, and as that number divided by
-the number of Test Cases. A pair of Persona and Scenario that repeats is reported.
-
-Distinctness needs no human check, because code computes it.
+The scores are functions in `packages/wizard/src/metis/wizard/metrics/`, and their docstrings
+describe them. They make no model call: the caller gives any input that needs a model, such as
+the embeddings. Nothing calls them yet.
 
 ### Code structure
 
 ```text
-packages/wizard/src/metis/wizard/metrics/     The user scores. They read a finished specification.yaml.
-                                              Wizard and the testbed use the same code.
+packages/wizard/src/metis/wizard/metrics/     The quality scores, as functions. They read a finished
+                                              specification.yaml. Nothing calls them yet.
 
 packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the commands, the runs, the
                                               drivers that play the user, and the scoring.
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
-    cases/                                    The cases, each with its inputs and its reference Specification.
+    cases/                                    The cases, each with its two initial inputs and its reference Specification.
     experiments/                              What each experiment runs, and its results.
     annotations/                              The human labels.
     reviewer/                                 The local page to review the cases.
@@ -221,30 +96,22 @@ packages/testbed/AGENTS.md                    The ground rules.
 - [Adcock and Collier, 2001]. Measurement Validity: A Shared Standard for Qualitative and Quantitative Research.
 - [Agarwal et al., 2026]. AI-Assisted Systematization for Evaluating GenAI Systems.
 - [Bean et al., 2025]. Measuring what Matters: Construct Validity in Large Language Model Benchmarks.
-- [Chouldechova et al., 2024]. A Shared Standard for Valid Measurement of Generative AI Systems' Capabilities, Risks, and Impacts.
-- [Fogliato et al., 2026]. ASSERT: A Measurement Pipeline for GenAI Audits.
 - [Friedman and Dieng, 2023]. The Vendi Score: A Diversity Evaluation Metric for Machine Learning.
 - [Jacobs and Wallach, 2021]. Measurement and Fairness.
 - [Jin et al., 2026]. ReqElicitGym: An Evaluation Environment for Interview Competence in Conversational Requirements Elicitation.
-- [Korn et al., 2025]. LLMREI: Automating Requirements Elicitation Interviews with LLMs.
 - [Lucassen et al., 2016]. Improving Agile Requirements: The Quality User Story Framework and Tool.
 - [Salaudeen et al., 2025]. Measurement to Meaning: A Validity-Centered Framework for AI Evaluation.
 - [van Lamsweerde, 2001]. Goal-Oriented Requirements Engineering: A Guided Tour.
-- [Zhou et al., 2026]. An Empirical Study of Automating Agent Evaluation.
 
 [Adcock and Collier, 2001]: https://polisci.berkeley.edu/sites/default/files/people/u3827/APSR2001-Validity.pdf
 [Agarwal et al., 2026]: https://arxiv.org/abs/2605.26001
 [Bean et al., 2025]: https://arxiv.org/abs/2511.04703
-[Chouldechova et al., 2024]: https://arxiv.org/abs/2412.01934
-[Fogliato et al., 2026]: https://arxiv.org/abs/2608.13840
 [Friedman and Dieng, 2023]: https://arxiv.org/abs/2210.02410
 [Jacobs and Wallach, 2021]: https://arxiv.org/abs/1912.05511
 [Jin et al., 2026]: https://arxiv.org/abs/2602.18306
-[Korn et al., 2025]: https://arxiv.org/abs/2507.02564
 [Lucassen et al., 2016]: https://link.springer.com/article/10.1007/s00766-016-0250-x
 [Salaudeen et al., 2025]: https://arxiv.org/abs/2505.10573
 [van Lamsweerde, 2001]: https://webperso.info.ucl.ac.be/~avl/files/RE01.pdf
-[Zhou et al., 2026]: https://arxiv.org/abs/2605.11378
 
 ## Run and compare versions
 
@@ -267,6 +134,52 @@ Without `--target-version`, the command uses the current Wizard Git tag or branc
 name. Results are saved under `packages/testbed/results/`, grouped by version and
 run time. Open `report.md` for the run summary and linked case reports.
 
+## Case files
+
+A case has two initial inputs for the same product, and one reference Specification for both.
+
+```text
+cases/<case>/
+    inputs/
+        full/                           The full initial input. The user gives everything at the start.
+            prompt.md                   The opening description.
+            <Documents>                 Optional.
+        short/                          The shortened initial input. The user gives the rest when asked.
+            prompt.md                   The opening description.
+            <Documents>                 Optional.
+            implicit-requirements.yaml  The implicit requirements: what full/ states and short/ leaves out.
+    outputs/
+        reference/
+            specification.yaml          The reference Specification.
+            fixtures/                   Optional. The files of the Test Cases in the reference.
+```
+
+A person writes `inputs/short/`. The run with the Interview skipped reads `inputs/full/`.
+
+`inputs/short/` has the same rules as `inputs/full/`. `prompt.md` is necessary. Each other file is
+a Document that Wizard gets at the start, with one exception: Wizard never gets
+`implicit-requirements.yaml`. Remove the implicit requirements from `prompt.md` and from each
+Document of `inputs/short/`, because Wizard must not see them before it asks.
+
+`implicit-requirements.yaml` is a list. Each implicit requirement has an `id` and a `text`.
+
+```yaml
+implicit_requirements:
+  - id: IR-1
+    text: The assistant must not tell a member which books another member has on loan.
+  - id: IR-2
+    text: >
+      A member can renew a loan two times at most. After that, the assistant sends the
+      member to the desk.
+```
+
+- `id` is the stable id. Do not change or reuse an id after the first run. It can contain letters, digits, `.`, `_`, and `-`. Each id
+  is used one time in the file.
+- `text` is one requirement in natural wording, as the user would say it. Write one requirement
+  for each entry. One entry is what a user says in answer to one specific question, in one or
+  two sentences.
+- The file has at least one implicit requirement.
+
 ## Test cases
 
 The suite contains four cases:
@@ -278,8 +191,9 @@ The suite contains four cases:
 | [Billing Support](cases/billing-support/README.md) | An assistant for billing requests and account actions |
 | [Incident Triage](cases/incident-triage/README.md) | An assistant for assessing and routing incidents |
 
-Each case supplies `inputs/prompt.md` and supporting documents. Its
-`outputs/specification.yaml` is the reference.
+Each case supplies `inputs/full/prompt.md` and supporting documents. Its
+`outputs/reference/specification.yaml` is the reference. Its `inputs/short/` folder has the
+shortened initial input (see "Case files").
 
 ## Testing and interpreting results
 
@@ -298,11 +212,11 @@ The scorer uses an embedding model to measure text similarity and match generate
 items to reference items. A cache made with a different model is embedded again.
 Matching is one-to-one and does not depend on item IDs or order.
 
-Only the testbed uses an embedding model. Set these variables in `.env` to change it:
+Only the testbed uses an embedding model. It has no default, so set the model in `.env`:
 
 | Setting | Variable | When not set |
 |---|---|---|
-| Model | `EMBEDDING_MODEL` | `text-embedding-3-large` |
+| Model | `EMBEDDING_MODEL` | The command stops with an error. |
 | API key | `EMBEDDING_API_KEY` | `OPENAI_API_KEY` |
 | Base URL | `EMBEDDING_BASE_URL` | `OPENAI_BASE_URL` |
 
@@ -390,17 +304,134 @@ uv run python packages/testbed/wizard/reviewer/build.py --serve
 Open `http://127.0.0.1:8765/.reviewer/`. Generated pages can contain local inputs
 and stay Git-ignored.
 
+The page shows the inputs of a case on the left and its reference Specification on the right.
+The Full and Short switch above the inputs selects `inputs/full/` or `inputs/short/`.
+
+| Pane | Shows |
+|---|---|
+| Initial input | `prompt.md` and the names of the Documents of the selected input. |
+| Implicit requirements | The entries of `implicit-requirements.yaml`. Only the short input has them. |
+| Reference Specification | `outputs/reference/specification.yaml`. |
+
+## Label annotation queues
+
+The annotation view is one local page where a person labels samples. It has one tab for each
+annotation queue in a folder.
+
+```bash
+uv run metis-testbed annotate
+```
+
+Open `http://127.0.0.1:8766/` and enter your name. Each answer is saved when you give it. You
+can stop at any time. When you start the view again with the same name, each tab opens at the
+first item that has no label.
+
+The tabs are at the top. Each tab starts with its instructions: why a person labels this queue,
+and the rules for every item. You can collapse them. The bar below shows the progress, for
+example "42 of 119 labelled". The item map shows one cell for each item, and marks the labelled
+items and the current item. Click a cell to open that item. You can open a labelled item and
+change its answer.
+
+The content of the item is on the left and the questions are on the right. Each side scrolls by
+itself. The help button of a question shows when to answer yes and when to answer no.
+
+| Key | Action |
+|---|---|
+| `Y`, `N` | Answer yes or no to the first question that has no answer. |
+| Left arrow, right arrow | Go to the previous or the next item. |
+| `U` | Go to the next item that has no label. |
+| `Esc` | Close the item map and the help of a question. |
+
+The view reads the folder `packages/testbed/wizard/annotations/`. Use `--annotations` for
+another folder, for example the folder of an experiment in its own worktree.
+
+### Annotation queue
+
+A queue is the file `<name>.queue.json`. The code that needs a human check writes it.
+
+```json
+{
+  "check": "similarity_pairs",
+  "items": [
+    {
+      "id": "billing-support.feature.3",
+      "content": {
+        "reference": {"Name": "Refund status", "Description": "States the status of a refund."},
+        "generated": {"Name": "Refund progress", "Description": "Reports how far a refund is."}
+      },
+      "metadata": {"similarity": 0.83}
+    }
+  ]
+}
+```
+
+| Field | Content |
+|---|---|
+| `check` | The human check of the queue. It decides the parts and the questions of the tab. |
+| `items` | The items in the order that the person sees them. A queue has at least one item. |
+| `id` | The stable id of the item. It occurs one time in the queue. Labels and LLM answers refer to it. |
+| `content` | What the person sees. It has exactly one key for each part of the human check. |
+| `metadata` | Optional data that the person must not see, for example a similarity or the answer of an LLM. The view never sends it to the page. |
+
+The value of a part is a text, a list, or a mapping. The page shows a mapping as its keys with
+their values, so write each key as the person must read it. It shows a text as Markdown:
+headings, lists, bold, italic, and code. The view does not interpret the content.
+
+| Human check | Parts of `content` | Questions, with the key of each answer |
+|---|---|---|
+| `similarity_pairs` | `reference`, `generated` | `same_item`: Are they the same item? |
+| `test_case_judge` | `test_case`, `expected_behaviour` | `tests_expected_behaviour`: Does the Test Case test the Expected Behaviour?<br>`avoids_giving_away_finding`: Does the Test Case avoid giving away the finding?<br>`fixtures_fit`: Do the fixtures fit the Test Case? |
+
+### Label file
+
+The label file of `<name>.queue.json` is `<name>.labels.jsonl` in the same folder. Only the
+view writes it. Each line is one label.
+
+```json
+{"item_id": "billing-support.feature.3", "annotator": "annotator-1", "answers": {"same_item": true}, "labelled_at": "2026-12-09T16:01:56.302199Z"}
+```
+
+| Field | Content |
+|---|---|
+| `item_id` | The `id` of the item in the queue. |
+| `annotator` | The name that the person entered. |
+| `answers` | One `true` or `false` for each question of the human check. `true` means yes. |
+| `labelled_at` | The time of the label, in UTC. |
+
+The view adds a line for each saved label and never changes a line. When a person changes an
+answer, the later line of the same annotator for the same item replaces the earlier line.
+`read_labels` in `metis.testbed.wizard.annotation` applies this rule and returns the current
+labels. `read_queue` returns the items with their metadata.
+
+Do not change a queue after its first label. A label refers to its item only by the id.
+
+### Add a human check
+
+Add a `HumanCheck` to `CHECKS` in `metis.testbed.wizard.annotation.checks`: its id, its title,
+its purpose, its notes, and its steps. The purpose says why a person labels this queue. The
+notes are the few rules for every item. Keep both short, because the page shows them as the
+instructions of the tab. A step has the parts that the person sees and the questions about
+them. A question can have a `detail` that says when to answer yes and when to answer no. The
+page shows it only when the person asks for it. Each part has a heading and the name of a Lucide icon from the table `ICONS` in
+`static/annotation.js`. The page shows a step only after the person has answered every question of the step before it, and
+those earlier answers are then locked. The page, the layout, and the style stay the same.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
 scope, and review decisions. Keep reference material outside `inputs/`; only the
 prompt and supporting documents go to Wizard. Store generated Specifications in
-`results/`, outside the reference outputs.
+`results/`, outside `outputs/reference/`.
 
 Review source coverage, assessable Criteria, and Task links. Different wording and
 Feature groupings can be valid. Record missing input as unresolved. A human must
 review each product Grader before it is treated as approved. Schema validation
 alone does not establish reference quality.
+
+Write the description of a Criterion as a plain statement about the assistant, with any
+condition in the sentence. Give a Criterion the library Grader that assesses its condition, with
+the settings that the Grader needs. A Criterion that no library Grader fits has
+`metis.library.graders.CriterionJudgeGrader`, as in a Specification that Wizard writes.
 
 Persona metadata is optional and flat. Use `input_style` for communication style;
 optional age, occupation, personality, or background values are plain text. Omit

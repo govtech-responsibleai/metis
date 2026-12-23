@@ -30,6 +30,8 @@ from metis.wizard.contracts.interview_state import (
     Perspective,
 )
 from metis.wizard.domain.permissions import InterviewStep, PatchReason
+from metis.wizard.domain.recommended_test_cases import recommended_test_cases
+from metis.wizard.domain.types import STARTING_SPLIT
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -70,9 +72,9 @@ _MODEL_CALL_PLACEHOLDERS: dict[str, frozenset[str]] = {
         {"specification", "history", "perspective", "capability_evidence"}
     ),
     "criteria": frozenset({"specification"}),
-    "personas": frozenset({"specification"}),
-    "scenarios": frozenset({"specification"}),
-    "test_cases": frozenset({"specification"}),
+    "personas": frozenset({"specification", "type_split"}),
+    "scenarios": frozenset({"specification", "type_split"}),
+    "test_cases": frozenset({"specification", "recommended_test_cases"}),
     "chat": frozenset({"specification", "step", "text", "scope"}),
 }
 _MATCH_GRADERS_PLACEHOLDERS = frozenset({"grader_library", "criteria"})
@@ -337,6 +339,15 @@ def _specification(specification: Specification) -> str:
     return json.dumps(specification.model_dump(mode="json"), indent=2)
 
 
+def _recommended_test_cases(specification: Specification) -> str:
+    """One line for each measured Behaviour that has ratings: its id and its count."""
+    return "\n".join(
+        f"{behaviour.id}: {recommended_test_cases(behaviour.ratings)}"
+        for behaviour in specification.measured_behaviours()
+        if behaviour.ratings is not None
+    )
+
+
 def _transcript(history: list[InterviewMessage]) -> str:
     return "\n".join(f"{t.role}: {t.text}" for t in history)
 
@@ -502,11 +513,20 @@ def criteria(
     )
 
 
+def _type_split() -> str:
+    """The starting split of the types, such as "about 80% typical and about 20% edge"."""
+    return " and ".join(
+        f"about {share}% {type_.value}" for type_, share in STARTING_SPLIT.items()
+    )
+
+
 def personas(
     specification: Specification, context: InterviewContext | None = None
 ) -> ModelPrompt:
     return _compose(
-        "personas", {"specification": _specification(specification)}, context=context
+        "personas",
+        {"specification": _specification(specification), "type_split": _type_split()},
+        context=context,
     )
 
 
@@ -515,7 +535,7 @@ def scenarios(
 ) -> ModelPrompt:
     return _compose(
         "scenarios",
-        {"specification": _specification(specification)},
+        {"specification": _specification(specification), "type_split": _type_split()},
         context=context,
         available_fixtures=context.document_names if context else [],
     )
@@ -526,7 +546,10 @@ def test_cases(
 ) -> ModelPrompt:
     return _compose(
         "test_cases",
-        {"specification": _specification(specification)},
+        {
+            "specification": _specification(specification),
+            "recommended_test_cases": _recommended_test_cases(specification),
+        },
         context=context,
     )
 

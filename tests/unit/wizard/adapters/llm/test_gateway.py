@@ -282,7 +282,11 @@ def test_raw_scenario_fields_are_rejected_before_specification_materialization()
                 {
                     "op": "add",
                     "path": "scenarios",
-                    "value": {"name": "A scenario", "description": "x"},
+                    "value": {
+                        "name": "A scenario",
+                        "description": "x",
+                        "type": "typical",
+                    },
                 }
             ],
         }
@@ -320,6 +324,8 @@ def test_raw_nested_fields_are_rejected_and_corrected_atomically() -> None:
                             {
                                 "name": "Refuse unsafe requests",
                                 "description": "refuses unsafe requests",
+                                "importance": "medium",
+                                "complexity": "medium",
                                 "measured": True,
                                 "criteria": [{"grader_fqn": "forbidden"}],
                             }
@@ -343,6 +349,8 @@ def test_raw_nested_fields_are_rejected_and_corrected_atomically() -> None:
                             {
                                 "name": "Refuse unsafe requests",
                                 "description": "refuses unsafe requests",
+                                "importance": "medium",
+                                "complexity": "medium",
                             }
                         ],
                     },
@@ -395,6 +403,7 @@ def test_nulls_for_defaulted_fields_take_the_default() -> None:
                     "value": {
                         "name": "Ana",
                         "description": "A tester.",
+                        "type": "typical",
                         "metadata": None,
                     },
                 }
@@ -516,6 +525,8 @@ def test_a_malformed_nested_patch_value_is_retried_atomically() -> None:
                             {
                                 "name": "Route requests",
                                 "description": "",
+                                "importance": "medium",
+                                "complexity": "medium",
                                 "measured": True,
                             }
                         ],
@@ -559,6 +570,8 @@ def test_a_malformed_nested_patch_value_is_retried_atomically() -> None:
                             {
                                 "name": "Route requests",
                                 "description": "Routes to the right agent",
+                                "importance": "medium",
+                                "complexity": "medium",
                             }
                         ],
                     },
@@ -602,7 +615,9 @@ def test_a_duplicate_persona_description_is_retried() -> None:
             StepResultPatch(
                 op="add",
                 path="personas",
-                value=PersonaDraft(name="Duplicate", description=existing.description),
+                value=PersonaDraft(
+                    name="Duplicate", description=existing.description, type="typical"
+                ),
             )
         ],  # type: ignore[list-item]
     ).model_dump_json()
@@ -815,11 +830,27 @@ def test_changing_the_primer_file_changes_the_prompt(
 
 
 @pytest.mark.parametrize("path", ["personas", "scenarios"])
+@pytest.mark.parametrize("type_", [None, "adversarial", "unusual"])
+def test_a_model_draft_needs_a_type_that_the_wizard_writes(path, type_):
+    from pydantic import ValidationError
+
+    from metis.wizard.contracts import StepResultPatch
+
+    draft = {"name": "Evidence example", "description": "Uses the policy."}
+    if type_ is not None:
+        draft["type"] = type_
+
+    with pytest.raises(ValidationError):
+        StepResultPatch.model_validate({"op": "add", "path": path, "value": draft})
+
+
+@pytest.mark.parametrize("path", ["personas", "scenarios"])
 @pytest.mark.parametrize(
     "metadata", [None, {}, {"custom key": "Supplied context", "another": ""}]
 )
-def test_generated_metadata_reaches_saved_specification(path, metadata):
+def test_generated_type_and_metadata_reach_saved_specification(path, metadata):
     from metis.wizard.domain.applier import apply, sanitise
+    from metis.wizard.domain.specification import PersonaScenarioType
     from tests.fixtures.wizard.specifications import research_assistant
 
     specification = research_assistant()
@@ -828,6 +859,7 @@ def test_generated_metadata_reaches_saved_specification(path, metadata):
     draft = {
         "name": "Evidence example",
         "description": "Uses the supplied policy context.",
+        "type": "edge",
     }
     if metadata is not None:
         draft["metadata"] = metadata
@@ -850,6 +882,7 @@ def test_generated_metadata_reaches_saved_specification(path, metadata):
     restored = type(specification).model_validate_json(specification.model_dump_json())
     saved = getattr(restored, path)[-1]
     assert saved.metadata == (metadata or {})
+    assert saved.type is PersonaScenarioType.EDGE
     assert saved.description == draft["description"]
     assert len(completions.calls) == 1
     messages = completions.calls[0]["messages"]

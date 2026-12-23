@@ -45,6 +45,7 @@ import {
   type SelectChoice,
 } from "./fields";
 import { useKeepAnchor } from "./keep-in-place";
+import { isLevel, LevelChip, LevelInput, runsOf } from "./level";
 import {
   Button,
   cn,
@@ -56,6 +57,7 @@ import {
   Mono,
   Panel,
   SelectBox,
+  Tag,
   Tooltip,
 } from "./ui";
 import { DocumentChip } from "./Documents";
@@ -1696,6 +1698,7 @@ function CardBlock({
     (card.inactive && card.components.length > 0);
   const [open, setOpen] = useState(!card.inactive);
   const bodyId = useId();
+  const tag = card.tag ? <Tag {...card.tag} /> : null;
   return (
     <div
       data-keep-anchor={card.id}
@@ -1731,6 +1734,7 @@ function CardBlock({
                   <span className="flex min-w-0 items-baseline gap-2">
                     {id}
                     <span className="min-w-0 font-medium">{card.title}</span>
+                    {tag}
                   </span>
                 </DisclosureButton>
               ) : (
@@ -1742,6 +1746,7 @@ function CardBlock({
                   >
                     {card.title}
                   </label>
+                  {tag}
                 </div>
               )}
               <div className="flex shrink-0 items-center gap-1">
@@ -1758,9 +1763,17 @@ function CardBlock({
               hidden={collapsible && !open}
               className={cn("flex flex-col gap-2", collapsible && "pl-5")}
             >
-              {card.components
-                .filter((component) => !isRow(component))
-                .map((component, i) => (
+              {runsOf(
+                card.components.filter((component) => !isRow(component)),
+                isLevel,
+              ).map((component, i) =>
+                Array.isArray(component) ? (
+                  <div key={i} className="flex flex-wrap gap-2">
+                    {component.map((level, j) => (
+                      <LevelChip key={j} component={level} />
+                    ))}
+                  </div>
+                ) : (
                   <ComponentBlock
                     key={i}
                     component={component}
@@ -1771,7 +1784,8 @@ function CardBlock({
                     rowEdit={rowEdit}
                     nested
                   />
-                ))}
+                ),
+              )}
               {collapsible && (
                 // The rows of a card (its Criteria) are indented under its description.
                 <div className="flex flex-col gap-1 pl-3">
@@ -2018,6 +2032,8 @@ function ComponentBlock({
   // A divider owns the whole row — it carries no label, so it skips FormRow's label/value split
   // and rules straight across.
   if (component.type === "divider") return value;
+  // A level chip carries its own label.
+  if (component.type === "level") return <LevelChip component={component} />;
 
   return <FormRow label={component.label}>{value}</FormRow>;
 }
@@ -2346,76 +2362,86 @@ export function FormFieldControl({
 }) {
   const choices = selectChoices(field, values, used, fields);
   const taken = choices != null && usedWith(field.id, value, values, used);
-  const control =
-    field.input_type === "pairs" ? (
-      <PairsInput
-        ariaLabel={field.label}
-        value={value}
-        placeholder={field.placeholder}
-        disabled={disabled}
-        density={density}
-        onChange={onChange}
-      />
-    ) : field.multiple === true ? (
-      <MultiChoice
-        ariaLabel={field.label}
-        value={value}
-        choices={choices ?? []}
-        disabled={disabled}
-        onChange={onChange}
-      />
-    ) : choices ? (
-      <SelectInput
-        form={form}
-        ariaLabel={field.label}
-        value={value}
-        choices={choices}
-        placeholder="Select a value"
-        disabled={disabled}
-        required={field.required}
-        density={density}
-        onChange={onChange}
-      />
-    ) : field.multiline ? (
-      <TextArea
-        form={form}
-        ariaLabel={field.label}
-        value={value}
-        placeholder={field.placeholder}
-        disabled={disabled}
-        required={field.required}
-        density={density}
-        onChange={onChange}
-      />
-    ) : (
-      <TextInput
-        form={form}
-        ariaLabel={field.label}
-        type={
-          field.input_type === "integer" || field.input_type === "number"
-            ? "number"
-            : "text"
-        }
-        step={field.input_type === "integer" ? 1 : "any"}
-        value={value}
-        placeholder={field.placeholder}
-        disabled={disabled}
-        required={field.required}
-        autoFocus={autoFocus}
-        density={density}
-        onChange={onChange}
-      />
-    );
+  const level = field.input_type === "level" && choices != null;
+  const control = level ? (
+    <LevelInput
+      ariaLabel={field.label}
+      value={value}
+      choices={choices}
+      disabled={disabled}
+      onChange={onChange}
+    />
+  ) : field.input_type === "pairs" ? (
+    <PairsInput
+      ariaLabel={field.label}
+      value={value}
+      placeholder={field.placeholder}
+      disabled={disabled}
+      density={density}
+      onChange={onChange}
+    />
+  ) : field.multiple === true ? (
+    <MultiChoice
+      ariaLabel={field.label}
+      value={value}
+      choices={choices ?? []}
+      disabled={disabled}
+      onChange={onChange}
+    />
+  ) : choices ? (
+    <SelectInput
+      form={form}
+      ariaLabel={field.label}
+      value={value}
+      choices={choices}
+      placeholder="Select a value"
+      disabled={disabled}
+      required={field.required}
+      density={density}
+      onChange={onChange}
+    />
+  ) : field.multiline ? (
+    <TextArea
+      form={form}
+      ariaLabel={field.label}
+      value={value}
+      placeholder={field.placeholder}
+      disabled={disabled}
+      required={field.required}
+      density={density}
+      onChange={onChange}
+    />
+  ) : (
+    <TextInput
+      form={form}
+      ariaLabel={field.label}
+      type={
+        field.input_type === "integer" || field.input_type === "number"
+          ? "number"
+          : "text"
+      }
+      step={field.input_type === "integer" ? 1 : "any"}
+      value={value}
+      placeholder={field.placeholder}
+      disabled={disabled}
+      required={field.required}
+      autoFocus={autoFocus}
+      density={density}
+      onChange={onChange}
+    />
+  );
   return (
     <Field
       title={hideLabel ? field.help || undefined : undefined}
       label={field.label}
-      // A field whose label is hidden (a table cell) keeps its help as hover text only.
-      help={hideLabel ? undefined : field.help || undefined}
+      // A field whose label is hidden (a table cell) keeps its help as hover text only. A level
+      // keeps it as hover text on its label, so the scale stays compact.
+      help={hideLabel || level ? undefined : field.help || undefined}
+      labelHelp={level && !hideLabel ? field.help || undefined : undefined}
       error={taken ? "This combination is already used." : undefined}
       density={density}
       hideLabel={hideLabel}
-      group={field.input_type === "pairs"}
+      group={field.input_type === "pairs" || level}
     >
       {control}
     </Field>
@@ -2458,7 +2484,22 @@ export function FormFields({
   ];
   return (
     <>
-      {fields.filter((field) => !field.group).map(control)}
+      {runsOf(
+        fields.filter((field) => !field.group),
+        (field): field is FormFieldSpec => field.input_type === "level",
+      ).map((field) =>
+        Array.isArray(field) ? (
+          // Adjacent levels, such as the two ratings of a Behaviour, share one row.
+          <div
+            key={field.map((item) => item.id).join(" ")}
+            className="flex flex-wrap gap-x-4 gap-y-3"
+          >
+            {field.map(control)}
+          </div>
+        ) : (
+          control(field)
+        ),
+      )}
       {groups.map((group) => (
         <Disclosure
           key={group}

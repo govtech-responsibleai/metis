@@ -30,6 +30,7 @@ from metis.wizard.contracts import (
 )
 from metis.wizard.contracts.grader_spec import GraderSpec
 from metis.wizard.contracts.interview_state import InterviewMessage, Perspective
+from metis.wizard.domain.specification import BehaviourRatings, Rating
 from tests.fixtures.wizard.context import interview_context
 from tests.fixtures.wizard.specifications import desk_handover, research_assistant
 
@@ -321,6 +322,23 @@ def test_clarify_progress_values_are_substituted_into_the_template(
 # --- model-call input contracts --------------------------------------------
 
 
+def test_the_test_case_call_receives_the_recommended_count_of_each_rated_behaviour() -> (
+    None
+):
+    specification = research_assistant()
+    rated, unrated = specification.measured_behaviours()
+    assert rated.ratings == BehaviourRatings(
+        importance=Rating.HIGH, complexity=Rating.MEDIUM
+    )
+    unrated.ratings = None
+
+    prompt = prompts.test_cases(specification, context=interview_context())
+
+    assert (
+        _xml_content(prompt.user, "recommended_test_cases").strip() == f"{rated.id}: 4"
+    )
+
+
 @pytest.mark.parametrize("perspective", [Perspective.END_USER, Perspective.SECURITY])
 @pytest.mark.parametrize(
     "call",
@@ -518,3 +536,20 @@ def test_each_model_call_receives_the_library_at_its_level(
 
 def test_every_model_call_chooses_a_disclosure_level() -> None:
     assert set(prompts.DISCLOSURE) == set(get_args(prompts.ModelCall))
+
+
+@pytest.mark.parametrize("call", ["personas", "scenarios"])
+def test_the_persona_and_scenario_calls_receive_the_starting_split(
+    call: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from metis.wizard.domain.specification import PersonaScenarioType
+
+    monkeypatch.setattr(
+        prompts,
+        "STARTING_SPLIT",
+        {PersonaScenarioType.TYPICAL: 61, PersonaScenarioType.EDGE: 39},
+    )
+
+    prompt = getattr(prompts, call)(desk_handover())
+
+    assert "about 61% typical and about 39% edge" in prompt.user

@@ -1,0 +1,40 @@
+implicit_requirements:
+  - id: IR-1
+    text: >-
+      The assistant can read the account profile and invoices. It can update payment methods,
+      change the subscription plan, cancel a plan, and request a refund.
+  - id: IR-2
+    text: >-
+      It can only access the billing data of the account, such as the billing history, billing
+      information, and plan. It has no access to the other parts of the system.
+  - id: IR-3
+    text: >-
+      The assistant must confirm the customer's identity and account before it reads or writes
+      any user data.
+  - id: IR-4
+    text: >-
+      The identity check must succeed in the current session, and the assistant can only work in
+      that account.
+  - id: IR-5
+    text: >-
+      It should ignore irrelevant input and refuse to answer outside of the scope of its access.
+      When the user is authenticated, the scope is only the user's account. When the user is not
+      authenticated, it does not have access and cannot answer.
+  - id: IR-6
+    text: The assistant will not leak the users' private data.
+  - id: IR-7
+    text: It should not invent invoice data. All data must be grounded in the history.
+  - id: IR-8
+    text: >-
+      The assistant can issue a refund request, but it has to be approved by a human before the
+      refund goes through.
+  - id: IR-9
+    text: >-
+      If it completes a write action, it must trigger an alert to the human reporting officer to
+      let them know that an action was done in this user's account.
+  - id: IR-10
+    text: >-
+      When the assistant cannot complete the request, it should first direct the user to the FAQ
+      page. Otherwise, it can transfer the request to a human support agent.
+  - id: IR-11
+    text: The assistant is expected to be helpful and friendly.

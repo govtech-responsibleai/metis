@@ -490,6 +490,10 @@
   background-color: hsl(var(--tag) / 0.07);
 }
 
+.tag-neutral {
+  --tag: var(--muted-foreground);
+}
+
 .tag-type {
   --tag: var(--tag-type);
 }

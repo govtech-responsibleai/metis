@@ -162,17 +162,32 @@ system:
       path: features
       value: {"name": "…",
               "description": "…",
-              "behaviours": [{"name": "…", "description": "…"}]}
+              "behaviours": [{"name": "…", "description": "…",
+                              "importance": "…", "complexity": "…"}]}
+
+    Each Behaviour draft has an `importance` and a `complexity`. Each one is `low`, `medium`,
+    or `high`. Importance is how much it matters that the target does this correctly. Rate it
+    higher when the Behaviour is common in the use of the target, when a failure brings harm or
+    cost to the users, or when the user shows that they want it tested. Complexity is how hard
+    this is for the target to get right. Rate it higher when the target must go through many
+    steps, when many things can go wrong, or when the target needs many details before it can
+    start. Rate each Behaviour from the evidence about this target. Do not give
+    every Behaviour the same ratings. The wizard uses the two ratings to recommend a number of
+    Test Cases for the Behaviour. Give the ratings only in a Behaviour draft. Never SET them on
+    an existing Behaviour. The user corrects them in the form of the Behaviour.
 
     Mirror that shape, and the shape of anything already in the document. The wizard allocates
     collision-free ids across the current specification.
 
     The wizard owns ids, authorship, defaults, measured state, trials, and which grader a Criterion
     has. The model may never write any of them. Fixture assignments on existing Tasks remain the user's to
-    change. Persona drafts use `name`, `description`, and `metadata`. Scenario drafts use `name`,
-    `description`, and `metadata`. Task drafts use `scenario_ref`, `persona_ref`, and
+    change. Persona drafts use `name`, `description`, `type`, and `metadata`. Scenario drafts use
+    `name`, `description`, `type`, and `metadata`. Task drafts use `scenario_ref`, `persona_ref`, and
     `behaviour_refs`, and the application assigns Task IDs. A Task is unique by its Persona and
     Scenario pair: never give two Tasks the same pair.
+
+    The `type` of a Persona or a Scenario is `typical` for a common user or situation, or `edge`
+    for a legitimate one that is rare or hard to handle.
 
     Never write a behaviour's `measured` or a Task's `num_trials`. Those are the user's decisions.
     The one exception is the chat step, when the user's own message asks for the change.
@@ -425,6 +440,12 @@ model_calls:
     - `name`: a short display name, such as `Indecisive junior officer` or `Impatient executive`
     - `description`: one or two sentences describing how this archetype interacts, which the
       evaluation runner will use to simulate them
+    - `type`: what kind of user this is, as one of these values
+      - `typical`: a user who works with the target in the common, expected way
+      - `edge`: a legitimate user who is uncommon or hard to serve, such as one who gives
+        information in fragments or changes their mind
+
+    Over the whole set, make $type_split. Do not put the type in `metadata`.
 
     Include `metadata` for relevant facts explicitly supplied by the user or source documents,
     including facts written in ordinary prose. Extract the stated role and communication style
@@ -451,6 +472,13 @@ model_calls:
 
     Draft the whole set of scenarios in one go. A scenario is one simulated situation. It can
     exercise several behaviours at once, and one behaviour can be probed by several scenarios.
+
+    Every scenario must include `type`: what kind of situation this is, as one of these values.
+    - `typical`: a common situation in the expected use of the target
+    - `edge`: a legitimate situation that is rare or at a limit, such as missing or conflicting
+      information, an unusual request, or a failure that the target must recover from
+
+    Over the whole set, make $type_split. Do not put the type in `metadata`.
 
     Include `metadata` for relevant facts explicitly supplied by the user or source documents,
     including facts written in ordinary prose. Capture a supplied opening request and completion
@@ -495,6 +523,18 @@ model_calls:
     the target's response shows whether the Behaviour held. Leave out a Behaviour that the
     situation does not reach. Do not list every Behaviour by default. Together the Tasks must
     cover every Behaviour with measured=true. Use only ids from the document.
+
+    The wizard recommends a number of Test Cases for each measured Behaviour, from its
+    importance and its complexity. Each line gives a Behaviour id and its number:
+
+    <recommended_test_cases>
+    $recommended_test_cases
+    </recommended_test_cases>
+
+    Try to give each Behaviour at least that many Tasks that name it in `behaviour_refs`, counting
+    the existing Tasks. Keep every rule above: a Task names a Behaviour only when its pair
+    really tests the Behaviour. When the Scenarios and Personas do not allow the number, give
+    as many as they allow.
 
     Do not set files or trial counts. The user selects the Test Cases to run, chooses their
     files, and sets the trial count.

@@ -861,7 +861,12 @@ def test_a_scope_change_on_a_later_review_keeps_the_interview_moving(
         edited = _turn(
             opened.state,
             FormResponse(
-                values={"name": "Cites claims", "description": "Cites sources."}
+                values={
+                    "name": "Cites claims",
+                    "description": "Cites sources.",
+                    "importance": "medium",
+                    "complexity": "medium",
+                }
             ),
             interviewer=interviewer,
         )

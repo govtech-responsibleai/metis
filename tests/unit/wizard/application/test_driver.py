@@ -13,8 +13,10 @@ from metis.wizard.application.driver import StepDriver
 from metis.wizard.application.patch_review import PatchScope
 from metis.wizard.application.readiness import scenario_readiness
 from metis.wizard.contracts import (
+    CardLevel,
     ChatRequest,
     ChatResponse,
+    ChoiceRequest,
     ChoiceResponse,
     FormRequest,
     InterviewDocument,
@@ -28,7 +30,13 @@ from metis.wizard.contracts import (
     WarningSource,
 )
 from metis.wizard.domain.permissions import InterviewStep, PatchReason
-from metis.wizard.domain.specification import Behaviour, collect_specification_ids
+from metis.wizard.domain.specification import (
+    Behaviour,
+    BehaviourRatings,
+    PersonaScenarioType,
+    Rating,
+    collect_specification_ids,
+)
 from tests.fixtures.wizard.context import interview_context
 from tests.fixtures.wizard.scripted import ScriptedInterviewer
 from tests.fixtures.wizard.specifications import research_assistant
@@ -382,7 +390,7 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
     driver.handle(state, screen, ChoiceResponse(selected=[str(add.id)]))
     form = state.pending
     assert form is not None
-    assert [f.id for f in form.fields] == ["name", "description", "metadata"]
+    assert [f.id for f in form.fields] == ["name", "description", "type", "metadata"]
 
     driver.handle(
         state,
@@ -391,6 +399,7 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
             values={
                 "name": "Careful reviewer",
                 "description": "Second-guesses each decision.",
+                "type": "edge",
                 # A row left empty in both parts is a row the user did not fill.
                 "metadata": json.dumps(
                     [["Role", "Policy reviewer"], ["", ""], ["Patience", "low"]]
@@ -404,6 +413,7 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
     assert added.id == "P-1"
     assert added.name == "Careful reviewer"
     assert added.description == "Second-guesses each decision."
+    assert added.type is PersonaScenarioType.EDGE
     assert added.metadata == {"Role": "Policy reviewer", "Patience": "low"}
     assert added.id in state.user_typed
 
@@ -437,6 +447,67 @@ def test_the_persona_add_form_keeps_the_name_and_description_and_generates_an_id
     assert added.name == "Careful reviewer"
 
 
+@pytest.mark.parametrize(
+    ("step", "collection"),
+    [(InterviewStep.PERSONAS, "personas"), (InterviewStep.SCENARIOS, "scenarios")],
+)
+def test_the_user_corrects_the_type_of_a_persona_or_scenario_in_its_form(
+    step: InterviewStep, collection: str
+) -> None:
+    """A form offers the types that the Wizard writes, and saves only one of them.
+
+    The card shows the type as a tag beside its title.
+    """
+    from metis.wizard.contracts import ChoiceResponse, FormField, FormResponse
+    from metis.wizard.contracts.conversation import CardDetails
+
+    driver = StepDriver(interviewer=ScriptedInterviewer())
+    specification = research_assistant()
+    state = driver_state(
+        specification=specification,
+        step=step,
+        issued_ids=collect_specification_ids(specification),
+    )
+    node = getattr(specification, collection)[0]
+    node.type = PersonaScenarioType.TYPICAL
+    node.metadata = {"Role": "Policy reviewer"}
+
+    def shown() -> tuple[tuple[str, str, str] | None, list[tuple[str | None, str]]]:
+        card = next(card for card in driver.compose(state).cards if card.id == node.id)
+        (details,) = [c for c in card.components if isinstance(c, CardDetails)]
+        tag = (card.tag.label, card.tag.text, card.tag.tone) if card.tag else None
+        return tag, [(row.label, row.text) for row in details.components]
+
+    def open_form(choice: str) -> dict[str, FormField]:
+        screen = driver.compose(state)
+        state.pending = screen
+        driver.handle(state, screen, ChoiceResponse(selected=[choice]))
+        return {f.id: f for f in state.pending.fields}
+
+    fields = open_form(str(offered(driver.compose(state), "add", collection).id))
+    assert fields["type"].value == "typical"
+    assert fields["type"].required
+    driver.handle(state, state.pending, FormResponse(cancelled=True))
+
+    fields = open_form(f"edit:{node.id}")
+    assert fields["type"].value == "typical"
+    assert [choice.value for choice in fields["type"].choices] == ["typical", "edge"]
+    assert json.loads(fields["metadata"].value) == [["Role", "Policy reviewer"]]
+    values = {name: form_field.value for name, form_field in fields.items()}
+
+    assert shown() == (("Type", "Typical", "neutral"), [("Role", "Policy reviewer")])
+    driver.handle(state, state.pending, FormResponse(values={**values, "type": "edge"}))
+    assert node.type is PersonaScenarioType.EDGE
+    assert node.metadata == {"Role": "Policy reviewer"}
+    assert shown() == (("Type", "Edge", "gold"), [("Role", "Policy reviewer")])
+
+    fields = open_form(f"edit:{node.id}")
+    form = state.pending
+    driver.handle(state, form, FormResponse(values={**values, "type": "unusual"}))
+    assert state.pending is not form and state.pending.fields[0].value == node.name
+    assert node.type is PersonaScenarioType.EDGE
+
+
 def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
     """A manual Behaviour keeps the Feature target from the screen through submission."""
     from metis.wizard.contracts import FormResponse
@@ -455,7 +526,18 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
 
     form = state.pending
     assert form is not None and form.target == "F-2"
-    assert [field.id for field in form.fields] == ["name", "description"]
+    assert [field.id for field in form.fields] == [
+        "name",
+        "description",
+        "importance",
+        "complexity",
+    ]
+    ratings = [field for field in form.fields if field.input_type == "level"]
+    assert [field.id for field in ratings] == ["importance", "complexity"]
+    assert all(
+        [choice.value for choice in field.choices] == ["low", "medium", "high"]
+        for field in ratings
+    )
     before_t1 = [behaviour.id for behaviour in specification.feature("F-1").behaviours]  # type: ignore[union-attr]
     driver.handle(
         state,
@@ -464,11 +546,16 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
             values={
                 "name": "Recover gracefully",
                 "description": "Stops safely after a failed search.",
+                "importance": "high",
+                "complexity": "medium",
             }
         ),
     )
 
     added = specification.feature("F-2").behaviours[-1]  # type: ignore[union-attr]
+    assert added.ratings == BehaviourRatings(
+        importance=Rating.HIGH, complexity=Rating.MEDIUM
+    )
     assert (added.id, added.name, added.description) == (
         "EB-4",
         "Recover gracefully",
@@ -480,6 +567,7 @@ def test_the_behaviour_add_form_is_scoped_to_the_selected_feature() -> None:
     ] == before_t1  # type: ignore[union-attr]
     assert {"EB-4"} <= state.issued_ids
     assert {"EB-4"} <= state.user_typed
+    assert "EB-4" not in state.first_ratings
 
 
 def test_a_behaviour_form_with_a_stale_or_missing_feature_target_changes_nothing() -> (
@@ -1030,7 +1118,12 @@ def test_missing_criteria_are_drafted_only_for_measured_gaps() -> None:
                     Patch(
                         op=PatchOp.ADD,
                         path="features[F-1].behaviours",
-                        value={"name": "Polite", "description": "Answers politely."},
+                        value={
+                            "name": "Polite",
+                            "description": "Answers politely.",
+                            "importance": "medium",
+                            "complexity": "medium",
+                        },
                     )
                 ],
             )
@@ -1176,7 +1269,12 @@ def test_model_output_is_scoped_and_a_removal_takes_its_test_cases() -> None:
                 Patch(
                     op=PatchOp.ADD,
                     path="features[F-1].behaviours",
-                    value={"name": "Extra", "description": "Model added."},
+                    value={
+                        "name": "Extra",
+                        "description": "Model added.",
+                        "importance": "medium",
+                        "complexity": "medium",
+                    },
                 )
             )
             return result
@@ -1312,6 +1410,8 @@ def test_direct_behaviour_edit_preserves_identity_selection_and_task_references(
             values={
                 "name": "Cite evidence",
                 "description": "Use the supplied evidence.",
+                "importance": "high",
+                "complexity": "low",
             }
         ),
     )
@@ -1319,8 +1419,80 @@ def test_direct_behaviour_edit_preserves_identity_selection_and_task_references(
     assert behaviour is not None
     assert behaviour.name == "Cite evidence" and behaviour.measured
     assert behaviour.description == "Use the supplied evidence."
+    assert behaviour.ratings == BehaviourRatings(
+        importance=Rating.HIGH, complexity=Rating.LOW
+    )
     assert [task.model_dump() for task in specification.tasks] == before_tasks
     assert "EB-1" in state.user_typed
+
+
+def _drafted_behaviours() -> tuple[StepDriver, ApplicationDriverState, ChoiceRequest]:
+    driver = StepDriver(interviewer=ScriptedInterviewer())
+    state = driver_state(
+        specification=Specification(
+            target=Target(name="X", description="An assistant.", users="Analysts")
+        ),
+        step=InterviewStep.BEHAVIOURS,
+    )
+    screen = driver.compose(state)
+    assert isinstance(screen, ChoiceRequest)
+    return driver, state, screen
+
+
+def _rate(driver, state, screen, behaviour_id: str, importance: str) -> None:
+    from metis.wizard.contracts import FormResponse
+
+    state.pending = screen
+    edit = offered(screen, "edit", behaviour_id)
+    driver.handle(state, screen, ChoiceResponse(selected=[str(edit.id)]))
+    form = state.pending
+    values = {field.id: field.value for field in form.fields}
+    driver.handle(
+        state, form, FormResponse(values={**values, "importance": importance})
+    )
+
+
+def test_a_drafted_behaviour_card_shows_its_ratings_as_levels() -> None:
+    _driver, state, screen = _drafted_behaviours()
+
+    behaviour = state.specification.behaviour("EB-1")
+    assert behaviour is not None and behaviour.ratings is not None
+    card = next(card for card in screen.cards if card.id == "EB-1")
+    levels = [c for c in card.components if isinstance(c, CardLevel)]
+    assert [(level.label, level.value) for level in levels] == [
+        ("Importance", behaviour.ratings.importance.capitalize()),
+        ("Complexity", behaviour.ratings.complexity.capitalize()),
+    ]
+    assert all(level.levels == ["Low", "Medium", "High"] for level in levels)
+    assert all(level.help for level in levels)
+
+
+def test_a_user_change_of_a_first_rating_is_recorded() -> None:
+    driver, state, screen = _drafted_behaviours()
+    first = state.specification.behaviour("EB-1").ratings  # type: ignore[union-attr]
+    assert first == BehaviourRatings(importance=Rating.MEDIUM, complexity=Rating.MEDIUM)
+    assert state.changed_first_ratings() == []
+
+    _rate(driver, state, screen, "EB-1", "high")
+
+    behaviour = state.specification.behaviour("EB-1")
+    assert behaviour is not None and behaviour.ratings is not None
+    assert behaviour.ratings.importance is Rating.HIGH
+    assert state.first_ratings["EB-1"] == first
+    assert state.changed_first_ratings() == ["EB-1"]
+
+    _rate(driver, state, driver.compose(state), "EB-1", "medium")
+
+    assert state.changed_first_ratings() == []
+
+
+def test_a_behaviour_form_with_an_unknown_rating_stays_open() -> None:
+    driver, state, screen = _drafted_behaviours()
+
+    _rate(driver, state, screen, "EB-1", "extreme")
+
+    assert isinstance(state.pending, FormRequest)
+    assert state.changed_first_ratings() == []
 
 
 # ── a typed Criterion from a Behaviour's "+": exact text, then matched ──────
@@ -1974,7 +2146,12 @@ def test_the_gateway_and_the_driver_get_the_same_review(monkeypatch) -> None:
             Patch(
                 op=PatchOp.ADD,
                 path="features[F-1].behaviours",
-                value={"name": "Polite", "description": "Answers politely."},
+                value={
+                    "name": "Polite",
+                    "description": "Answers politely.",
+                    "importance": "medium",
+                    "complexity": "medium",
+                },
             ),
             "draft_criteria",
         ),
@@ -2152,6 +2329,7 @@ def test_the_gateway_reviews_new_ids_as_the_driver_applies_them() -> None:
                     "value": {
                         "name": "Sceptic",
                         "description": "Doubts every answer and asks for sources.",
+                        "type": "edge",
                     },
                 },
                 {

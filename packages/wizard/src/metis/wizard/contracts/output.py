@@ -12,9 +12,10 @@ from typing import TYPE_CHECKING, Any, Self
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
-from metis.core.profile import CriterionDescription
+from metis.core.profile import CriterionDescription, Rating
 from metis.wizard.domain.patch import Patch, PatchOp
 from metis.wizard.domain.permissions import PatchReason
+from metis.wizard.domain.types import WrittenType
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -27,6 +28,8 @@ class _StrictDraft(BaseModel):
 class BehaviourDraft(_StrictDraft):
     name: str
     description: str
+    importance: Rating
+    complexity: Rating
 
 
 class FeatureDraft(_StrictDraft):
@@ -48,6 +51,7 @@ class CriterionConfiguration(_StrictDraft):
 class PersonaDraft(_StrictDraft):
     name: str
     description: str
+    type: WrittenType
     metadata: dict[str, str] = Field(default_factory=dict)
 
 
@@ -61,6 +65,7 @@ class TaskDraft(_StrictDraft):
 class ScenarioDraft(_StrictDraft):
     name: str
     description: str
+    type: WrittenType
     metadata: dict[str, str] = Field(default_factory=dict)
 
 
@@ -81,23 +86,26 @@ def _container(path: str) -> str:
     )
 
 
+_BEHAVIOUR_KEYS = frozenset(BehaviourDraft.model_fields)
+
+
+def _behaviour_draft(value: dict[str, Any]) -> BehaviourDraft:
+    return BehaviourDraft(**{key: value[key] for key in _BEHAVIOUR_KEYS})
+
+
 def _legacy_value(path: str, value: Any) -> Any:
     """Adapt package-authored scripted patches without weakening provider JSON validation."""
     if not isinstance(value, dict):
         return value
     field = _container(path)
     if field == "features":
-        behaviours = [
-            BehaviourDraft(name=item["name"], description=item["description"])
-            for item in value.get("behaviours", [])
-        ]
         return FeatureDraft(
             name=value["name"],
             description=value["description"],
-            behaviours=behaviours,
+            behaviours=[_behaviour_draft(item) for item in value.get("behaviours", [])],
         )
     if field == "behaviours":
-        return BehaviourDraft(name=value["name"], description=value["description"])
+        return _behaviour_draft(value)
     if field == "criteria":
         return CriterionDraft(
             name=value["name"],
@@ -107,12 +115,14 @@ def _legacy_value(path: str, value: Any) -> Any:
         return PersonaDraft(
             name=value["name"],
             description=value["description"],
+            type=value["type"],
             metadata=value.get("metadata", {}),
         )
     if field == "scenarios":
         return ScenarioDraft(
             name=value["name"],
             description=value["description"],
+            type=value["type"],
             metadata=value.get("metadata", {}),
         )
     if field == "tasks":
@@ -167,7 +177,7 @@ class StepResultPatch(BaseModel):
                 return {**value, "value": draft_type.model_validate(value["value"])}
             required = {
                 "features": {"name", "description", "behaviours"},
-                "behaviours": {"name", "description"},
+                "behaviours": _BEHAVIOUR_KEYS,
                 "criteria": {"name", "description"},
                 "personas": {"name", "description"},
                 "scenarios": {
@@ -178,7 +188,7 @@ class StepResultPatch(BaseModel):
             }.get(field, set())
             semantic = value["value"]
             nested_valid = field != "features" or all(
-                isinstance(item, dict) and set(item) == {"name", "description"}
+                isinstance(item, dict) and set(item) == _BEHAVIOUR_KEYS
                 for item in semantic.get("behaviours", [])
             )
             if set(semantic) == required and nested_valid:
