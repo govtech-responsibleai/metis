@@ -10,6 +10,11 @@ A fitted method is fitted on the labels of the other runs and decides the
 pairings of the held-out run, one time for each run. So no method is scored on
 the labels that set its cut-off.
 
+A method can read more than one prompt. Each prompt of the method gets its own
+result, and one more result selects a prompt for each held-out run: the prompt
+with the fewest errors on the other runs. So the labels of a run never select
+the prompt that decides it.
+
 The answers of the models are saved for each method. A later run calls a model
 only for an item whose request changed or that has no answer yet.
 """
@@ -28,6 +33,7 @@ import httpx
 import openai
 import typer
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictFloat
+from rich.markup import escape
 from rich.table import Table
 
 from metis.core.console import console
@@ -117,6 +123,8 @@ class Method:
     title: str
     group: Group
     kind: MethodKind
+    prompts: tuple[str, ...] = ("person",)
+    """The ids of the prompts in `PROMPTS` that the method reads, in registry order."""
 
     @property
     def fitted(self) -> bool:
@@ -144,18 +152,21 @@ METHODS: tuple[Method, ...] = (
         "Decision model gemini-decision-2",
         "decision",
         DecisionModel("gemini", "gemini-decision-2"),
+        prompts=("person", "levels", "core", "levels-core"),
     ),
     Method(
         "decision.jev",
         "Decision model Jev",
         "decision",
         DecisionModel("typesafe", "jev-latest"),
+        prompts=("person", "levels", "core", "levels-core"),
     ),
     Method(
         "judge.gpt-6-sol",
         "Judge GPT-6 Sol",
         "judge",
         JudgeModel("bedrock.gpt-6-sol"),
+        prompts=("person", "levels", "core", "levels-core", "reason"),
     ),
     Method(
         "judge.claude-sonnet-5-5",
@@ -189,13 +200,80 @@ def match_instructions() -> str:
     return "\n".join([question.text, question.detail, *SIMILARITY_PAIRS.notes])
 
 
-def judge_prompt() -> str:
+LEVELS = (
+    "The two items come from Specifications of an AI assistant. A Feature is a "
+    "function or a user workflow that the assistant must perform. An Expected "
+    "Behaviour describes how the assistant must act while it performs a Feature. "
+    "A Criterion is a specific property that a person can assess, and it shows "
+    "whether the assistant showed an Expected Behaviour."
+)
+CORE = (
+    "Compare the main requirement that each item states. Answer yes when the two "
+    "items state the same main requirement, also when one item gives more detail "
+    "or more examples than the other. Answer no when the main requirements are "
+    "different, also when the two items are about the same topic. A test: a "
+    "Specification that has one of the two items does not need the other."
+)
+REASON = (
+    "First give `reason`: one or two sentences that compare the main requirement "
+    "of the two items. Then give `same_item`."
+)
+
+
+@dataclass(frozen=True)
+class Prompt:
+    """One prompt of the models. It always has the rules that the person reads."""
+
+    id: str
+    title: str
+    before: str | None = None
+    """The text before the rules of the person."""
+    after: str | None = None
+    """The text after the rules of the person."""
+    reason: bool = False
+    """A judge gives a `reason` before `same_item`. Only a judge reads it."""
+
+
+PERSON = "person"
+
+PROMPTS: tuple[Prompt, ...] = (
+    Prompt(PERSON, "The rules of the person"),
+    Prompt("levels", "The levels of a Specification, then the rules", before=LEVELS),
+    Prompt("core", "The rules, then the main requirement", after=CORE),
+    Prompt(
+        "levels-core",
+        "The levels, the rules, and then the main requirement",
+        before=LEVELS,
+        after=CORE,
+    ),
+    Prompt(
+        "reason",
+        "The rules, then a reason before the answer",
+        after=REASON,
+        reason=True,
+    ),
+)
+PROMPT = {prompt.id: prompt for prompt in PROMPTS}
+
+
+def prompt_instructions(prompt: Prompt) -> str:
+    """Return the text of a prompt: its text before, the rules, its text after."""
+    parts = (prompt.before, match_instructions(), prompt.after)
+    return "\n".join(part for part in parts if part)
+
+
+def judge_prompt(prompt: Prompt = PROMPT[PERSON]) -> str:
     """Return the system message of an LLM judge."""
     return (
         "You read a Reference item and a Generated item.\n"
-        f"{match_instructions()}\n"
+        f"{prompt_instructions(prompt)}\n"
         "Give `same_item`: true for yes, false for no."
     )
+
+
+def row_title(method: Method, prompt: str) -> str:
+    """Return the title of the result of one prompt of a method."""
+    return f"{method.title} [{prompt}]" if len(method.prompts) > 1 else method.title
 
 
 def render_item(content: Mapping[str, JsonValue]) -> str:
@@ -258,13 +336,17 @@ class MethodAnswers:
 
 
 class MethodResult(BaseModel):
-    """The errors of one method on the labels, or why it is not scored."""
+    """The errors of one prompt of a method on the labels, or why it is not scored.
+
+    `prompt` is None for the result that selects a prompt for each held-out run.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     method: str
     title: str
     group: Group
+    prompt: str | None = PERSON
     not_scored: str | None = None
     decisions: dict[str, bool] = {}
     by_level: dict[str, MatchingErrors] = {}
@@ -274,6 +356,8 @@ class MethodResult(BaseModel):
     """The cut-off of each held-out run, fitted on the other runs."""
     calls_differ: int | None = None
     """The number of items whose calls do not all give the same answer."""
+    selected: dict[str, str] = {}
+    """The prompt of each held-out run, selected on the other runs."""
 
 
 def decision_errors(
@@ -316,13 +400,72 @@ def majority(answers: Sequence[bool]) -> bool:
     return sum(answers) * 2 > len(answers)
 
 
+def _decide(answers: MethodAnswers, item: BenchmarkItem, cutoff: float | None) -> bool:
+    """Decide an item: the score at the cut-off, or the majority of the calls."""
+    if cutoff is None:
+        return majority(answers.calls[item.id])
+    return answers.scores[item.id] >= cutoff
+
+
+def selected_decisions(
+    method: Method,
+    items: Sequence[BenchmarkItem],
+    answers: Mapping[str, MethodAnswers],
+) -> tuple[dict[str, bool], dict[str, str], dict[str, float]]:
+    """Decide each run with the prompt that has the fewest errors on the other runs.
+
+    `answers` has the answers of each prompt of the method, by prompt id. For
+    each held-out run, each prompt is fitted on the other runs when the method
+    is fitted, and its errors are counted on the other runs. The first prompt
+    of `method.prompts` wins a tie. So the labels of the held-out run do not
+    select its prompt. Return the decisions, the prompt of each run, and the
+    cut-off of each run for a fitted method.
+
+    Raises ValueError when the other runs cannot give a cut-off.
+    """
+    decisions: dict[str, bool] = {}
+    selected: dict[str, str] = {}
+    cutoffs: dict[str, float] = {}
+    for run in sorted({item.run for item in items}):
+        training = [item for item in items if item.run != run]
+        best: tuple[int, str, float | None] | None = None
+        for prompt in method.prompts:
+            given = answers[prompt]
+            cutoff = None
+            if method.fitted:
+                scored = [(given.scores[item.id], item.same_item) for item in training]
+                try:
+                    cutoff = best_cutoff(scored)
+                except ValueError as exc:
+                    raise ValueError(
+                        f"No cut-off without the run {run}: {exc}"
+                    ) from exc
+            errors = sum(
+                _decide(given, item, cutoff) != item.same_item for item in training
+            )
+            if best is None or errors < best[0]:
+                best = (errors, prompt, cutoff)
+        assert best is not None
+        _, prompt, cutoff = best
+        selected[run] = prompt
+        if cutoff is not None:
+            cutoffs[run] = cutoff
+        for item in items:
+            if item.run == run:
+                decisions[item.id] = _decide(answers[prompt], item, cutoff)
+    return decisions, selected, cutoffs
+
+
 def _result(
     method: Method,
     items: Sequence[BenchmarkItem],
     decisions: dict[str, bool],
     *,
+    title: str,
+    prompt: str | None,
     cutoffs: dict[str, float] | None = None,
     calls_differ: int | None = None,
+    selected: dict[str, str] | None = None,
 ) -> MethodResult:
     levels = {
         level: [item for item in items if item.level == level]
@@ -331,8 +474,9 @@ def _result(
     runs = sorted({item.run for item in items})
     return MethodResult(
         method=method.id,
-        title=method.title,
+        title=title,
         group=method.group,
+        prompt=prompt,
         decisions=decisions,
         by_level={
             level: decision_errors(members, decisions)
@@ -345,27 +489,40 @@ def _result(
         },
         cutoffs=cutoffs or {},
         calls_differ=calls_differ,
+        selected=selected or {},
     )
 
 
-def _not_scored(method: Method, reason: str) -> MethodResult:
+def _not_scored(
+    method: Method, reason: str, *, title: str, prompt: str | None
+) -> MethodResult:
     return MethodResult(
-        method=method.id, title=method.title, group=method.group, not_scored=reason
+        method=method.id,
+        title=title,
+        group=method.group,
+        prompt=prompt,
+        not_scored=reason,
     )
 
 
 def score_method(
     method: Method,
+    prompt: str,
     items: Sequence[BenchmarkItem],
     answers: MethodAnswers,
-    scored: Mapping[str, MethodResult],
+    person: Mapping[str, MethodResult],
 ) -> MethodResult:
-    """Return the errors of one method. `scored` has the results of the methods before it."""
+    """Return the errors of one prompt of a method.
+
+    `person` has the result of the `person` prompt of each method before it.
+    """
+    title = row_title(method, prompt)
     if isinstance(method.kind, JudgePanel):
-        members = [scored[member] for member in method.kind.members]
+        members = [person[member] for member in method.kind.members]
         missing = [member.title for member in members if member.not_scored]
         if missing:
-            return _not_scored(method, f"Not scored: {', '.join(missing)}.")
+            reason = f"Not scored: {', '.join(missing)}."
+            return _not_scored(method, reason, title=title, prompt=prompt)
         return _result(
             method,
             items,
@@ -373,37 +530,95 @@ def score_method(
                 item.id: majority([member.decisions[item.id] for member in members])
                 for item in items
             },
+            title=title,
+            prompt=prompt,
         )
     if answers.unavailable:
-        return _not_scored(method, answers.unavailable)
+        return _not_scored(method, answers.unavailable, title=title, prompt=prompt)
     given = answers.scores if method.fitted else answers.calls
     answered = sum(item.id in given for item in items)
     if answered < len(items):
-        return _not_scored(method, f"{answered} of {len(items)} items answered.")
+        reason = f"{answered} of {len(items)} items answered."
+        return _not_scored(method, reason, title=title, prompt=prompt)
     if method.fitted:
         try:
             decisions, cutoffs = held_out_decisions(items, answers.scores)
         except ValueError as exc:
-            return _not_scored(method, str(exc))
-        return _result(method, items, decisions, cutoffs=cutoffs)
+            return _not_scored(method, str(exc), title=title, prompt=prompt)
+        return _result(
+            method, items, decisions, title=title, prompt=prompt, cutoffs=cutoffs
+        )
     return _result(
         method,
         items,
         {item.id: majority(answers.calls[item.id]) for item in items},
+        title=title,
+        prompt=prompt,
         calls_differ=sum(len(set(answers.calls[item.id])) > 1 for item in items),
     )
 
 
+def score_selected(
+    method: Method,
+    items: Sequence[BenchmarkItem],
+    answers: Mapping[str, MethodAnswers],
+    variants: Sequence[MethodResult],
+) -> MethodResult:
+    """Return the errors of a method whose prompt is selected for each held-out run.
+
+    `answers` has the answers of each prompt, by prompt id, and `variants` has
+    the result of each prompt.
+    """
+    title = f"{method.title}, prompt selected per run"
+    missing = [variant.title for variant in variants if variant.not_scored]
+    if missing:
+        reason = f"Not scored: {', '.join(missing)}."
+        return _not_scored(method, reason, title=title, prompt=None)
+    try:
+        decisions, selected, cutoffs = selected_decisions(method, items, answers)
+    except ValueError as exc:
+        return _not_scored(method, str(exc), title=title, prompt=None)
+    return _result(
+        method,
+        items,
+        decisions,
+        title=title,
+        prompt=None,
+        cutoffs=cutoffs,
+        selected=selected,
+    )
+
+
+AnswerKey = tuple[str, str]
+"""The id of a method and the id of one of its prompts."""
+
+
 def score_methods(
-    items: Sequence[BenchmarkItem], answers: Mapping[str, MethodAnswers]
+    items: Sequence[BenchmarkItem], answers: Mapping[AnswerKey, MethodAnswers]
 ) -> list[MethodResult]:
-    """Return the result of each method of `METHODS`, in its order."""
-    scored: dict[str, MethodResult] = {}
+    """Return the results of each method of `METHODS`, in its order.
+
+    A method has one result for each prompt, in the order of its prompts. A
+    method with more than one prompt has one more result, which selects a
+    prompt for each held-out run. The majority of the judges reads the result
+    of the `person` prompt of each judge.
+    """
+    results: list[MethodResult] = []
+    person: dict[str, MethodResult] = {}
     for method in METHODS:
-        scored[method.id] = score_method(
-            method, items, answers.get(method.id, MethodAnswers()), scored
-        )
-    return list(scored.values())
+        given = {
+            prompt: answers.get((method.id, prompt), MethodAnswers())
+            for prompt in method.prompts
+        }
+        variants = [
+            score_method(method, prompt, items, given[prompt], person)
+            for prompt in method.prompts
+        ]
+        results += variants
+        person[method.id] = variants[method.prompts.index(PERSON)]
+        if len(method.prompts) > 1:
+            results.append(score_selected(method, items, given, variants))
+    return results
 
 
 class Unavailable(Exception):
@@ -495,11 +710,13 @@ class DecisionSource:
     kind: DecisionModel
     url: str
     headers: dict[str, str] = field(repr=False)
-    instructions: str = field(default_factory=match_instructions)
+    prompt: Prompt = PROMPT[PERSON]
     calls: int = 1
+    instructions: str = field(init=False)
     _client: httpx.Client = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        self.instructions = prompt_instructions(self.prompt)
         self._client = httpx.Client(
             headers=self.headers,
             timeout=TIMEOUT,
@@ -521,10 +738,23 @@ class JudgeReply(BaseModel):
     same_item: StrictBool
 
 
+class ReasonedJudgeReply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str
+    same_item: StrictBool
+
+
 JUDGE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {"same_item": {"type": "boolean"}},
     "required": ["same_item"],
+    "additionalProperties": False,
+}
+REASONED_JUDGE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"reason": {"type": "string"}, "same_item": {"type": "boolean"}},
+    "required": ["reason", "same_item"],
     "additionalProperties": False,
 }
 
@@ -536,11 +766,13 @@ class JudgeSource:
     model: str
     base_url: str | None
     api_key: str = field(repr=False)
-    instructions: str = field(default_factory=judge_prompt)
+    prompt: Prompt = PROMPT[PERSON]
     calls: int = JUDGE_CALLS
+    instructions: str = field(init=False)
     _client: openai.OpenAI = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        self.instructions = judge_prompt(self.prompt)
         self._client = openai.OpenAI(
             base_url=self.base_url,
             api_key=self.api_key,
@@ -560,13 +792,16 @@ class JudgeSource:
                 "json_schema": {
                     "name": "same_item",
                     "strict": True,
-                    "schema": JUDGE_SCHEMA,
+                    "schema": (
+                        REASONED_JUDGE_SCHEMA if self.prompt.reason else JUDGE_SCHEMA
+                    ),
                 },
             },
         )
         content = response.choices[0].message.content or ""
+        reply = ReasonedJudgeReply if self.prompt.reason else JudgeReply
         try:
-            return JudgeReply.model_validate_json(content).same_item
+            return reply.model_validate_json(content).same_item
         except ValueError as exc:
             raise ValueError(f"The reply is not a yes or no: {content[:1000]}") from exc
 
@@ -578,8 +813,11 @@ def _required(env: Mapping[str, str], name: str) -> str:
     return value
 
 
-def source_for(method: Method, env: Mapping[str, str]) -> AnswerSource:
-    """Return the model of a method. Raises Unavailable when a setting is missing."""
+def source_for(method: Method, prompt: Prompt, env: Mapping[str, str]) -> AnswerSource:
+    """Return the model of a method with one prompt.
+
+    Raises Unavailable when a setting is missing.
+    """
     kind = method.kind
     if isinstance(kind, JudgeModel):
         settings = resolve_role(ModelRole.JUDGE, env, kind.model)
@@ -587,23 +825,33 @@ def source_for(method: Method, env: Mapping[str, str]) -> AnswerSource:
             names = " or ".join(ROLES[ModelRole.JUDGE].key_vars)
             raise Unavailable(f"{names} is not set.")
         assert settings.api_key is not None
-        return JudgeSource(kind.model, settings.base_url, settings.api_key)
+        return JudgeSource(kind.model, settings.base_url, settings.api_key, prompt)
     if not isinstance(kind, DecisionModel):
         raise ValueError(f"{method.id} calls no model.")
+    if prompt.reason:
+        raise ValueError(f"The prompt {prompt.id} is for a judge only.")
     if kind.api == "openai":
         key = _required(env, "OPENAI_API_KEY")
         base = env.get("OPENAI_BASE_URL") or OPENAI_URL
         return DecisionSource(
-            kind, f"{base.rstrip('/')}/decisions", {"Authorization": f"Bearer {key}"}
+            kind,
+            f"{base.rstrip('/')}/decisions",
+            {"Authorization": f"Bearer {key}"},
+            prompt,
         )
     if kind.api == "gemini":
         key = _required(env, "GEMINI_API_KEY")
         # The key goes in a header, so that no error message shows it in the URL.
-        return DecisionSource(kind, f"{GEMINI_URL}/decisions", {"x-goog-api-key": key})
+        return DecisionSource(
+            kind, f"{GEMINI_URL}/decisions", {"x-goog-api-key": key}, prompt
+        )
     key = _required(env, "TYPESAFE_API_KEY")
     base = env.get("TYPESAFE_BASE_URL") or TYPESAFE_URL
     return DecisionSource(
-        kind, f"{base.rstrip('/')}/systemone", {"Authorization": f"Bearer {key}"}
+        kind,
+        f"{base.rstrip('/')}/systemone",
+        {"Authorization": f"Bearer {key}"},
+        prompt,
     )
 
 
@@ -617,7 +865,10 @@ class CachedAnswer(BaseModel):
 
 
 class AnswerCache(BaseModel):
-    """The saved answers of one method: `<method-id>.answers.json`."""
+    """The saved answers of one prompt of a method.
+
+    The file is `<method-id>.<prompt-id>.answers.json`.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -657,8 +908,23 @@ def _ask(source: AnswerSource, text: str, *, judged: bool) -> list[float] | list
     return [float(answer) for answer in answers]
 
 
+def answers_path(cache_dir: Path, method: Method, prompt: Prompt) -> Path:
+    """Return the answer file of one prompt of a method.
+
+    The answers of the `person` prompt were saved as `<method-id>.answers.json`
+    before a method read more than one prompt. Such a file gets the name of the
+    `person` prompt, so that its answers are used again.
+    """
+    path = cache_dir / f"{method.id}.{prompt.id}{ANSWERS_SUFFIX}"
+    unnamed = cache_dir / f"{method.id}{ANSWERS_SUFFIX}"
+    if prompt.id == PERSON and not path.exists() and unnamed.exists():
+        unnamed.rename(path)
+    return path
+
+
 def collect_answers(
     method: Method,
+    prompt: Prompt,
     items: Sequence[BenchmarkItem],
     cache_dir: Path,
     source: AnswerSource,
@@ -670,7 +936,7 @@ def collect_answers(
     The calls run in a thread pool. Only this thread writes the cache, after
     each answered item, so an interrupted run keeps its answers.
     """
-    path = cache_dir / f"{method.id}{ANSWERS_SUFFIX}"
+    path = answers_path(cache_dir, method, prompt)
     cache = (
         AnswerCache.model_validate_json(path.read_text(encoding="utf-8"))
         if path.exists()
@@ -692,7 +958,11 @@ def collect_answers(
     failures: list[str] = []
     if missing:
         cache_dir.mkdir(parents=True, exist_ok=True)
-        console.print(f"{method.title}: calling the model for {len(missing)} items.")
+        console.print(
+            f"{row_title(method, prompt.id)}: calling the model for "
+            f"{len(missing)} items.",
+            markup=False,
+        )
         with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = {
                 pool.submit(_ask, source, item.text, judged=not method.fitted): item
@@ -728,9 +998,14 @@ def run_benchmark(
     cache_dir: Path,
     *,
     env: Mapping[str, str],
-    sources: Callable[[Method, Mapping[str, str]], AnswerSource] | None = None,
-) -> tuple[list[BenchmarkItem], int, list[MethodResult], dict[str, MethodAnswers]]:
-    """Answer each labelled item with each method, and return the results.
+    sources: Callable[[Method, Prompt, Mapping[str, str]], AnswerSource] | None = None,
+) -> tuple[
+    list[BenchmarkItem], int, list[MethodResult], dict[AnswerKey, MethodAnswers]
+]:
+    """Answer each labelled item with each prompt of each method.
+
+    Return the items, the number of disagreed pairings, the results, and the
+    answers.
 
     `sources` gives the model of a method. The default is `source_for`.
     """
@@ -739,21 +1014,23 @@ def run_benchmark(
     items, disagreed = benchmark_items(queue, read_labels(labels_path(queue_path)))
     if not items:
         raise ValueError(f"{queue_path.name} has no pairing with an agreed label.")
-    answers: dict[str, MethodAnswers] = {}
+    answers: dict[AnswerKey, MethodAnswers] = {}
     for method in METHODS:
         if isinstance(method.kind, JudgePanel):
             continue
-        if isinstance(method.kind, EmbeddingSimilarity):
-            answers[method.id] = MethodAnswers(
-                scores={item.id: item.similarity for item in items}
-            )
-            continue
-        try:
-            source = sources(method, env)
-        except Unavailable as exc:
-            answers[method.id] = MethodAnswers(unavailable=str(exc))
-            continue
-        answers[method.id] = collect_answers(method, items, cache_dir, source)
+        for prompt in (PROMPT[prompt_id] for prompt_id in method.prompts):
+            key = (method.id, prompt.id)
+            if isinstance(method.kind, EmbeddingSimilarity):
+                answers[key] = MethodAnswers(
+                    scores={item.id: item.similarity for item in items}
+                )
+                continue
+            try:
+                source = sources(method, prompt, env)
+            except Unavailable as exc:
+                answers[key] = MethodAnswers(unavailable=str(exc))
+                continue
+            answers[key] = collect_answers(method, prompt, items, cache_dir, source)
     return items, disagreed, score_methods(items, answers), answers
 
 
@@ -778,7 +1055,7 @@ def _errors_table(title: str, key: str) -> Table:
 def print_results(
     items: Sequence[BenchmarkItem],
     results: Sequence[MethodResult],
-    answers: Mapping[str, MethodAnswers],
+    answers: Mapping[AnswerKey, MethodAnswers],
 ) -> None:
     """Print the tables of the benchmark."""
     scored = [result for result in results if result.all_levels is not None]
@@ -786,16 +1063,20 @@ def print_results(
     for result in scored:
         by_level.add_section()
         for level, title in PROFILE_LEVELS.items():
-            by_level.add_row(result.title, title, *_errors_row(result.by_level[level]))
+            by_level.add_row(
+                escape(result.title), title, *_errors_row(result.by_level[level])
+            )
         assert result.all_levels is not None
-        by_level.add_row(result.title, "All levels", *_errors_row(result.all_levels))
+        by_level.add_row(
+            escape(result.title), "All levels", *_errors_row(result.all_levels)
+        )
     console.print(by_level)
 
     by_run = _errors_table("Matching errors by run", "Run")
     for result in scored:
         by_run.add_section()
         for run, errors in result.by_run.items():
-            by_run.add_row(result.title, run, *_errors_row(errors))
+            by_run.add_row(escape(result.title), run, *_errors_row(errors))
     console.print(by_run)
     console.print(
         "A false match is a pairing that the method decides is a match, and the "
@@ -812,8 +1093,19 @@ def print_results(
         if result.cutoffs:
             cutoffs.add_section()
         for run, cutoff in result.cutoffs.items():
-            cutoffs.add_row(result.title, run, f"{cutoff:.3f}")
+            cutoffs.add_row(escape(result.title), run, f"{cutoff:.3f}")
     console.print(cutoffs)
+
+    titles = {method.id: method.title for method in METHODS}
+    selected = Table(title="Prompt selected without the held-out run")
+    for heading in ("Method", "Held-out run", "Prompt"):
+        selected.add_column(heading, no_wrap=True)
+    for result in scored:
+        if result.selected:
+            selected.add_section()
+        for run, prompt in result.selected.items():
+            selected.add_row(escape(titles[result.method]), run, prompt)
+    console.print(selected)
 
     differ = Table(title=f"Judges whose {JUDGE_CALLS} calls differ")
     differ.add_column("Method", no_wrap=True)
@@ -822,7 +1114,7 @@ def print_results(
     for result in scored:
         if result.calls_differ is not None:
             differ.add_row(
-                result.title,
+                escape(result.title),
                 str(len(items)),
                 str(result.calls_differ),
                 f"{result.calls_differ / len(items):.3f}",
@@ -835,12 +1127,12 @@ def print_results(
         table.add_column("Method", no_wrap=True)
         table.add_column("Reason")
         for result in missing:
-            table.add_row(result.title, result.not_scored)
+            table.add_row(escape(result.title), escape(result.not_scored or ""))
         console.print(table)
-    for method_id, given in answers.items():
+    for (method_id, prompt), given in answers.items():
         for failure in given.failures:
             reason = failure if len(failure) <= 240 else failure[:237] + "..."
-            console.print(f"{method_id}: {reason}", markup=False)
+            console.print(f"{method_id} [{prompt}]: {reason}", markup=False)
 
 
 def benchmark_command(
@@ -879,9 +1171,18 @@ def benchmark_command(
 __all__ = [
     "ANSWERS_SUFFIX",
     "CACHE",
+    "CORE",
     "JUDGE_CALLS",
+    "JUDGE_SCHEMA",
+    "LEVELS",
     "METHODS",
+    "PERSON",
+    "PROMPT",
+    "PROMPTS",
+    "REASON",
+    "REASONED_JUDGE_SCHEMA",
     "AnswerCache",
+    "AnswerKey",
     "AnswerSource",
     "BenchmarkItem",
     "CachedAnswer",
@@ -894,7 +1195,9 @@ __all__ = [
     "Method",
     "MethodAnswers",
     "MethodResult",
+    "Prompt",
     "Unavailable",
+    "answers_path",
     "benchmark_command",
     "benchmark_items",
     "collect_answers",
@@ -906,10 +1209,14 @@ __all__ = [
     "majority",
     "match_instructions",
     "print_results",
+    "prompt_instructions",
     "render_item",
+    "row_title",
     "run_benchmark",
     "score_method",
     "score_methods",
+    "score_selected",
+    "selected_decisions",
     "sent_hash",
     "source_for",
 ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
@@ -19,10 +20,21 @@ from metis.testbed.wizard.annotation import (
 from metis.testbed.wizard.cli import app
 from metis.testbed.wizard.matching_benchmark import (
     JUDGE_CALLS,
+    JUDGE_SCHEMA,
     METHODS,
+    PROMPT,
+    PROMPTS,
+    REASONED_JUDGE_SCHEMA,
+    AnswerCache,
     BenchmarkItem,
+    CachedAnswer,
+    DecisionModel,
+    DecisionSource,
+    JudgeModel,
+    JudgeSource,
     Method,
     MethodAnswers,
+    Prompt,
     Unavailable,
     collect_answers,
     decision_probability,
@@ -30,12 +42,15 @@ from metis.testbed.wizard.matching_benchmark import (
     match_instructions,
     render_item,
     score_methods,
+    selected_decisions,
+    sent_hash,
     source_for,
 )
 from metis.testbed.wizard.similarity_threshold import MatchingErrors, format_agreement
 
 RUNS = ("run-a", "run-b", "run-c")
 METHOD = {method.id: method for method in METHODS}
+PERSON = PROMPT["person"]
 
 
 def test_agreement_is_shown_as_a_percent_with_one_decimal() -> None:
@@ -99,9 +114,9 @@ def test_errors_are_counted_for_each_level_all_levels_and_each_run() -> None:
     (result,) = [
         result
         for result in score_methods(
-            items, {"judge.gpt-6-sol": MethodAnswers(calls=calls)}
+            items, {("judge.gpt-6-sol", "person"): MethodAnswers(calls=calls)}
         )
-        if result.method == "judge.gpt-6-sol"
+        if result.method == "judge.gpt-6-sol" and result.prompt == "person"
     ]
 
     assert result.by_level == {
@@ -132,8 +147,12 @@ def test_a_judge_decides_by_the_majority_of_its_calls_and_the_panel_by_the_judge
         result.method: result
         for result in score_methods(
             items,
-            {method: MethodAnswers(calls=given) for method, given in calls.items()},
+            {
+                (method, "person"): MethodAnswers(calls=given)
+                for method, given in calls.items()
+            },
         )
+        if result.prompt == "person"
     }
 
     assert results["judge.gpt-6-sol"].decisions == {"item-1": True, "item-2": False}
@@ -154,12 +173,15 @@ def test_a_method_with_an_unanswered_item_is_not_scored() -> None:
         for result in score_methods(
             items,
             {
-                "decision.gpt-6-luna": MethodAnswers(scores={"item-1": 0.9}),
-                "decision.jev": MethodAnswers(
+                ("decision.gpt-6-luna", "person"): MethodAnswers(
+                    scores={"item-1": 0.9}
+                ),
+                ("decision.jev", "person"): MethodAnswers(
                     unavailable="TYPESAFE_API_KEY is not set."
                 ),
             },
         )
+        if result.prompt == "person"
     }
 
     assert results["decision.gpt-6-luna"].not_scored == "1 of 2 items answered."
@@ -170,9 +192,9 @@ def test_a_method_with_an_unanswered_item_is_not_scored() -> None:
 
 def test_a_decision_model_without_its_key_cannot_answer() -> None:
     with pytest.raises(Unavailable, match="TYPESAFE_API_KEY is not set"):
-        source_for(METHOD["decision.jev"], {})
+        source_for(METHOD["decision.jev"], PERSON, {})
     with pytest.raises(Unavailable, match="JUDGE_API_KEY or OPENAI_API_KEY"):
-        source_for(METHOD["judge.gpt-6-sol"], {})
+        source_for(METHOD["judge.gpt-6-sol"], PERSON, {})
 
 
 def test_a_reply_without_a_probability_is_an_error_that_shows_the_reply() -> None:
@@ -237,15 +259,15 @@ def test_a_full_answer_cache_makes_no_calls(tmp_path: Path) -> None:
     method = METHOD["judge.gpt-6-sol"]
     items = _judged_items()
     first = CountingJudge()
-    answered = collect_answers(method, items, tmp_path, first)
+    answered = collect_answers(method, PERSON, items, tmp_path, first)
     again = CountingJudge()
 
-    reused = collect_answers(method, items, tmp_path, again)
+    reused = collect_answers(method, PERSON, items, tmp_path, again)
 
     assert first.made == len(items) * JUDGE_CALLS
     assert again.made == 0
     assert reused == answered
-    saved = json.loads((tmp_path / "judge.gpt-6-sol.answers.json").read_text())
+    saved = json.loads((tmp_path / "judge.gpt-6-sol.person.answers.json").read_text())
     assert saved["model"] == "invented-judge"
     assert saved["answers"]["item-0"]["values"] == [True] * JUDGE_CALLS
 
@@ -253,10 +275,10 @@ def test_a_full_answer_cache_makes_no_calls(tmp_path: Path) -> None:
 def test_a_changed_prompt_is_sent_again(tmp_path: Path) -> None:
     method = METHOD["judge.gpt-6-sol"]
     items = _judged_items()
-    collect_answers(method, items, tmp_path, CountingJudge())
+    collect_answers(method, PERSON, items, tmp_path, CountingJudge())
     changed = CountingJudge(instructions="Another prompt.")
 
-    collect_answers(method, items, tmp_path, changed)
+    collect_answers(method, PERSON, items, tmp_path, changed)
 
     assert changed.made == len(items) * JUDGE_CALLS
 
@@ -270,11 +292,11 @@ def test_a_failed_call_is_reported_and_the_other_items_are_answered(
         BenchmarkItem("item-x", "run-a", "features", 0.5, False, "Generated fails"),
     ]
 
-    answers = collect_answers(method, items, tmp_path, CountingJudge())
+    answers = collect_answers(method, PERSON, items, tmp_path, CountingJudge())
 
     assert set(answers.calls) == {"item-0", "item-1", "item-2"}
     assert answers.failures == ("item-x: The invented gateway failed.",)
-    saved = json.loads((tmp_path / "judge.gpt-6-sol.answers.json").read_text())
+    saved = json.loads((tmp_path / "judge.gpt-6-sol.person.answers.json").read_text())
     assert set(saved["answers"]) == {"item-0", "item-1", "item-2"}
 
 
@@ -296,7 +318,9 @@ class InventedModel:
         return 0.9 if same else 0.1
 
 
-def _invented_source(method: Method, env: Mapping[str, str]) -> InventedModel:
+def _invented_source(
+    method: Method, prompt: Prompt, env: Mapping[str, str]
+) -> InventedModel:
     if method.id == "decision.jev":
         raise Unavailable("TYPESAFE_API_KEY is not set.")
     return InventedModel(method)
@@ -379,8 +403,193 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
     assert "Majority of the three judges" in output
     assert "TYPESAFE_API_KEY is not set." in output
     assert "A false match is a pairing that the method decides is a match" in output
-    assert sorted(path.name for path in cache.iterdir()) == [
-        f"{method.id}.answers.json"
-        for method in sorted(METHODS, key=lambda method: method.id)
+    assert "Judge GPT-6 Sol [levels-core]" in output
+    assert "Judge GPT-6 Sol, prompt selected per run" in output
+    assert "Prompt selected without the held-out run" in output
+    assert "100.0%" in output
+    assert sorted(path.name for path in cache.iterdir()) == sorted(
+        f"{method.id}.{prompt}.answers.json"
+        for method in METHODS
         if method.id not in {"embedding-threshold", "decision.jev", "judges.majority"}
+        for prompt in method.prompts
+    )
+
+
+def test_each_method_reads_the_person_prompt_first_and_only_a_judge_gives_a_reason() -> (
+    None
+):
+    known = {prompt.id for prompt in PROMPTS}
+
+    for method in METHODS:
+        assert method.prompts[0] == "person"
+        assert set(method.prompts) <= known
+        assert list(method.prompts) == [
+            prompt.id for prompt in PROMPTS if prompt.id in method.prompts
+        ]
+        if method.group != "judge":
+            assert not any(PROMPT[prompt].reason for prompt in method.prompts)
+
+
+class RecordingCompletions:
+    """Record the request of a chat completion and give one reply."""
+
+    def __init__(self, content: str) -> None:
+        self.content = content
+        self.requests: list[dict[str, object]] = []
+
+    def create(self, **request: object) -> SimpleNamespace:
+        self.requests.append(request)
+        message = SimpleNamespace(content=self.content)
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+
+def _judge(prompt: Prompt, content: str) -> tuple[JudgeSource, RecordingCompletions]:
+    source = JudgeSource("invented-judge", None, "invented-key", prompt)
+    completions = RecordingCompletions(content)
+    object.__setattr__(
+        source,
+        "_client",
+        SimpleNamespace(chat=SimpleNamespace(completions=completions)),
+    )
+    return source, completions
+
+
+def test_the_person_prompt_sends_the_request_of_the_rules_and_reuses_its_answers(
+    tmp_path: Path,
+) -> None:
+    judge, completions = _judge(PERSON, '{"same_item": true}')
+    decision = DecisionSource(DecisionModel("typesafe", "jev-latest"), "url", {})
+
+    assert judge.answer("The pairing.") is True
+    assert completions.requests == [
+        {
+            "model": "invented-judge",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You read a Reference item and a Generated item.\n"
+                    f"{match_instructions()}\n"
+                    "Give `same_item`: true for yes, false for no.",
+                },
+                {"role": "user", "content": "The pairing."},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "same_item",
+                    "strict": True,
+                    "schema": JUDGE_SCHEMA,
+                },
+            },
+        }
     ]
+    assert decision.instructions == match_instructions()
+
+    method = METHOD["judge.gpt-6-sol"]
+    items = _judged_items()
+    counting = CountingJudge(instructions=judge.instructions)
+    saved = AnswerCache(
+        method=method.id,
+        model=counting.model,
+        answers={
+            item.id: CachedAnswer(
+                sent_hash=sent_hash(counting, item.text), values=[True] * JUDGE_CALLS
+            )
+            for item in items
+        },
+    )
+    (tmp_path / "judge.gpt-6-sol.answers.json").write_text(saved.model_dump_json())
+
+    answers = collect_answers(method, PERSON, items, tmp_path, counting)
+
+    assert counting.made == 0
+    assert set(answers.calls) == {item.id for item in items}
+    assert [path.name for path in tmp_path.iterdir()] == [
+        "judge.gpt-6-sol.person.answers.json"
+    ]
+
+
+def test_a_judge_with_the_reason_prompt_gives_a_reason_and_then_its_answer() -> None:
+    judge, completions = _judge(
+        PROMPT["reason"],
+        '{"reason": "Both items ask for refunds.", "same_item": false}',
+    )
+
+    assert judge.answer("The pairing.") is False
+    (request,) = completions.requests
+    assert request["response_format"] == {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "same_item",
+            "strict": True,
+            "schema": REASONED_JUDGE_SCHEMA,
+        },
+    }
+    assert list(REASONED_JUDGE_SCHEMA["properties"]) == ["reason", "same_item"]
+    assert REASONED_JUDGE_SCHEMA["required"] == ["reason", "same_item"]
+    assert REASONED_JUDGE_SCHEMA["additionalProperties"] is False
+    assert "First give `reason`" in judge.instructions
+
+
+TWO_PROMPTS = Method(
+    "judge.invented",
+    "Judge invented",
+    "judge",
+    JudgeModel("invented-judge"),
+    prompts=("person", "levels"),
+)
+
+
+def _right(items: list[BenchmarkItem], runs: set[str]) -> MethodAnswers:
+    """Answer each item of `runs` as the person did, and each other item wrongly."""
+    return MethodAnswers(
+        calls={
+            item.id: (item.same_item == (item.run in runs),) * JUDGE_CALLS
+            for item in items
+        }
+    )
+
+
+def test_the_prompt_of_a_run_is_selected_without_the_labels_of_that_run() -> None:
+    items = [
+        _item(number * 2 + offset, run, 0.5, offset == 0)
+        for number, run in enumerate(RUNS)
+        for offset in (0, 1)
+    ]
+    # person is right on run-a and run-b; levels is wrong on one item of run-a only.
+    levels = _right(items, set(RUNS))
+    levels_calls = dict(levels.calls)
+    levels_calls["item-0"] = (False,) * JUDGE_CALLS
+    answers = {
+        "person": _right(items, {"run-a", "run-b"}),
+        "levels": MethodAnswers(calls=levels_calls),
+    }
+
+    decisions, selected, cutoffs = selected_decisions(TWO_PROMPTS, items, answers)
+
+    # On run-c, levels is right and person is wrong. The other runs select person.
+    assert selected == {"run-a": "levels", "run-b": "levels", "run-c": "person"}
+    assert [decisions[item.id] for item in items if item.run == "run-c"] == [
+        False,
+        True,
+    ]
+    assert cutoffs == {}
+
+
+def test_a_tie_between_prompts_selects_the_first_prompt_of_the_method() -> None:
+    items = [
+        _item(1, "run-a", 0.9, True),
+        _item(2, "run-a", 0.2, False),
+        _item(3, "run-b", 0.8, True),
+        _item(4, "run-b", 0.3, False),
+        _item(5, "run-c", 0.7, False),
+        _item(6, "run-c", 0.1, False),
+    ]
+    method = METHOD["decision.jev"]
+    scores = MethodAnswers(scores={item.id: item.similarity for item in items})
+    answers = {prompt: scores for prompt in reversed(method.prompts)}
+
+    _, selected, cutoffs = selected_decisions(method, items, answers)
+
+    assert selected == dict.fromkeys(RUNS, "person")
+    assert set(cutoffs) == set(RUNS)
