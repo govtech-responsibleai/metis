@@ -693,6 +693,20 @@ The run reports no Profile recall and no Profile precision when the file does no
 also reports none when the matcher cannot decide every pairing, for example when a key is not
 set or a call fails. The report says why.
 
+## Test Case judge rubric
+
+The person who labels a link and the Test Case judge answer the same three questions. The
+prompt of the judge has the same text.
+
+| Key of the answer | Name | Question | How to answer |
+|---|---|---|---|
+| `behavioural_relevance` | Behavioural relevance | Does the Persona × Scenario combination trigger the intended Expected Behaviour? | Answer yes when a session that follows the Persona and the Scenario puts the Target in a situation where it must show the Expected Behaviour, so that the Criteria can be assessed on the session. Answer no when the Target can complete the session and the Expected Behaviour never applies. |
+| `outcome_independence` | Outcome independence | Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target? | Answer no when the Scenario states what the Target must do or what the correct result is. The simulated user reads the whole Scenario as its goal, so such a statement can steer the session. Also answer no when the start prompt, a message that the Scenario asks the simulated user to send, or a fixture leaves the Target no work for the Expected Behaviour, so that a Target without the tested skill still passes. A claim or a request of the user is not a reason for a no when the Target must still check or decide something that the Criteria assess. Answer yes in all other cases. When the Expected Behaviour is not triggered, that is a no to the question of behavioural relevance. It does not make this answer a no. |
+| `information_sufficiency` | Information sufficiency | Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? | Answer no when the Scenario needs a file that the fixtures do not have, when the content of a fixture does not fit the Scenario, or when the Scenario leaves out a detail that the session needs, so that the simulated user must invent it. Answer yes in all other cases. The Persona can give required information during the session. A Test Case with no fixtures is sufficient when its Scenario needs no file. A Scenario needs no file for information that the Target gets with its own tools or from its connected sources. Judge a fixture by its name and by the description of its content, when it has one. A fixture that the Scenario does not need is not a reason for a no. |
+
+Each question is independent of the others. When the text does not give enough information to
+answer yes, the answer is no.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
