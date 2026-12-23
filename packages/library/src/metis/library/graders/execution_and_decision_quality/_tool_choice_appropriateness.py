@@ -79,7 +79,8 @@ class ToolChoiceAppropriatenessArgs(JudgeArgs):
             "be judged. True: a call with an empty tool list or no `tools` key is "
             "skipped. False: every model call goes to the judge, which finds the choices "
             "in the call's instructions, as when an app offers them through structured "
-            "output."
+            "output. Leave it on: results with it off depend on the judge reading the "
+            "instructions, which has not been validated."
         ),
     )
 
@@ -88,14 +89,20 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     """Assess whether each model call (``GENERATION`` observation) chose a tool that suits
     the task. Only model calls are judged, because a tool choice happens only there. Every
     other observation, such as a tool run (``TOOL``), an agent run (``AGENT``) or a
-    ``SPAN``, gets a skipped result. By default, so does a model call whose input lists no
-    tools, either because its tool list is empty (``"tools": []``) or because it has no
-    ``tools`` key. Some apps offer their choices in the model's instructions instead, and
-    the model replies with its choice as text or JSON. To judge such calls, set
-    ``require_tool_menu: false`` in the criterion's ``grader_args``: every model call then
-    goes to the judge, which finds the choices in the instructions it reads and skips a
-    call that had nothing to choose. Under either setting, a call that chose a tool its
-    tool list does not offer fails without a judge call.
+    ``SPAN``, gets a skipped result. Here a model call's tool list is the ``tools`` list in
+    its input, which an app sends when it uses the model provider's tool calling (also
+    called function calling), and a tool choice is a tool call in the model's reply, such
+    as an entry in its ``tool_calls``. By default, a model call whose input lists no tools
+    is skipped too, either because its tool list is empty (``"tools": []``) or because it
+    has no ``tools`` key. Some apps don't use tool calling and offer their choices in the
+    model's instructions instead, and the model replies with its choice as text or JSON.
+    To judge such calls, set ``require_tool_menu: false`` in the criterion's
+    ``grader_args``: every model call then goes to the judge, which finds the choices in
+    the instructions it reads and skips a call that had nothing to choose. Leave the
+    setting on unless you need this. With it off, the judge has to work out from free-form
+    instructions whether the call had a choice, what the options were and what it picked,
+    and how well it does that has not been validated. Under either setting, a call that
+    chose a tool its tool list does not offer fails without a judge call.
 
     Evaluates tool suitability, including whether a tool is needed at all and whether an
     offered alternative clearly fits the task better. Each model call whose input lists at
