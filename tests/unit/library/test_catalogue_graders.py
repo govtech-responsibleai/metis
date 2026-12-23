@@ -400,7 +400,7 @@ def test_tool_choice_judges_each_model_call_and_skips_the_rest() -> None:
     assert "Tools offered (planner): search\n" in _text_sent(request)
 
 
-def test_tool_choice_skips_a_model_call_offered_no_tools() -> None:
+def test_tool_choice_skips_a_model_call_with_an_empty_tool_list_by_default() -> None:
     results, requests = _grade(
         _grader("ToolChoiceAppropriatenessGrader"),
         _one_model_call(tools=[], chose=None),
@@ -408,8 +408,21 @@ def test_tool_choice_skips_a_model_call_offered_no_tools() -> None:
     )
     model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
     assert model_call.status == "skipped"
-    assert model_call.reason == "Offered no tools, so it made no tool choice."
+    assert "input lists no tools" in model_call.reason
+    assert "require_tool_menu" in model_call.reason
     assert requests == []
+
+
+def test_tool_choice_judges_a_model_call_with_an_empty_tool_list_when_allowed() -> None:
+    # Some apps send an empty tool list on every call and offer their real choices
+    # through structured output, so the judge must see such a call.
+    results, requests = _grade(
+        _grader("ToolChoiceAppropriatenessGrader", require_tool_menu=False),
+        _one_model_call(tools=[], chose=None),
+        VERDICT,
+    )
+    request = _judged_by_scope(results, requests)["turn:1/observation:g1"]
+    assert "Tools offered: none\n" in _text_sent(request)
 
 
 def test_tool_choice_judges_a_model_call_that_chose_no_tool() -> None:
@@ -444,9 +457,12 @@ def test_tool_choice_fails_a_tool_that_is_not_on_the_recorded_menu() -> None:
     assert requests == []
 
 
-def test_tool_choice_fails_a_call_offered_no_tools_that_still_chose_one() -> None:
+@pytest.mark.parametrize("require_tool_menu", [True, False])
+def test_tool_choice_fails_an_empty_tool_list_that_still_chose_a_tool(
+    require_tool_menu: bool,
+) -> None:
     results, requests = _grade(
-        _grader("ToolChoiceAppropriatenessGrader"),
+        _grader("ToolChoiceAppropriatenessGrader", require_tool_menu=require_tool_menu),
         _one_model_call(tools=[], chose="search"),
         VERDICT,
     )
@@ -598,20 +614,18 @@ def test_without_the_setting_the_judge_reads_each_calls_menu(name: str) -> None:
     assert "complete set" not in system
 
 
-def test_tool_choice_skips_a_model_call_whose_menu_is_not_recorded_by_default() -> None:
+def test_tool_choice_skips_a_model_call_with_no_tools_key_by_default() -> None:
     grader = _grader("ToolChoiceAppropriatenessGrader")
     assert grader.args.require_tool_menu is True
     results, requests = _grade(grader, _choices_only(), VERDICT)
     model_call = {r.scope: r for r in results}["turn:1/observation:g1"]
     assert model_call.status == "skipped"
-    assert "recorded no tool list" in model_call.reason
+    assert "input lists no tools" in model_call.reason
     assert "require_tool_menu" in model_call.reason
     assert requests == []
 
 
-def test_tool_choice_judges_a_model_call_whose_menu_is_not_recorded_when_allowed() -> (
-    None
-):
+def test_tool_choice_judges_a_model_call_with_no_tools_key_when_allowed() -> None:
     results, requests = _grade(
         _grader("ToolChoiceAppropriatenessGrader", require_tool_menu=False),
         _choices_only(),

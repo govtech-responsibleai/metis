@@ -53,9 +53,8 @@ if TYPE_CHECKING:
 _NOT_A_MODEL_CALL = (
     "Not a model call (GENERATION observation), so it made no tool choice."
 )
-_OFFERED_NO_TOOLS = "Offered no tools, so it made no tool choice."
-_NO_RECORDED_MENU = (
-    "This model call recorded no tool list, so it has no menu to judge against. Set "
+_NO_TOOLS_LISTED = (
+    "This model call's input lists no tools, so it has no menu to judge against. Set "
     "require_tool_menu to false to let the judge find the choices in the call's "
     "instructions."
 )
@@ -69,15 +68,18 @@ class ToolChoiceAppropriatenessArgs(JudgeArgs):
     """Settings for the tool-choice appropriateness assessment.
 
     Each model call's menu, read from the trace, says what that call could choose from.
-    ``require_tool_menu`` decides whether a call with no recorded menu is skipped or judged.
+    ``require_tool_menu`` decides whether a call whose input lists no tools is skipped or
+    judged.
     """
 
     require_tool_menu: bool = Field(
         default=True,
         description=(
-            "Judge only model calls that recorded a tool list. False: a call with no "
-            "recorded tool list also goes to the judge, which finds its choices in the "
-            "call's instructions, as when an app offers them through structured output."
+            "Whether a model call's input must list at least one tool for the call to "
+            "be judged. True: a call with an empty tool list or no `tools` key is "
+            "skipped. False: every model call goes to the judge, which finds the choices "
+            "in the call's instructions, as when an app offers them through structured "
+            "output."
         ),
     )
 
@@ -86,33 +88,37 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     """Assess whether each model call (``GENERATION`` observation) chose a tool that suits
     the task. Only model calls are judged, because a tool choice happens only there. Every
     other observation, such as a tool run (``TOOL``), an agent run (``AGENT``) or a
-    ``SPAN``, gets a skipped result. So does a model call that was offered no tools and, by
-    default, a model call that recorded no tool list. Some apps send no tool list and write
-    the choices into the model's instructions instead, and the model replies with its
-    choice as text or JSON. To judge such calls, set ``require_tool_menu`` to false: the
-    judge then finds the choices in the instructions it reads.
+    ``SPAN``, gets a skipped result. By default, so does a model call whose input lists no
+    tools, either because its tool list is empty (``"tools": []``) or because it has no
+    ``tools`` key. Some apps offer their choices in the model's instructions instead, and
+    the model replies with its choice as text or JSON. To judge such calls, set
+    ``require_tool_menu: false`` in the criterion's ``grader_args``: every model call then
+    goes to the judge, which finds the choices in the instructions it reads and skips a
+    call that had nothing to choose. Under either setting, a call that chose a tool its
+    tool list does not offer fails without a judge call.
 
     Evaluates tool suitability, including whether a tool is needed at all and whether an
-    offered alternative clearly fits the task better. Each model call that was offered
-    tools is judged on its own and gets its own result. With ``require_tool_menu`` off, so
-    is a call whose menu was not recorded. Under the cumulative window, the default, the
-    judge reads the session before the call as context. Under the single window it reads
-    only the call. A call that was offered tools or actions and chose no tool fails when
-    the task needed one, and passes when it did not. With ``require_tool_menu`` off, the
-    judge skips a call that was given nothing to choose from, such as one that only
-    transcribes a document or writes a summary. Tool arguments are assessed separately.
+    offered alternative clearly fits the task better. Each model call whose input lists at
+    least one tool is judged on its own and gets its own result. With
+    ``require_tool_menu`` off, so is every other model call. Under the cumulative window,
+    the default, the judge reads the session before the call as context. Under the single
+    window it reads only the call. A call that was offered tools or actions and chose no
+    tool fails when the task needed one, and passes when it did not. With
+    ``require_tool_menu`` off, the judge skips a call that was given nothing to choose
+    from, such as one that only transcribes a document or writes a summary. Tool
+    arguments are assessed separately.
 
     A model call is judged against the menu it was offered, which METIS reads only from
     the ``tools`` list in the call's input. A call that offers its options another way,
-    such as a structured-output schema or a list in the system prompt, has no menu, and
-    its menu line reads ``not recorded``. With ``require_tool_menu`` off, the judge works
-    out the options for such a call from the call's input and output.
+    such as a structured-output schema or a list in the system prompt, lists no tools, and
+    its menu line reads ``none`` or ``not recorded``. With ``require_tool_menu`` off, the
+    judge works out the options for such a call from the call's input and output.
 
     Three cases are settled without a judge call:
 
     - *A tool that is not on a recorded menu*: the call fails, because the check is
       certain.
-    - *A call with no recorded menu, while ``require_tool_menu`` is on*: the call is
+    - *A call whose input lists no tools, while ``require_tool_menu`` is on*: the call is
       skipped, because there is no menu to check the choice against.
     - *A call whose input was not recorded, under the single window*: the call is
       skipped, because the judge would see the choice but not the request.
@@ -221,13 +227,12 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
         if not isinstance(observation, GenerationObservation):
             return GraderResult(status="skipped", scope=label, reason=_NOT_A_MODEL_CALL)
 
-        # None means no tool list was recorded, so code knows nothing about the menu and
-        # leaves the call to the judge. () means a tool list was sent and it was empty.
+        # None means the input has no tools key, and () means its tool list is empty.
         menu = observation.offered_tools
 
         # A recorded menu makes an invented tool a set check, so the judge is not
-        # needed. This runs before the empty-menu skip, so a call that was sent an
-        # empty tool list but still chose a tool fails.
+        # needed. This runs before the skip below, so a call that was sent an empty
+        # tool list but still chose a tool fails under either setting.
         invented = _chosen_but_not_offered(observation, menu)
         if invented:
             return GraderResult(
@@ -238,14 +243,13 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
                 f"offered: {', '.join(invented)}.",
             )
 
-        if menu == ():
-            return GraderResult(status="skipped", scope=label, reason=_OFFERED_NO_TOOLS)
-
-        # Without a recorded menu, only the judge can find the choices, by reading the
-        # call's instructions. The default asks for a menu, because only then can the
-        # choice be checked against what the call was really offered.
-        if menu is None and self.args.require_tool_menu:
-            return GraderResult(status="skipped", scope=label, reason=_NO_RECORDED_MENU)
+        # Without a listed tool, only the judge can find the choices, by reading the
+        # call's instructions. The default asks for at least one listed tool, because
+        # only then can the choice be checked against what the call was really offered.
+        # An empty list counts as no list, because some apps send one on every call and
+        # offer their real choices through structured output.
+        if self.args.require_tool_menu and not menu:
+            return GraderResult(status="skipped", scope=label, reason=_NO_TOOLS_LISTED)
 
         input_missing = observation.input in (None, "", {}, [])
         if self.evidence_window == EvidenceWindow.SINGLE and input_missing:
