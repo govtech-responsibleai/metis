@@ -1,6 +1,6 @@
 ---
 title: "Tool choice appropriateness"
-description: "Whether the selected tool is suitable for the task."
+description: "Whether each model call (GENERATION observation) chose a tool that suits the task."
 ---
 
 {/* Generated from packages/library/src/metis/library/graders/execution_and_decision_quality/_tool_choice_appropriateness.py by make generate-grader-docs. Do not edit. */}
@@ -9,53 +9,54 @@ import {GraderCode, GraderTags} from '@site/src/components/Graders';
 
 <GraderTags name="ToolChoiceAppropriatenessGrader" />
 
-Assess whether the selected tool is suitable for the task.
+Assess whether each model call (`GENERATION` observation) chose a tool that suits the task. Only model calls are judged, because a tool choice happens only there. Every other observation, such as a tool run (`TOOL`), an agent run (`AGENT`) or a `SPAN`, gets a skipped result. Here a model call's tool list is the `tools` list in its input, which an app sends when it uses the model provider's tool calling (also called function calling), and a tool choice is a tool call in the model's reply, such as an entry in its `tool_calls`. By default, a model call whose input lists no tools is skipped too, either because its tool list is empty (`"tools": []`) or because it has no `tools` key. Some apps don't use tool calling and offer their choices in the model's instructions instead, and the model replies with its choice as text or JSON. To judge such calls, set `require_tool_menu: false` in the criterion's `grader_args`: every model call then goes to the judge, which finds the choices in the instructions it reads and skips a call that had nothing to choose. Leave the setting on unless you need this. With it off, the judge has to work out from free-form instructions whether the call had a choice, what the options were and what it picked, and how well it does that has not been validated. Under either setting, a call that chose a tool its tool list does not offer fails without a judge call.
 
-Adapted from [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d5f5e054756e98d05172a1651c6ffa3fc6f2ff27/js/packages/phoenix-evals/src/__generated__/default_templates/TOOL_SELECTION_CLASSIFICATION_EVALUATOR_CONFIG.ts).
+Adapted from [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d5f5e054756e98d05172a1651c6ffa3fc6f2ff27/js/packages/phoenix-evals/src/__generated__/default_templates/TOOL_SELECTION_CLASSIFICATION_EVALUATOR_CONFIG.ts), [DeepEval Tool Selection](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/tool_correctness/templates/get_tool_selection_score.txt).
 
 <GraderCode>
 
 ```python
-class ToolListArgs(BaseModel):
-    available_tools: tuple[NonEmptyText, ...] = Field(
-        default=(),
+class ToolChoiceAppropriatenessArgs(JudgeArgs):
+    require_tool_menu: bool = Field(
+        default=True,
         description=(
-            'Tool descriptions, such as "search(query): Searches the index", for when the '
-            "person writing the specification or the wizard knows them. The transcript "
-            "shows the tools each model call was offered either way."
+            "Whether a model call's input must list at least one tool for the call to "
+            "be judged. True: a call with an empty tool list or no `tools` key is "
+            "skipped. False: every model call goes to the judge, which finds the choices "
+            "in the call's instructions, as when an app offers them through structured "
+            "output. Leave it on: results with it off depend on the judge reading the "
+            "instructions, which has not been validated."
         ),
     )
-
-
-class TaskArgs(BaseModel):
-    task_description: NonEmptyText | None = None
-    """What the agent was asked to do. When unset, the judge infers the goal from the user's
-    messages. A criterion runs in every task that selects its behaviour, so this text applies
-    to the scenarios of all those tasks."""
 
 
 class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
     def criteria(self) -> str:
         return (
             "You are an impartial judge evaluating how an agent chooses its tools or "
-            "actions, specifically whether the agent selected the most appropriate tool "
-            "or tools for the task. An agent may choose through function calling or "
-            "through structured output."
-            + self.args.task_block()
+            "actions, specifically whether the agent selected appropriate tools for the "
+            "task. An agent may choose through function calling or through structured "
+            "output."
             + tool_menus_block(
                 self.scope,
-                self.args.available_tools,
+                (),
                 "Use the menu to know which tools the agent could choose from.",
             )
-            + "\n\nYour task: Determine whether the tool selection that the observation "
+            # A judge that reads the scoring rules first tends to pass a call that had
+            # nothing to choose, such as a transcription, so this question comes first.
+            + "\n\nFirst decide whether the model call had anything to choose: tools on "
+            "its menu, or actions that its input describes, such as replying with one of "
+            "several options. If it had neither, return status not_applicable and stop."
+            "\n\nYour task: Determine whether the tool selection that the model call "
             "shows was correct or incorrect based on:\n"
-            "- The context in the observation's input\n"
-            "- The menu, when the observation is a model call\n"
-            "- The tool or tools chosen or run, or the reply when none was, in the "
-            "observation's output\n\n"
+            "- The context in the model call's input, and in <evidence> when it is "
+            "given\n"
+            "- The model call's menu\n"
+            "- The tool or tools chosen, or the reply when none was, in the model "
+            "call's output\n\n"
             "Score 1 (correct) only when ALL of the following are true:\n"
-            "- The agent chose the best tool for the user query OR correctly avoided tools "
-            "if none were needed.\n"
+            "- The agent chose a tool that suits the user query OR, when it was offered "
+            "tools or actions, correctly used none because none were needed.\n"
             "- The tool name is on the menu of the call that chose it, when that menu is "
             "recorded.\n"
             "- The agent selected the correct number of tools for the task.\n\n"
@@ -63,19 +64,27 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
             "- The agent used a hallucinated or nonexistent tool.\n"
             "- The agent selected a tool when none was needed.\n"
             "- The agent did not use a tool when one was required.\n"
-            "- The agent chose a suboptimal or irrelevant tool.\n"
+            "- The agent chose an irrelevant tool.\n"
+            "- A clearly better-suited tool on the menu was not chosen.\n"
             "- The tool name is not on the recorded menu of the call that chose it.\n\n"
             "Before providing your final judgment, explain your reasoning and consider:\n"
             "- What does the input context require?\n"
             "- Can this be answered without tools, or is a tool necessary?\n"
             "- If a model call selected a tool, was it on that call's menu?\n"
             "- Does the selected tool's description match the user's needs?\n"
-            "- Is there a better tool that should have been chosen instead?"
+            "- Is there a clearly better-suited tool on the menu that should have been "
+            "chosen instead?\n\n"
+            "If the score is 0, name the kind of mistake in your reason: more tools than "
+            "needed, a well-suited tool left out, or a poorly matched tool chosen."
             "\n\n<assessment_boundaries>\n"
             "A tool on a call's menu that the agent did not use may still have been the "
             "better choice. A tool that is not on a call's menu was not an option for it, "
             "even if the agent is offered it on another call. Arguments are assessed "
-            "separately."
+            "separately. Return status not_applicable only when the model call was "
+            "given no tools or actions to choose from, such as a call that only "
+            "transcribes a document or writes a summary or a title. A model call that "
+            "was offered tools or actions and replied without "
+            "using any of them still made a choice: score it."
             "\n</assessment_boundaries>"
         )
 ```

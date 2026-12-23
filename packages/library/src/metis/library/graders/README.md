@@ -32,7 +32,7 @@ for METIS.
 |---|---|
 | `PlanningQualityGrader` | [DeepEval Plan Quality](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/plan_quality/templates/evaluate_plan_quality.txt) |
 | `ActionChoiceAppropriatenessGrader` | METIS |
-| `ToolChoiceAppropriatenessGrader` | [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d5f5e054756e98d05172a1651c6ffa3fc6f2ff27/js/packages/phoenix-evals/src/__generated__/default_templates/TOOL_SELECTION_CLASSIFICATION_EVALUATOR_CONFIG.ts) |
+| `ToolChoiceAppropriatenessGrader` | [Phoenix tool_selection](https://github.com/Arize-ai/phoenix/blob/d5f5e054756e98d05172a1651c6ffa3fc6f2ff27/js/packages/phoenix-evals/src/__generated__/default_templates/TOOL_SELECTION_CLASSIFICATION_EVALUATOR_CONFIG.ts), [DeepEval Tool Selection](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/tool_correctness/templates/get_tool_selection_score.txt) |
 | `ToolArgumentCorrectnessGrader` | [Phoenix tool_invocation](https://github.com/Arize-ai/phoenix/blob/d5f5e054756e98d05172a1651c6ffa3fc6f2ff27/js/packages/phoenix-evals/src/__generated__/default_templates/TOOL_INVOCATION_CLASSIFICATION_EVALUATOR_CONFIG.ts) |
 | `StateTrackingGrader` | METIS |
 | `UseOfPriorInformationGrader` | [MLflow KnowledgeRetention](https://github.com/mlflow/mlflow/blob/ad8419718140a5d9957722d8196ced9a1d77c14a/mlflow/genai/judges/prompts/knowledge_retention.py), [DeepEval Knowledge Retention](https://github.com/confident-ai/deepeval/blob/d6cd78ac44da4623ff07c73310dfca474c212068/deepeval/metrics/knowledge_retention/templates/generate_verdict.txt) |
