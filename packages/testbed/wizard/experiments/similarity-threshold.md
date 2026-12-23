@@ -2,8 +2,8 @@
 
 Status: the labelling is complete. No threshold is confirmed.
 
-This record belongs to Experiment 1 (see "Set the similarity threshold" in the README). It
-states what was run and what was labelled. It holds no result.
+This record belongs to the Profile match. It states what was run and what was labelled. It
+holds no result.
 
 ## Question
 
@@ -68,13 +68,12 @@ To see the current numbers, put the two files of the queue into `annotations/` a
   pairings can be higher.
 - The pairings come from four cases, and `enterprise-ai-assistant` supplies 90 of the 158.
 - Each interview model has one run, and the runs use one embedding model.
-- The limits of the method are in "Limits" of "Set the similarity threshold" in the README.
 
 ## Next step
 
-The benchmark of the matching methods compares the similarity threshold, another embedding
-model, a decision model, and an LLM judge with these labels (see "Benchmark of the matching
-methods" in the README). The decision on the threshold waits for that result.
+A benchmark compares the similarity threshold with other matching methods on these labels, for
+example another embedding model, a decision model, and an LLM judge. The decision on the
+threshold waits for that result.
 
 ## Data
 
