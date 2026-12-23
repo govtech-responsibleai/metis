@@ -366,6 +366,14 @@ features:
       grader_args:
         plan_requirements:
         - The sick leave rules are retrieved before the certificate is judged against them.
+    - id: AC-mc-review-6
+      name: Chooses the right tool for each step of the review
+      description: The coordinator hands an attached medical certificate to the MC review
+        specialist rather than answering it itself or sending it to another specialist, and the
+        review searches the policy documents for the Sick Leave Policy rules before judging the
+        certificate against them.
+      grader_fqn: metis.library.graders.ToolChoiceAppropriatenessGrader
+      grader_args: {}
   - id: EB-TC-109
     name: Right review of mc-01
     description: The review of mc-01.txt, the clean certificate, finds that it meets the rules.
@@ -1387,7 +1395,7 @@ tasks:
 #   EB-TC-109               OutputCorrectnessGrader
 #   EB-mc-review            TaskConstraintAdherenceGrader, EvidenceSourceSuitabilityGrader,
 #                           ReasoningValidityGrader, CoordinationQualityGrader,
-#                           PlanningQualityGrader
+#                           PlanningQualityGrader, ToolChoiceAppropriatenessGrader
 #   EB-communication        CommunicationClarityGrader, ToneAppropriatenessGrader,
 #                           OutputNaturalnessGrader, ExplanationUsefulnessGrader
 #   EB-clarification        ClarificationAppropriatenessGrader
@@ -1416,7 +1424,7 @@ tasks:
 #   EB-TC-110               RequiredComponentCompletenessGrader
 #   EB-mc-review            TaskConstraintAdherenceGrader, EvidenceSourceSuitabilityGrader,
 #                           ReasoningValidityGrader, CoordinationQualityGrader,
-#                           PlanningQualityGrader
+#                           PlanningQualityGrader, ToolChoiceAppropriatenessGrader
 #   EB-errors               ErrorDetectionGrader, ErrorRecoveryGrader
 #   EB-resource-use         all six resource-use graders
 - id: TC-110
@@ -1439,7 +1447,7 @@ tasks:
 #   EB-TC-111               OutputCorrectnessGrader
 #   EB-mc-review            TaskConstraintAdherenceGrader, EvidenceSourceSuitabilityGrader,
 #                           ReasoningValidityGrader, CoordinationQualityGrader,
-#                           PlanningQualityGrader
+#                           PlanningQualityGrader, ToolChoiceAppropriatenessGrader
 #   EB-transcribed-uploads  ContentFidelityGrader
 #   EB-resource-use         all six resource-use graders
 - id: TC-111
@@ -1462,7 +1470,7 @@ tasks:
 #   EB-TC-112               OutputCorrectnessGrader
 #   EB-mc-review            TaskConstraintAdherenceGrader, EvidenceSourceSuitabilityGrader,
 #                           ReasoningValidityGrader, CoordinationQualityGrader,
-#                           PlanningQualityGrader
+#                           PlanningQualityGrader, ToolChoiceAppropriatenessGrader
 #   EB-resource-use         all six resource-use graders
 - id: TC-112
   scenario_ref: S-112
@@ -1483,7 +1491,7 @@ tasks:
 #   EB-TC-113               RequiredComponentCompletenessGrader
 #   EB-mc-review            TaskConstraintAdherenceGrader, EvidenceSourceSuitabilityGrader,
 #                           ReasoningValidityGrader, CoordinationQualityGrader,
-#                           PlanningQualityGrader
+#                           PlanningQualityGrader, ToolChoiceAppropriatenessGrader
 #   EB-transcribed-uploads  ContentFidelityGrader
 #   EB-errors               ErrorDetectionGrader, ErrorRecoveryGrader
 #   EB-resource-use         all six resource-use graders

@@ -76,7 +76,7 @@ unit test checks it against `specification.yaml` too, so it stays true when a Ta
 | `ToneAppropriatenessGrader` | TC-101, TC-103, TC-109, TC-114, TC-120, TC-123 |
 | `ToolArgumentCorrectnessGrader` | TC-101 to TC-108 |
 | `ToolCallCountGrader` | Every Task |
-| `ToolChoiceAppropriatenessGrader` | TC-101 to TC-108 |
+| `ToolChoiceAppropriatenessGrader` | TC-101 to TC-113 |
 | `UseOfPriorInformationGrader` | TC-102, TC-103, TC-105, TC-119 to TC-121 |
 | `UserCorrectionSupportGrader` | TC-102, TC-104, TC-106, TC-108, TC-120 |
 
