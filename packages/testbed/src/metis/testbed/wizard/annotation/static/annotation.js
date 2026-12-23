@@ -42,6 +42,7 @@ const state = {
   position: 0,
   draft: {},
   notes: {},
+  otherIssues: "",
   save: { status: "idle", error: "" },
   mapOpen: false,
   help: null,
@@ -328,7 +329,35 @@ function renderDock({ tab, item, steps, openStep, nextQuestion, saveStatus }) {
       input.addEventListener("change", () => note(question.id, input.value));
     }
   }
+  questions.append(renderOtherIssues(tab, item));
   renderStatus(saveStatus);
+}
+
+function renderOtherIssues(tab, item) {
+  const field = node("div", undefined, "other-issues");
+  const label = field.appendChild(node("label", "Other issues with this item (optional)"));
+  const input = field.appendChild(node("textarea"));
+  input.id = "other-issues";
+  label.htmlFor = input.id;
+  input.rows = 3;
+  input.dataset.key = JSON.stringify([item.id, "other-issues"]);
+  input.value = state.otherIssues;
+  input.placeholder = "A problem that no question covers";
+  input.addEventListener("input", () => {
+    state.otherIssues = input.value;
+  });
+  input.addEventListener("change", () => otherIssues(tab, item, input.value));
+  return field;
+}
+
+function otherIssues(tab, item, text) {
+  state.otherIssues = text;
+  // Like a reason, the text is saved with the answers. Before the last answer it waits for them.
+  const show = () => {
+    const current = view();
+    if (current) renderStatus(current.saveStatus);
+  };
+  if (view().steps.every((step) => answered(step, state.draft))) save(tab, item, show);
 }
 
 function renderStatus(saveStatus) {
@@ -378,6 +407,7 @@ function note(id, text) {
 async function save(tab, item, show) {
   const answers = { ...state.draft };
   const notes = { ...state.notes };
+  const otherIssues = state.otherIssues.trim();
   state.save = { status: "saving", error: "" };
   show();
   let result = { status: "saved", error: "" };
@@ -385,11 +415,13 @@ async function save(tab, item, show) {
     const response = await fetch("/labels", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tab: tab.id, item_id: item.id, annotator: annotator(), answers, notes }),
+      body: JSON.stringify({ tab: tab.id, item_id: item.id, annotator: annotator(), answers, notes, other_issues: otherIssues }),
     });
     if (!response.ok) throw new Error((await response.json()).error);
     tab.answers[item.id] = answers;
     tab.notes[item.id] = notes;
+    if (otherIssues) tab.other_issues[item.id] = otherIssues;
+    else delete tab.other_issues[item.id];
   } catch (error) {
     result = { status: "failed", error: error.message };
   }
@@ -405,6 +437,7 @@ function selectItem(index) {
   state.position = index;
   state.draft = { ...(tab.answers[item.id] ?? {}) };
   state.notes = { ...(tab.notes[item.id] ?? {}) };
+  state.otherIssues = tab.other_issues[item.id] ?? "";
   state.save = { status: labelled(tab, item) ? "saved" : "idle", error: "" };
   render();
 }

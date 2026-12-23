@@ -33,6 +33,7 @@ class LabelRequest(BaseModel):
     annotator: str
     answers: dict[str, bool]
     notes: dict[str, str] = {}
+    other_issues: str = ""
 
 
 def _queues(folder: Path) -> dict[str, Path]:
@@ -61,6 +62,11 @@ def tabs(folder: Path, annotator: str) -> list[dict[str, Any]]:
                 ],
                 "answers": {label.item_id: label.answers for label in labels},
                 "notes": {label.item_id: label.notes for label in labels},
+                "other_issues": {
+                    label.item_id: label.other_issues
+                    for label in labels
+                    if label.other_issues
+                },
             }
         )
     return result
@@ -78,6 +84,7 @@ def save(folder: Path, body: bytes) -> Label:
         annotator=request.annotator,
         answers=request.answers,
         notes=request.notes,
+        other_issues=request.other_issues,
     )
 
 

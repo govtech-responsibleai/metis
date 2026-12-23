@@ -71,6 +71,7 @@ def _post(
     annotator: str,
     answers: dict[str, bool],
     notes: dict[str, str] | None = None,
+    other_issues: str = "",
 ) -> bytes:
     return json.dumps(
         {
@@ -79,6 +80,7 @@ def _post(
             "annotator": annotator,
             "answers": answers,
             "notes": notes or {},
+            "other_issues": other_issues,
         }
     ).encode()
 
@@ -160,6 +162,21 @@ def test_a_label_keeps_the_note_of_each_question_that_has_one(tmp_path: Path) ->
     assert label.notes == {"information_sufficiency": "No fixture has the order."}
     (tab,) = tabs(tmp_path, "annotator-1")
     assert tab["notes"] == {"pair-1": label.notes}
+
+
+def test_a_label_keeps_the_other_issues_of_the_item(tmp_path: Path) -> None:
+    queue = _write(tmp_path, "judge", JUDGE)
+    _write(tmp_path, "pairs", PAIRS)
+    issues = " The Persona contradicts the Scenario. "
+
+    save(tmp_path, _post("judge", "pair-1", "annotator-1", JUDGE_ANSWERS, {}, issues))
+    save(tmp_path, _post("pairs", "pair-1", "annotator-1", {"same_item": True}))
+
+    (label,) = read_labels(labels_path(queue))
+    assert label.other_issues == "The Persona contradicts the Scenario."
+    judge_tab, pairs_tab = tabs(tmp_path, "annotator-1")
+    assert judge_tab["other_issues"] == {"pair-1": label.other_issues}
+    assert pairs_tab["other_issues"] == {}
 
 
 def test_a_later_label_replaces_the_earlier_label_of_the_same_annotator(

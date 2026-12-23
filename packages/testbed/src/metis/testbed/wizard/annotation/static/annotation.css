@@ -129,6 +129,9 @@ h4.field-key { margin-bottom: 16px; color: var(--text); font-size: 17px; font-we
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .reason { display: grid; gap: 8px; justify-items: start; }
 .reason textarea { display: block; line-height: 1.5; resize: vertical; }
+.other-issues { display: grid; gap: 6px; padding: 26px 0; }
+.other-issues label { font-size: 14px; font-weight: 600; }
+.other-issues textarea { display: block; line-height: 1.5; resize: vertical; }
 .tip dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; }
 .tip dt { font-weight: 700; }
 .tip dl, .tip dd { margin: 0; }

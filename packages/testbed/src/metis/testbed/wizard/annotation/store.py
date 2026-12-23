@@ -67,6 +67,8 @@ class Label(BaseModel):
     answers: dict[str, bool]
     notes: dict[str, str] = Field(default_factory=dict)
     """The reason that the annotator gave for an answer, by question id."""
+    other_issues: str = ""
+    """Any other issue that the annotator found in the item, outside the questions."""
     labelled_at: datetime
 
 
@@ -105,6 +107,7 @@ def save_label(
     annotator: str,
     answers: dict[str, bool],
     notes: dict[str, str] | None = None,
+    other_issues: str = "",
 ) -> Label:
     """Add one label to the label file of the queue. A note without text is left out."""
     queue = read_queue(queue_path)
@@ -125,6 +128,7 @@ def save_label(
         annotator=annotator,
         answers=answers,
         notes=notes,
+        other_issues=other_issues.strip(),
         labelled_at=datetime.now(UTC),
     )
     with labels_path(queue_path).open("a", encoding="utf-8") as file:
