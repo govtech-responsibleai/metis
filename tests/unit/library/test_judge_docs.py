@@ -77,3 +77,22 @@ def test_each_shown_flag_matches_a_section_heading_in_the_evidence() -> None:
         ]
         assert set(in_evidence) <= headings
         assert sum(graded["shown"]) == len(in_evidence)
+
+
+def test_the_trace_and_session_scopes_each_hold_the_whole_turn() -> None:
+    # The example has one turn, so the trace scope's one item and the session scope's one
+    # item both print every section of it.
+    data = json.loads(DATA.read_text(encoding="utf-8"))
+    headings = [section["heading"] for section in data["example"]["sections"]]
+    scopes = data["scopes"]
+    assert set(scopes) == {"trace", "session"}
+    for scope in scopes.values():
+        printed = scope["scopeItem"].splitlines()
+        assert all(heading in printed for heading in headings)
+    assert set(scopes["trace"]["evidence"]) == {"single", "cumulative"}
+    assert scopes["trace"]["evidence"]["cumulative"] == (
+        "[There are no turns before the scope item.]"
+    )
+    assert scopes["session"]["evidence"] == {
+        "full": "[The whole session is shown in <scope_item>.]"
+    }

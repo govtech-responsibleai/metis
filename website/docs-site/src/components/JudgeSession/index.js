@@ -147,17 +147,40 @@ function Brackets() {
 }
 
 /** The sections as rows in clock order, with brackets for the observations they ran inside. */
-export function SectionTimeline({states}) {
+// With `onPick`, the timeline gets a Graded column: each row has a toggle that picks its
+// observation. Both sections of a pair share one observation, so picking either marks both.
+export function SectionTimeline({states, graded, onPick}) {
   const gutter = HOLDERS.length * BRACKET_STEP + 8;
   return (
     <div className={styles.timelineScroll}>
-    <div className={styles.timeline} style={{'--gutter': `${gutter}px`, '--row': `${ROW_HEIGHT}px`}}>
+    <div
+      className={`${styles.timeline} ${onPick ? styles.pickable : ''}`}
+      style={{'--gutter': `${gutter}px`, '--row': `${ROW_HEIGHT}px`}}
+    >
+      <div className={`${styles.row} ${styles.header}`} aria-hidden="true">
+        {onPick && <span className={styles.pickCell}>Graded</span>}
+        <span className={styles.time}>Time</span>
+        <span className={styles.what}>Section</span>
+        {states && <span className={styles.tagHeading}>Judge sees it as</span>}
+      </div>
       <Brackets />
       {SECTIONS.map((section, index) => {
         const o = OBSERVATIONS[section.owner];
         const state = states?.[index];
         return (
           <div key={index} className={`${styles.row} ${state ? styles[state] : ''}`}>
+            {onPick && (
+              <span className={styles.pickCell}>
+                <button
+                  type="button"
+                  className={styles.pick}
+                  aria-pressed={o.id === graded}
+                  aria-label={`Grade ${choiceLabel(o)}`}
+                  title={`Grade ${choiceLabel(o)}`}
+                  onClick={() => onPick(o.id)}
+                />
+              </span>
+            )}
             <span className={styles.time}>{displayTime(section, OBSERVATIONS, TURN_START)}</span>
             <span className={styles.what} style={{paddingLeft: `${depthOf(o.id, OBSERVATIONS) * 12}px`}}>
               <Kind title={section.title} />
@@ -220,12 +243,6 @@ export function JudgeExplorer() {
   return (
     <div className={styles.explorer}>
       <Choices
-        label="Graded observation"
-        options={gradedIds.map((id) => [id, choiceLabel(OBSERVATIONS[id])])}
-        value={graded}
-        onChange={setGraded}
-      />
-      <Choices
         label="Evidence window"
         options={[
           ['single', 'single'],
@@ -240,7 +257,11 @@ export function JudgeExplorer() {
         <span className={`${styles.tag} ${styles.legendEvidence}`}>background</span> in <code>&lt;evidence&gt;</code>
         <span className={`${styles.tag} ${styles.legendHidden}`}>not shown</span> after the cut-off
       </p>
-      <SectionTimeline states={rowStates(example, graded, window)} />
+      <p className={styles.help}>
+        Pick the graded observation in the Graded column. An observation printed as two sections
+        has a toggle on both rows.
+      </p>
+      <SectionTimeline states={rowStates(example, graded, window)} graded={graded} onPick={setGraded} />
       <div className={styles.panes}>
         <div className={styles.pane} key={`scope-${graded}`}>
           <h4>
@@ -253,6 +274,47 @@ export function JudgeExplorer() {
             Background the judge reads <code>&lt;evidence&gt;</code>
           </h4>
           <Prompt text={evidence} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SCOPE_WINDOW_HELP = {
+  single: 'The evidence is one line saying that the rest of the session is not shown.',
+  cumulative:
+    'The evidence is every turn before the graded one. This is the first turn, so it is one line saying so.',
+  full: 'The scope item already holds the whole session, so the evidence is one line saying so.',
+};
+
+/** What the judge receives at the trace or session scope, for the turn's one scope item. */
+export function ScopeExample({scope}) {
+  const {scopeItem, evidence} = data.scopes[scope];
+  const windows = Object.keys(evidence);
+  const [window, setWindow] = useState(windows[windows.length - 1]);
+  return (
+    <div className={styles.explorer}>
+      {windows.length > 1 && (
+        <Choices
+          label="Evidence window"
+          options={windows.map((w) => [w, w])}
+          value={window}
+          onChange={setWindow}
+        />
+      )}
+      <p className={styles.help}>{SCOPE_WINDOW_HELP[window]}</p>
+      <div className={styles.panes}>
+        <div className={styles.pane}>
+          <h4>
+            What the judge grades <code>&lt;scope_item&gt;</code>
+          </h4>
+          <Prompt text={scopeItem} />
+        </div>
+        <div className={styles.pane} key={`evidence-${scope}-${window}`}>
+          <h4>
+            Background the judge reads <code>&lt;evidence&gt;</code>
+          </h4>
+          <Prompt text={evidence[window]} />
         </div>
       </div>
     </div>

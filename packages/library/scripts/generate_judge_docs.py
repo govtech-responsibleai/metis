@@ -1,13 +1,16 @@
 """Generate and check the data behind the docs page "How the judge reads a session".
 
 The page shows one real turn of the Northstar HR assistant, ``tests/fixtures/northstar_session.json``,
-as the judge reads it at the ``observation`` scope. Every text on the page comes from the
+as the judge reads it at the ``observation``, ``trace`` and ``session`` scopes. Every text on the page comes from the
 renderers that grading uses, so it can't drift from the code. This script writes
 ``website/docs-site/src/data/judge-session.json``, which holds:
 
 - *example*: the turn's observations, the sections that the brief transcript prints them as,
   and for each graded observation the text inside ``<scope_item>`` and ``<evidence>`` under the
   ``cumulative`` window, with a flag for each section that the evidence shows.
+- *scopes*: for the ``trace`` and ``session`` scopes, the text inside ``<scope_item>`` for the
+  one scope item that the turn gives, and the text inside ``<evidence>`` under each window that
+  the scope allows.
 - *fastapi*: the same turn under an empty web-request span, as a traced web framework such as
   FastAPI records it, with the section titles that each observation prints as.
 
@@ -32,7 +35,7 @@ from metis.core.trace_processing import (
     turns,
 )
 from metis.core.traces import GradingInput, SessionTraces
-from metis.library.scope import render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import EvidenceWindow, Scope
 
 if TYPE_CHECKING:
@@ -156,6 +159,22 @@ def _example(trace: Trace) -> dict[str, Any]:
     }
 
 
+def _scope(trace: Trace, scope: Scope) -> dict[str, Any]:
+    """The one scope item that the turn gives at ``scope``, printed with the scope's own
+    functions, and its evidence under each window that the scope allows."""
+    session = GradingInput(traces=(trace,))
+    definition = SCOPE_DEFINITIONS[scope]
+    selected = definition.select(session, None)
+    (item,) = selected.values() if isinstance(selected, dict) else (selected,)
+    windows = [w for w in EvidenceWindow if w in definition.windows]
+    return {
+        "scopeItem": definition.render(item),
+        "evidence": {
+            w.value: render_evidence_brief(session, scope, item, w) for w in windows
+        },
+    }
+
+
 def _time(value: str) -> datetime:
     return datetime.fromisoformat(value)
 
@@ -212,7 +231,11 @@ def build() -> dict[str, Any]:
     """The data that the page reads."""
     saved = SessionTraces.load_file(FIXTURE)
     (trace,) = saved.to_traces()
-    return {"example": _example(trace), "fastapi": _fastapi(saved)}
+    return {
+        "example": _example(trace),
+        "scopes": {s.value: _scope(trace, s) for s in (Scope.TRACE, Scope.SESSION)},
+        "fastapi": _fastapi(saved),
+    }
 
 
 def main() -> None:
