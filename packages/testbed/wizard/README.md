@@ -475,6 +475,34 @@ The models read the rules that the person reads: the question of the human check
 and its notes. They read the pairing as the annotation view shows it, with the Reference block
 and then the Generated block.
 
+### Prompts
+
+Each prompt has the rules of the person. Some prompts add a text before or after the rules.
+
+| Prompt | What the model reads |
+|---|---|
+| `person` | The rules of the person only. |
+| `levels` | A text that describes a Feature, an Expected Behaviour, and a Criterion, then the rules. |
+| `core` | The rules, then a text that asks the model to compare the main requirement of the two items. |
+| `levels-core` | The text of `levels`, the rules, and then the text of `core`. |
+| `reason` | The rules, then a text that asks for a `reason` before `same_item`. Only a judge reads it. |
+
+A judge reads the prompt between the line that names the two items and the line that asks for
+`same_item`. The reply of the `reason` prompt is an object with `reason`, a string, and then
+`same_item`. A decision model reads the prompt as the instructions of its question.
+
+Judge GPT-6 Sol reads the five prompts. Decision models gemini-decision-2 and Jev read `person`,
+`levels`, `core`, and `levels-core`. The other methods read `person` only. The majority of the
+three judges reads the decisions of the `person` prompt of each judge.
+
+A method with more than one prompt has one row for each prompt, as `<method> [<prompt>]`. Each
+row is scored as above. The method also has the row `<method>, prompt selected per run`. For
+each held-out run, each prompt is fitted on the other two runs, when the method is fitted, and
+its errors are counted on those two runs. The prompt with the fewest errors decides the held-out
+run, with its cut-off. On a tie, the first prompt of the table above wins. So the labels of a run
+never select the prompt that decides it. The command shows the prompt that each held-out run
+selected.
+
 | Setting | Variables |
 |---|---|
 | Judges and gpt-6-luna | `OPENAI_API_KEY` and `OPENAI_BASE_URL`. The judges read `JUDGE_API_KEY` and `JUDGE_BASE_URL` first. |
@@ -487,9 +515,10 @@ failed call. The command exits with status `1` when a method is not scored.
 
 ### Answer file
 
-The answers of each method that calls a model are saved in
-`packages/testbed/results/matching-benchmark/<method-id>.answers.json`. Git does not track
-them. Use `--cache` for another folder.
+The answers of each prompt of a method that calls a model are saved in
+`packages/testbed/results/matching-benchmark/<method-id>.<prompt-id>.answers.json`. Git does not
+track them. Use `--cache` for another folder. A file `<method-id>.answers.json` has the answers of
+the `person` prompt, and the command renames it to `<method-id>.person.answers.json`.
 
 ```json
 {
@@ -504,7 +533,7 @@ them. Use `--cache` for another folder.
 
 | Field | Content |
 |---|---|
-| `method` | The id of the method. |
+| `method` | The id of the method. The prompt id is in the file name. |
 | `model` | The model that gave the answers. A file of another model is not used. |
 | `answers` | One entry for each item id of the queue. |
 | `sent_hash` | The SHA-256 of the model, the instructions, and the item text that the call sent. |
