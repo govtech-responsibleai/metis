@@ -177,9 +177,6 @@ METHODS: tuple[Method, ...] = (
 )
 
 
-# ── what each model reads ──────────────────────────────────────────────────
-
-
 def match_instructions() -> str:
     """Return the rules that the person reads, for the models.
 
@@ -214,9 +211,6 @@ def render_item(content: Mapping[str, JsonValue]) -> str:
     return "\n\n".join(blocks)
 
 
-# ── the labelled items ─────────────────────────────────────────────────────
-
-
 @dataclass(frozen=True)
 class BenchmarkItem:
     """One labelled pairing, with the text that each model reads."""
@@ -246,9 +240,6 @@ def benchmark_items(
         )
         for pairing in labelled
     ], disagreed
-
-
-# ── scoring, with no calls ─────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
@@ -412,9 +403,6 @@ def score_methods(
             method, items, answers.get(method.id, MethodAnswers()), scored
         )
     return list(scored.values())
-
-
-# ── the models ─────────────────────────────────────────────────────────────
 
 
 class Unavailable(Exception):
@@ -618,9 +606,6 @@ def source_for(method: Method, env: Mapping[str, str]) -> AnswerSource:
     )
 
 
-# ── the answer cache ───────────────────────────────────────────────────────
-
-
 class CachedAnswer(BaseModel):
     """The answers to one item, and the hash of the request that gave them."""
 
@@ -769,9 +754,6 @@ def run_benchmark(
             continue
         answers[method.id] = collect_answers(method, items, cache_dir, source)
     return items, disagreed, score_methods(items, answers), answers
-
-
-# ── the command ────────────────────────────────────────────────────────────
 
 
 def _rate(errors: MatchingErrors) -> str:
