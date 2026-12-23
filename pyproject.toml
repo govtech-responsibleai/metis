@@ -41,20 +41,18 @@ members = [
     "packages/*",
     "apps/*",
 ]
-exclude = ["apps/web", "packages/taxonomy"]
+exclude = ["apps/web"]
 
 [tool.pyright]
 venvPath = "."
 venv = ".venv"
 include = ["packages/*/src", "apps/*/src", "metis_cli.py", "metis_dev.py"]
-exclude = ["packages/taxonomy"]
 reportIncompatibleMethodOverride = false
 reportMissingTypeArgument = true
 reportUnnecessaryTypeIgnoreComment = true
 
 [tool.ruff]
 src = ["packages/*/src", "apps/*/src"]
-extend-exclude = ["packages/taxonomy"]
 target-version = "py311"
 
 [tool.ruff.lint]

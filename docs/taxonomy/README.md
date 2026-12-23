@@ -1,20 +1,18 @@
 # METIS Taxonomy
 
-Source data and development workbench for the multi-dimensional taxonomy of agentic AI
-evaluation constructs. The taxonomy classifies **what** is evaluated about an AI agent,
-**how** it is graded, **under what conditions**, **how evaluation is arranged**, and
-**how judgment is produced**.
+Development workbench and validation archives for the multi-dimensional taxonomy of
+agentic AI evaluation constructs. The taxonomy classifies **what** is evaluated about
+an AI agent, **how** it is graded, **under what conditions**, **how evaluation is
+arranged**, and **how judgment is produced**.
 
 The runtime representation lives in
-`packages/library/src/metis/library/taxonomy.py` as Python enums. This package holds
-the authoritative CSV versions, the criteria-comparison workbench, and the validation
-experiment archives.
+`packages/library/src/metis/library/taxonomy.py` as Python enums. This directory holds
+the criteria-comparison workbench, human assessments, and validation experiment
+archives.
 
 ## Taxonomy Structure
 
-Current working draft: `taxonomy/taxonomy_v8.csv`, with five dimensions, 30
-sub-dimensions, and 175 attributes. Earlier versions and frozen experiment inputs are
-retained.
+Five dimensions, 30 sub-dimensions, and 175 attributes.
 
 | Dimension | Question | Sub-dimensions | Attributes |
 |-----------|----------|---------------|------------|
@@ -31,14 +29,12 @@ scorecards, the requirement-by-version coverage matrix, definition evidence, lin
 and criterion similarities. Run `make semantic-map` after installing embedding
 dependencies to generate local 384-dimensional embeddings and weak-match rankings.
 
-See [the workbench guide](docs/criteria_workbench.md) for review import, provenance,
+See [the workbench guide](criteria_workbench.md) for review import, provenance,
 held-out evidence, paired uncertainty, the regression gate and optional embedding maps.
 
-## Package Layout
+## Layout
 
 ```
-taxonomy/                   Taxonomy CSV versions (v2–v8) and changelog
-  other sources/            Reference taxonomies, framework tests, and human scenarios
 data/                       Processed data, normalized tests, benchmark cases
   assessments/              Original human-assessor JSON exports
   benchmark_cases_revised.csv  34 cases from 9 benchmarks
@@ -48,15 +44,13 @@ data/                       Processed data, normalized tests, benchmark cases
 schemas/                    JSON schemas for classification output
 src/                        Pipeline source code
   criteria_workbench/       Criteria-comparison workbench (HTML + Python)
-  taxonomy_converter.py     CSV to YAML conversion
   taxonomy_validator.py     Schema validation
   metrics.py                Coverage metrics
 prompts/                    Classification prompt templates
 benchmarks/                 Benchmark registry
 experiments/
-  panel_01/                 Three-judge classification experiment (stripped)
-  panel_02/                 Collaborative classification experiment (stripped)
-docs/                       Workbench guide + research references
+  panel_01/                 Three-judge classification experiment
+  panel_02/                 Collaborative classification experiment
 tests/                      Workbench and pipeline tests
 ```
 
@@ -64,7 +58,6 @@ tests/                      Workbench and pipeline tests
 
 ```
 make comparison   # Build criteria-comparison workbench
-make convert      # taxonomy CSV -> data/taxonomy.yaml
 make validate     # Validate taxonomy against schema
 make test         # Run tests
 ```
@@ -73,7 +66,7 @@ make test         # Run tests
 
 An independent three-judge classification experiment applying the taxonomy to 34
 benchmark-derived evaluation cases. Raw LLM responses are not included; only the
-experiment design, frozen taxonomy, and revised results are retained.
+experiment design and revised results are retained.
 
 **Judges**: GPT-6-astra (OpenAI), Claude Opus 5.5 (Anthropic), Gemini 3.1 Pro
 (Google).
@@ -105,6 +98,4 @@ experiment design, frozen taxonomy, and revised results are retained.
 
 ## Data Sources
 
-- **DeepEval + LangSmith**: Framework-level evaluation constructs (`taxonomy/other sources/tests.csv`)
 - **Benchmark cases**: 34 cases with provenance tracking (`data/benchmark_cases_revised.csv`)
-- **AEGIS taxonomy**: Security/attack reference (`taxonomy/other sources/aegis_taxonomy.csv`)
