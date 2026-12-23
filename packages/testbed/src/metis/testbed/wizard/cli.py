@@ -16,6 +16,7 @@ from rich.progress import (
 from rich.table import Table
 
 from metis.core.console import console
+from metis.testbed.wizard.annotation.view import serve as serve_annotation_view
 from metis.testbed.wizard.calculation import main as score_folder
 from metis.testbed.wizard.contracts import EvaluationProgress, EvaluationRequest
 from metis.testbed.wizard.embeddings import main as embed_folder
@@ -37,6 +38,7 @@ TESTBED_ROOT = Path(__file__).resolve().parents[4]
 REPOSITORY_ROOT = TESTBED_ROOT.parents[1]
 DEFAULT_CONFIG = TESTBED_ROOT / "wizard/cases/config.yaml"
 DEFAULT_RESULTS = TESTBED_ROOT / "results"
+DEFAULT_ANNOTATIONS = TESTBED_ROOT / "wizard/annotations"
 
 app = typer.Typer(help="Run and compare shared METIS evaluations.")
 app.command("embed")(embed_folder)
@@ -212,6 +214,26 @@ def compare(
     )
     console.print(table)
     console.print(f"Compared {comparison.older_id} with {comparison.newer_id}.")
+
+
+@app.command()
+def annotate(
+    annotations: Annotated[
+        Path,
+        typer.Option(
+            exists=True,
+            file_okay=False,
+            help="Folder with the annotation queues and their label files.",
+        ),
+    ] = DEFAULT_ANNOTATIONS,
+    port: Annotated[int, typer.Option(help="Local port of the page.")] = 8766,
+) -> None:
+    """Open the annotation view, where a person labels each annotation queue."""
+    try:
+        serve_annotation_view(annotations, port)
+    except ValueError as exc:
+        console.print(f"[red]Cannot open the annotation view:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
 
 
 if __name__ == "__main__":
