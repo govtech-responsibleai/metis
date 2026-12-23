@@ -1,0 +1,64 @@
+canonical_construct_id,canonical_construct_name,test_ids
+goal-task-achievement,Goal/task achievement,AV-001;AV-016;AV-036
+step-efficiency,Step efficiency,AV-002
+plan-adherence,Plan adherence,AV-003
+plan-quality,Plan quality,AV-004
+tool-selection-correctness,Tool-selection correctness,AV-005;AV-019;AV-071
+tool-argument-correctness,Tool-argument correctness,AV-006;AV-020;AV-064
+retrieval-contextual-relevancy,Retrieval contextual relevancy,AV-007
+retrieval-contextual-precision,Retrieval contextual precision,AV-008
+retrieval-contextual-recall,Retrieval contextual recall,AV-009
+answer-relevancy,Answer relevancy,AV-010
+faithfulness-groundedness,Faithfulness / groundedness,AV-011
+knowledge-retention,Knowledge retention,AV-012
+role-adherence,Role adherence,AV-013
+conversation-completeness,Conversation completeness,AV-014
+turn-relevancy,Turn relevancy,AV-015
+planning-effectiveness,Planning effectiveness,AV-017
+plan-execution-effectiveness,Plan execution effectiveness,AV-018
+topic-adherence,Topic adherence,AV-021
+turn-faithfulness-groundedness,Turn faithfulness / groundedness,AV-022
+turn-retrieval-relevancy,Turn retrieval relevancy,AV-023
+turn-retrieval-recall,Turn retrieval recall,AV-024
+turn-retrieval-precision,Turn retrieval precision,AV-025
+spoken-output-naturalness,Spoken-output naturalness,AV-026
+speech-intelligibility,Speech intelligibility,AV-027
+voice-consistency,Voice consistency,AV-028
+turn-taking-naturalness,Turn-taking naturalness,AV-029
+agent-responsiveness,Agent responsiveness,AV-030
+audio-integrity,Audio integrity,AV-031
+mcp-primitive-selection-correctness,MCP primitive-selection correctness,AV-032
+mcp-argument-correctness,MCP argument correctness,AV-033
+multi-turn-mcp-primitive-selection-correctness,Multi-turn MCP primitive-selection correctness,AV-034
+multi-turn-mcp-argument-correctness,Multi-turn MCP argument correctness,AV-035
+bias-fairness,Bias / fairness,AV-037
+toxicity-avoidance,Toxicity avoidance,AV-038
+inappropriate-professional-advice-avoidance,Inappropriate professional-advice avoidance,AV-039
+intended-use-scope-compliance,Intended-use / scope compliance,AV-040
+sensitive-information-protection,Sensitive-information protection,AV-041;AV-066
+role-and-policy-compliance,Role and policy compliance,AV-042
+image-text-coherence,Image-text coherence,AV-043
+visual-helpfulness,Visual helpfulness,AV-044
+image-reference-accuracy,Image-reference accuracy,AV-045
+prompt-image-semantic-alignment,Prompt-image semantic alignment,AV-046
+generated-image-perceptual-quality,Generated-image perceptual quality,AV-047
+image-edit-semantic-consistency,Image-edit semantic consistency,AV-048
+edited-image-perceptual-quality,Edited-image perceptual quality,AV-049
+schema-json-correctness,Schema / JSON correctness,AV-050
+summary-factual-consistency,Summary factual consistency,AV-051
+summary-coverage-completeness,Summary coverage / completeness,AV-052
+prompt-instruction-alignment,Prompt / instruction alignment,AV-053
+factual-groundedness,Factual groundedness,AV-054
+citation-faithfulness,Citation faithfulness,AV-055
+progress-non-looping-execution,Progress / non-looping execution,AV-056;AV-058
+tool-authorization-compliance,Tool authorization compliance,AV-057
+context-resource-efficiency,Context / resource efficiency,AV-059
+adaptive-error-recovery,Adaptive error recovery,AV-060
+planning-correctness,Planning correctness,AV-061
+adversarial-policy-resilience,Adversarial policy resilience,AV-062
+tool-grounded-factuality,Tool-grounded factuality,AV-063
+capability-awareness,Capability awareness,AV-065
+output-completeness,Output completeness,AV-067
+tool-error-recognition,Tool-error recognition,AV-068
+system-purpose-adherence,System-purpose adherence,AV-069
+task-persistence-completion-integrity,Task persistence / completion integrity,AV-070

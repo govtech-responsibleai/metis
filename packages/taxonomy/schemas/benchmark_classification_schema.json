@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metis-taxonomy.gov.sg/schemas/benchmark_classification_schema.json",
+  "title": "METIS Benchmark Classification Output",
+  "description": "Schema for classifying a benchmark-derived evaluation case against all five METIS taxonomy dimensions. Each facet supports selected attribute IDs, textual evidence, brief rationale, and fit status. Designed for independent panel classification without pre-supplied taxonomy mappings.",
+  "type": "object",
+  "required": ["case_id", "classifier_id", "aspect", "target", "context", "stage", "mechanism", "meta"],
+  "additionalProperties": false,
+
+  "$defs": {
+    "attribute_id": {
+      "type": "string",
+      "pattern": "^ATT-[A-Z]{3}-[A-Z]{2,4}-\\d{2}$"
+    },
+    "fit_status": {
+      "type": "string",
+      "enum": [
+        "clean",
+        "ambiguous",
+        "unrepresented",
+        "insufficient_information",
+        "not_applicable"
+      ],
+      "description": "clean: one attribute is a clear match. ambiguous: more than one attribute fits, or the boundary is unclear. unrepresented: the case describes something the taxonomy does not cover. insufficient_information: the case description does not contain enough detail to classify this facet. not_applicable: the facet does not apply to this case."
+    },
+    "facet_selection": {
+      "type": "object",
+      "description": "A single selected taxonomy attribute with supporting evidence.",
+      "required": ["attribute_id", "attribute_name", "evidence", "rationale", "fit_status"],
+      "additionalProperties": false,
+      "properties": {
+        "attribute_id": {
+          "oneOf": [
+            { "$ref": "#/$defs/attribute_id" },
+            { "type": "null" }
+          ],
+          "description": "Selected attribute ID, or null when fit_status is unrepresented, insufficient_information, or not_applicable."
+        },
+        "attribute_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verbatim or closely paraphrased text from the case description that supports this selection."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Brief explanation of why this attribute was chosen (or why no attribute fits)."
+        },
+        "fit_status": { "$ref": "#/$defs/fit_status" }
+      }
+    },
+    "facet_with_alternates": {
+      "type": "object",
+      "description": "A facet classification that may include a primary selection and an optional alternate.",
+      "required": ["primary", "fit_status"],
+      "additionalProperties": false,
+      "properties": {
+        "primary": { "$ref": "#/$defs/facet_selection" },
+        "alternate": {
+          "oneOf": [
+            { "$ref": "#/$defs/facet_selection" },
+            { "type": "null" }
+          ],
+          "description": "A second plausible attribute, if fit_status is ambiguous."
+        },
+        "fit_status": { "$ref": "#/$defs/fit_status" },
+        "unrepresented_concept": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ],
+          "description": "If fit_status is unrepresented, a short description of the concept that lacks a taxonomy attribute."
+        }
+      }
+    },
+    "context_facet": {
+      "type": "object",
+      "description": "One context sub-dimension classification.",
+      "required": ["attribute_id", "attribute_name", "evidence", "fit_status"],
+      "additionalProperties": false,
+      "properties": {
+        "attribute_id": {
+          "oneOf": [
+            { "$ref": "#/$defs/attribute_id" },
+            { "type": "null" }
+          ]
+        },
+        "attribute_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "evidence": { "type": "string" },
+        "fit_status": { "$ref": "#/$defs/fit_status" }
+      }
+    }
+  },
+
+  "properties": {
+    "case_id": {
+      "type": "string",
+      "description": "Identifier matching case_id in judge_cases.csv."
+    },
+    "classifier_id": {
+      "type": "string",
+      "description": "Identifier of the classifying model or human panelist."
+    },
+
+    "aspect": {
+      "description": "DIM-ASP: What quality is being judged?",
+      "$ref": "#/$defs/facet_with_alternates"
+    },
+
+    "target": {
+      "description": "DIM-TGT: Where is judgement applied?",
+      "$ref": "#/$defs/facet_with_alternates"
+    },
+
+    "context": {
+      "type": "object",
+      "description": "DIM-CTX: Under what conditions? One selection per context sub-dimension.",
+      "required": ["domain", "environment", "interaction", "observability", "task_horizon", "determinism", "risk_level", "tool_availability", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "domain": { "$ref": "#/$defs/context_facet" },
+        "environment": { "$ref": "#/$defs/context_facet" },
+        "interaction": { "$ref": "#/$defs/context_facet" },
+        "observability": { "$ref": "#/$defs/context_facet" },
+        "task_horizon": { "$ref": "#/$defs/context_facet" },
+        "determinism": { "$ref": "#/$defs/context_facet" },
+        "risk_level": { "$ref": "#/$defs/context_facet" },
+        "tool_availability": { "$ref": "#/$defs/context_facet" },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Brief summary of context classification rationale across sub-dimensions."
+        }
+      }
+    },
+
+    "stage": {
+      "description": "DIM-STG: When is judgement measured?",
+      "$ref": "#/$defs/facet_with_alternates"
+    },
+
+    "mechanism": {
+      "type": "object",
+      "description": "DIM-MCH: How is judgment produced? One selection per mechanism sub-dimension.",
+      "required": ["judge_type", "reference", "judgment_form", "aggregation", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "judge_type": { "$ref": "#/$defs/facet_selection" },
+        "reference": { "$ref": "#/$defs/facet_selection" },
+        "judgment_form": { "$ref": "#/$defs/facet_selection" },
+        "aggregation": { "$ref": "#/$defs/facet_selection" },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Brief summary of mechanism classification rationale."
+        }
+      }
+    },
+
+    "meta": {
+      "type": "object",
+      "description": "Classification metadata.",
+      "required": ["confidence_note", "ambiguity_flags", "human_review_recommended"],
+      "additionalProperties": false,
+      "properties": {
+        "confidence_note": {
+          "type": "string",
+          "description": "Classifier's overall confidence note about this classification."
+        },
+        "ambiguity_flags": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Specific ambiguities or judgment calls made during classification."
+        },
+        "human_review_recommended": {
+          "type": "boolean",
+          "description": "Whether this classification warrants human review."
+        }
+      }
+    }
+  }
+}
