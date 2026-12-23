@@ -68,7 +68,7 @@ class FactualAccuracyGrader(Grader[FactualAccuracyArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

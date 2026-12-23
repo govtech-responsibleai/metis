@@ -139,7 +139,7 @@ def criteria_of(request: dict[str, Any]) -> str:
             RobustnessToToolFailuresGrader,
             Measure.ROBUSTNESS_TO_TOOL_FAILURES,
             (Scope.TRACE, Scope.SESSION),
-            (EvidenceWindow.FULL,),
+            (EvidenceWindow.SINGLE, EvidenceWindow.FULL),
             GraderType.LLM,
             Aggregation.NONE_SINGLE_SCORE,
         ),

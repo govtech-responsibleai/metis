@@ -171,10 +171,21 @@ some windows, and `Grader` rejects any other:
 
 | Scope | Allowed windows | What the evidence shows |
 |---|---|---|
-| `TRACE` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; every earlier recorded turn, or "[There are no turns before the scope item.]" for the first; or the whole session with a marker line in place of the judged turn |
-| `OBSERVATION` | `single`, `cumulative`, `full` | "[Only the scope item is shown. The rest of the session is not.]"; everything before the judged observation, and the observations inside it; or the whole session with a marker line in place of the judged observation |
+| `TRACE` | `single`, `cumulative` | "[Only the scope item is shown. The rest of the session is not.]"; or every earlier recorded turn, or "[There are no turns before the scope item.]" for the first |
+| `OBSERVATION` | `single`, `cumulative` | "[Only the scope item is shown. The rest of the session is not.]"; or everything before the judged observation, and the observations inside it |
 | `SESSION` | `full` | "[The whole session is shown in <scope_item>.]", because the scope item already holds all of it |
 | `ARTIFACT` | `full` | The whole conversation |
+
+The `full` window is not allowed at the `TRACE` and `OBSERVATION` scopes. There it would show
+the judge what happened after the scope item, which the target could not have known when it
+acted. A judge that needs the whole session should judge the `SESSION` scope. The `ARTIFACT`
+scope keeps `full`, because a file is not one point in the conversation, and the request
+that explains it can come anywhere in the session.
+
+When a criterion sets no `evidence_window`, the grader uses the first window it declares that
+the scope allows. So a grader that supports a `TRACE` or `OBSERVATION` scope must declare
+`single` or `cumulative`, and a grader that supports the `SESSION` or `ARTIFACT` scope must
+declare `full`.
 
 `render_evidence_brief(input, scope, selected, window, **options)` in `metis.library.scope`
 builds the evidence for one scope item. Pass it the grader's own display options, such as

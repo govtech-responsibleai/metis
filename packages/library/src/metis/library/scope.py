@@ -86,6 +86,11 @@ class ScopeDefinition:
 
 _BACKGROUND = "Use <evidence>, when it is given, only as background. Do not judge it."
 
+_UP_TO_THE_SCOPE_ITEM = frozenset({EvidenceWindow.SINGLE, EvidenceWindow.CUMULATIVE})
+"""The windows of a scope whose scope item is one point in the session. They never show
+what came after it, because the target could not have known that when it acted, and a
+judge that needs the whole session should judge the session scope."""
+
 
 def _turn_of(label: str) -> str:
     """The turn a label names, such as ``Turn 3`` for ``turn:3`` or
@@ -103,7 +108,7 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
             f"Judge {_turn_of(label)} inside <scope_item>: the user's message, what the "
             f"assistant did, and its reply. {_BACKGROUND}"
         ),
-        windows=frozenset(EvidenceWindow),
+        windows=_UP_TO_THE_SCOPE_ITEM,
         select=lambda input, _: select_by_turn(turns(input.traces)),
         render=lambda turn: render_turns_brief(turn, tool_results=True),
     ),
@@ -131,7 +136,7 @@ SCOPE_DEFINITIONS: dict[Scope, ScopeDefinition] = {
             "from what it received and what it returned. It is one observation of a "
             f"larger conversation. {_BACKGROUND}"
         ),
-        windows=frozenset(EvidenceWindow),
+        windows=_UP_TO_THE_SCOPE_ITEM,
         select=lambda input, _: select_by_observation(turns(input.traces)),
         render=render_observation_detailed,
     ),
@@ -166,13 +171,10 @@ def render_evidence_brief(
       scope, every earlier turn, the judged turn up to the judged observation's first
       section, and the observations inside the judged observation. A judged agent's
       output came after the work it ran, so the judge sees that work.
-    - *full*: at the ``trace`` and ``observation`` scopes, the whole session, with a marker
-      line in place of the scope item. At the ``trace`` scope, it goes under the judged
-      turn's heading. At the ``observation`` scope, it goes under the judged observation's
-      section heading, which stays. At the ``session`` scope, the marker line "[The whole
-      session is shown in <scope_item>.]", because the scope item already holds all of it.
-      At the ``artifact`` scope, the whole conversation, with no marker, or the marker
-      line "[The session has no conversation.]" when there is none.
+    - *full*: at the ``session`` scope, the marker line "[The whole session is shown in
+      <scope_item>.]", because the scope item already holds all of it. At the ``artifact``
+      scope, the whole conversation, or the marker line "[The session has no
+      conversation.]" when there is none.
 
     It raises ``ValueError`` in two cases:
 
@@ -200,26 +202,20 @@ def render_evidence_brief(
         return "[Only the scope item is shown. The rest of the session is not.]"
     options.setdefault("tool_results", True)
     session = turns(input.traces)
-    every = _observations_of(session)
     if scope == Scope.ARTIFACT:
-        conversation = render_observations_brief(every, **options)
+        conversation = render_observations_brief(_observations_of(session), **options)
         return conversation or "[The session has no conversation.]"
+    # What is left is the cumulative window at the trace or observation scope.
     if scope == Scope.TRACE:
         (judged,) = selected
         scope_item = _observations_of((session[judged.index],))
-        marker = "[The judged turn, shown in <scope_item>.]"
     else:
         judged, observation = selected
         scope_item = [(session[judged.index], observation)]
-        marker = "[The judged observation, shown in <scope_item>.]"
-    if window == EvidenceWindow.CUMULATIVE:
-        upto = _observations_of(session[: judged.index + 1])
-        earlier = render_observations_brief(upto, scope_item=scope_item, **options)
-        # The first turn of the session has nothing before it.
-        return earlier or "[There are no turns before the scope item.]"
-    return render_observations_brief(
-        every, scope_item=scope_item, marker=marker, **options
-    )
+    upto = _observations_of(session[: judged.index + 1])
+    earlier = render_observations_brief(upto, scope_item=scope_item, **options)
+    # The first turn of the session has nothing before it.
+    return earlier or "[There are no turns before the scope item.]"
 
 
 def _observations_of(selected: Sequence[Turn]) -> list[tuple[Turn, Observation]]:

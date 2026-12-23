@@ -3,10 +3,11 @@ allows (#441)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 
+import metis.library.graders as catalog
 from metis.core.trace_processing import Problem, render_turns_brief, turns
 from metis.core.traces import GradingInput
 from metis.library.grader import Grader, JudgeArgs
@@ -58,16 +59,6 @@ def test_cumulative_at_the_trace_scope_shows_every_earlier_turn() -> None:
     assert first == "[There are no turns before the scope item.]"
 
 
-def test_full_at_the_trace_scope_marks_the_judged_turn() -> None:
-    evidence = render_evidence_brief(
-        SESSION, Scope.TRACE, (FIRST,), EvidenceWindow.FULL
-    )
-    later = render_turns_brief((SECOND,), tool_results=True)
-    assert evidence == (
-        f"## Turn 1\n\n[The judged turn, shown in <scope_item>.]\n\n{later}"
-    )
-
-
 def test_cumulative_at_the_observation_scope_stops_at_the_judged_observation() -> None:
     evidence = render_evidence_brief(
         SESSION,
@@ -92,19 +83,6 @@ def test_cumulative_for_an_agent_shows_the_work_that_led_to_its_output() -> None
     assert "- Tool search (researcher)" in evidence
     assert "researcher returned" not in evidence
     assert "### Assistant reply" not in evidence
-
-
-def test_full_at_the_observation_scope_marks_the_judged_observation() -> None:
-    evidence = render_evidence_brief(
-        SESSION, Scope.OBSERVATION, _observation(SECOND, "f2"), EvidenceWindow.FULL
-    )
-    assert (
-        '#### Observation (type: "TOOL", name: "fetch", id: "f2", ancestors: root, '
-        'parent_id: "r2")\n'
-        "[The judged observation, shown in <scope_item>.]\n\n"
-    ) in evidence
-    assert "Tool fetch" not in evidence
-    assert evidence.endswith("- Assistant: a2")
 
 
 def test_the_session_scope_says_the_whole_session_is_in_the_scope_item() -> None:
@@ -135,7 +113,7 @@ def test_the_graders_display_options_reach_the_evidence() -> None:
 def test_a_scope_item_that_is_a_problem_is_refused() -> None:
     problem = Problem(kind="missing", detail="no reply")
     with pytest.raises(ValueError, match="judge is not called"):
-        render_evidence_brief(SESSION, Scope.TRACE, problem, EvidenceWindow.FULL)
+        render_evidence_brief(SESSION, Scope.TRACE, problem, EvidenceWindow.CUMULATIVE)
 
 
 @pytest.mark.parametrize(
@@ -143,6 +121,8 @@ def test_a_scope_item_that_is_a_problem_is_refused() -> None:
     [
         (Scope.SESSION, EvidenceWindow.CUMULATIVE),
         (Scope.ARTIFACT, EvidenceWindow.SINGLE),
+        (Scope.TRACE, EvidenceWindow.FULL),
+        (Scope.OBSERVATION, EvidenceWindow.FULL),
     ],
 )
 def test_a_window_the_scope_does_not_allow_is_refused(
@@ -198,6 +178,72 @@ def test_a_grader_rejects_a_window_its_scope_does_not_allow() -> None:
                 model="m", scope=Scope.ARTIFACT, evidence_window=EvidenceWindow.SINGLE
             )
         )
+
+
+class _EveryWindowGrader(Grader[JudgeArgs]):
+    args_model = JudgeArgs
+    taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
+        measure=None,
+        scopes=(Scope.TRACE, Scope.OBSERVATION, Scope.SESSION),
+        grader_types=(GraderType.LLM,),
+        reference_types=(ReferenceType.RUBRIC_BASED,),
+        judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=tuple(EvidenceWindow),
+        aggregations=(Aggregation.NONE_SINGLE_SCORE,),
+    )
+
+    async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
+        raise NotImplementedError
+
+
+@pytest.mark.parametrize("scope", [Scope.TRACE, Scope.OBSERVATION])
+def test_a_grader_rejects_the_full_window_below_the_session_scope(scope: Scope) -> None:
+    # The full window would show the judge turns that came after the scope item.
+    _EveryWindowGrader(JudgeArgs(model="m", scope=Scope.SESSION))
+    with pytest.raises(ValueError, match="cannot use evidence_window 'full'"):
+        _EveryWindowGrader(
+            JudgeArgs(model="m", scope=scope, evidence_window=EvidenceWindow.FULL)
+        )
+
+
+@pytest.mark.parametrize("window", [EvidenceWindow.SINGLE, EvidenceWindow.CUMULATIVE])
+def test_a_grader_allows_only_the_full_window_at_the_session_scope(
+    window: EvidenceWindow,
+) -> None:
+    # The session scope's item is the whole session, so no window can show less of it.
+    default = _EveryWindowGrader(JudgeArgs(model="m", scope=Scope.SESSION))
+    assert default.evidence_window == EvidenceWindow.FULL
+    with pytest.raises(
+        ValueError, match=f"cannot use evidence_window '{window.value}'"
+    ):
+        _EveryWindowGrader(
+            JudgeArgs(model="m", scope=Scope.SESSION, evidence_window=window)
+        )
+
+
+LIBRARY_GRADERS = sorted(
+    (
+        value
+        for value in vars(catalog).values()
+        if isinstance(value, type) and issubclass(value, Grader) and value is not Grader
+    ),
+    key=lambda cls: cls.__name__,
+)
+
+
+@pytest.mark.parametrize(
+    ("grader_cls", "scope"),
+    [(cls, scope) for cls in LIBRARY_GRADERS for scope in cls.taxonomy.scopes],
+    ids=lambda value: getattr(value, "__name__", None) or value.value,
+)
+def test_every_library_grader_has_a_default_window_at_each_scope(
+    grader_cls: type[Grader[Any]], scope: Scope
+) -> None:
+    # The window check reads only the taxonomy settings, so the grader's own required
+    # settings, such as its ground truth, can be left out.
+    args = grader_cls.args_model.model_construct(scope=scope)
+    grader = grader_cls(args)
+    assert grader.evidence_window in SCOPE_DEFINITIONS[scope].windows
 
 
 def test_the_default_window_is_the_first_declared_one_the_scope_allows() -> None:
