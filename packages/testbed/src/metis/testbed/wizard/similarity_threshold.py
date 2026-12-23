@@ -94,6 +94,20 @@ class MatchingErrors(BaseModel):
             return None
         return (self.false_matches + self.missed_matches) / self.labelled
 
+    @property
+    def agreement(self) -> float | None:
+        """The share of the labelled pairings where the match is the answer of the person."""
+        if not self.labelled:
+            return None
+        return (
+            self.labelled - self.false_matches - self.missed_matches
+        ) / self.labelled
+
+
+def format_agreement(errors: MatchingErrors) -> str:
+    """Return the agreement as a percent with one decimal, or nothing without labels."""
+    return "" if errors.agreement is None else f"{errors.agreement:.1%}"
+
 
 def _shown(specification: Specification) -> dict[str, dict[str, dict[str, str]]]:
     """Return what the person reads for each item, by level and by item id."""
@@ -426,7 +440,7 @@ def threshold_command(
     console.print(f"Best threshold: {best:.3f}")
     table = Table(title=f"Matching errors at the threshold {chosen:.3f}")
     table.add_column("Level")
-    for heading in ("Labelled", "False matches", "Missed matches", "Error rate"):
+    for heading in ("Labelled", "False matches", "Missed matches", "Agreement"):
         table.add_column(heading, justify="right")
     rows = [
         (title, [item for item in labelled if item.level == level])
@@ -439,7 +453,7 @@ def threshold_command(
             str(errors.labelled),
             str(errors.false_matches),
             str(errors.missed_matches),
-            "" if errors.error_rate is None else f"{errors.error_rate:.3f}",
+            format_agreement(errors),
         )
     console.print(table)
     console.print(
@@ -466,6 +480,7 @@ __all__ = [
     "Pairing",
     "PairingMetadata",
     "best_cutoff",
+    "format_agreement",
     "best_threshold",
     "build_queue",
     "confirmed_threshold",

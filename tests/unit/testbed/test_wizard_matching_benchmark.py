@@ -32,10 +32,20 @@ from metis.testbed.wizard.matching_benchmark import (
     score_methods,
     source_for,
 )
-from metis.testbed.wizard.similarity_threshold import MatchingErrors
+from metis.testbed.wizard.similarity_threshold import MatchingErrors, format_agreement
 
 RUNS = ("run-a", "run-b", "run-c")
 METHOD = {method.id: method for method in METHODS}
+
+
+def test_agreement_is_shown_as_a_percent_with_one_decimal() -> None:
+    errors = MatchingErrors(labelled=40, false_matches=3, missed_matches=4)
+
+    assert format_agreement(errors) == "82.5%"
+    assert (
+        format_agreement(MatchingErrors(labelled=0, false_matches=0, missed_matches=0))
+        == ""
+    )
 
 
 def _item(
@@ -363,6 +373,7 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
         "Cut-offs fitted without the held-out run",
         "Judges whose 3 calls differ",
         "Methods not scored",
+        "Agreement",
     ):
         assert title in output
     assert "Majority of the three judges" in output

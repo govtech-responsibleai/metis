@@ -422,6 +422,7 @@ def test_the_best_threshold_has_the_fewest_matching_errors() -> None:
         labelled=6, false_matches=0, missed_matches=1
     )
     assert matching_errors(labelled, threshold).error_rate == pytest.approx(1 / 6)
+    assert matching_errors(labelled, threshold).agreement == pytest.approx(5 / 6)
     assert matching_errors(labelled, 0.3) == MatchingErrors(
         labelled=6, false_matches=2, missed_matches=0
     )
@@ -496,6 +497,7 @@ def test_a_threshold_is_saved_only_when_a_person_confirms_it(tmp_path: Path) -> 
 
     assert shown.exit_code == 0, shown.output
     assert "Best threshold: 0.600" in shown.output
+    assert "Agreement" in shown.output
     assert read_threshold(threshold_path) is None
 
     confirmed = CliRunner().invoke(app, [*command, "--value", "0.7", "--confirm"])

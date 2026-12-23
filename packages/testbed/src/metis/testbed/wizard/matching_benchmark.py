@@ -53,6 +53,7 @@ from metis.testbed.wizard.similarity_threshold import (
     QUEUE_NAME,
     MatchingErrors,
     best_cutoff,
+    format_agreement,
     labelled_pairings,
 )
 
@@ -756,16 +757,12 @@ def run_benchmark(
     return items, disagreed, score_methods(items, answers), answers
 
 
-def _rate(errors: MatchingErrors) -> str:
-    return "" if errors.error_rate is None else f"{errors.error_rate:.3f}"
-
-
 def _errors_row(errors: MatchingErrors) -> list[str]:
     return [
         str(errors.labelled),
         str(errors.false_matches),
         str(errors.missed_matches),
-        _rate(errors),
+        format_agreement(errors),
     ]
 
 
@@ -773,7 +770,7 @@ def _errors_table(title: str, key: str) -> Table:
     table = Table(title=title)
     table.add_column("Method", no_wrap=True)
     table.add_column(key, no_wrap=True)
-    for heading in ("Labelled", "False matches", "Missed matches", "Error rate"):
+    for heading in ("Labelled", "False matches", "Missed matches", "Agreement"):
         table.add_column(heading, justify="right")
     return table
 

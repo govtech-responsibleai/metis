@@ -442,7 +442,9 @@ those earlier answers are then locked. The page, the layout, and the style stay 
 The Profile match needs a method that decides whether a generated item and a reference item
 are the same item. The benchmark checks each matching method on the labels of
 `similarity-pairs.queue.json`. Each method decides each pairing whose annotators agree, and the
-command reports the errors of each method for each level, for all levels, and for each run.
+command reports the agreement of each method for each level, for all levels, and for each run.
+The agreement is the share of labelled pairings where the method gives the same answer as the
+person. The command also shows the false matches and the missed matches.
 
 The benchmark runs in two steps under `metis-testbed check matcher`. `queue` writes the
 pairings of saved runs as `similarity-pairs.queue.json`. `compare` scores the matching methods
