@@ -3,12 +3,16 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 
 import {
+  bracketGaps,
   bracketHolders,
   bracketSegments,
   choiceLabel,
   displayTime,
+  earlierTurnState,
+  explorerStates,
   partTags,
   rowStates,
+  turnRows,
 } from './model.js';
 
 const data = JSON.parse(
@@ -25,14 +29,10 @@ const [inspectInput] = byName('inspect-input');
 const [delegateRag] = byName('delegate-rag');
 const [returnResponse] = byName('return-response');
 
-test('a bracket breaks around a row that ran beside its observation, not inside it', () => {
-  const segments = bracketSegments(sections, selectRoute);
+test("a bracket breaks around a row that ran beside its observation, such as the parent's span that ends at the same moment", () => {
+  const segments = bracketSegments(sections, delegateRag);
   assert.equal(segments.length, 2);
-  assert.equal(covers(segments, rowOf(inspectInput)), false);
-});
-
-test("the sub-agent's bracket leaves out its parent's span that ends at the same moment", () => {
-  assert.equal(covers(bracketSegments(sections, delegateRag), rowOf(returnResponse)), false);
+  assert.equal(covers(segments, rowOf(returnResponse)), false);
 });
 
 test('only observations with another section inside them get a bracket, outermost first', () => {
@@ -54,11 +54,18 @@ test('the two halves of one observation are tagged part 1 and part 2 of 2', () =
   });
 });
 
-test('under the cumulative window, a sibling that started at the same moment is not shown', () => {
-  const states = rowStates(example, selectRoute, 'cumulative');
-  assert.equal(states[rowOf(selectRoute)], 'graded');
-  assert.equal(states[rowOf(inspectInput)], 'not_shown');
+test('under the cumulative window, a row printed after the graded observation starts is not shown, unless it ran inside it', () => {
+  const states = rowStates(example, delegateRag, 'cumulative');
+  assert.equal(states[rowOf(delegateRag)], 'graded');
+  assert.equal(states[rowOf(selectRoute)], 'evidence');
+  assert.equal(states[rowOf(returnResponse)], 'not_shown');
   assert.equal(states[0], 'evidence');
+});
+
+test('the earlier turn goes into the evidence under the cumulative window, and part of the scope item at the session scope', () => {
+  assert.equal(earlierTurnState('cumulative'), 'evidence');
+  assert.equal(earlierTurnState('single'), 'not_shown');
+  assert.equal(earlierTurnState('full'), 'graded');
 });
 
 test('under the single window, only the graded observation is not dimmed', () => {
@@ -80,4 +87,37 @@ test('each graded observation has its own label, even when two share a name', ()
   const labels = Object.keys(example.graded).map((id) => choiceLabel(example.observations.find((o) => o.id === id)));
   assert.equal(new Set(labels).size, labels.length);
   assert.ok(labels.some((label) => label.startsWith('select-action (SPAN)')));
+});
+
+test('at the trace and session scopes, each turn is one row, placed by the graded turn and the window', () => {
+  const states = (turn, window) => turnRows(example, window, turn).map((row) => row.state);
+  assert.deepEqual(states(2, 'cumulative'), ['evidence', 'graded']);
+  assert.deepEqual(states(2, 'single'), ['not_shown', 'graded']);
+  // A turn after the graded one is never shown.
+  assert.deepEqual(states(1, 'cumulative'), ['graded', 'not_shown']);
+  // At the session scope, the one scope item holds every turn.
+  assert.deepEqual(states(null, 'full'), ['graded', 'graded']);
+  const rows = turnRows(example, 'cumulative', 2);
+  assert.equal(rows[1].sections.length, sections.length);
+  assert.ok(rows[1].userMessage.startsWith('How much notice'));
+});
+
+test('grading an observation of turn 1 shows none of turn 2, and grading one of turn 2 shows all of turn 1', () => {
+  const [turn1] = example.earlierTurns;
+  const [turn1Model] = turn1.observations.filter((o) => o.name === 'coordinator-action').map((o) => o.id);
+  const early = explorerStates(example, turn1Model, 'cumulative');
+  assert.ok(early[2].every((state) => state === 'not_shown'));
+  assert.ok(early[1].includes('graded'));
+  assert.equal(early[1][0], 'evidence');
+
+  const late = explorerStates(example, delegateRag, 'cumulative');
+  assert.ok(late[1].every((state) => state === 'evidence'));
+  assert.deepEqual(late[2], rowStates(example, delegateRag, 'cumulative'));
+  assert.ok(explorerStates(example, delegateRag, 'single')[1].every((state) => state === 'not_shown'));
+});
+
+test("a dotted gap joins the two runs of a bracket, across the row that ran beside it", () => {
+  const gaps = bracketGaps(sections, delegateRag);
+  assert.deepEqual(gaps, [[rowOf(returnResponse) - 1, rowOf(returnResponse) + 1]]);
+  assert.deepEqual(bracketGaps(sections, example.dialogueObservation), []);
 });

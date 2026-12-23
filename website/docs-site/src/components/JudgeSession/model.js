@@ -30,7 +30,9 @@ export function bracketHolders(sections) {
   for (const section of sections) {
     section.ancestors.forEach((id, index) => depth.set(id, index));
   }
-  return [...depth.keys()].sort((a, b) => depth.get(a) - depth.get(b));
+  // Array.from, not a spread: the site's Babel build turns a spread of an iterator into a list
+  // that holds the iterator itself.
+  return Array.from(depth.keys()).sort((a, b) => depth.get(a) - depth.get(b));
 }
 
 /**
@@ -51,16 +53,74 @@ export function bracketSegments(sections, holderId) {
 }
 
 /**
- * Where each section ends up when one observation is graded under one evidence window:
- * "graded" in <scope_item>, "evidence" in <evidence>, or "not_shown".
+ * Where an observation's bracket breaks: for each pair of runs that follow one another, the
+ * last row of the first run and the first row of the next. The rows in between ran beside the
+ * observation, not inside it.
  */
-export function rowStates(example, gradedId, window) {
-  const {shown} = example.graded[gradedId];
-  return example.sections.map((section, index) => {
+export function bracketGaps(sections, holderId) {
+  const segments = bracketSegments(sections, holderId);
+  return segments.slice(1).map(([first], index) => [segments[index][1], first]);
+}
+
+/**
+ * Where each section of the graded observation's own turn ends up when it is graded under one
+ * evidence window: "graded" in <scope_item>, "evidence" in <evidence>, or "not_shown".
+ */
+export function rowStates(turn, gradedId, window) {
+  const {shown} = turn.graded[gradedId];
+  return turn.sections.map((section, index) => {
     if (section.owner === gradedId) return 'graded';
     if (window === 'cumulative' && shown[index]) return 'evidence';
     return 'not_shown';
   });
+}
+
+/**
+ * Where the turns before the graded one end up under one evidence window. The cumulative
+ * window puts them in <evidence>. At the session scope, under the full window, they are part
+ * of the session, which is the scope item.
+ */
+export function earlierTurnState(window) {
+  if (window === 'full') return 'graded';
+  if (window === 'cumulative') return 'evidence';
+  return 'not_shown';
+}
+
+/**
+ * One row for each turn of the session, for the trace and session scopes. At the trace scope,
+ * `gradedTurn` is the turn that is the scope item: a turn before it is placed by the evidence
+ * window, and a turn after it is never shown. At the session scope, `gradedTurn` is null,
+ * because the one scope item holds every turn.
+ */
+export function turnRows(example, window, gradedTurn) {
+  return allTurns(example).map((turn) => {
+    let state = 'graded';
+    if (gradedTurn !== null && turn.number < gradedTurn) state = earlierTurnState(window);
+    if (gradedTurn !== null && turn.number > gradedTurn) state = 'not_shown';
+    return {...turn, state};
+  });
+}
+
+/** Every turn of the example, the earlier ones first and the graded turn last. */
+export function allTurns(example) {
+  return [...example.earlierTurns, example];
+}
+
+/**
+ * In the explorer, where each section of each turn ends up when one observation is graded,
+ * keyed by turn number. A turn before the graded observation's turn is shown in full under the
+ * cumulative window, and a turn after it is never shown.
+ */
+export function explorerStates(example, gradedId, window) {
+  const turns = allTurns(example);
+  const gradedTurn = turns.find((turn) => turn.graded[gradedId]).number;
+  return Object.fromEntries(
+    turns.map((turn) => {
+      if (turn.number === gradedTurn) return [turn.number, rowStates(turn, gradedId, window)];
+      const state = turn.number < gradedTurn ? earlierTurnState(window) : 'not_shown';
+      return [turn.number, turn.sections.map(() => state)];
+    }),
+  );
 }
 
 /**

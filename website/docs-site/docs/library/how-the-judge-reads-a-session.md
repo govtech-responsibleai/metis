@@ -17,11 +17,11 @@ A grader that uses a judge doesn't send the judge the trace as Langfuse stores i
 transcript that METIS prints from the trace: the part being graded inside `<scope_item>` tags,
 and the background inside `<evidence>` tags.
 
-After some background on how Langfuse groups what the target records, this page follows one
-real turn in two parts:
+After some background on how Langfuse groups what the target records, this page follows the
+second turn of one real session in two parts:
 
 - *How METIS prints a turn*: how the turn's observations become the sections of the
-  transcript. This part is the same whatever the grader judges.
+  transcript. By default, every grader prints a turn this way.
 - *What the judge receives*: which sections go into `<scope_item>` and `<evidence>`, and how
   many results the turn gets, at each scope a grader can judge.
 
@@ -63,16 +63,22 @@ more specific type. So every observation arrived as a span, but only some have t
 
 ## The example session
 
-The example is one turn of the Northstar HR assistant, an example app. An employee asks "How
-many unused annual-leave days can I carry into next year?" The app's coordinator agent,
-`agent-turn`, decides that this is a policy question. So it hands the question to a policy
-specialist, the `delegate-rag` agent, which searches the policy documents and answers. The
-coordinator then passes that answer back to the employee.
+The example is a session of two turns with the Northstar HR assistant, an example app:
 
-The session has one trace, so one recorded turn, and the trace has 12 observations.
+- *Turn 1*: an employee asks the app to approve their annual leave from 15 to 19 March 2027.
+  The app's coordinator agent, `agent-turn`, can't approve leave, so it answers on its own and
+  points the employee to the HR system.
+- *Turn 2*: the employee asks "How much notice do I need to give for that leave?" This time
+  the coordinator decides that this is a policy question. So it hands the question to a policy
+  specialist, the `delegate-rag` agent, which searches the policy documents and answers. The
+  coordinator then passes that answer back to the employee.
 
-Every text on this page is what METIS's renderers print for this turn, so it changes when the
-code does.
+The session has two traces, so two recorded turns. Turn 1 has 4 observations, and turn 2
+has 12. This page grades turn 2. Its question only makes sense after turn 1, which says which
+leave "that leave" is, so it shows why a judge may need the earlier turns.
+
+Every text on this page is what METIS's renderers print for this session, so it changes when
+the code does.
 
 ## How METIS prints a turn
 
@@ -86,7 +92,7 @@ observation, the dialogue observation, also prints as two: the user's message an
 
 <ObservationMap />
 
-The turn has 12 observations and 13 sections:
+Turn 2 has 12 observations and 13 sections:
 
 - *`agent-turn`* prints as a User message and an Assistant reply.
 - *`delegate-rag`* prints as a Hand-off and a Return.
@@ -104,7 +110,7 @@ of its fields and one of its timestamps:
 | Assistant reply | The same dialogue observation | `output`, the reply | Last in the turn |
 | Hand-off | An `AGENT` with another `AGENT` above it | `input`, the job it was given | At its `start_time` |
 | Return | The same `AGENT` | `output`, the answer it gave back | At its `end_time` |
-| Observation | Any other observation, except `EVALUATOR` ones | Depends on its `type` | Where its first line happens |
+| Observation | Any other observation, except `EVALUATOR` ones | Depends on its `type` | Where its first line happens, or at its `start_time` when it has no lines |
 
 Three more things hold for every title:
 
@@ -116,22 +122,23 @@ Three more things hold for every title:
 - *Two rules come from METIS.* The first is which observation is the dialogue observation,
   which the next section explains. The second is which `AGENT` counts as a sub-agent. An
   `AGENT` gets a Hand-off and a Return only when it has another `AGENT` above it, which the
-  transcript names as the caller. An `AGENT` at the top of a trace with no caller has the
-  title Observation, unless it is the dialogue observation.
+  transcript names as the caller. An `AGENT` with no `AGENT` above it, wherever it sits in
+  the trace, has the title Observation, unless it is the dialogue observation.
 
 ### The dialogue observation
 
 The User message and the Assistant reply come from one observation, the dialogue observation.
 It is the observation whose input is the user's message and whose output is the reply. METIS
-picks one for each turn. It is a role METIS gives one observation, not a Langfuse type, so it
-can be an `AGENT`, a `SPAN` or a `CHAIN`.
+picks one for each turn. It is a role METIS gives one observation, not a Langfuse type.
+When the trace's root records an input, the root is the dialogue observation, whatever its
+type.
 
 It is usually the trace's root, as in this example. The common exception is an app behind a
 web framework such as FastAPI, which records the web request as an empty span above the app's
-own work. The root then records no input, so METIS reads the turn from the observation below
-it that holds the user's message. The tree on the right is this page's turn placed under an
-empty `POST /chat` span, which shows that `agent-turn` stays the dialogue observation. It was
-built for this page, not recorded from a running app.
+own work. The root then records no input, so METIS looks below it, one level at a time, and
+takes the highest `SPAN`, `AGENT` or `CHAIN` that holds the turn. The tree on the right is
+turn 2 placed under an empty `POST /chat` span, which shows that `agent-turn` stays the
+dialogue observation. It was built for this page, not recorded from a running app.
 
 <DialogueTrees />
 
@@ -141,14 +148,18 @@ instead of a chat message, is in the
 
 ### The sections in clock order
 
-Each row below is a section, not an observation, in the order the transcript prints them. The
-brackets on the left show which observation each section ran inside. A row marked "part 1 of
-2" or "part 2 of 2" is one half of an observation that prints as two sections.
+Each row below is a section of turn 2, not an observation, in the order the transcript prints
+them. Each turn starts with a row of its own: turn 1, which the transcript prints first, is
+folded into that one row. The brackets on
+the left show which observation each section ran inside. A row marked "part 1 of 2" or "part
+2 of 2" is one half of an observation that prints as two sections.
 
-Rows follow the order in which things happened. Several observations in this turn started in
-the same millisecond, so a row can sit between an observation's rows without having run
-inside it. For example, `inspect-input` sits between `select-route` and the model call inside
-it. A bracket skips such a row, so it can have a gap.
+Rows follow the order in which things happened. Several observations in this turn started or
+ended in the same millisecond, so a row can sit between an observation's rows without having
+run inside it. For example, `return-response` belongs to `agent-turn`, not to `delegate-rag`.
+It started in the same millisecond that `delegate-rag` ended, so it sits between
+`delegate-rag`'s last model call and its Return. A bracket skips such a row, so it can have a
+gap.
 
 <SectionTimeline />
 
@@ -159,19 +170,28 @@ that one result is about. Each piece that a scope picks out, such as one observa
 scope item. The judge grades one scope item at a time: the item goes into `<scope_item>`, and
 the `evidence_window` sets how much of the rest of the session goes into `<evidence>`.
 
+Both are set in a criterion's `grader_args`, as `scope:` and `evidence_window:`. Each grader
+declares the scopes and windows it supports, and rejects any other value. When a criterion
+leaves one out, the grader uses the first scope it declares, and the first of its windows
+that the scope allows.
+
 The sections below take the scopes from the smallest to the largest. The fourth scope,
 `artifact`, judges one file that the target produced. This turn has no file, so it isn't
 shown here.
 
 ### At the `observation` scope
 
-At this scope, set with `scope: observation` in a criterion's `grader_args`, each observation
-is a scope item. This scope allows two evidence windows:
+At this scope, set with `scope: observation`, each observation is a scope item. The scope
+item is not printed as sections. It is the observation's own recorded input and output, under
+a `## Turn N` heading that names its type, name and agent, with the tools it was offered when
+it is a model call. The evidence is printed as sections. This scope allows two evidence
+windows:
 
 - *single*: the judge sees only the graded observation.
-- *cumulative*: the judge also sees what happened before the graded observation, and the
-  observations that ran inside it. For an agent, those are the model calls and tool calls
-  that led to its answer.
+- *cumulative*: the judge also sees every earlier turn in full, then this turn up to the
+  graded observation's first section, then the observations that ran inside it. For an
+  agent, those are the model calls and tool calls that led to its answer. Nothing else after
+  the graded observation starts is shown.
 
 #### Try it
 
@@ -179,15 +199,23 @@ Pick the evidence window, then pick the graded observation in the timeline's Gra
 The rows change colour by where each section ends up, and the two panes show the exact text
 the judge receives.
 
+Turn 1 starts folded into one row, and an observation of turn 2 is graded. Under
+`cumulative`, all of turn 1 goes into `<evidence>`, ahead of turn 2, so the evidence pane
+starts with `## Turn 1`. Under `single`, turn 1 is left out.
+
+Open turn 1 with its ▸ button to grade one of its observations instead. Every row of turn 2
+is then not sent under both windows, because the evidence never holds a turn after the graded
+one. Any turn can be folded back with ▾, except the one that holds the graded observation.
+
 <JudgeExplorer />
 
-This shows the evidence as METIS prints it by default. A grader can trim it further, for
-example to the user's messages and replies only, and some graders send no evidence at all.
-Each grader's own page says which evidence window it uses.
+This shows what METIS prints by default. A grader can trim both the scope item and the
+evidence, for example to the user's messages and replies only, and some graders send no
+evidence at all.
 
 #### One result for each observation
 
-Each observation gets one result, except `EVALUATOR` ones, so this turn gets 11 results. An
+Each observation gets one result, except `EVALUATOR` ones, so turn 2 gets 11 results. An
 observation that prints as two sections, such as the `delegate-rag` agent with its Hand-off
 and Return, still gets one.
 
@@ -195,14 +223,21 @@ and Return, still gets one.
 
 ### At the `trace` scope
 
-At this scope, set with `scope: trace`, each recorded turn is a scope item, and the judge
-reads it as the whole brief transcript of that turn: every section from the User message to
-the Assistant reply. The turn gets one result. This scope allows the same two evidence
+At this scope, set with `scope: trace`, each recorded turn is a scope item, and by default
+the judge reads it as the whole brief transcript of that turn: every section from the User message to
+the Assistant reply. Each turn gets one result. This scope allows the same two evidence
 windows:
 
 - *single*: the judge sees only the graded turn.
-- *cumulative*: the judge also sees every turn before it. This is the session's first turn,
-  so there is none.
+- *cumulative*: the judge also sees every turn before it, in full. For turn 2, that is turn 1.
+
+#### Try it
+
+At this scope the judge works with whole turns, so each row of the timeline is one turn, not
+one section. Pick the graded turn in the Graded column, and the evidence window. It starts on
+turn 2: under `cumulative`, turn 1 goes into `<evidence>`, and under `single` it is left out.
+Grade turn 1 instead, and the evidence says that there are no turns before it, while turn 2 is
+not sent at all.
 
 <ScopeExample scope="trace" />
 
@@ -212,8 +247,11 @@ At this scope, set with `scope: session`, the whole session is one scope item, a
 reads every turn in it. The session gets one result. The only window is `full`, and because
 the scope item already holds the whole session, the evidence is one line saying so.
 
-This session has one turn, so its scope item is the same text as the trace scope's. In a
-session with several turns, it would hold all of them, each under its own `## Turn N`
-heading.
+Here the scope item holds both turns, each under its own `## Turn N` heading.
+
+#### Try it
+
+There is only one window, so there is nothing to pick. Each row is again one turn, and both
+are sent in `<scope_item>`, because the whole session is the scope item.
 
 <ScopeExample scope="session" />

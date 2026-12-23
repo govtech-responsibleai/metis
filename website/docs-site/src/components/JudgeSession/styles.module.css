@@ -119,7 +119,7 @@
 
 .brackets {
   position: absolute;
-  top: var(--header);
+  top: 0;
   left: calc(0.5rem + var(--pick-column) + 4.25rem);
   pointer-events: none;
 }
@@ -128,6 +128,12 @@
   fill: none;
   stroke: var(--muted-text);
   stroke-width: 2;
+}
+
+/* The dotted part of a bracket crosses rows that ran beside its observation. */
+.gap {
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
 }
 
 .row {
@@ -188,6 +194,82 @@
   color: var(--green);
 }
 
+.earlier {
+  color: var(--muted-text);
+}
+
+/* A turn's own row has a tinted fill and a heavier line above it, where the turn starts. */
+.turnRow {
+  border-top: 2px solid var(--line);
+  background: var(--muted-fill);
+}
+
+/* A turn's row and its sections form one group. A stripe down its left edge runs the
+   whole height of the turn, so its sections read as part of it. The stripe sits above the
+   rows' own fills. */
+.turnGroup {
+  position: relative;
+}
+
+.turnGroupOpen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 4px;
+  background: var(--muted-text);
+  pointer-events: none;
+}
+
+/* A turn's label starts in the bracket column, so its sections, which start after the
+   brackets, read as indented under it. */
+.turnRow .what {
+  grid-column: 3 / 5;
+}
+
+/* One turn's sections. The brackets are placed inside it, from its first row. */
+.block {
+  position: relative;
+}
+
+.fold {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--muted-text);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fold:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.fold:focus-visible {
+  outline: 2px solid var(--periwinkle);
+  outline-offset: 2px;
+}
+
+/* An earlier turn's row says first where the whole turn goes, then shows its message. */
+.earlierText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.earlierWhere {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .handoff {
   color: var(--periwinkle);
 }
@@ -235,6 +317,11 @@
 
 .graded {
   background: var(--gold-wash);
+}
+
+/* Evidence rows get a fill of their own, so they stand apart from rows that are not shown. */
+.evidence {
+  background: color-mix(in srgb, var(--periwinkle) 14%, transparent);
 }
 
 /* The header row names the columns. It is shorter than a section row, and the brackets
@@ -291,14 +378,14 @@
 
 .evidence .tag,
 .legendEvidence {
-  background: var(--muted-fill);
-  color: var(--muted-text);
+  background: var(--periwinkle);
+  color: hsl(var(--background));
 }
 
 /* Only the row's content is dimmed, so its "not shown" label stays readable. */
 .not_shown .time,
 .not_shown .what {
-  opacity: 0.4;
+  opacity: 0.3;
 }
 
 .not_shown .tag,

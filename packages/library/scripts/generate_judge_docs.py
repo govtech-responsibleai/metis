@@ -1,17 +1,20 @@
 """Generate and check the data behind the docs page "How the judge reads a session".
 
-The page shows one real turn of the Northstar HR assistant, ``tests/fixtures/northstar_session.json``,
-as the judge reads it at the ``observation``, ``trace`` and ``session`` scopes. Every text on the page comes from the
+The page shows a real two-turn session of the Northstar HR assistant,
+``tests/fixtures/northstar_session.json``, as the judge reads it at the ``observation``,
+``trace`` and ``session`` scopes. It grades the last turn, so the earlier turn shows up in
+the evidence under the ``cumulative`` window. Every text on the page comes from the
 renderers that grading uses, so it can't drift from the code. This script writes
 ``website/docs-site/src/data/judge-session.json``, which holds:
 
-- *example*: the turn's observations, the sections that the brief transcript prints them as,
-  and for each graded observation the text inside ``<scope_item>`` and ``<evidence>`` under the
-  ``cumulative`` window, with a flag for each section that the evidence shows.
-- *scopes*: for the ``trace`` and ``session`` scopes, the text inside ``<scope_item>`` for the
-  one scope item that the turn gives, and the text inside ``<evidence>`` under each window that
-  the scope allows.
-- *fastapi*: the same turn under an empty web-request span, as a traced web framework such as
+- *example*: the graded turn's observations, the sections that the brief transcript prints
+  them as, the earlier turns, and for each graded observation the text inside ``<scope_item>``
+  and ``<evidence>`` under the ``cumulative`` window, with a flag for each section of the
+  graded turn that the evidence shows.
+- *scopes*: for each of the ``trace`` scope's items, one for each turn, and the ``session``
+  scope's one item, the text inside ``<scope_item>`` and the text inside ``<evidence>`` under
+  each window that the scope allows.
+- *fastapi*: the graded turn under an empty web-request span, as a traced web framework such as
   FastAPI records it, with the section titles that each observation prints as.
 
 Run it after any change to the renderers in ``metis.core.trace_processing`` or to
@@ -128,50 +131,89 @@ def _observations(trace: Trace, graded: set[str]) -> list[dict[str, Any]]:
     return rows
 
 
-def _example(trace: Trace) -> dict[str, Any]:
-    session = GradingInput(traces=(trace,))
+def _turn(traces: tuple[Trace, ...], index: int) -> dict[str, Any]:
+    """One turn of the session: its observations, its sections, and for each observation that
+    gets a result, the text inside ``<scope_item>`` and ``<evidence>`` under the
+    ``cumulative`` window, with a flag for each of the turn's sections that the evidence
+    shows."""
+    session = GradingInput(traces=traces)
     all_turns = turns(session.traces)
+    this = all_turns[index]
+    trace = traces[index]
     selected = select_by_observation(all_turns)
     assert isinstance(selected, dict), "The example has no observation to grade."
     sections = _sections(_brief(trace), trace)
     graded: dict[str, Any] = {}
-    single = ""
     for item in selected.values():
-        _, observation = item
+        turn, observation = item
+        if turn.index != this.index:
+            continue
         evidence = render_evidence_brief(
             session, Scope.OBSERVATION, item, EvidenceWindow.CUMULATIVE
         )
-        single = render_evidence_brief(
-            session, Scope.OBSERVATION, item, EvidenceWindow.SINGLE
-        )
-        lines = set(evidence.splitlines())
+        # Earlier turns come first, in full. Only this turn's headings are matched, and the
+        # page shows each earlier turn as one row.
+        lines = set(evidence.split("\n## Turn ")[-1].splitlines())
         graded[observation.id] = {
             "scopeItem": render_observation_detailed(item),
             "evidence": evidence,
             "shown": [section["heading"] in lines for section in sections],
         }
+    first = sections[0]
+    assert first["title"] == "User message", (
+        "A turn should open with the user's message."
+    )
     return {
-        "dialogueObservation": all_turns[0].dialogue_observation.id,
+        "number": index + 1,
+        "heading": first["heading"],
+        "userMessage": first["preview"].removeprefix("User: "),
+        "dialogueObservation": this.dialogue_observation.id,
         "observations": _observations(trace, set(graded)),
         "sections": sections,
-        "singleEvidence": single,
         "graded": graded,
     }
 
 
-def _scope(trace: Trace, scope: Scope) -> dict[str, Any]:
-    """The one scope item that the turn gives at ``scope``, printed with the scope's own
-    functions, and its evidence under each window that the scope allows."""
-    session = GradingInput(traces=(trace,))
+def _example(traces: tuple[Trace, ...]) -> dict[str, Any]:
+    """The graded turn, which is the last, with the earlier turns in the same form."""
+    session = GradingInput(traces=traces)
+    selected = select_by_observation(turns(session.traces))
+    assert isinstance(selected, dict), "The example has no observation to grade."
+    item = next(iter(selected.values()))
+    last = _turn(traces, len(traces) - 1)
+    return {
+        **last,
+        "turn": last["number"],
+        "earlierTurns": [_turn(traces, index) for index in range(len(traces) - 1)],
+        # The single window prints the same marker for every observation.
+        "singleEvidence": render_evidence_brief(
+            session, Scope.OBSERVATION, item, EvidenceWindow.SINGLE
+        ),
+    }
+
+
+def _scope(traces: tuple[Trace, ...], scope: Scope) -> dict[str, Any]:
+    """Every scope item at ``scope``, printed with the scope's own functions, and its evidence
+    under each window that the scope allows. The trace scope has one item for each turn,
+    numbered from 1. The session scope has one item, which holds every turn, so its number is
+    None."""
+    session = GradingInput(traces=traces)
     definition = SCOPE_DEFINITIONS[scope]
     selected = definition.select(session, None)
-    (item,) = selected.values() if isinstance(selected, dict) else (selected,)
+    items = list(selected.values()) if isinstance(selected, dict) else [selected]
     windows = [w for w in EvidenceWindow if w in definition.windows]
     return {
-        "scopeItem": definition.render(item),
-        "evidence": {
-            w.value: render_evidence_brief(session, scope, item, w) for w in windows
-        },
+        "items": [
+            {
+                "turn": number if scope is Scope.TRACE else None,
+                "scopeItem": definition.render(item),
+                "evidence": {
+                    w.value: render_evidence_brief(session, scope, item, w)
+                    for w in windows
+                },
+            }
+            for number, item in enumerate(items, start=1)
+        ]
     }
 
 
@@ -184,8 +226,8 @@ def _stamp(value: datetime) -> str:
 
 
 def _behind_fastapi(saved: SessionTraces) -> Trace:
-    """The saved turn under an empty root span for the web request, as FastAPI records it."""
-    (trace,) = saved.traces
+    """The graded turn under an empty root span for the web request, as FastAPI records it."""
+    trace = saved.traces[-1]
     rows = [dict(row) for row in trace.observations]
     starts = [_time(row["startTime"]) for row in rows if row.get("startTime")]
     ends = [_time(row["endTime"]) for row in rows if row.get("endTime")]
@@ -230,10 +272,10 @@ def _fastapi(saved: SessionTraces) -> dict[str, Any]:
 def build() -> dict[str, Any]:
     """The data that the page reads."""
     saved = SessionTraces.load_file(FIXTURE)
-    (trace,) = saved.to_traces()
+    traces = saved.to_traces()
     return {
-        "example": _example(trace),
-        "scopes": {s.value: _scope(trace, s) for s in (Scope.TRACE, Scope.SESSION)},
+        "example": _example(traces),
+        "scopes": {s.value: _scope(traces, s) for s in (Scope.TRACE, Scope.SESSION)},
         "fastapi": _fastapi(saved),
     }
 
