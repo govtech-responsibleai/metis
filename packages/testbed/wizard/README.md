@@ -437,6 +437,82 @@ page shows it only when the person asks for it. Each part has a heading and the 
 `static/annotation.js`. The page shows a step only after the person has answered every question of the step before it, and
 those earlier answers are then locked. The page, the layout, and the style stay the same.
 
+## Benchmark the matching methods
+
+The Profile match needs a method that decides whether a generated item and a reference item
+are the same item. The benchmark checks each matching method on the labels of
+`similarity-pairs.queue.json`. Each method decides each pairing whose annotators agree, and the
+command reports the errors of each method for each level, for all levels, and for each run.
+
+The benchmark runs in two steps under `metis-testbed check matcher`. `queue` writes the
+pairings of saved runs as `similarity-pairs.queue.json`. `compare` scores the matching methods
+on its labels.
+
+```bash
+uv run metis-testbed check matcher queue <run folders> --size 500 --seed 0
+uv run metis-testbed check annotate
+uv run metis-testbed check matcher compare
+```
+
+| Method | What decides |
+|---|---|
+| Best threshold, text-embedding-3-large | The similarity of the pairing in the queue, at a fitted cut-off. It makes no call. |
+| Decision model gpt-6-luna | The probability of yes from the OpenAI Decisions API, at a fitted cut-off. |
+| Decision model gemini-decision-2 | The probability of yes from the Gemini Decisions API, at a fitted cut-off. |
+| Decision model Jev | The probability of yes from the Typesafe API, at a fitted cut-off. |
+| Judge GPT-6 Sol, Judge Claude Sonnet 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway. |
+| Majority of the three judges | The majority of the decisions of the three judges. It makes no call. |
+
+A fitted method is fitted on the labels of two runs and decides the pairings of the third run,
+one time for each run. The cut-off is the one with the fewest errors on the labels of the two
+runs, as for the best threshold. The command shows the three cut-offs of each fitted method.
+A judge is not fitted. The command also shows the share of pairings whose three calls of a
+judge do not all give the same answer.
+
+The models read the rules that the person reads: the question of the human check, its detail,
+and its notes. They read the pairing as the annotation view shows it, with the Reference block
+and then the Generated block.
+
+| Setting | Variables |
+|---|---|
+| Judges and gpt-6-luna | `OPENAI_API_KEY` and `OPENAI_BASE_URL`. The judges read `JUDGE_API_KEY` and `JUDGE_BASE_URL` first. |
+| gemini-decision-2 | `GEMINI_API_KEY` |
+| Jev | `TYPESAFE_API_KEY`, and `TYPESAFE_BASE_URL` when it is not `https://api.typesafe.ai/v1` |
+
+A method without its key is not scored, and the command says which variable is not set. A
+method with a pairing that has no answer is not scored either, and the command shows each
+failed call. The command exits with status `1` when a method is not scored.
+
+### Answer file
+
+The answers of each method that calls a model are saved in
+`packages/testbed/results/matching-benchmark/<method-id>.answers.json`. Git does not track
+them. Use `--cache` for another folder.
+
+```json
+{
+  "schema_version": 1,
+  "method": "judge.gpt-6-sol",
+  "model": "bedrock.gpt-6-sol",
+  "answers": {
+    "billing-support.feature.3": {"sent_hash": "9f2c...", "values": [true, true, false]}
+  }
+}
+```
+
+| Field | Content |
+|---|---|
+| `method` | The id of the method. |
+| `model` | The model that gave the answers. A file of another model is not used. |
+| `answers` | One entry for each item id of the queue. |
+| `sent_hash` | The SHA-256 of the model, the instructions, and the item text that the call sent. |
+| `values` | The probability of yes of a decision model, or the three answers of a judge. |
+
+The command reuses an answer only when its `sent_hash` is the hash of the current request. It
+calls a model only for an item that has no such answer, so a second run with all the answers
+makes no call. The file is saved after each answered item, so an interrupted run keeps its
+answers.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
