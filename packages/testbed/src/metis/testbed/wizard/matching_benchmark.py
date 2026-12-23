@@ -1,0 +1,936 @@
+"""Benchmark the matching methods of the Profile match on the human labels.
+
+Each method decides, for each labelled pairing of the scorer, whether the
+reference item and the generated item are the same item. A scored method gives
+one score for each pairing, and a cut-off that is fitted on the labels decides
+the match. A judged method answers yes or no `JUDGE_CALLS` times, and the
+majority of the calls decides.
+
+A fitted method is fitted on the labels of the other runs and decides the
+pairings of the held-out run, one time for each run. So no method is scored on
+the labels that set its cut-off.
+
+The answers of the models are saved for each method. A later run calls a model
+only for an item whose request changed or that has no answer yet.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from pathlib import Path  # noqa: TC003  Typer reads the option types at runtime.
+from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol
+
+import httpx
+import openai
+import typer
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictFloat
+from rich.table import Table
+
+from metis.core.console import console
+from metis.core.model_settings import (
+    ROLES,
+    ModelRole,
+    ModelSettingsError,
+    load_env,
+    resolve_role,
+)
+from metis.testbed.wizard.annotation import (
+    QUEUE_SUFFIX,
+    SIMILARITY_PAIRS,
+    labels_path,
+    read_labels,
+    read_queue,
+)
+from metis.testbed.wizard.calculation import TESTBED_ROOT
+from metis.testbed.wizard.embeddings import save_cache, text_hash
+from metis.testbed.wizard.profile_match import PROFILE_LEVELS
+from metis.testbed.wizard.similarity_threshold import (
+    ANNOTATIONS,
+    QUEUE_NAME,
+    MatchingErrors,
+    best_cutoff,
+    labelled_pairings,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
+    from pydantic import JsonValue
+
+    from metis.testbed.wizard.annotation import AnnotationQueue, Label
+
+CACHE = TESTBED_ROOT / "results/matching-benchmark"
+ANSWERS_SUFFIX = ".answers.json"
+JUDGE_CALLS = 3
+WORKERS = 8
+RETRIES = 2
+TIMEOUT = 60.0
+RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
+OPENAI_URL = "https://api.openai.com/v1"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta"
+TYPESAFE_URL = "https://api.typesafe.ai/v1"
+
+Group = Literal["threshold", "decision", "judge"]
+DecisionApi = Literal["openai", "gemini", "typesafe"]
+
+
+@dataclass(frozen=True)
+class EmbeddingSimilarity:
+    """The similarity that the scorer saved for the pairing. It needs no call."""
+
+
+@dataclass(frozen=True)
+class DecisionModel:
+    """A decision model that gives the probability that the answer is yes."""
+
+    api: DecisionApi
+    model: str
+
+
+@dataclass(frozen=True)
+class JudgeModel:
+    """An LLM judge on the gateway that answers yes or no."""
+
+    model: str
+
+
+@dataclass(frozen=True)
+class JudgePanel:
+    """The majority of the decisions of other judged methods. It needs no call."""
+
+    members: tuple[str, ...]
+
+
+MethodKind = EmbeddingSimilarity | DecisionModel | JudgeModel | JudgePanel
+
+
+@dataclass(frozen=True)
+class Method:
+    """One matching method of the benchmark."""
+
+    id: str
+    title: str
+    group: Group
+    kind: MethodKind
+
+    @property
+    def fitted(self) -> bool:
+        """A fitted method gives a score, and a cut-off on the labels decides."""
+        return isinstance(self.kind, EmbeddingSimilarity | DecisionModel)
+
+
+JUDGES = ("judge.gpt-6-sol", "judge.claude-sonnet-5-5", "judge.gemini-4-neon")
+
+METHODS: tuple[Method, ...] = (
+    Method(
+        "embedding-threshold",
+        "Best threshold, text-embedding-3-large",
+        "threshold",
+        EmbeddingSimilarity(),
+    ),
+    Method(
+        "decision.gpt-6-luna",
+        "Decision model gpt-6-luna",
+        "decision",
+        DecisionModel("openai", "gpt-6-luna"),
+    ),
+    Method(
+        "decision.gemini-decision-2",
+        "Decision model gemini-decision-2",
+        "decision",
+        DecisionModel("gemini", "gemini-decision-2"),
+    ),
+    Method(
+        "decision.jev",
+        "Decision model Jev",
+        "decision",
+        DecisionModel("typesafe", "jev-latest"),
+    ),
+    Method(
+        "judge.gpt-6-sol",
+        "Judge GPT-6 Sol",
+        "judge",
+        JudgeModel("bedrock.gpt-6-sol"),
+    ),
+    Method(
+        "judge.claude-sonnet-5-5",
+        "Judge Claude Sonnet 5.5",
+        "judge",
+        JudgeModel("bedrock.claude-sonnet-5-5"),
+    ),
+    Method(
+        "judge.gemini-4-neon",
+        "Judge Gemini 4 Neon",
+        "judge",
+        JudgeModel("gemini-4-neon"),
+    ),
+    Method(
+        "judges.majority",
+        "Majority of the three judges",
+        "judge",
+        JudgePanel(JUDGES),
+    ),
+)
+
+
+# ── what each model reads ──────────────────────────────────────────────────
+
+
+def match_instructions() -> str:
+    """Return the rules that the person reads, for the models.
+
+    They are the question of the human check, the detail of the question, and
+    the notes. The purpose of the human check speaks to the person, so the
+    models do not read it.
+    """
+    question = SIMILARITY_PAIRS.steps[0].questions[0]
+    return "\n".join([question.text, question.detail, *SIMILARITY_PAIRS.notes])
+
+
+def judge_prompt() -> str:
+    """Return the system message of an LLM judge."""
+    return (
+        "You read a Reference item and a Generated item.\n"
+        f"{match_instructions()}\n"
+        "Give `same_item`: true for yes, false for no."
+    )
+
+
+def render_item(content: Mapping[str, JsonValue]) -> str:
+    """Return the item as the person sees it: one block for each part, in order."""
+    blocks: list[str] = []
+    for part in SIMILARITY_PAIRS.steps[0].parts:
+        value = content[part.key]
+        lines = [part.heading]
+        if isinstance(value, dict):
+            lines += [f"{key}: {text}" for key, text in value.items()]
+        else:
+            lines.append(str(value))
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
+# ── the labelled items ─────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class BenchmarkItem:
+    """One labelled pairing, with the text that each model reads."""
+
+    id: str
+    run: str
+    level: str
+    similarity: float
+    same_item: bool
+    text: str
+
+
+def benchmark_items(
+    queue: AnnotationQueue, labels: list[Label]
+) -> tuple[list[BenchmarkItem], int]:
+    """Return the pairings whose annotators agree, and how many they disagree on."""
+    labelled, disagreed = labelled_pairings(queue, labels)
+    content = {item.id: item.content for item in queue.items}
+    return [
+        BenchmarkItem(
+            id=pairing.item_id,
+            run=pairing.run,
+            level=pairing.level,
+            similarity=pairing.similarity,
+            same_item=pairing.same_item,
+            text=render_item(content[pairing.item_id]),
+        )
+        for pairing in labelled
+    ], disagreed
+
+
+# ── scoring, with no calls ─────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class MethodAnswers:
+    """What one method answered: a score or the calls of a judge, by item id.
+
+    `unavailable` says why the method made no call.
+    `failures` has one message for each item whose call failed.
+    """
+
+    scores: Mapping[str, float] = field(default_factory=dict)
+    calls: Mapping[str, tuple[bool, ...]] = field(default_factory=dict)
+    unavailable: str | None = None
+    failures: tuple[str, ...] = ()
+
+
+class MethodResult(BaseModel):
+    """The errors of one method on the labels, or why it is not scored."""
+
+    model_config = ConfigDict(frozen=True)
+
+    method: str
+    title: str
+    group: Group
+    not_scored: str | None = None
+    decisions: dict[str, bool] = {}
+    by_level: dict[str, MatchingErrors] = {}
+    all_levels: MatchingErrors | None = None
+    by_run: dict[str, MatchingErrors] = {}
+    cutoffs: dict[str, float] = {}
+    """The cut-off of each held-out run, fitted on the other runs."""
+    calls_differ: int | None = None
+    """The number of items whose calls do not all give the same answer."""
+
+
+def decision_errors(
+    items: Sequence[BenchmarkItem], decisions: Mapping[str, bool]
+) -> MatchingErrors:
+    """Count the items that the decisions decide against their label."""
+    return MatchingErrors(
+        labelled=len(items),
+        false_matches=sum(decisions[item.id] and not item.same_item for item in items),
+        missed_matches=sum(not decisions[item.id] and item.same_item for item in items),
+    )
+
+
+def held_out_decisions(
+    items: Sequence[BenchmarkItem], scores: Mapping[str, float]
+) -> tuple[dict[str, bool], dict[str, float]]:
+    """Decide each run with the cut-off that the other runs give.
+
+    Raises ValueError when the other runs cannot give a cut-off.
+    """
+    decisions: dict[str, bool] = {}
+    cutoffs: dict[str, float] = {}
+    for run in sorted({item.run for item in items}):
+        training = [
+            (scores[item.id], item.same_item) for item in items if item.run != run
+        ]
+        try:
+            cutoff = best_cutoff(training)
+        except ValueError as exc:
+            raise ValueError(f"No cut-off without the run {run}: {exc}") from exc
+        cutoffs[run] = cutoff
+        for item in items:
+            if item.run == run:
+                decisions[item.id] = scores[item.id] >= cutoff
+    return decisions, cutoffs
+
+
+def majority(answers: Sequence[bool]) -> bool:
+    """Return yes when more than half of the answers are yes."""
+    return sum(answers) * 2 > len(answers)
+
+
+def _result(
+    method: Method,
+    items: Sequence[BenchmarkItem],
+    decisions: dict[str, bool],
+    *,
+    cutoffs: dict[str, float] | None = None,
+    calls_differ: int | None = None,
+) -> MethodResult:
+    levels = {
+        level: [item for item in items if item.level == level]
+        for level in PROFILE_LEVELS
+    }
+    runs = sorted({item.run for item in items})
+    return MethodResult(
+        method=method.id,
+        title=method.title,
+        group=method.group,
+        decisions=decisions,
+        by_level={
+            level: decision_errors(members, decisions)
+            for level, members in levels.items()
+        },
+        all_levels=decision_errors(items, decisions),
+        by_run={
+            run: decision_errors([item for item in items if item.run == run], decisions)
+            for run in runs
+        },
+        cutoffs=cutoffs or {},
+        calls_differ=calls_differ,
+    )
+
+
+def _not_scored(method: Method, reason: str) -> MethodResult:
+    return MethodResult(
+        method=method.id, title=method.title, group=method.group, not_scored=reason
+    )
+
+
+def score_method(
+    method: Method,
+    items: Sequence[BenchmarkItem],
+    answers: MethodAnswers,
+    scored: Mapping[str, MethodResult],
+) -> MethodResult:
+    """Return the errors of one method. `scored` has the results of the methods before it."""
+    if isinstance(method.kind, JudgePanel):
+        members = [scored[member] for member in method.kind.members]
+        missing = [member.title for member in members if member.not_scored]
+        if missing:
+            return _not_scored(method, f"Not scored: {', '.join(missing)}.")
+        return _result(
+            method,
+            items,
+            {
+                item.id: majority([member.decisions[item.id] for member in members])
+                for item in items
+            },
+        )
+    if answers.unavailable:
+        return _not_scored(method, answers.unavailable)
+    given = answers.scores if method.fitted else answers.calls
+    answered = sum(item.id in given for item in items)
+    if answered < len(items):
+        return _not_scored(method, f"{answered} of {len(items)} items answered.")
+    if method.fitted:
+        try:
+            decisions, cutoffs = held_out_decisions(items, answers.scores)
+        except ValueError as exc:
+            return _not_scored(method, str(exc))
+        return _result(method, items, decisions, cutoffs=cutoffs)
+    return _result(
+        method,
+        items,
+        {item.id: majority(answers.calls[item.id]) for item in items},
+        calls_differ=sum(len(set(answers.calls[item.id])) > 1 for item in items),
+    )
+
+
+def score_methods(
+    items: Sequence[BenchmarkItem], answers: Mapping[str, MethodAnswers]
+) -> list[MethodResult]:
+    """Return the result of each method of `METHODS`, in its order."""
+    scored: dict[str, MethodResult] = {}
+    for method in METHODS:
+        scored[method.id] = score_method(
+            method, items, answers.get(method.id, MethodAnswers()), scored
+        )
+    return list(scored.values())
+
+
+# ── the models ─────────────────────────────────────────────────────────────
+
+
+class Unavailable(Exception):
+    """A method cannot call its model, for example because a key is not set."""
+
+
+class AnswerSource(Protocol):
+    """Answers one item of a method with one model call.
+
+    `calls` is the number of calls for each item.
+    """
+
+    @property
+    def model(self) -> str: ...
+
+    @property
+    def instructions(self) -> str: ...
+
+    @property
+    def calls(self) -> int: ...
+
+    def answer(self, text: str) -> float | bool: ...
+
+
+def decision_request(
+    api: DecisionApi, model: str, instructions: str, text: str
+) -> dict[str, Any]:
+    """Return the body of one request to a decision API."""
+    if api == "openai":
+        return {
+            "model": model,
+            "input": text,
+            "questions": [
+                {
+                    "type": "predicate",
+                    "name": "same_item",
+                    "instructions": instructions,
+                }
+            ],
+        }
+    question = {"same_item": {"type": "noul", "instructions": instructions}}
+    if api == "gemini":
+        return {"model": model, "input": text, "questions": question}
+    return {"model": model, "state": text, "questions": question}
+
+
+def decision_probability(api: DecisionApi, reply: Any) -> float:
+    """Return the probability of yes in a reply of a decision API.
+
+    Raises ValueError with the reply when it has no probability in [0, 1].
+    """
+    try:
+        value = (
+            reply["answers"][0]["probability"]
+            if api == "openai"
+            else reply["answers"]["same_item"]["noul"]
+        )
+    except (KeyError, IndexError, TypeError):
+        value = None
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        value = None
+    if value is None or not 0.0 <= value <= 1.0:
+        raise ValueError(
+            f"The reply has no probability of yes: {json.dumps(reply)[:1000]}"
+        )
+    return float(value)
+
+
+def _post(client: httpx.Client, url: str, body: dict[str, Any]) -> Any:
+    """Send one request, and send it again for a status that can pass."""
+    response = client.post(url, json=body)
+    for attempt in range(RETRIES):
+        if response.status_code not in RETRY_STATUS:
+            break
+        time.sleep(2**attempt)
+        response = client.post(url, json=body)
+    if response.is_error:
+        raise ValueError(f"HTTP {response.status_code}: {response.text[:1000]}")
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise ValueError(f"The reply is not JSON: {response.text[:1000]}") from exc
+
+
+@dataclass
+class DecisionSource:
+    """One call to a decision API gives the probability that the answer is yes."""
+
+    kind: DecisionModel
+    url: str
+    headers: dict[str, str] = field(repr=False)
+    instructions: str = field(default_factory=match_instructions)
+    calls: int = 1
+    _client: httpx.Client = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._client = httpx.Client(
+            headers=self.headers,
+            timeout=TIMEOUT,
+            transport=httpx.HTTPTransport(retries=RETRIES),
+        )
+
+    @property
+    def model(self) -> str:
+        return self.kind.model
+
+    def answer(self, text: str) -> float:
+        body = decision_request(self.kind.api, self.model, self.instructions, text)
+        return decision_probability(self.kind.api, _post(self._client, self.url, body))
+
+
+class JudgeReply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    same_item: StrictBool
+
+
+JUDGE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"same_item": {"type": "boolean"}},
+    "required": ["same_item"],
+    "additionalProperties": False,
+}
+
+
+@dataclass
+class JudgeSource:
+    """One chat completion on the gateway answers yes or no."""
+
+    model: str
+    base_url: str | None
+    api_key: str = field(repr=False)
+    instructions: str = field(default_factory=judge_prompt)
+    calls: int = JUDGE_CALLS
+    _client: openai.OpenAI = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._client = openai.OpenAI(
+            base_url=self.base_url,
+            api_key=self.api_key,
+            timeout=TIMEOUT,
+            max_retries=RETRIES,
+        )
+
+    def answer(self, text: str) -> bool:
+        response = self._client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": self.instructions},
+                {"role": "user", "content": text},
+            ],
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "same_item",
+                    "strict": True,
+                    "schema": JUDGE_SCHEMA,
+                },
+            },
+        )
+        content = response.choices[0].message.content or ""
+        try:
+            return JudgeReply.model_validate_json(content).same_item
+        except ValueError as exc:
+            raise ValueError(f"The reply is not a yes or no: {content[:1000]}") from exc
+
+
+def _required(env: Mapping[str, str], name: str) -> str:
+    value = env.get(name)
+    if not value:
+        raise Unavailable(f"{name} is not set.")
+    return value
+
+
+def source_for(method: Method, env: Mapping[str, str]) -> AnswerSource:
+    """Return the model of a method. Raises Unavailable when a setting is missing."""
+    kind = method.kind
+    if isinstance(kind, JudgeModel):
+        settings = resolve_role(ModelRole.JUDGE, env, kind.model)
+        if not settings.configured:
+            names = " or ".join(ROLES[ModelRole.JUDGE].key_vars)
+            raise Unavailable(f"{names} is not set.")
+        assert settings.api_key is not None
+        return JudgeSource(kind.model, settings.base_url, settings.api_key)
+    if not isinstance(kind, DecisionModel):
+        raise ValueError(f"{method.id} calls no model.")
+    if kind.api == "openai":
+        key = _required(env, "OPENAI_API_KEY")
+        base = env.get("OPENAI_BASE_URL") or OPENAI_URL
+        return DecisionSource(
+            kind, f"{base.rstrip('/')}/decisions", {"Authorization": f"Bearer {key}"}
+        )
+    if kind.api == "gemini":
+        key = _required(env, "GEMINI_API_KEY")
+        # The key goes in a header, so that no error message shows it in the URL.
+        return DecisionSource(kind, f"{GEMINI_URL}/decisions", {"x-goog-api-key": key})
+    key = _required(env, "TYPESAFE_API_KEY")
+    base = env.get("TYPESAFE_BASE_URL") or TYPESAFE_URL
+    return DecisionSource(
+        kind, f"{base.rstrip('/')}/systemone", {"Authorization": f"Bearer {key}"}
+    )
+
+
+# ── the answer cache ───────────────────────────────────────────────────────
+
+
+class CachedAnswer(BaseModel):
+    """The answers to one item, and the hash of the request that gave them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sent_hash: str
+    values: list[StrictBool] | list[StrictFloat]
+
+
+class AnswerCache(BaseModel):
+    """The saved answers of one method: `<method-id>.answers.json`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    schema_version: Literal[1] = 1
+    method: str
+    model: str
+    answers: dict[str, CachedAnswer] = {}
+
+
+def sent_hash(source: AnswerSource, text: str) -> str:
+    """Return the hash of exactly what a call sends: the model, the instructions, the item."""
+    return text_hash(
+        json.dumps(
+            {"model": source.model, "instructions": source.instructions, "text": text}
+        )
+    )
+
+
+def _usable(
+    cached: CachedAnswer, expected: str, source: AnswerSource, *, judged: bool
+) -> bool:
+    """A cached answer is usable when the same request gave it, with the same calls."""
+    return (
+        cached.sent_hash == expected
+        and len(cached.values) == source.calls
+        and all(isinstance(value, bool) == judged for value in cached.values)
+    )
+
+
+def _ask(source: AnswerSource, text: str, *, judged: bool) -> list[float] | list[bool]:
+    """Call the model `source.calls` times for one item."""
+    answers = [source.answer(text) for _ in range(source.calls)]
+    if judged:
+        if not all(isinstance(answer, bool) for answer in answers):
+            raise ValueError(f"A judge answered {answers}, not yes or no.")
+        return [bool(answer) for answer in answers]
+    return [float(answer) for answer in answers]
+
+
+def collect_answers(
+    method: Method,
+    items: Sequence[BenchmarkItem],
+    cache_dir: Path,
+    source: AnswerSource,
+    *,
+    workers: int = WORKERS,
+) -> MethodAnswers:
+    """Return the answers of a method, and call its model only for what is missing.
+
+    The calls run in a thread pool. Only this thread writes the cache, after
+    each answered item, so an interrupted run keeps its answers.
+    """
+    path = cache_dir / f"{method.id}{ANSWERS_SUFFIX}"
+    cache = (
+        AnswerCache.model_validate_json(path.read_text(encoding="utf-8"))
+        if path.exists()
+        else AnswerCache(method=method.id, model=source.model)
+    )
+    if cache.model != source.model:
+        cache = AnswerCache(method=method.id, model=source.model)
+    expected = {item.id: sent_hash(source, item.text) for item in items}
+    values: dict[str, list[float] | list[bool]] = {}
+    missing: list[BenchmarkItem] = []
+    for item in items:
+        cached = cache.answers.get(item.id)
+        if cached is not None and _usable(
+            cached, expected[item.id], source, judged=not method.fitted
+        ):
+            values[item.id] = cached.values
+        else:
+            missing.append(item)
+    failures: list[str] = []
+    if missing:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        console.print(f"{method.title}: calling the model for {len(missing)} items.")
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {
+                pool.submit(_ask, source, item.text, judged=not method.fitted): item
+                for item in missing
+            }
+            for future in as_completed(futures):
+                item = futures[future]
+                try:
+                    answered = future.result()
+                except (httpx.HTTPError, openai.OpenAIError, ValueError) as exc:
+                    failures.append(f"{item.id}: {exc}")
+                    continue
+                values[item.id] = answered
+                cache.answers[item.id] = CachedAnswer(
+                    sent_hash=expected[item.id], values=answered
+                )
+                save_cache(path, cache)
+    if method.fitted:
+        return MethodAnswers(
+            scores={key: float(found[0]) for key, found in values.items()},
+            failures=tuple(failures),
+        )
+    return MethodAnswers(
+        calls={
+            key: tuple(bool(value) for value in found) for key, found in values.items()
+        },
+        failures=tuple(failures),
+    )
+
+
+def run_benchmark(
+    queue_path: Path,
+    cache_dir: Path,
+    *,
+    env: Mapping[str, str],
+    sources: Callable[[Method, Mapping[str, str]], AnswerSource] | None = None,
+) -> tuple[list[BenchmarkItem], int, list[MethodResult], dict[str, MethodAnswers]]:
+    """Answer each labelled item with each method, and return the results.
+
+    `sources` gives the model of a method. The default is `source_for`.
+    """
+    sources = sources or source_for
+    queue = read_queue(queue_path)
+    items, disagreed = benchmark_items(queue, read_labels(labels_path(queue_path)))
+    if not items:
+        raise ValueError(f"{queue_path.name} has no pairing with an agreed label.")
+    answers: dict[str, MethodAnswers] = {}
+    for method in METHODS:
+        if isinstance(method.kind, JudgePanel):
+            continue
+        if isinstance(method.kind, EmbeddingSimilarity):
+            answers[method.id] = MethodAnswers(
+                scores={item.id: item.similarity for item in items}
+            )
+            continue
+        try:
+            source = sources(method, env)
+        except Unavailable as exc:
+            answers[method.id] = MethodAnswers(unavailable=str(exc))
+            continue
+        answers[method.id] = collect_answers(method, items, cache_dir, source)
+    return items, disagreed, score_methods(items, answers), answers
+
+
+# ── the command ────────────────────────────────────────────────────────────
+
+
+def _rate(errors: MatchingErrors) -> str:
+    return "" if errors.error_rate is None else f"{errors.error_rate:.3f}"
+
+
+def _errors_row(errors: MatchingErrors) -> list[str]:
+    return [
+        str(errors.labelled),
+        str(errors.false_matches),
+        str(errors.missed_matches),
+        _rate(errors),
+    ]
+
+
+def _errors_table(title: str, key: str) -> Table:
+    table = Table(title=title)
+    table.add_column("Method", no_wrap=True)
+    table.add_column(key, no_wrap=True)
+    for heading in ("Labelled", "False matches", "Missed matches", "Error rate"):
+        table.add_column(heading, justify="right")
+    return table
+
+
+def print_results(
+    items: Sequence[BenchmarkItem],
+    results: Sequence[MethodResult],
+    answers: Mapping[str, MethodAnswers],
+) -> None:
+    """Print the tables of the benchmark."""
+    scored = [result for result in results if result.all_levels is not None]
+    by_level = _errors_table("Matching errors by level", "Level")
+    for result in scored:
+        by_level.add_section()
+        for level, title in PROFILE_LEVELS.items():
+            by_level.add_row(result.title, title, *_errors_row(result.by_level[level]))
+        assert result.all_levels is not None
+        by_level.add_row(result.title, "All levels", *_errors_row(result.all_levels))
+    console.print(by_level)
+
+    by_run = _errors_table("Matching errors by run", "Run")
+    for result in scored:
+        by_run.add_section()
+        for run, errors in result.by_run.items():
+            by_run.add_row(result.title, run, *_errors_row(errors))
+    console.print(by_run)
+    console.print(
+        "A false match is a pairing that the method decides is a match, and the "
+        "person said that the two items differ. A missed match is a pairing that "
+        "the method decides is not a match, and the person said that they are the "
+        "same item."
+    )
+
+    cutoffs = Table(title="Cut-offs fitted without the held-out run")
+    for heading in ("Method", "Held-out run"):
+        cutoffs.add_column(heading, no_wrap=True)
+    cutoffs.add_column("Cut-off", justify="right")
+    for result in scored:
+        if result.cutoffs:
+            cutoffs.add_section()
+        for run, cutoff in result.cutoffs.items():
+            cutoffs.add_row(result.title, run, f"{cutoff:.3f}")
+    console.print(cutoffs)
+
+    differ = Table(title=f"Judges whose {JUDGE_CALLS} calls differ")
+    differ.add_column("Method", no_wrap=True)
+    for heading in ("Items", "Calls differ", "Share"):
+        differ.add_column(heading, justify="right")
+    for result in scored:
+        if result.calls_differ is not None:
+            differ.add_row(
+                result.title,
+                str(len(items)),
+                str(result.calls_differ),
+                f"{result.calls_differ / len(items):.3f}",
+            )
+    console.print(differ)
+
+    missing = [result for result in results if result.not_scored]
+    if missing:
+        table = Table(title="Methods not scored")
+        table.add_column("Method", no_wrap=True)
+        table.add_column("Reason")
+        for result in missing:
+            table.add_row(result.title, result.not_scored)
+        console.print(table)
+    for method_id, given in answers.items():
+        for failure in given.failures:
+            reason = failure if len(failure) <= 240 else failure[:237] + "..."
+            console.print(f"{method_id}: {reason}", markup=False)
+
+
+def benchmark_command(
+    annotations: Annotated[
+        Path,
+        typer.Option(
+            exists=True,
+            file_okay=False,
+            help="Folder with the queue of pairings and its label file.",
+        ),
+    ] = ANNOTATIONS,
+    cache: Annotated[
+        Path,
+        typer.Option(file_okay=False, help="Folder of the saved model answers."),
+    ] = CACHE,
+) -> None:
+    """Report the matching errors of each matching method on the labels."""
+    queue_path = annotations / f"{QUEUE_NAME}{QUEUE_SUFFIX}"
+    try:
+        load_env()
+        items, disagreed, results, answers = run_benchmark(
+            queue_path, cache, env=os.environ
+        )
+    except (OSError, ValueError, ModelSettingsError) as exc:
+        console.print(f"[red]Cannot run the matching benchmark:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    console.print(
+        f"{len(items)} pairings have a label that every annotator agrees on. "
+        f"Annotators disagree on {disagreed}."
+    )
+    print_results(items, results, answers)
+    if any(result.not_scored for result in results):
+        raise typer.Exit(code=1)
+
+
+__all__ = [
+    "ANSWERS_SUFFIX",
+    "CACHE",
+    "JUDGE_CALLS",
+    "METHODS",
+    "AnswerCache",
+    "AnswerSource",
+    "BenchmarkItem",
+    "CachedAnswer",
+    "DecisionModel",
+    "DecisionSource",
+    "EmbeddingSimilarity",
+    "JudgeModel",
+    "JudgePanel",
+    "JudgeSource",
+    "Method",
+    "MethodAnswers",
+    "MethodResult",
+    "Unavailable",
+    "benchmark_command",
+    "benchmark_items",
+    "collect_answers",
+    "decision_errors",
+    "decision_probability",
+    "decision_request",
+    "held_out_decisions",
+    "judge_prompt",
+    "majority",
+    "match_instructions",
+    "print_results",
+    "render_item",
+    "run_benchmark",
+    "score_method",
+    "score_methods",
+    "sent_hash",
+    "source_for",
+]

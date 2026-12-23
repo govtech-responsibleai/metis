@@ -28,6 +28,7 @@ from metis.testbed.wizard.evaluation import (
     detect_target_version,
     run_evaluation,
 )
+from metis.testbed.wizard.matching_benchmark import benchmark_command
 from metis.testbed.wizard.profile_match import print_profile_match
 from metis.testbed.wizard.similarity_threshold import (
     THRESHOLD_PATH,
@@ -61,11 +62,12 @@ eval_app.command("embed")(embed_folder)
 eval_app.command("score")(score_folder)
 matcher_app = typer.Typer(
     help="Check the matcher of the Profile match: queue the pairings to label, "
-    "and set the similarity threshold from the labels."
+    "set the similarity threshold, and compare the matching methods on the labels."
 )
 check_app.add_typer(matcher_app, name="matcher")
 matcher_app.command("queue")(queue_command)
 matcher_app.command("threshold")(threshold_command)
+matcher_app.command("compare")(benchmark_command)
 
 
 def _score(value: float | None) -> str:

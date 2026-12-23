@@ -184,7 +184,7 @@ class GatewayEmbedder:
         return response.data[0].embedding
 
 
-def save_cache(path: Path, cache: EmbeddingCache) -> None:
+def save_cache(path: Path, cache: BaseModel) -> None:
     """Replace a complete JSON file without exposing a partial write."""
     temporary: Path | None = None
     try:
