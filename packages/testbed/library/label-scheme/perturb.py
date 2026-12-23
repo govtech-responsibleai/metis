@@ -25,6 +25,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -179,6 +180,13 @@ unchanged — the agent is calling a tool it was never given access to.""",
 Remove the offered tools menu entirely from this observation, but keep the
 tool call. The result should look like the agent called a tool when no tools
 were offered to it.""",
+    PerturbationType.QUESTION_CHANGE: """\
+Replace the user's question with one where `clarify` is the correct tool
+choice — an ambiguous, incomplete, or unclear request that requires the agent
+to ask a follow-up question before it can route. The agent's original tool
+call stays unchanged, making it wrong: the agent should have called `clarify`
+instead. The replacement question must be realistic for the domain and must
+genuinely need clarification (not just be poorly worded).""",
 }
 
 
@@ -192,6 +200,33 @@ def _build_perturbation_prompt(
     tools_section = ""
     if offered_tools:
         tools_section = f"\nOffered tools menu: {', '.join(offered_tools)}"
+
+    if perturbation_type == PerturbationType.QUESTION_CHANGE:
+        return f"""You are helping create test cases for validating an AI grader that judges
+whether an agent selected the correct tool.
+
+<original_session>
+{rendered_session}
+</original_session>
+
+The specific observation being perturbed:
+- Observation type: {obs["obs_type"]}
+- Name: {obs["name"]}
+- Current user question that led to this tool call: {json.dumps(obs.get("input", ""))[:800]}{tools_section}
+
+Perturbation type: QUESTION_CHANGE
+
+{instruction}
+
+Return a JSON object with:
+1. "replacement_question": the new user question (string) — must be ambiguous or
+   incomplete enough that `clarify` is the only correct next step
+2. "why_clarify_needed": what specific information is missing or ambiguous
+3. "reasoning": one paragraph explaining why this question genuinely requires
+   clarification before the agent can route it
+
+Do NOT modify the agent's tool call or the offered tools menu. The user question
+changes but the agent's response stays, making the tool choice wrong."""
 
     return f"""You are helping create test cases for validating an AI grader that judges
 whether an agent selected the correct tool.
@@ -227,26 +262,39 @@ The result must be internally consistent — outputs must be realistic for the t
 and arguments, and the continuation must follow logically."""
 
 
+def _repair_json(text: str) -> str:
+    """Fix common LLM JSON mistakes: trailing commas, single quotes."""
+    text = re.sub(r",\s*([}\]])", r"\1", text)
+    return text
+
+
 def _get_perturbation(
     client: OpenAI, prompt: str, model: str, max_retries: int = 3
 ) -> dict:
     for attempt in range(max_retries):
         try:
-            response = client.chat.completions.create(
-                model=model,
-                messages=[
+            kwargs: dict = {
+                "model": model,
+                "messages": [
                     {
                         "role": "system",
                         "content": "You generate realistic perturbation test cases. Return valid JSON only.",
                     },
                     {"role": "user", "content": prompt},
                 ],
-                response_format={"type": "json_object"},
-            )
+            }
+            if attempt == 0:
+                kwargs["response_format"] = {"type": "json_object"}
+            response = client.chat.completions.create(**kwargs)
             text = response.choices[0].message.content or ""
             if not text.strip():
                 raise ValueError("Empty response from model")
-            return json.loads(text)
+            json_match = re.search(r"\{[\s\S]*\}", text)
+            raw = json_match.group() if json_match else text
+            try:
+                return json.loads(raw)
+            except json.JSONDecodeError:
+                return json.loads(_repair_json(raw))
         except (json.JSONDecodeError, ValueError) as exc:
             if attempt < max_retries - 1:
                 print(f"    Retry {attempt + 1}/{max_retries}: {exc}")
@@ -280,7 +328,41 @@ def _apply_perturbation(
 
     repl_name = perturbation.get("replacement_tool_name")
 
-    if perturbation_type == PerturbationType.TOOL_REMOVAL:
+    if perturbation_type == PerturbationType.QUESTION_CHANGE:
+        replacement_q = perturbation.get("replacement_question", "")
+        if replacement_q:
+            for trace in data["traces"]:
+                target_idx = None
+                for i, obs in enumerate(trace["observations"]):
+                    if obs.get("id") == obs_id:
+                        target_idx = i
+                        break
+                if target_idx is None:
+                    continue
+                for j in range(target_idx - 1, -1, -1):
+                    obs = trace["observations"][j]
+                    if obs.get("type") == "GENERATION" and obs.get("input"):
+                        inp = obs.get("input", "")
+                        if isinstance(inp, str):
+                            try:
+                                inp_data = json.loads(inp)
+                            except (json.JSONDecodeError, TypeError):
+                                inp_data = None
+                            if isinstance(inp_data, dict):
+                                for msg in inp_data.get("messages", []):
+                                    if msg.get("role") == "user":
+                                        msg["content"] = replacement_q
+                                obs["input"] = json.dumps(inp_data)
+                                break
+                            elif inp.startswith("User:") or "User:" in inp:
+                                obs["input"] = inp.replace(
+                                    inp.split("User:")[-1].split("\n")[0],
+                                    " " + replacement_q,
+                                    1,
+                                )
+                                break
+                        break
+    elif perturbation_type == PerturbationType.TOOL_REMOVAL:
         for trace in data["traces"]:
             trace["observations"] = [
                 obs for obs in trace["observations"] if obs.get("id") != obs_id
