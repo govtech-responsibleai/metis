@@ -73,14 +73,13 @@ The testbed must be able to test a Wizard of another application with the same c
 Wizard has its own output format, so its cases and its references have another format too. Keep
 two kinds of code apart.
 
-**Code for any Wizard.** The drivers, which include the Interview Gym and its oracle users, the
-record of a run, and the annotation view. This code reaches the system under test only through
+**Code for any Wizard.** The drivers, the record of a run, and the annotation view. This code reaches the system under test only through
 the `WizardTarget` protocol: `start`, `respond`, and `end`. It treats the output of the Wizard
 as data that it passes on. It does not import the Interview of METIS, and it does not read the
 fields of a Specification.
 
 **Code for the METIS Wizard.** `MetisWizardTarget`, the loading of the cases, the scoring
-against a reference Specification, and the user scores. Another Wizard brings its own target,
+against a reference Specification, and the quality scores. Another Wizard brings its own target,
 its own cases, and its own scoring.
 
 A variant of the METIS Wizard, such as an interview style, is a setting of `MetisWizardTarget`.
@@ -108,7 +107,7 @@ Merge only these into an integration branch:
 - The candidate that the results select, for example the interview style that works best.
 
 Do not merge run data. Run data is what a run writes: generated Specifications, saved
-Interviews, oracle logs, and embeddings. It stays in the worktree of its experiment. The
+Interviews, and embeddings. It stays in the worktree of its experiment. The
 candidates that the results reject also stay there.
 
 An annotation queue is run data until a person labels it. After that, it is human-validated
