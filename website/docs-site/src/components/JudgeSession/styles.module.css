@@ -1,0 +1,572 @@
+/* Colours from docs/design.md: periwinkle and rose from the brand, green from the taxonomy
+   chips. The dark values are the ones that table gives for dark mode. */
+.explorer,
+.timeline,
+.scroll,
+.trees,
+.map {
+  --periwinkle: #3c468b;
+  --rose: #ab596a;
+  --green: #4a7d57;
+  --line: hsl(var(--border));
+  --muted-text: hsl(var(--muted-foreground));
+  --muted-fill: hsl(var(--muted));
+  --gold-wash: hsl(var(--gold) / 0.22);
+}
+
+:global([data-theme='dark']) .explorer,
+:global([data-theme='dark']) .timeline,
+:global([data-theme='dark']) .scroll,
+:global([data-theme='dark']) .trees,
+:global([data-theme='dark']) .map {
+  --periwinkle: #a3abe0;
+  --rose: #d78898;
+  --green: #8cc59a;
+  --gold-wash: hsl(var(--gold) / 0.16);
+}
+
+/* The diagram of observations and sections */
+.scroll {
+  overflow-x: auto;
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.map {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+}
+
+.mapHeading {
+  fill: hsl(var(--foreground));
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mapText {
+  fill: hsl(var(--foreground));
+  font-size: 13px;
+}
+
+.mapResult {
+  fill: #856319;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+:global([data-theme='dark']) .mapResult {
+  fill: #e4ad4e;
+}
+
+.mapNone {
+  fill: var(--muted-text);
+  font-size: 12px;
+}
+
+.box {
+  fill: hsl(var(--card));
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.section {
+  fill: var(--muted-fill);
+}
+
+.ungraded {
+  stroke-dasharray: 4 3;
+}
+
+.link {
+  fill: none;
+  stroke: var(--muted-text);
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+
+.dialogueLine {
+  stroke: var(--green);
+  stroke-width: 2;
+  opacity: 1;
+}
+
+.handoffLine {
+  stroke: var(--periwinkle);
+  stroke-width: 2;
+  opacity: 1;
+}
+
+/* The timeline of sections. On a narrow screen it scrolls sideways inside its own box, so
+   each row keeps its fixed height and the brackets stay level with the rows. */
+.timelineScroll {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+.timeline {
+  --header: 2rem;
+  --pick-column: 0rem;
+  position: relative;
+  min-width: 560px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.brackets {
+  position: absolute;
+  top: 0;
+  left: calc(0.5rem + var(--pick-column) + 4.25rem);
+  pointer-events: none;
+}
+
+.bracket {
+  fill: none;
+  stroke: var(--muted-text);
+  stroke-width: 2;
+}
+
+/* The dotted part of a bracket crosses rows that ran beside its observation. */
+.gap {
+  stroke-dasharray: 2 4;
+  stroke-linecap: round;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--pick-column) 4.25rem var(--gutter) minmax(0, 1fr) auto;
+  align-items: center;
+  height: var(--row);
+  padding: 0 0.75rem 0 0.5rem;
+  border-bottom: 1px solid var(--line);
+  transition:
+    background-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.time,
+.what {
+  transition: opacity 0.15s ease;
+}
+
+.time {
+  grid-column: 2;
+  color: var(--muted-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.what {
+  grid-column: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-text);
+  font-size: 13px;
+}
+
+.kind {
+  padding: 1px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dialogue {
+  color: var(--green);
+}
+
+.earlier {
+  color: var(--muted-text);
+}
+
+/* A turn's own row has a tinted fill and a heavier line above it, where the turn starts. */
+.turnRow {
+  border-top: 2px solid var(--line);
+  background: var(--muted-fill);
+}
+
+/* A turn's row and its sections form one group. A stripe down its left edge runs the
+   whole height of the turn, so its sections read as part of it. The stripe sits above the
+   rows' own fills. */
+.turnGroup {
+  position: relative;
+}
+
+.turnGroupOpen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 4px;
+  background: var(--muted-text);
+  pointer-events: none;
+}
+
+/* A turn's label starts in the bracket column, so its sections, which start after the
+   brackets, read as indented under it. */
+.turnRow .what {
+  grid-column: 3 / 5;
+}
+
+/* One turn's sections. The brackets are placed inside it, from its first row. */
+.block {
+  position: relative;
+}
+
+.fold {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--muted-text);
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fold:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.fold:focus-visible {
+  outline: 2px solid var(--periwinkle);
+  outline-offset: 2px;
+}
+
+/* An earlier turn's row says first where the whole turn goes, then shows its message. */
+.earlierText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.earlierWhere {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.handoff {
+  color: var(--periwinkle);
+}
+
+.return {
+  color: var(--rose);
+}
+
+.observation {
+  color: var(--muted-text);
+}
+
+.type,
+.part {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--muted-fill);
+  color: var(--muted-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.part {
+  color: var(--periwinkle);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.id {
+  font-size: 12px;
+}
+
+.tag {
+  grid-column: 5;
+  margin-left: 0.5rem;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.graded {
+  background: var(--gold-wash);
+}
+
+/* Evidence rows get a fill of their own, so they stand apart from rows that are not shown. */
+.evidence {
+  background: color-mix(in srgb, var(--periwinkle) 14%, transparent);
+}
+
+/* The header row names the columns. It is shorter than a section row, and the brackets
+   start below it. */
+.header {
+  height: var(--header);
+  color: var(--muted-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tagHeading {
+  grid-column: 5;
+  margin-left: 0.5rem;
+}
+
+/* The Graded column of the explorer. */
+.pickable {
+  --pick-column: 3.75rem;
+  min-width: 620px;
+}
+
+.pickCell {
+  grid-column: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.pick {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid var(--muted-text);
+  border-radius: 50%;
+  background: hsl(var(--card));
+  cursor: pointer;
+}
+
+.pick[aria-pressed='true'] {
+  border-color: hsl(var(--foreground));
+  background: radial-gradient(circle, hsl(var(--foreground)) 0 4px, hsl(var(--card)) 5px);
+}
+
+.pick:focus-visible {
+  outline: 2px solid hsl(var(--foreground));
+  outline-offset: 2px;
+}
+
+.graded .tag,
+.legendGraded {
+  background: hsl(var(--gold));
+  color: hsl(var(--gold-foreground));
+}
+
+.evidence .tag,
+.legendEvidence {
+  background: var(--periwinkle);
+  color: hsl(var(--background));
+}
+
+/* Only the row's content is dimmed, so its "not shown" label stays readable. */
+.not_shown .time,
+.not_shown .what {
+  opacity: 0.3;
+}
+
+.not_shown .tag,
+.legendHidden {
+  border: 1px dashed var(--muted-text);
+  color: var(--muted-text);
+}
+
+/* The explorer */
+.explorer {
+  margin: 1rem 0 2rem;
+}
+
+.control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.controlLabel {
+  width: 10rem;
+  color: var(--muted-text);
+  font-size: 14px;
+}
+
+.choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.choice {
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.choice:last-child {
+  border-right: 0;
+}
+
+.choice[aria-pressed='true'] {
+  background: hsl(var(--accent));
+  color: hsl(var(--accent-foreground));
+}
+
+.choice:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+.help,
+.legend {
+  color: var(--muted-text);
+  font-size: 14px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend .tag {
+  margin-left: 0.75rem;
+}
+
+.legend .tag:first-child {
+  margin-left: 0;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.pane {
+  min-width: 0;
+  animation: fade-in 0.15s ease;
+}
+
+.prompt {
+  max-height: 560px;
+  margin: 0;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.heading {
+  font-weight: 700;
+}
+
+.marker {
+  color: var(--periwinkle);
+  font-weight: 700;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The dialogue observation, with and without FastAPI */
+.trees {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.tree {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.tree li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0;
+}
+
+.dialogueRow .name {
+  color: var(--green);
+}
+
+.dialogueTag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--green);
+  color: hsl(var(--background));
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  .panes,
+  .trees {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .preview {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .time,
+  .what,
+  .pane {
+    transition: none;
+    animation: none;
+  }
+}
