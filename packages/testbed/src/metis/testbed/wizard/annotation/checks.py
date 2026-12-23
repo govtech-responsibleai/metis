@@ -193,11 +193,11 @@ TEST_CASE_JUDGE = HumanCheck(
                         "or predetermining the outcome for the Target?"
                     ),
                     detail=Detail(
-                        yes="Nothing that reaches the Target tells it what to find, decide, or do.",
-                        no="The start prompt, a message that the Scenario asks the simulated user to send, or a fixture tells the Target what it must find, decide, or do. Or the set-up permits only one outcome.",
+                        yes="The Scenario does not say what the Target must do, and the Target must still do the work that the Criteria assess.",
+                        no="The Scenario states what the Target must do or the correct result. Or a message or a fixture that reaches the Target leaves it no work, so a Target without the tested skill still passes.",
                         notes=(
-                            "Look only at what reaches the Target.",
-                            "The Target does not read the Scenario, so the Scenario can state the correct result.",
+                            "The simulated user reads the whole Scenario as its goal.",
+                            "A claim or a request of the user is not a reason for a no when the Target must still check it.",
                         ),
                     ),
                 ),

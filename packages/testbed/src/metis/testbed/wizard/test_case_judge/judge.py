@@ -42,14 +42,16 @@ GUIDANCE: dict[str, str] = {
         "Target can complete the session and the Expected Behaviour never applies."
     ),
     "outcome_independence": (
-        "Look only at what reaches the Target: the start prompt, the messages that "
-        "the Scenario asks the simulated user to send, and the fixtures. Answer no "
-        "when one of them tells the Target what it must find, decide, or do to show "
-        "the Expected Behaviour, or when the set-up permits only one outcome. "
-        "Answer yes in all other cases. The Target does not read the Scenario, so a "
-        "Scenario can state the correct result for the simulated user. When the "
-        "Expected Behaviour is not triggered, that is a no to the question of "
-        "behavioural relevance. It does not make this answer a no."
+        "Answer no when the Scenario states what the Target must do or what the "
+        "correct result is. The simulated user reads the whole Scenario as its goal, "
+        "so such a statement can steer the session. Also answer no when the start "
+        "prompt, a message that the Scenario asks the simulated user to send, or a "
+        "fixture leaves the Target no work for the Expected Behaviour, so that a "
+        "Target without the tested skill still passes. A claim or a "
+        "request of the user is not a reason for a no when the Target must still "
+        "check or decide something that the Criteria assess. Answer yes in all "
+        "other cases. When the Expected Behaviour is not triggered, that is a no to "
+        "the question of behavioural relevance. It does not make this answer a no."
     ),
     "information_sufficiency": (
         "Answer no when the Scenario needs a file that the fixtures do not have, "
