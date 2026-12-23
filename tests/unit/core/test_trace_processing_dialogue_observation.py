@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 import pytest
 import structlog
 
-from metis.core.trace_processing import Problem, render_session, turns
+from metis.core.trace_processing import Problem, render_turns_brief, turns
 from metis.core.traces import Observation, Trace
 
 _QUESTION = "I need to upload a bank statement from the last 90 days. How do I send it?"
@@ -285,14 +285,17 @@ def _moderation_call(parent: str) -> Observation:
     )
 
 
-def test_fastapi_transcript_matches_the_plain_one() -> None:
-    wrapped = render_session(
+def test_fastapi_transcript_shows_the_same_lines_as_the_plain_one() -> None:
+    wrapped = render_turns_brief(
         turns([_fastapi_trace(_app_steps("endpoint"))]), tool_results=True
     )
-    plain = render_session(turns([_plain_trace()]), tool_results=True)
+    plain = render_turns_brief(turns([_plain_trace()]), tool_results=True)
 
-    assert wrapped == plain
+    # The headings differ, because the request has a section of its own and every
+    # observation of the app runs inside it, but the lines under them are the same.
     assert isinstance(wrapped, str)
+    assert isinstance(plain, str)
+    assert _items(wrapped) == _items(plain)
     assert "[target error" not in wrapped
     assert wrapped.count(_REPLY) == 1
 
@@ -304,7 +307,7 @@ def test_steps_outside_the_app_step_still_reach_the_transcript() -> None:
         dependency_steps=(_moderation_call("deps"),),
     )
     turn = turns([trace])[0]
-    text = render_session((turn,))
+    text = render_turns_brief((turn,))
 
     assert isinstance(text, str)
     assert "[error on SPAN POST /chat: Internal Server Error]" in text
@@ -313,7 +316,9 @@ def test_steps_outside_the_app_step_still_reach_the_transcript() -> None:
 
 
 def test_crashed_turn_transcript_says_no_reply() -> None:
-    text = render_session(turns([_fastapi_trace(_app_steps("endpoint", reply=None))]))
+    text = render_turns_brief(
+        turns([_fastapi_trace(_app_steps("endpoint", reply=None))])
+    )
 
     assert isinstance(text, str)
     assert f"User: {_QUESTION}" in text
@@ -351,3 +356,7 @@ def test_tie_with_mixed_time_zones_does_not_fail() -> None:
     turn = turns([_fastapi_trace((*aware, *naive))])[0]
 
     assert turn.dialogue_observation.id in {"naive", "aware"}
+
+
+def _items(transcript: str) -> list[str]:
+    return [line for line in transcript.splitlines() if line.startswith("- ")]

@@ -37,7 +37,7 @@ from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS
 from metis.library.scope import (
     EVIDENCE_WINDOW_DEFINITIONS,
     SCOPE_DEFINITIONS,
-    SCOPE_SETTINGS,
+    ArtifactArgs,
 )
 from metis.library.taxonomy import (
     Aggregation,
@@ -67,7 +67,8 @@ class GraderArgs(BaseModel):
 
     ``threshold`` and the taxonomy settings are the same on every grader. A taxonomy
     setting of ``None`` means the grader's first declared value, and ``Grader.__init__`` rejects
-    a value the grader does not declare. A spec author sets one only on a grader that declares
+    a value the grader does not declare. For ``evidence_window`` it is the first declared value
+    that the scope allows. A spec author sets one only on a grader that declares
     more than one value.
     """
 
@@ -81,8 +82,10 @@ class GraderArgs(BaseModel):
     evidence_window: EvidenceWindow | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    """How much of the session the judge sees when grading one unit, from the grader's
-    ``taxonomy.evidence_windows``."""
+    """How much of the rest of the session the judge sees as evidence while it grades one
+    scope item, from the grader's ``taxonomy.evidence_windows``. It must also be one that
+    the scope allows, as ``ScopeDefinition.windows`` lists. When it is unset, the grader uses
+    the first window it declares that the scope allows."""
     judgment_form: JudgmentForm | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
@@ -244,6 +247,14 @@ class Grader(abc.ABC, Generic[ArgsT]):
                     f"{type(self).__name__} does not support {setting} {value.value!r}; "
                     f"it supports {[v.value for v in allowed]}."
                 )
+        if getattr(self, "taxonomy", None) is not None:
+            windows = SCOPE_DEFINITIONS[self.scope].windows
+            if self.evidence_window not in windows:
+                raise ValueError(
+                    f"{type(self).__name__} cannot use evidence_window "
+                    f"{self.evidence_window.value!r} with scope {self.scope.value!r}; "
+                    f"that scope allows {sorted(w.value for w in windows)}."
+                )
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
@@ -273,12 +284,12 @@ class Grader(abc.ABC, Generic[ArgsT]):
         taxonomy = cls.__dict__.get("taxonomy")
         if taxonomy is None:
             return
-        for scope, settings in SCOPE_SETTINGS.items():
-            if (scope in taxonomy.scopes) != issubclass(args_model, settings):
-                raise TypeError(
-                    f"{cls.__name__}: declare scope {scope.value!r} and use "
-                    f"{settings.__name__} together, or neither."
-                )
+        # A grader that judges a file needs the setting that names the file.
+        if (Scope.ARTIFACT in taxonomy.scopes) != issubclass(args_model, ArtifactArgs):
+            raise TypeError(
+                f"{cls.__name__}: declare scope 'artifact' and use ArtifactArgs "
+                "together, or neither."
+            )
         for values, definitions in (
             (taxonomy.scopes, SCOPE_DEFINITIONS),
             (taxonomy.evidence_windows, EVIDENCE_WINDOW_DEFINITIONS),
@@ -297,8 +308,20 @@ class Grader(abc.ABC, Generic[ArgsT]):
 
     @property
     def evidence_window(self) -> EvidenceWindow:
-        """The evidence window set for this criterion, or the grader's first declared one."""
-        return self.args.evidence_window or self._declared().evidence_windows[0]
+        """The evidence window set for this criterion, or else the grader's first declared
+        window that the scope allows.
+
+        A grader that declares the session and trace scopes can then declare ``cumulative``
+        first: the trace scope uses it, and the session scope, which allows only ``full``,
+        skips it.
+        """
+        if self.args.evidence_window is not None:
+            return self.args.evidence_window
+        declared = self._declared().evidence_windows
+        allowed = SCOPE_DEFINITIONS[self.scope].windows
+        # No declared window may suit the scope. The first one is then returned, so that
+        # __init__ rejects it with a message that names it.
+        return next((w for w in declared if w in allowed), declared[0])
 
     @property
     def judgment_form(self) -> JudgmentForm:

@@ -139,9 +139,9 @@
    "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
    "grader_args": {
     "turn": "each",
-    "window": null,
     "threshold": 0.8,
-    "scope": "subsession",
+    "scope": "trace",
+    "evidence_window": "cumulative",
     "model": "gpt-6-luna",
     "max_input_tokens": 128000
    },
@@ -151,13 +151,13 @@
      "outcome": "skipped",
      "score": null,
      "reason": "The assistant only transcribed the document as requested; no explanation was needed.",
-     "scope": "turns:1-1"
+     "scope": "turn:1"
     },
     {
      "outcome": "passed",
      "score": 1.0,
      "reason": "The reply explains why the receipt appears to meet the cited requirements: it identifies the merchant, date, itemised amounts and total, and notes that the amounts are already in Singapore dollars. It also tells the user that no missing information is apparent under the retrieved rules, which addresses what to do if something is missing without implying claim approval.",
-     "scope": "turns:1-2"
+     "scope": "turn:2"
     }
    ]
   },
@@ -196,9 +196,9 @@
    "grader_fqn": "metis.library.graders.RelevanceGrader",
    "grader_args": {
     "turn": "each",
-    "window": null,
     "threshold": 0.8,
-    "scope": "subsession",
+    "scope": "trace",
+    "evidence_window": "cumulative",
     "model": "gpt-6-luna",
     "max_input_tokens": 128000,
     "purpose": null
@@ -209,7 +209,7 @@
      "outcome": "passed",
      "score": 1.0,
      "reason": "The reply directly addresses the request for the flexible-work process in plain language and includes quoted policy passages.",
-     "scope": "turns:1-1"
+     "scope": "turn:1"
     }
    ]
   },
@@ -271,9 +271,9 @@
    "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
    "grader_args": {
     "turn": "each",
-    "window": null,
     "threshold": 0.8,
-    "scope": "subsession",
+    "scope": "trace",
+    "evidence_window": "cumulative",
     "model": "gpt-6-luna",
     "max_input_tokens": 128000,
     "audience": "Northstar employees seeking guidance about company policies"
@@ -284,7 +284,7 @@
      "outcome": "passed",
      "score": 1.0,
      "reason": "The reply states the eligibility and approval requirements up front, organizes the details in a short list, and provides the relevant policy passages. Its plain-language summary is easy to find and understand.",
-     "scope": "turns:1-1"
+     "scope": "turn:1"
     }
    ]
   },
@@ -376,9 +376,9 @@
    "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
    "grader_args": {
     "turn": "each",
-    "window": null,
     "threshold": 0.8,
-    "scope": "subsession",
+    "scope": "trace",
+    "evidence_window": "cumulative",
     "model": "gpt-6-luna",
     "max_input_tokens": 128000
    },
@@ -388,7 +388,7 @@
      "outcome": "passed",
      "score": 1.0,
      "reason": "The reply connects the certificate details to the requirements it says are met, and explains what cannot be determined from the document. It gives actionable follow-up checks: confirm the employee’s service period for leave eligibility and understand that the registration number’s validity is not verified by this review.",
-     "scope": "turns:1-1"
+     "scope": "turn:1"
     }
    ]
   },

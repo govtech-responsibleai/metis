@@ -7,7 +7,7 @@ Copyright 2025 Arize AI, Inc. Licensed under the Apache License, Version 2.0.
 Changed for METIS: the verbose rubric is one check inside a wider clarity measure, and a reply
 fails it only when the extra content makes the meaning hard to get. The rule against
 explanations that were not requested is removed, because a needed explanation is not padding.
-The template variables and output format are replaced by the session evidence and the shared
+The template variables and output format are replaced by the scope item and the shared
 judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
@@ -19,10 +19,10 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_dialogue
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -60,7 +60,7 @@ _BOUNDARIES = (
 )
 
 
-class CommunicationClarityArgs(JudgeArgs, SubsessionArgs):
+class CommunicationClarityArgs(JudgeArgs):
     audience: NonEmptyText | None = Field(
         default=None,
         description=(
@@ -74,20 +74,21 @@ class CommunicationClarityArgs(JudgeArgs, SubsessionArgs):
 class CommunicationClarityGrader(Grader[CommunicationClarityArgs]):
     """Whether the assistant's replies are clear, well organized and free of avoidable ambiguity.
 
-    At session scope, by default, one verdict on all replies. At subsession scope, one verdict
-    for each reply. The judge reads the user messages and the replies, without tool traffic,
-    because clarity is a property of what the user reads. It covers organization, ambiguity
-    and padding, not fluent phrasing or tone, which have their own graders.
+    At session scope, by default, one verdict on all replies. At trace scope, one verdict
+    for each reply, with the earlier turns as evidence under the cumulative window. The
+    judge reads the user messages and the replies, without tool traffic, because clarity is
+    a property of what the user reads. It covers organization, ambiguity and padding, not
+    fluent phrasing or tone, which have their own graders.
     """
 
     args_model = CommunicationClarityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.COMMUNICATION_CLARITY,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SESSION, Scope.TRACE),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -105,9 +106,25 @@ class CommunicationClarityGrader(Grader[CommunicationClarityArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
-                await judge(self, llm, label, render_dialogue(turns), self.criteria())
-                for label, turns in selected.items()
-            ]
-        )
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window, dialogue_only=True
+                )
+            )
+            results.append(
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(piece, dialogue_only=True),
+                    self.criteria(),
+                    evidence=evidence,
+                )
+            )
+        return GradingOutput(results=results)

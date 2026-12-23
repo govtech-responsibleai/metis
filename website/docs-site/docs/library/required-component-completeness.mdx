@@ -22,25 +22,17 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
+class RequiredComponentCompletenessArgs(JudgeArgs, ArtifactArgs):
     required_components: tuple[NonEmptyText, ...] = Field(
         min_length=1,
-        description="Components that must be present in the assessed evidence.",
+        description="Components that must be present in the scope item.",
     )
 
 
 class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessArgs]):
     def criteria(self, component: str) -> str:
         return (
-            "You are an expert evaluator labeling whether the assessed evidence contains "
+            "You are an expert evaluator labeling whether the scope item contains "
             "one explicitly required component."
             f"\n\n<required_component>\n{component}\n</required_component>"
             "\n\nArtifacts\n"
@@ -51,6 +43,10 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
             "- Saying the requested fact is absent, unknown, or not in the "
             "source/context is not an answer.\n"
             '- A refusal or "I don\'t know" is likewise not fulfilment.\n\n'
+            "If the scope item is not an attempt at the answer, such as a greeting or a "
+            "clarifying question, the criterion does not apply. A refusal, or saying that "
+            "the requested fact is absent or unknown, is still an attempt, and scores 0 "
+            "as described below.\n\n"
             "Score 1 when the required component is present. Score 0 when it is "
             "absent, or when the assistant refused, said it does not know, or said the "
             "requested fact is absent or unknown in place of the component."

@@ -20,15 +20,7 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class EvidenceSourceSuitabilityArgs(JudgeArgs, TraceArgs, ArtifactArgs):
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
+class EvidenceSourceSuitabilityArgs(JudgeArgs, ArtifactArgs):
     suitability_requirements: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Requirements for authority, relevance, and currency of sources.",
@@ -47,7 +39,9 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
             "is suitable."
             f"\n\n<source>\n{source}\n</source>"
             + section("suitability_requirements", self.args.suitability_requirements)
-            + "\n\n<assessment_boundaries>\n"
+            + "\n\nIf the response relies on no evidence, such as a greeting or a "
+            "clarifying question, the criterion does not apply."
+            "\n\n<assessment_boundaries>\n"
             "Assess whether each source is appropriate to rely on for the task. "
             "Suitability is independent of whether the source supports a particular "
             "claim. An outdated manual may support a claim about an old product version "

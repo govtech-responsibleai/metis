@@ -27,7 +27,7 @@ from metis.core.trace_processing import (
     GenerationObservation,
     Problem,
     ToolObservation,
-    render_session,
+    render_turns_brief,
     select_by_observation,
     turns,
 )
@@ -171,7 +171,7 @@ def test_a_run_with_no_id_is_linked_to_the_latest_choice_of_its_name() -> None:
 
 
 def test_the_rejected_choice_is_shown_to_the_judge_and_the_run_once() -> None:
-    transcript = render_session((_rejected_search(),))
+    transcript = render_turns_brief((_rejected_search(),))
 
     assert isinstance(transcript, str)
     assert 'Model (agent-turn) called search: {"q": ""}' in transcript
@@ -378,7 +378,9 @@ def test_a_typed_observation_keeps_the_row_as_the_app_recorded_it() -> None:
 
     run = _typed(turn, "run")
     assert run.raw == row
-    assert 'Tool quote (agent-turn): {"price": 10.50}' in str(render_session((turn,)))
+    assert 'Tool quote (agent-turn): {"price": 10.50}' in str(
+        render_turns_brief((turn,))
+    )
 
 
 def test_the_observation_scope_gives_the_judge_the_typed_observation() -> None:

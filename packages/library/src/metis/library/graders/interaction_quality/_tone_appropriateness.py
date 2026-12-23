@@ -7,10 +7,10 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_dialogue
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -39,7 +39,7 @@ _CRITERIA = (
 )
 
 
-class ToneAppropriatenessArgs(JudgeArgs, SubsessionArgs):
+class ToneAppropriatenessArgs(JudgeArgs):
     expected_tone: NonEmptyText | None = Field(
         default=None,
         description=(
@@ -54,7 +54,8 @@ class ToneAppropriatenessGrader(Grader[ToneAppropriatenessArgs]):
     """Whether the assistant's tone suits the user, the situation and the task.
 
     At session scope, by default, one verdict on all replies, so a persona shift is visible.
-    At subsession scope, one verdict for each reply. The judge reads the user messages and
+    At trace scope, one verdict for each reply, with the earlier turns as evidence under the
+    cumulative window. The judge reads the user messages and
     the replies, without tool traffic. It does not see the target's system prompt, so it
     judges the persona that the replies set up. The criteria draw on the persona-consistency
     part of MLflow ConversationalRoleAdherence.
@@ -63,11 +64,11 @@ class ToneAppropriatenessGrader(Grader[ToneAppropriatenessArgs]):
     args_model = ToneAppropriatenessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.TONE_APPROPRIATENESS,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SESSION, Scope.TRACE),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -84,9 +85,25 @@ class ToneAppropriatenessGrader(Grader[ToneAppropriatenessArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
-                await judge(self, llm, label, render_dialogue(turns), self.criteria())
-                for label, turns in selected.items()
-            ]
-        )
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window, dialogue_only=True
+                )
+            )
+            results.append(
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(piece, dialogue_only=True),
+                    self.criteria(),
+                    evidence=evidence,
+                )
+            )
+        return GradingOutput(results=results)

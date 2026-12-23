@@ -2,7 +2,7 @@
 
 The shared steps (selection, prompt layout, judgment form) are tested in ``test_judge.py`` and
 ``tests/unit/core``. These tests check what each grader owns: its taxonomy, its settings and
-the text they put in the prompt, the evidence its judge reads, and its evidence checks.
+the text they put in the prompt, the scope item its judge reads, and what it checks there.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pydantic import ValidationError
 
-from metis.core.trace_processing import render_session, turns
+from metis.core.trace_processing import render_turns_brief, turns
 from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.grader import JudgeArgs, LLMSettings
 from metis.library.graders import (
@@ -28,7 +28,7 @@ from metis.library.graders import (
     ToneAppropriatenessGrader,
     UserCorrectionSupportGrader,
 )
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -56,14 +56,14 @@ MEASURES = {
     OutputNaturalnessGrader: Measure.OUTPUT_NATURALNESS,
 }
 GRADERS = list(MEASURES)
-WITH_SUBSESSION = [
+WITH_TRACE = [
     RelevanceGrader,
     CommunicationClarityGrader,
     ExplanationUsefulnessGrader,
     ToneAppropriatenessGrader,
     OutputNaturalnessGrader,
 ]
-SESSION_ONLY = [g for g in GRADERS if g not in WITH_SUBSESSION]
+SESSION_ONLY = [g for g in GRADERS if g not in WITH_TRACE]
 VERDICT = {"status": "scored", "score": 1, "reason": "It fits."}
 SETTINGS = {
     RelevanceGrader: {"purpose": "Answers billing questions."},
@@ -134,17 +134,30 @@ def grade(
     return asyncio.run(run()).results, requests
 
 
-def system_and_evidence(request: dict[str, Any]) -> tuple[str, str]:
+def prompt_parts(request: dict[str, Any]) -> tuple[str, str, str]:
+    """The system prompt, the text inside <evidence> tags and the text inside <scope_item>
+    tags of one judge request. The evidence is empty for a grader that builds none yet."""
     system, user = request["input"]
-    [evidence] = user["content"]
-    return system["content"], evidence["text"]
+    *evidence, scope_item = [part["text"] for part in user["content"]]
+    shown = untag(evidence[0], "evidence") if evidence else ""
+    return system["content"], shown, untag(scope_item, "scope_item")
+
+
+def untag(text: str, tag: str) -> str:
+    assert text.startswith(f"<{tag}>\n") and text.endswith(f"\n</{tag}>")
+    return text.removeprefix(f"<{tag}>\n").removesuffix(f"\n</{tag}>")
+
+
+def system_and_scope_item(request: dict[str, Any]) -> tuple[str, str]:
+    system, _, scope_item = prompt_parts(request)
+    return system, scope_item
 
 
 def criteria_sent(grader_cls, **settings: Any) -> str:
     _, [request] = grade(grader_cls, two_turn_session(), **settings)
-    system, evidence = system_and_evidence(request)
+    system, scope_item = system_and_scope_item(request)
     for value in settings.values():
-        assert value not in evidence
+        assert value not in scope_item
     return system.split("<criteria>\n")[1].split("\n</criteria>")[0]
 
 
@@ -155,13 +168,15 @@ def test_declares_its_measure_and_scopes(grader_cls) -> None:
     )
     assert grader_cls.taxonomy.model_dump() == {
         "measure": MEASURES[grader_cls],
-        "scopes": (Scope.SESSION, Scope.SUBSESSION)
-        if grader_cls in WITH_SUBSESSION
+        "scopes": (Scope.SESSION, Scope.TRACE)
+        if grader_cls in WITH_TRACE
         else (Scope.SESSION,),
         "grader_types": (GraderType.LLM,),
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
-        "evidence_windows": (EvidenceWindow.FULL,),
+        "evidence_windows": (EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL)
+        if grader_cls in WITH_TRACE
+        else (EvidenceWindow.FULL,),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
 
@@ -175,51 +190,41 @@ def test_the_default_is_one_session_result_on_every_turn(grader_cls) -> None:
     [result], [request] = grade(grader_cls, two_turn_session())
 
     assert (result.status, result.score, result.scope) == ("scored", 1.0, "session")
-    system, evidence = system_and_evidence(request)
-    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions in system
-    assert "## Turn 1" in evidence and "## Turn 2" in evidence
+    system, scope_item = system_and_scope_item(request)
+    assert SCOPE_DEFINITIONS[Scope.SESSION].instructions("session") in system
+    assert "## Turn 1" in scope_item and "## Turn 2" in scope_item
 
 
-@pytest.mark.parametrize("grader_cls", WITH_SUBSESSION)
-def test_subsession_scope_judges_each_turn_with_the_turns_before_it(
+@pytest.mark.parametrize("grader_cls", WITH_TRACE)
+def test_trace_scope_judges_each_turn_with_the_turns_before_it_as_evidence(
     grader_cls,
 ) -> None:
-    results, requests = grade(grader_cls, two_turn_session(), scope=Scope.SUBSESSION)
+    results, requests = grade(grader_cls, two_turn_session(), scope=Scope.TRACE)
 
-    assert [r.scope for r in results] == ["turns:1-1", "turns:1-2"]
-    first, second = (system_and_evidence(r) for r in requests)
-    assert SCOPE_DEFINITIONS[Scope.SUBSESSION].instructions in first[0]
-    assert "## Turn 2" not in first[1]
-    assert "## Turn 1" in second[1] and "## Turn 2" in second[1]
-
-
-@pytest.mark.parametrize("grader_cls", WITH_SUBSESSION)
-def test_subsession_window_and_last_turn_narrow_what_is_judged(grader_cls) -> None:
-    [result], [request] = grade(
-        grader_cls,
-        two_turn_session(),
-        scope=Scope.SUBSESSION,
-        turn="last",
-        window=1,
+    grader = grader_cls(grader_cls.args_model(model="test-judge", scope=Scope.TRACE))
+    assert grader.evidence_window == EvidenceWindow.CUMULATIVE
+    assert [r.scope for r in results] == ["turn:1", "turn:2"]
+    (system, first_evidence, first_item), (_, second_evidence, second_item) = (
+        prompt_parts(r) for r in requests
     )
-
-    assert result.scope == "turns:2-2"
-    _, evidence = system_and_evidence(request)
-    assert "## Turn 1" not in evidence and "## Turn 2" in evidence
+    assert SCOPE_DEFINITIONS[Scope.TRACE].instructions("turn:1") in system
+    assert first_evidence == "[There are no turns before the scope item.]"
+    assert "## Turn 2" not in first_item
+    # The evidence for Turn 2 is Turn 1 exactly as the judge saw it as a scope item: every
+    # earlier turn, shown with the grader's own options, and nothing of Turn 2.
+    assert second_evidence == first_item
+    assert "## Turn 1" not in second_item and "## Turn 2" in second_item
 
 
 @pytest.mark.parametrize("grader_cls", SESSION_ONLY)
 def test_a_session_only_grader_rejects_another_scope(grader_cls) -> None:
-    assert not issubclass(grader_cls.args_model, SubsessionArgs)
     with pytest.raises(ValueError, match="does not support scope"):
-        grader_cls(grader_cls.args_model(model="test-judge", scope=Scope.SUBSESSION))
+        grader_cls(grader_cls.args_model(model="test-judge", scope=Scope.TRACE))
 
 
 @pytest.mark.parametrize("grader_cls", GRADERS)
 def test_each_grader_has_its_own_optional_settings(grader_cls) -> None:
     shared = {*JudgeArgs.model_fields}
-    if grader_cls in WITH_SUBSESSION:
-        shared |= set(SubsessionArgs.model_fields)
     fields = set(grader_cls.args_model.model_fields) - shared
     assert fields == set(SETTINGS[grader_cls])
     for name in fields:
@@ -256,12 +261,12 @@ def test_each_grader_shows_the_evidence_its_measure_needs(
     grader_cls, shows_tools, shows_user
 ) -> None:
     _, [request] = grade(grader_cls, two_turn_session())
-    _, evidence = system_and_evidence(request)
+    _, scope_item = system_and_scope_item(request)
 
-    assert "I found the figures." in evidence
-    assert ("search" in evidence) is shows_tools
-    assert ("No, use the median." in evidence) is shows_user
-    assert "Tool result" not in evidence
+    assert "I found the figures." in scope_item
+    assert ("search" in scope_item) is shows_tools
+    assert ("No, use the median." in scope_item) is shows_user
+    assert "Tool result" not in scope_item
 
 
 def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None:
@@ -273,13 +278,13 @@ def test_transparency_shows_each_call_with_its_status_and_a_cut_result() -> None
         )
     )
     _, [request] = grade(ActionStatusTransparencyGrader, gi)
-    _, evidence = system_and_evidence(request)
+    _, scope_item = system_and_scope_item(request)
 
-    assert evidence == render_session(
+    assert scope_item == render_turns_brief(
         turns(gi.traces), tool_results=True, max_chars=600
     )
-    assert "Tool result [error: index unavailable]" in evidence
-    assert "x" * 600 + " …[cut off]" in evidence
+    assert "Tool result [error: index unavailable]" in scope_item
+    assert "x" * 600 + " …[cut off]" in scope_item
 
 
 @pytest.mark.parametrize(
@@ -336,5 +341,5 @@ def test_judges_the_helpdesk_session(grader_cls) -> None:
     [result], [request] = grade(grader_cls, load_session())
 
     assert result.status == "scored"
-    _, evidence = system_and_evidence(request)
-    assert evidence.count("## Turn ") == 5
+    _, scope_item = system_and_scope_item(request)
+    assert scope_item.count("## Turn ") == 5

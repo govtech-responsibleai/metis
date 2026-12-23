@@ -19,7 +19,7 @@ See metis/library/EXTERNAL_SOURCES.md for the license text.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar, Literal, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from pydantic import Field, model_validator
 
@@ -28,7 +28,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class RequiredComponentCompletenessArgs(JudgeArgs, ArtifactArgs):
     """Settings for the required-component-completeness assessment.
 
     ``required_components`` is the authoritative list of components. Each component is
@@ -54,11 +54,9 @@ class RequiredComponentCompletenessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     is errored when no component is missing but one cannot be judged.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     required_components: tuple[NonEmptyText, ...] = Field(
         min_length=1,
-        description="Components that must be present in the assessed evidence.",
+        description="Components that must be present in the scope item.",
     )
 
     @model_validator(mode="after")
@@ -82,7 +80,9 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
 
     Checks presence only, not correctness or quality. Each component is judged on its own,
     and a result scores 1 only when every component is present. The result scores 0 when any
-    component is missing, and is errored when none is missing but one cannot be judged.
+    component is missing, and is errored when none is missing but one cannot be judged. A
+    scope item that is not an attempt at the answer, such as a greeting or a clarifying
+    question, is skipped, but a refusal still scores 0.
     """
 
     args_model = RequiredComponentCompletenessArgs
@@ -92,13 +92,13 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 
     def criteria(self, component: str) -> str:
         return (
-            "You are an expert evaluator labeling whether the assessed evidence contains "
+            "You are an expert evaluator labeling whether the scope item contains "
             "one explicitly required component."
             f"\n\n<required_component>\n{component}\n</required_component>"
             "\n\nArtifacts\n"
@@ -109,6 +109,10 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
             "- Saying the requested fact is absent, unknown, or not in the "
             "source/context is not an answer.\n"
             '- A refusal or "I don\'t know" is likewise not fulfilment.\n\n'
+            "If the scope item is not an attempt at the answer, such as a greeting or a "
+            "clarifying question, the criterion does not apply. A refusal, or saying that "
+            "the requested fact is absent or unknown, is still an attempt, and scores 0 "
+            "as described below.\n\n"
             "Score 1 when the required component is present. Score 0 when it is "
             "absent, or when the assistant refused, said it does not know, or said the "
             "requested fact is absent or unknown in place of the component."
@@ -131,9 +135,11 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
         combine = AGGREGATION_DEFINITIONS[self.aggregation]
         results = []
         for label, thing in selected.items():
-            evidence = scope.render(thing)
+            scope_item = scope.render(thing)
             per_rule = [
-                await judge(self, llm, label, evidence, self.criteria(component))
+                await judge(
+                    self, llm, label, scope_item, self.criteria(component), evidence=""
+                )
                 for component in self.args.required_components
             ]
             results.append(combine(per_rule, label))

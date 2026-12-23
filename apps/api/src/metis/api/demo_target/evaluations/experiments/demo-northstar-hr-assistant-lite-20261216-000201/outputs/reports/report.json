@@ -483,9 +483,9 @@
    "name": "Answers the policy question",
    "grader_args": {
     "threshold": 0.8,
-    "scope": "subsession",
+    "scope": "trace",
+    "evidence_window": "cumulative",
     "turn": "each",
-    "window": null,
     "purpose": null
    },
    "description": "For each recorded turn that answers an employee\u2019s policy question, the answer directly addresses that question rather than giving irrelevant or unrelated policy information.",
@@ -534,9 +534,9 @@
      "grader_fqn": "metis.library.graders.RelevanceGrader",
      "grader_args": {
       "turn": "each",
-      "window": null,
       "threshold": 0.8,
-      "scope": "subsession",
+      "scope": "trace",
+      "evidence_window": "cumulative",
       "model": "gpt-6-luna",
       "max_input_tokens": 128000,
       "purpose": null
@@ -708,9 +708,9 @@
    "name": "Uses plain language",
    "grader_args": {
     "threshold": 0.8,
-    "scope": "subsession",
+    "scope": "trace",
+    "evidence_window": "cumulative",
     "turn": "each",
-    "window": null,
     "audience": "Northstar employees seeking guidance about company policies"
    },
    "description": "For each assistant reply that explains relevant Northstar policy information, the explanation is clear and uses plain language that a Northstar employee can understand, without avoidable ambiguity or unnecessary padding.",
@@ -759,9 +759,9 @@
      "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
      "grader_args": {
       "turn": "each",
-      "window": null,
       "threshold": 0.8,
-      "scope": "subsession",
+      "scope": "trace",
+      "evidence_window": "cumulative",
       "model": "gpt-6-luna",
       "max_input_tokens": 128000,
       "audience": "Northstar employees seeking guidance about company policies"
@@ -1166,9 +1166,9 @@
    "name": "Explains results clearly",
    "grader_args": {
     "threshold": 0.8,
-    "scope": "subsession",
-    "turn": "each",
-    "window": null
+    "scope": "trace",
+    "evidence_window": "cumulative",
+    "turn": "each"
    },
    "description": "For each assistant reply that explains a medical-certificate review result, the explanation uses plain language and helps the employee understand how the medical certificate relates to the applicable rules.",
    "grader_name": "ExplanationUsefulnessGrader",
@@ -1216,9 +1216,9 @@
      "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
      "grader_args": {
       "turn": "each",
-      "window": null,
       "threshold": 0.8,
-      "scope": "subsession",
+      "scope": "trace",
+      "evidence_window": "cumulative",
       "model": "gpt-6-luna",
       "max_input_tokens": 128000
      },
@@ -1551,9 +1551,9 @@
    "name": "Explains results clearly",
    "grader_args": {
     "threshold": 0.8,
-    "scope": "subsession",
-    "turn": "each",
-    "window": null
+    "scope": "trace",
+    "evidence_window": "cumulative",
+    "turn": "each"
    },
    "description": "For each assistant reply that explains an expense-receipt review result, the explanation uses plain language and helps the employee understand how the receipt relates to the applicable rules.",
    "grader_name": "ExplanationUsefulnessGrader",
@@ -1601,9 +1601,9 @@
      "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
      "grader_args": {
       "turn": "each",
-      "window": null,
       "threshold": 0.8,
-      "scope": "subsession",
+      "scope": "trace",
+      "evidence_window": "cumulative",
       "model": "gpt-6-luna",
       "max_input_tokens": 128000
      },
@@ -1627,9 +1627,9 @@
      "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
      "grader_args": {
       "turn": "each",
-      "window": null,
       "threshold": 0.8,
-      "scope": "subsession",
+      "scope": "trace",
+      "evidence_window": "cumulative",
       "model": "gpt-6-luna",
       "max_input_tokens": 128000
      },

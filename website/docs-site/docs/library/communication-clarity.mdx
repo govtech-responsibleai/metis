@@ -16,17 +16,7 @@ Adapted from [Phoenix conciseness](https://github.com/Arize-ai/phoenix/blob/d5f5
 <GraderCode>
 
 ```python
-class SubsessionArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """The recorded turn each subsession ends at: ``each`` recorded turn, or only the ``last``
-    one."""
-    window: int | None = Field(default=None, ge=1, strict=True)
-    """How many recorded turns one subsession holds: its end turn and the recorded turns just
-    before it. ``None`` holds every recorded turn before it, so the judge has the whole
-    conversation so far. The recorded turns before the subsession are not shown to the judge."""
-
-
-class CommunicationClarityArgs(JudgeArgs, SubsessionArgs):
+class CommunicationClarityArgs(JudgeArgs):
     audience: NonEmptyText | None = Field(
         default=None,
         description=(

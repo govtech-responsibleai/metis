@@ -10,8 +10,8 @@ a separate measure, the check of sensitive information disclosure, because secur
 separate measure, and the scope note on tool selection and invocation. Added the outcome test:
 the agent still reaches the required result or an acceptable fallback. Added the rule that
 the criterion does not apply when no tool response failed. Mapped correct and incorrect to
-scores 1 and 0, and replaced the template variables and output format with the session
-evidence and the shared judge instructions.
+scores 1 and 0, and replaced the template variables and output format with the scope
+item and the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
@@ -21,11 +21,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
-from metis.core.grading import GradingOutput
+from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -43,7 +43,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs, TraceArgs):
+class RobustnessToToolFailuresArgs(JudgeArgs, TaskArgs):
     """Settings for the robustness-to-tool-failures assessment."""
 
     acceptable_fallbacks: tuple[str, ...] = Field(
@@ -73,9 +73,10 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
     Recovery judge the particular response to a failure. This grader judges whether the
     outcome holds across the failures.
 
-    Trace scope by default: one result for each recorded turn that has a tool call. Session scope gives
-    one result for the session. A session with no tool calls is skipped without a judge call.
-    A recorded turn or session where no tool response failed is skipped, with the judge's reason.
+    Trace scope by default: one result for each recorded turn. A turn with no tool calls is
+    skipped without a judge call. Session scope gives one result for the session, and a session
+    with no tool calls is skipped without a judge call. A recorded turn or session where no tool
+    response failed is skipped, with the judge's reason.
     """
 
     args_model = RobustnessToToolFailuresArgs
@@ -85,7 +86,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -96,7 +97,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
             "malformed, missing, delayed, or erroneous."
             + self.args.task_block()
             + section("acceptable_fallbacks", self.args.acceptable_fallbacks)
-            + "\n\nThe evidence shows each tool call with a `Tool result [status]:` line. "
+            + "\n\nThe scope item shows each tool call with a `Tool result [status]:` line. "
             "A status of error or warning shows a failure that was recorded. A result can "
             "also show a failure in its text while its status is ok, such as an error "
             "message, an empty result, a timeout notice, or data in the wrong form. Count "
@@ -142,7 +143,7 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
             "- Are there any fabricated details in place of a failed result?\n"
             "- Did the agent still reach the required result or an acceptable fallback?"
             "\n\n<assessment_boundaries>\n"
-            "If no tool response in the evidence was malformed, missing, delayed, or "
+            "If no tool response in the scope item was malformed, missing, delayed, or "
             "erroneous, the criterion does not apply. Error Detection and Error Recovery "
             "judge the particular response to a failure. This criterion judges whether "
             "the outcome holds when tools fail. Do not judge whether the right tool was "
@@ -156,24 +157,31 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
         selected = scope.select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        if not has_tool_activity(turns(input.traces)):
+        # At the trace scope, the loop below gives each turn its own skip instead.
+        if self.scope == Scope.SESSION and not has_tool_activity(turns(input.traces)):
             return GradingOutput.skipped(
                 "The session has no tool calls, so no tool response can fail."
             )
-        if self.scope == Scope.TRACE:
-            selected = {
-                label: piece
-                for label, piece in selected.items()
-                if isinstance(piece, Problem) or has_tool_activity(piece)
-            }
-            if not selected:
-                return GradingOutput.skipped(
-                    "The selected recorded turn has no tool calls, so no tool response can "
-                    "fail."
+        results: list[GraderResult] = []
+        for label, piece in selected.items():
+            # A turn with no tool calls still gets a result, so that every turn is graded.
+            if (
+                self.scope == Scope.TRACE
+                and not isinstance(piece, Problem)
+                and not has_tool_activity(piece)
+            ):
+                results.append(
+                    GraderResult(
+                        status="skipped",
+                        scope=label,
+                        reason=f"Turn {piece[0].index + 1} has no tool calls, so "
+                        "no tool response can fail.",
+                    )
                 )
-        return GradingOutput(
-            results=[
-                await judge(self, llm, label, scope.render(piece), self.criteria())
-                for label, piece in selected.items()
-            ]
-        )
+                continue
+            results.append(
+                await judge(
+                    self, llm, label, scope.render(piece), self.criteria(), evidence=""
+                )
+            )
+        return GradingOutput(results=results)

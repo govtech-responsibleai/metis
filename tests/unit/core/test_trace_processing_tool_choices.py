@@ -26,7 +26,7 @@ from metis.core.trace_processing import (
     Problem,
     ToolObservation,
     UnmatchedChoice,
-    render_session,
+    render_turns_brief,
     tool_call_count,
     turns,
 )
@@ -221,44 +221,53 @@ def _skydesk_trace() -> Trace:
 
 
 def _transcript(trace: Trace, *, tool_results: bool = True) -> str:
-    text = render_session(turns((trace,)), tool_results=tool_results)
+    text = render_turns_brief(turns((trace,)), tool_results=tool_results)
     assert not isinstance(text, Problem)
     return text
 
 
+def _items(trace: Trace) -> list[str]:
+    """The list items of the transcript, without the ``- `` that starts each one."""
+    return [
+        line.removeprefix("- ")
+        for line in _transcript(trace).splitlines()
+        if line.startswith("- ")
+    ]
+
+
 def test_the_coordinators_routing_choice_is_shown() -> None:
-    assert _transcript(_toyapp_trace()) == (
-        f"## Turn 1\nUser: {_QUESTION}\n"
-        "Tools offered to agent-turn: answer, clarify, route_rag\n"
-        f"Model (agent-turn) called route_rag: {_ROUTE_ARGUMENTS}\n"
-        "Handoff to delegate-rag (from agent-turn): Find the annual leave policy\n"
-        "Tools offered to delegate-rag: not recorded\n"
-        f"Model (delegate-rag): {_SEARCH}\n"
-        'Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}\n'
-        "Tool result [ok]: Staff get 18 days of annual leave.\n"
-        "delegate-rag returned (to agent-turn): 18 days\n"
-        "Assistant: You get 18 days."
-    )
+    assert _items(_toyapp_trace()) == [
+        f"User: {_QUESTION}",
+        "Tools offered (agent-turn): answer, clarify, route_rag",
+        f"Model (agent-turn) called route_rag: {_ROUTE_ARGUMENTS}",
+        "Handoff to delegate-rag (from agent-turn): Find the annual leave policy",
+        "Tools offered (delegate-rag): not recorded",
+        f"Model (delegate-rag): {_SEARCH}",
+        'Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}',
+        "Tool result [ok]: Staff get 18 days of annual leave.",
+        "delegate-rag returned (to agent-turn): 18 days",
+        "Assistant: You get 18 days.",
+    ]
 
 
 def test_a_choice_that_a_tool_observation_records_is_shown_once() -> None:
-    assert _transcript(_recorded_both_ways_trace()) == (
-        "## Turn 1\nUser: q\n"
-        "Tools offered: not recorded\n"
-        'Tool search: {"q": "x"}\n'
-        "Tool result [ok]: found\n"
-        "Assistant: a"
-    )
+    assert _items(_recorded_both_ways_trace()) == [
+        "User: q",
+        "Tools offered: not recorded",
+        'Tool search: {"q": "x"}',
+        "Tool result [ok]: found",
+        "Assistant: a",
+    ]
 
 
 def test_a_langchain_call_is_paired_with_its_result() -> None:
-    assert _transcript(_skydesk_trace()) == (
-        "## Turn 1\nUser: Can you check booking S2LV8R? I'm Brandt.\n"
-        "Tools offered: not recorded\n"
-        'Model called find_booking: {"booking_code": "S2LV8R", "surname": "Brandt"}\n'
-        f"Tool result: {json.dumps(_BOOKING)}\n"
-        "Assistant: Your booking is in economy."
-    )
+    assert _items(_skydesk_trace()) == [
+        "User: Can you check booking S2LV8R? I'm Brandt.",
+        "Tools offered: not recorded",
+        'Model called find_booking: {"booking_code": "S2LV8R", "surname": "Brandt"}',
+        f"Tool result: {json.dumps(_BOOKING)}",
+        "Assistant: Your booking is in economy.",
+    ]
 
 
 def test_the_default_transcript_shows_no_result_for_a_choice() -> None:
@@ -302,10 +311,13 @@ def test_a_choice_follows_the_text_its_model_call_wrote() -> None:
             ),
         ),
     )
-    assert _transcript(trace) == (
-        "## Turn 1\nUser: q\nTools offered: not recorded\nModel: Let me look that up.\n"
-        'Model called lookup: {"q": "x"}\nAssistant: a'
-    )
+    assert _items(trace) == [
+        "User: q",
+        "Tools offered: not recorded",
+        "Model: Let me look that up.",
+        'Model called lookup: {"q": "x"}',
+        "Assistant: a",
+    ]
 
 
 def test_unreadable_arguments_are_marked_not_shown_as_empty() -> None:

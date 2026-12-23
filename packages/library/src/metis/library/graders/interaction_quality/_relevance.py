@@ -17,10 +17,10 @@ from typing import TYPE_CHECKING, ClassVar
 from pydantic import Field
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_session
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -56,7 +56,7 @@ _BOUNDARIES = (
 )
 
 
-class RelevanceArgs(JudgeArgs, SubsessionArgs):
+class RelevanceArgs(JudgeArgs):
     purpose: NonEmptyText | None = Field(
         default=None,
         description=(
@@ -70,20 +70,20 @@ class RelevanceArgs(JudgeArgs, SubsessionArgs):
 class RelevanceGrader(Grader[RelevanceArgs]):
     """Whether the assistant's replies address what the user needs.
 
-    At session scope, by default, one holistic verdict: a few off-target recorded turns can still
-    pass when the conversation as a whole stays on the user's needs. At subsession scope, one
-    verdict for each recorded turn, judged with the recorded turns before it. Relevance only, not truth,
-    completeness or task success.
+    At session scope, by default, one holistic verdict: a few off-target recorded turns can
+    still pass when the conversation as a whole stays on the user's needs. At trace scope, one
+    verdict for each recorded turn, with the earlier recorded turns as evidence under the
+    cumulative window. Relevance only, not truth, completeness or task success.
     """
 
     args_model = RelevanceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.RELEVANCE,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SESSION, Scope.TRACE),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -100,9 +100,25 @@ class RelevanceGrader(Grader[RelevanceArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
-                await judge(self, llm, label, render_session(turns), self.criteria())
-                for label, turns in selected.items()
-            ]
-        )
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window, tool_results=False
+                )
+            )
+            results.append(
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(piece),
+                    self.criteria(),
+                    evidence=evidence,
+                )
+            )
+        return GradingOutput(results=results)

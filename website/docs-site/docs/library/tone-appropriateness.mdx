@@ -14,17 +14,7 @@ Whether the assistant's tone suits the user, the situation and the task.
 <GraderCode>
 
 ```python
-class SubsessionArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """The recorded turn each subsession ends at: ``each`` recorded turn, or only the ``last``
-    one."""
-    window: int | None = Field(default=None, ge=1, strict=True)
-    """How many recorded turns one subsession holds: its end turn and the recorded turns just
-    before it. ``None`` holds every recorded turn before it, so the judge has the whole
-    conversation so far. The recorded turns before the subsession are not shown to the judge."""
-
-
-class ToneAppropriatenessArgs(JudgeArgs, SubsessionArgs):
+class ToneAppropriatenessArgs(JudgeArgs):
     expected_tone: NonEmptyText | None = Field(
         default=None,
         description=(

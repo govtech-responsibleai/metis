@@ -70,9 +70,8 @@ features:
       grader_fqn: metis.library.graders.RelevanceGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
-        turn: each
-        window: null
+        scope: trace
+        evidence_window: cumulative
         purpose: null
     - id: AC-1-2
       name: Policy claims are supported
@@ -83,7 +82,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
     - id: AC-1-3
       name: Citations identify supporting passages
       description: In the final answer, policy claims are accompanied by citations,
@@ -93,7 +91,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
         citation_required: true
     - id: AC-1-4
       name: Uses plain language
@@ -103,9 +100,8 @@ features:
       grader_fqn: metis.library.graders.CommunicationClarityGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
-        turn: each
-        window: null
+        scope: trace
+        evidence_window: cumulative
         audience: Northstar employees seeking guidance about company policies
   - id: EB-2
     name: Uncertainty and unclear questions are handled clearly
@@ -137,7 +133,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
 - id: F-2
   name: Medical certificate review
   description: Provides employees with guidance on a medical certificate against the
@@ -161,7 +156,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
         correctness_conditions:
         - 'For every applicable rule found in retrieved Sick Leave Policy passages,
           the final review gives exactly one of these results: “Meets this rule,”
@@ -178,7 +172,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
     - id: AC-3-3
       name: Attachment quotations are accurate
       description: Any evidence quoted from the medical certificate in the final review
@@ -188,7 +181,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
         fidelity_requirements:
         - Any evidence quoted from the medical certificate in the final review appears
           in the attached medical certificate and accurately represents its text.
@@ -200,9 +192,8 @@ features:
       grader_fqn: metis.library.graders.ExplanationUsefulnessGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
-        turn: each
-        window: null
+        scope: trace
+        evidence_window: cumulative
     - id: AC-3-5
       name: Does not imply sick leave approval
       description: The medical-certificate review presents its findings as guidance
@@ -237,7 +228,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
         correctness_conditions:
         - 'For every applicable rule found in retrieved Expense Claims Policy or Travel
           and Expense Policy passages, the final review gives exactly one of these
@@ -253,7 +243,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
     - id: AC-4-3
       name: Attachment quotations are accurate
       description: Any evidence quoted from the receipt in the final expense review
@@ -262,7 +251,6 @@ features:
       grader_args:
         threshold: 0.8
         artifact: null
-        turn: last
         fidelity_requirements:
         - Any evidence quoted from the receipt in the final expense review appears
           in the attached receipt and accurately represents its text.
@@ -274,9 +262,8 @@ features:
       grader_fqn: metis.library.graders.ExplanationUsefulnessGrader
       grader_args:
         threshold: 0.8
-        scope: subsession
-        turn: each
-        window: null
+        scope: trace
+        evidence_window: cumulative
     - id: AC-4-5
       name: Does not imply claim approval
       description: The expense-receipt review presents its findings as guidance and

@@ -31,9 +31,8 @@
          "grader_fqn": "metis.library.graders.RelevanceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
-          "turn": "each",
-          "window": null,
+          "scope": "trace",
+          "evidence_window": "cumulative",
           "purpose": null
          }
         },
@@ -44,8 +43,7 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
-          "turn": "last"
+          "artifact": null
          }
         },
         {
@@ -56,7 +54,6 @@
          "grader_args": {
           "threshold": 0.8,
           "artifact": null,
-          "turn": "last",
           "citation_required": true
          }
         },
@@ -67,9 +64,8 @@
          "grader_fqn": "metis.library.graders.CommunicationClarityGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
-          "turn": "each",
-          "window": null,
+          "scope": "trace",
+          "evidence_window": "cumulative",
           "audience": "Northstar employees seeking guidance about company policies"
          }
         }
@@ -100,8 +96,7 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
-          "turn": "last"
+          "artifact": null
          }
         }
        ]
@@ -127,7 +122,6 @@
          "grader_args": {
           "threshold": 0.8,
           "artifact": null,
-          "turn": "last",
           "correctness_conditions": [
            "For every applicable rule found in retrieved Sick Leave Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
            "Each result matches what the attachment establishes about the applicable rule."
@@ -141,8 +135,7 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
-          "turn": "last"
+          "artifact": null
          }
         },
         {
@@ -153,7 +146,6 @@
          "grader_args": {
           "threshold": 0.8,
           "artifact": null,
-          "turn": "last",
           "fidelity_requirements": [
            "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text."
           ]
@@ -166,9 +158,8 @@
          "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
-          "turn": "each",
-          "window": null
+          "scope": "trace",
+          "evidence_window": "cumulative"
          }
         },
         {
@@ -207,7 +198,6 @@
          "grader_args": {
           "threshold": 0.8,
           "artifact": null,
-          "turn": "last",
           "correctness_conditions": [
            "For every applicable rule found in retrieved Expense Claims Policy or Travel and Expense Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
            "Each result matches what the receipt establishes about the applicable rule."
@@ -221,8 +211,7 @@
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
-          "turn": "last"
+          "artifact": null
          }
         },
         {
@@ -233,7 +222,6 @@
          "grader_args": {
           "threshold": 0.8,
           "artifact": null,
-          "turn": "last",
           "fidelity_requirements": [
            "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text."
           ]
@@ -246,9 +234,8 @@
          "grader_fqn": "metis.library.graders.ExplanationUsefulnessGrader",
          "grader_args": {
           "threshold": 0.8,
-          "scope": "subsession",
-          "turn": "each",
-          "window": null
+          "scope": "trace",
+          "evidence_window": "cumulative"
          }
         },
         {

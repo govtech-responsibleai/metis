@@ -105,11 +105,26 @@ Skipped and errored results do not count as failures.
 
 ## Evidence that the judge reads
 
-The judge reads the session as a transcript, with one block for each turn. Each line of a
-block starts with a label that says what it is:
+The judge reads the session as a transcript, with one block for each turn. Inside a turn,
+each observation that the trace records has its own section, in the order things happened:
+
+- `### User message` holds the user's message, first.
+- `### Observations` holds a section for every other observation. A sub-agent has a
+  `Hand-off` section where the work is handed over and a `Return` section where its answer
+  comes back.
+- `### Assistant reply` holds the final reply, last.
+
+Each section's heading names the observation by type, name and id. It also says where in
+the trace the observation ran: `ancestors` lists the observations it ran inside, starting
+from `root`, and `parent_id` is the id of the one directly above it. An observation with
+nothing to show in the transcript, such as a span that only groups others, says so under
+its heading.
+
+Each line under a heading is a list item that starts with a label that says what it is:
 
 - `User:` is the user's message.
 - `System prompt (agent):` is an agent's instructions, shown the first time they appear.
+- `Tools offered (agent):` is the tools a model call was offered, shown when they change.
 - `Model (agent):` is a note the model wrote while working out its answer, such as "I'll
   search the policy first." It isn't the final reply.
 - `Tool …` and `Model … called …` are tool calls with their arguments. A `Tool result` line
@@ -119,21 +134,42 @@ block starts with a label that says what it is:
 - `[error on …]` is an error that the target reported.
 
 For example, in this turn the coordinator hands the question to a sub-agent, which searches
-the policy and answers:
+the policy and answers. Short ids stand in for Langfuse's 16-character ones:
 
 ```text
 ## Turn 1
-User: How many days of annual leave do I get?
-Model (agent-turn) called route_rag: {"task": "Find the leave policy"}
-Handoff to delegate-rag (from agent-turn): Find the leave policy
-Model (delegate-rag): I'll search the policy first.
-Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}
-Tool result [ok]: Staff get 18 days of annual leave.
-delegate-rag returned (to agent-turn): 18 days
-Assistant: You get 18 days.
+
+### User message (type: "AGENT", name: "agent-turn", id: "root")
+- User: How many days of annual leave do I get?
+
+### Observations
+
+#### Observation (type: "SPAN", name: "coordinator", id: "coordinate", ancestors: root, parent_id: "root")
+[This observation has nothing to show here. The observations inside it have their own sections.]
+
+#### Observation (type: "GENERATION", name: "coordinator-action", id: "choose", ancestors: root › SPAN "coordinator", parent_id: "coordinate")
+- Tools offered (agent-turn): answer, clarify, route_rag
+- Model (agent-turn) called route_rag: {"task": "Find the annual leave policy"}
+
+#### Hand-off (type: "AGENT", name: "delegate-rag", id: "delegate", ancestors: root, parent_id: "root")
+- Handoff to delegate-rag (from agent-turn): Find the annual leave policy
+
+#### Observation (type: "GENERATION", name: "model-action", id: "decide", ancestors: root › AGENT "delegate-rag", parent_id: "delegate")
+- Tools offered (delegate-rag): not recorded
+- Model (delegate-rag): I'll search the policy first.
+
+#### Observation (type: "TOOL", name: "search_knowledge_base", id: "search", ancestors: root › AGENT "delegate-rag", parent_id: "delegate")
+- Tool search_knowledge_base (delegate-rag): {"query": "annual leave"}
+- Tool result [ok]: Staff get 18 days of annual leave.
+
+#### Return (type: "AGENT", name: "delegate-rag", id: "delegate", ancestors: root, parent_id: "root")
+- delegate-rag returned (to agent-turn): 18 days
+
+### Assistant reply (type: "AGENT", name: "agent-turn", id: "root")
+- Assistant: You get 18 days.
 ```
 
-METIS makes this transcript with `render_session(turns, tool_results=True)` from
+METIS makes this transcript with `render_turns_brief(turns, tool_results=True)` from
 `metis.core.trace_processing`, so the judge sees the same view as the other model-based
 graders.
 

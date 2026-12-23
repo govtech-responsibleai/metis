@@ -48,9 +48,10 @@ def _run(
     return asyncio.run(run()), requests
 
 
-def _evidence(request: dict[str, Any]) -> str:
-    [content] = request["input"][1]["content"]
-    return content["text"]
+def _texts(request: dict[str, Any]) -> list[str]:
+    """The text parts of a judge request: the <evidence> part, when there is one, and then
+    the <scope_item> part."""
+    return [part["text"] for part in request["input"][1]["content"]]
 
 
 HELPFULNESS = DemoAnswerHelpfulnessGrader(
@@ -84,23 +85,17 @@ class TestAnswerHelpfulness:
     def test_each_turn_is_judged_with_the_turns_before_it(self) -> None:
         out, requests = _run(HELPFULNESS, load_session())
         assert [(r.status, r.score, r.scope) for r in out.results] == [
-            ("scored", 1.0, f"turns:1-{n}") for n in range(1, 6)
+            ("scored", 1.0, f"turn:{n}") for n in range(1, 6)
         ]
-        third = _evidence(requests[2])
-        assert "## Turn 1" in third and "## Turn 3" in third
-        assert "## Turn 4" not in third
+        evidence, scope_item = _texts(requests[2])
+        assert evidence.startswith("<evidence>")
+        assert "## Turn 1" in evidence and "## Turn 2" in evidence
+        assert "## Turn 3" not in evidence
+        assert "## Turn 3" in scope_item and "## Turn 4" not in scope_item
 
     def test_the_judge_model_is_the_one_configured(self) -> None:
         _, requests = _run(HELPFULNESS, load_session())
         assert requests[0]["model"] == "judge-model"
-
-    def test_a_window_limits_the_turns_the_judge_sees(self) -> None:
-        grader = DemoAnswerHelpfulnessGrader(
-            DemoAnswerHelpfulnessArgs(model="judge-model", window=2)
-        )
-        out, requests = _run(grader, load_session())
-        assert out.results[-1].scope == "turns:4-5"
-        assert "## Turn 3" not in _evidence(requests[-1])
 
 
 class TestTaskCompletion:
@@ -108,7 +103,8 @@ class TestTaskCompletion:
         out, [request] = _run(COMPLETION, load_session())
         (result,) = out.results
         assert (result.status, result.score, result.scope) == ("scored", 1.0, "session")
-        assert "## Turn 5" in _evidence(request)
+        [scope_item] = _texts(request)
+        assert "## Turn 5" in scope_item
         assert "Collect everything the user asked for" in request["input"][0]["content"]
 
 
@@ -178,4 +174,5 @@ def test_a_turn_the_target_crashed_on_is_judged() -> None:
     out, [request] = _run(HELPFULNESS, _one_turn(None), UNMET)
     (result,) = out.results
     assert (result.status, result.score) == ("scored", 0.0)
-    assert "[target error: the target returned no reply]" in _evidence(request)
+    _, scope_item = _texts(request)
+    assert "[target error: the target returned no reply]" in scope_item

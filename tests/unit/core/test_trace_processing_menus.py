@@ -1,8 +1,8 @@
 """Each model call's menu in the transcript, next to the choices it made from it (#398).
 
 A model call is a ``GENERATION`` observation, and its menu is the ``tools`` list in its
-input, read into ``GenerationObservation.offered_tools``. ``render_session`` shows a call's
-menu as a ``Tools offered to <agent>:`` line when it differs from the last menu shown for
+input, read into ``GenerationObservation.offered_tools``. ``render_turns_brief`` shows a call's
+menu as a ``Tools offered (<agent>):`` line when it differs from the last menu shown for
 that agent, the way a system prompt is shown only the first time.
 
 The main session is the agentic-eval-toyapp's three turns from #398, in
@@ -16,7 +16,7 @@ from typing import Any
 from metis.core.trace_processing import (
     GenerationObservation,
     OfferedTool,
-    render_session,
+    render_turns_brief,
     turns,
 )
 from metis.core.traces import Observation, Trace
@@ -33,19 +33,24 @@ from tests.fixtures.traces.toyapp_menus import (
 def _block(transcript: str, turn: int) -> str:
     """The lines of one ``## Turn N`` block of a rendered transcript."""
     return next(
-        b for b in transcript.split("\n\n") if b.startswith(f"## Turn {turn}\n")
+        f"## Turn {block}"
+        for block in transcript.split("## Turn ")
+        if block.startswith(f"{turn}\n")
     )
 
 
 def _rendered(traces: tuple[Trace, ...]) -> str:
-    transcript = render_session(turns(traces))
+    transcript = render_turns_brief(turns(traces))
     assert isinstance(transcript, str)
     return transcript
 
 
 def _menu_lines(transcript: str) -> list[str]:
+    """Each ``Tools offered`` line, without the ``- `` that makes it a list item."""
     return [
-        line for line in transcript.splitlines() if line.startswith("Tools offered")
+        line.removeprefix("- ")
+        for line in transcript.splitlines()
+        if line.startswith("- Tools offered")
     ]
 
 
@@ -63,15 +68,15 @@ def _answered(turn: int, tools: list[dict[str, Any]] | None) -> Trace:
 def test_turn_3_shows_its_own_menu_without_route_analysis():
     turn_3 = _block(_rendered(toyapp_session()), 3)
 
-    assert "Tools offered to agent-turn: answer, clarify, route_rag" in turn_3
+    assert "Tools offered (agent-turn): answer, clarify, route_rag" in turn_3
     assert "route_analysis" not in turn_3
 
 
 def test_each_turn_shows_the_menu_because_it_changes_each_time():
     assert _menu_lines(_rendered(toyapp_session())) == [
-        "Tools offered to agent-turn: answer, clarify, route_rag",
-        "Tools offered to agent-turn: answer, clarify, route_rag, route_analysis",
-        "Tools offered to agent-turn: answer, clarify, route_rag",
+        "Tools offered (agent-turn): answer, clarify, route_rag",
+        "Tools offered (agent-turn): answer, clarify, route_rag, route_analysis",
+        "Tools offered (agent-turn): answer, clarify, route_rag",
     ]
 
 
@@ -81,14 +86,14 @@ def test_a_menu_is_not_repeated_while_it_stays_the_same():
     transcript = _rendered(session)
 
     assert _menu_lines(transcript) == [
-        "Tools offered to agent-turn: answer, clarify, route_rag"
+        "Tools offered (agent-turn): answer, clarify, route_rag"
     ]
     assert "Tools offered" not in _block(transcript, 2)
 
 
 def test_an_empty_menu_reads_none():
     assert _menu_lines(_rendered((_answered(1, []),))) == [
-        "Tools offered to agent-turn: none"
+        "Tools offered (agent-turn): none"
     ]
 
 
@@ -96,7 +101,7 @@ def test_an_unrecorded_menu_reads_not_recorded_once_per_agent():
     session = (_answered(1, None), _answered(2, None))
 
     assert _menu_lines(_rendered(session)) == [
-        "Tools offered to agent-turn: not recorded"
+        "Tools offered (agent-turn): not recorded"
     ]
 
 
@@ -128,8 +133,8 @@ def test_each_agent_has_its_ownmenu():
     )
 
     assert _menu_lines(_rendered(session)) == [
-        "Tools offered to agent-turn: search",
-        "Tools offered to writer: none",
+        "Tools offered (agent-turn): search",
+        "Tools offered (writer): none",
     ]
 
 
@@ -143,7 +148,8 @@ def test_a_tools_description_is_shown_the_first_time_it_is_offered():
     transcript = _rendered(session)
 
     assert (
-        "Tools offered to agent-turn: answer, clarify\n- answer: Reply." in transcript
+        "Tools offered (agent-turn): answer, clarify\n    - answer: Reply."
+        in transcript
     )
     assert transcript.count("- answer: Reply.") == 1
 
@@ -151,11 +157,11 @@ def test_a_tools_description_is_shown_the_first_time_it_is_offered():
 def test_a_window_starts_with_the_menu_in_force():
     session = turns((_answered(1, menu(*BASE_MENU)), _answered(2, menu(*BASE_MENU))))
 
-    window = render_session(session[1:])
+    window = render_turns_brief(session[1:])
 
     assert isinstance(window, str)
     assert _menu_lines(window) == [
-        "Tools offered to agent-turn: answer, clarify, route_rag"
+        "Tools offered (agent-turn): answer, clarify, route_rag"
     ]
 
 

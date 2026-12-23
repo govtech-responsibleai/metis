@@ -16,7 +16,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.specification import Specification
 from metis.core.traces import GradingInput
 from metis.library.grader import Grader, GraderArgs, JudgeArgs, LLMSettings
-from metis.library.scope import ArtifactArgs, TraceArgs
+from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -238,9 +238,9 @@ def _taxonomy(**overrides: object) -> GraderTaxonomy:
         "reference_types": (ReferenceType.RUBRIC_BASED,),
         "judgment_forms": (JudgmentForm.BINARY,),
         "evidence_windows": (
-            EvidenceWindow.FULL,
             EvidenceWindow.CUMULATIVE,
             EvidenceWindow.SINGLE,
+            EvidenceWindow.FULL,
         ),
         "aggregations": (Aggregation.NONE_SINGLE_SCORE,),
     }
@@ -248,7 +248,7 @@ def _taxonomy(**overrides: object) -> GraderTaxonomy:
     return GraderTaxonomy.model_validate(fields)
 
 
-class TwoScopeArgs(GraderArgs, TraceArgs, ArtifactArgs):
+class TwoScopeArgs(GraderArgs, ArtifactArgs):
     pass
 
 
@@ -270,7 +270,7 @@ class TestTaxonomyPicks:
             grader.aggregation,
         ) == (
             Scope.TRACE,
-            EvidenceWindow.FULL,
+            EvidenceWindow.CUMULATIVE,
             JudgmentForm.BINARY,
             Aggregation.NONE_SINGLE_SCORE,
         )
@@ -324,8 +324,8 @@ class TestTaxonomyDeclarationCheck:
     def test_a_declared_scope_needs_its_settings(self) -> None:
         with pytest.raises(TypeError, match="scope 'artifact' and use ArtifactArgs"):
 
-            class _Missing(Grader[TraceOnlyArgs]):
-                args_model = TraceOnlyArgs
+            class _Missing(Grader[GraderArgs]):
+                args_model = GraderArgs
                 taxonomy: ClassVar[GraderTaxonomy] = _taxonomy()
 
     def test_settings_need_their_scope(self) -> None:
@@ -343,7 +343,3 @@ class TestTaxonomyDeclarationCheck:
                 taxonomy: ClassVar[GraderTaxonomy] = _taxonomy(
                     judgment_forms=(JudgmentForm.ORDINAL,)
                 )
-
-
-class TraceOnlyArgs(GraderArgs, TraceArgs):
-    pass

@@ -29,39 +29,48 @@ The files the target produced                 ``find_artifacts(input, name)``
 The files the user gave the target            ``find_fixtures(input)``
 The tokens and cost of the turns, per model   ``usage_of(turns)``
 **2. Select what to judge**
-Each recorded turn on its own (trace scope)   ``select_by_turn(turns, last_only=...)``
-A recorded turn and those before it           ``select_by_window(turns, size, last_only=...)``
+Each recorded turn on its own (trace scope)   ``select_by_turn(turns)``
 The whole session (session scope)             ``select_session(turns)``
 The latest revision of a file (artifact)      ``select_by_artifact(input, name)``
 Each observation on its own (observation)     ``select_by_observation(turns)``
 **3. Render it for the judge**
-Turns: everything the trace records           ``render_session(turns, tool_results=...)``
-Turns: only what the user reads               ``render_dialogue(turns, assistant_only=...)``
-A file                                        ``render_artifact(path)``
-One observation                               ``render_observation(selected)``
+Turns: everything the trace records           ``render_turns_brief(selected, tool_results=...)``
+Turns: only what the user reads               ``render_turns_brief(selected, dialogue_only=True)``
+Some observations, as a transcript            ``render_observations_brief(selected)``
+A file                                        ``render_artifact_detailed(selected)``
+One observation                               ``render_observation_detailed(selected)``
 **4. Read one payload in detail**
 A message's text for a role                   ``text_of(value, role)``
 Every chat message in a payload               ``messages_of(value)``
 A tool call's arguments or result             ``tool_arguments(call)``, ``tool_result(call)``
 ============================================  ===================================================
 
-Each select function returns a ``dict`` from label to what the judge reads. The label becomes
-``GraderResult.scope``:
+Each select function returns a ``dict`` from label to what the judge reads, with one entry
+for each result that the scope gives. The label becomes ``GraderResult.scope``. When the
+session cannot be judged at that scope at all, the function returns one ``Problem`` instead
+of the ``dict``. ``select_by_turn`` can also put a ``Problem`` in place of a single entry:
 
-===========  =========================  ======================================  ======================
-Scope        Select                     One entry, label: value                 Render
-===========  =========================  ======================================  ======================
-trace        ``select_by_turn``         ``"turn:3"``: that recorded turn        ``render_session``
-subsession   ``select_by_window``       ``"turns:2-4"``: those recorded turns   ``render_session``
-session      ``select_session``         ``"session"``: every recorded turn      ``render_session``
-artifact     ``select_by_artifact``     ``"artifact:a.pdf"``: a path            ``render_artifact``
-observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the      ``render_observation``
+===========  =========================  ======================================
+Scope        Select                     One entry, label: value
+===========  =========================  ======================================
+trace        ``select_by_turn``         ``"turn:3"``: that recorded turn
+session      ``select_session``         ``"session"``: every recorded turn
+artifact     ``select_by_artifact``     ``"artifact:a.pdf"``: a path
+observation  ``select_by_observation``  ``"turn:3/observation:<id>"``: the
                                         turn and the observation
-===========  =========================  ======================================  ======================
+===========  =========================  ======================================
 
-A grader that judges one recorded turn with every recorded turn before it as context uses
-``select_by_window(turns, size=None)``. A grader that needs another view of the same turns, such
-as ``render_dialogue``, calls that render function itself.
+Each scope renders its entries with one function:
+
+- *trace* and *session*: ``render_turns_brief``.
+- *artifact*: ``render_artifact_detailed``.
+- *observation*: ``render_observation_detailed``.
+
+A grader that needs another view of the same turns, such as
+``render_turns_brief(selected, dialogue_only=True)``, calls that render function itself. The
+evidence around each scope item, the rest of the session that the judge reads as background,
+is ``render_observations_brief`` of the observations that the evidence window picks out.
+``render_evidence_brief`` in ``metis.library.scope`` picks them.
 
 **Problems.** A function returns a ``Problem`` when METIS could not read or find something. It is
 never the target's fault, so a grader records it as ``errored`` with the detail, never as a low
@@ -107,6 +116,7 @@ by concurrent grader runs.
 from __future__ import annotations
 
 import base64
+import dataclasses
 import json
 import re
 from datetime import datetime  # noqa: TC003
@@ -329,6 +339,8 @@ class SystemPrompt(BaseModel, frozen=True):
 
     agent: str | None
     text: str
+    observation_id: str
+    """The id of the observation this event was read from."""
 
 
 class ModelOutput(BaseModel, frozen=True):
@@ -336,6 +348,8 @@ class ModelOutput(BaseModel, frozen=True):
 
     agent: str | None
     text: str | Problem
+    observation_id: str
+    """The id of the observation this event was read from."""
 
 
 class Handoff(BaseModel, frozen=True):
@@ -345,6 +359,8 @@ class Handoff(BaseModel, frozen=True):
     caller: str | None
     direction: Literal["call", "return"]
     payload: Any
+    observation_id: str
+    """The id of the observation this event was read from."""
 
 
 class OfferedMenu(BaseModel, frozen=True):
@@ -354,6 +370,8 @@ class OfferedMenu(BaseModel, frozen=True):
     agent: str | None
     tools: tuple[OfferedTool, ...] | None
     """The call's ``GenerationObservation.offered_tools``."""
+    observation_id: str
+    """The id of the model call, so that selecting the call brings its menu along."""
 
 
 class UnmatchedChoice(BaseModel, frozen=True):
@@ -365,6 +383,9 @@ class UnmatchedChoice(BaseModel, frozen=True):
 
     agent: str | None
     chosen_tool: ChosenTool
+    observation_id: str
+    """The id of the model call that chose the tool, so that selecting the call brings
+    its unrun choices along."""
 
 
 class ObservationError(BaseModel, frozen=True):
@@ -376,6 +397,8 @@ class ObservationError(BaseModel, frozen=True):
     level: str
     message: str | None
     agent: str | None
+    observation_id: str
+    """The id of the observation this event was read from."""
 
 
 Event = (
@@ -664,19 +687,25 @@ _NO_TURNS = Problem(kind="no_match", detail="The session has no turns.")
 
 
 def select_by_turn(
-    turns: tuple[Turn, ...], *, last_only: bool = False
+    turns: tuple[Turn, ...],
 ) -> dict[str, tuple[Turn, ...] | Problem] | Problem:
-    """Trace scope: each turn on its own, or only the last turn, labelled ``turn:N``.
+    """Select each recorded turn for the trace scope, so that every turn gets its own result.
 
-    The value is a one-turn tuple, so it renders like any other run of turns. A turn whose
-    reply cannot be read is a ``Problem`` in place of the turn, unless the target reported an
-    error on it: a missing reply is then the target failing, so the turn is judged. A session
-    with no turns is a ``Problem``.
+    Returns one entry for each turn, labelled ``turn:N`` from 1, in session order:
+
+    - *A readable reply*: the value is the turn alone, as a one-turn tuple, so it renders
+      like any other run of turns.
+    - *A reply that cannot be read*: the value is a ``Problem`` that names the turn, and the
+      grader errors that turn without calling the judge. When the target reported an error
+      on the turn, the turn is judged instead, because the missing reply is then the target
+      failing, not METIS failing to read it.
+
+    A session with no turns returns one ``Problem`` instead of the ``dict``.
     """
     if not turns:
         return _NO_TURNS
     selected: dict[str, tuple[Turn, ...] | Problem] = {}
-    for turn in turns[-1:] if last_only else turns:
+    for turn in turns:
         label = f"turn:{turn.index + 1}"
         if isinstance(turn.reply, Problem) and not turn.target_errors:
             selected[label] = turn.reply.model_copy(
@@ -690,28 +719,12 @@ def select_by_turn(
     return selected
 
 
-def select_by_window(
-    turns: tuple[Turn, ...], size: int | None = None, *, last_only: bool = False
-) -> dict[str, tuple[Turn, ...]] | Problem:
-    """Subsession scope: for each turn, or only the last turn, that turn and up to
-    ``size - 1`` turns just before it, labelled ``turns:A-B``.
-
-    ``size=None`` holds every turn before it, so the judge has the whole conversation so far.
-    A window near the start of the session is shorter, because fewer turns come before it.
-    A session with no turns is a ``Problem``.
-    """
-    if not turns:
-        return _NO_TURNS
-    selected: dict[str, tuple[Turn, ...]] = {}
-    for end in turns[-1:] if last_only else turns:
-        start = 0 if size is None else max(end.index + 1 - size, 0)
-        selected[f"turns:{start + 1}-{end.index + 1}"] = turns[start : end.index + 1]
-    return selected
-
-
 def select_session(turns: tuple[Turn, ...]) -> dict[str, tuple[Turn, ...]] | Problem:
-    """Session scope: every turn, labelled ``session``. A session with no turns is a
-    ``Problem``."""
+    """Select the whole session for the session scope, which gives one result.
+
+    Returns one entry, labelled ``session``, whose value is every recorded turn in order. A
+    session with no turns returns a ``Problem`` instead.
+    """
     if not turns:
         return _NO_TURNS
     return {"session": turns}
@@ -720,14 +733,18 @@ def select_session(turns: tuple[Turn, ...]) -> dict[str, tuple[Turn, ...]] | Pro
 def select_by_artifact(
     input: GradingInput, name: str | None
 ) -> dict[str, Path] | Problem:
-    """Artifact scope: the latest revision of the received target file called ``name``,
-    labelled ``artifact:<name>``.
+    """Select one file that the target produced, for the artifact scope.
 
-    A revised file keeps its name, and the judge grades the file the user ends up with. The
-    latest revision is the one with the highest ``at_simulated_turn``, where a revision with no
-    ``at_simulated_turn`` counts as earlier than every turn. Revisions with the same ``at_simulated_turn`` are
-    ordered by their place in ``GradingInput.artifacts``, and the last one is kept. No file
-    with the name, or no name, is a ``Problem``.
+    Returns one entry, labelled ``artifact:<name>``, whose value is the path of the latest
+    revision of the received target file called ``name``. A revised file keeps its name, and
+    the judge grades the version that the user ends up with.
+
+    The latest revision is the one with the highest ``at_simulated_turn``. A revision with no
+    ``at_simulated_turn`` counts as earlier than every turn. Among revisions from the same
+    turn, the last one in ``GradingInput.artifacts`` is kept.
+
+    Returns a ``Problem`` instead when ``name`` is not set, or when the target produced no
+    file with that name.
     """
     if name is None:
         return Problem(kind="no_match", detail="No artifact name is set.")
@@ -744,15 +761,19 @@ def select_by_artifact(
 def select_by_observation(
     turns: tuple[Turn, ...],
 ) -> dict[str, tuple[Turn, Observation]] | Problem:
-    """Observation scope: each observation of each turn on its own, oldest first, labelled
-    ``turn:N/observation:<id>``.
+    """Select each observation of each recorded turn for the observation scope, so that every
+    observation gets its own result.
 
-    Every observation is selected, whatever its Langfuse type, except an ``EVALUATOR`` one,
-    because it records a score about the target, not the target's work. The value pairs the
-    observation with its turn, so the render can say which turn it is from. The observation
-    is the typed one from ``Turn.observations``, so a model call is a
-    ``GenerationObservation`` and a tool run a ``ToolObservation``. A session with no turns,
-    or with no observation to judge, is a ``Problem``.
+    Returns one entry for each observation, labelled ``turn:N/observation:<id>``, turn by
+    turn and oldest first within a turn. The value pairs the observation with its turn, so
+    the render can say which turn it is from. The observation is the typed one from
+    ``Turn.observations``, so a model call is a ``GenerationObservation`` and a tool run a
+    ``ToolObservation``.
+
+    Every Langfuse type is selected except ``EVALUATOR``, because an evaluator observation
+    records a score about the target, not the target's own work.
+
+    Returns a ``Problem`` instead when the session has no turns, or no observation to judge.
 
     Two observations in one trace that share an id share a label, so only the later one is
     judged, and a warning names the id. Langfuse gives every observation its own id, so
@@ -787,124 +808,158 @@ def select_by_observation(
 # ---------------------------------------------------------------------------
 
 
-def render_session(
-    turns: tuple[Turn, ...] | Problem,
+def render_turns_brief(
+    selected: tuple[Turn, ...] | Problem,
     *,
     tool_results: bool = False,
     max_chars: int | None = None,
+    dialogue_only: bool = False,
+    user_messages: bool = True,
 ) -> str | Problem:
-    """Turns as one plain-text transcript: one turn, a window, or the whole session.
+    """Turns as one Markdown transcript: one turn, several turns, or the whole session.
 
-    Each turn is ``## Turn N``, then ``User:``, one ``Tool name (agent): arguments`` line per
-    tool call, ``Assistant:``, and a ``[target error: …]`` line when the target returned no
-    reply. Anything unreadable is shown as ``[unreadable: kind: detail]`` rather than dropped,
-    so the judge sees the gap.
+    It is ``render_observations_brief`` of every observation of every turn, so each turn
+    shows everything the trace records, in the sections and lines that function describes,
+    and the options mean the same there.
 
-    The tool call lines sit among the turn's other events, in time order:
+    - *dialogue_only*: only the ``User:`` and ``Assistant:`` lines, and the
+      ``[target error: …]`` line, with no sections, for a judge of what the user reads.
+    - *user_messages*: ``False`` leaves out the ``User:`` lines. With ``dialogue_only``, this
+      is for a judge of the replies' own wording.
 
-    - ``System prompt (agent):``, shown the first time each of an agent's system prompts
-      appears, so a long prompt is not repeated in every turn.
-    - ``Tools offered to agent: name, name`` for the menu a model call was offered, from
+    A ``Problem`` passes through unchanged, so a grader's loop needs no branch for a turn
+    that cannot be judged.
+    """
+    if isinstance(selected, Problem):
+        return selected
+    return render_observations_brief(
+        [(turn, observation) for turn in selected for observation in turn.observations],
+        tool_results=tool_results,
+        max_chars=max_chars,
+        dialogue_only=dialogue_only,
+        user_messages=user_messages,
+    )
+
+
+def render_observations_brief(
+    selected: Sequence[tuple[Turn, Observation]],
+    *,
+    tool_results: bool = False,
+    max_chars: int | None = None,
+    dialogue_only: bool = False,
+    user_messages: bool = True,
+    scope_item: Sequence[tuple[Turn, Observation]] = (),
+) -> str:
+    """Observations as one Markdown transcript, with a ``## Turn N`` heading each time the
+    turn changes, and a section for each observation.
+
+    The sections of a turn are in the order things happened, whatever the order of
+    ``selected``:
+
+    - *``### User message``*: the dialogue observation's ``User:`` line, first.
+    - *``### Observations``*: a ``####`` section for every other observation, in the order
+      of its lines. A sub-agent's ``AGENT`` observation has a ``#### Hand-off`` section
+      where it starts and a ``#### Return`` section where its answer comes back. The
+      heading is left out when no other observation is selected.
+    - *``### Assistant reply``*: the dialogue observation's ``Assistant:`` line, last,
+      followed by a ``[target error: …]`` line when the target returned no reply.
+
+    Each heading names its observation in labelled fields: ``type``, ``name``, ``id``, then
+    ``ancestors``, the observations it ran inside, from ``root`` down to its parent, and
+    ``parent_id``. A field that does not apply is left out, and an observation whose parent
+    is not in the trace is treated as a root. ``EVALUATOR`` observations get no section,
+    because they record a score about the target rather than its work.
+
+    An observation with no lines is placed after the start of each of its ancestors, so a
+    parent comes before its children, and then before the first section that happened at
+    the same moment or later. It gets the line "[This observation has nothing to show
+    here.]", which goes on "The observations inside it have their own sections." when it
+    holds others.
+
+    Under each heading, each line is a Markdown list item. A value over several lines goes
+    on indented four spaces, and a tool's description is an item nested under its menu.
+    Anything unreadable is shown as ``[unreadable: kind: detail]`` rather than dropped, so
+    the judge sees the gap. A turn whose selected observations are all ``EVALUATOR`` ones
+    gets no heading. The observations give these lines:
+
+    - ``Tool name (agent): arguments`` for a tool run.
+    - ``System prompt (agent):`` for a model call, shown the first time each of an agent's
+      system prompts appears, so a long prompt is not repeated in every turn.
+    - ``Tools offered (agent): name, name`` for the menu a model call was offered, from
       ``GenerationObservation.offered_tools``, so the judge reads each choice next to the
       tools it was made from. It reads ``none`` for an empty menu and ``not recorded`` when
       the call records none. It is shown only when it differs from the last menu shown for
-      that agent, so a window of turns starts with the menu in force at its first call. A
+      that agent, so a run of turns starts with the menu in force at its first call. A
       ``- name: description`` line follows for each tool with a description, the first
-      time that agent is offered it.
+      time that agent is offered it, nested under the menu.
     - ``Model (agent):`` for what a model call wrote, such as reasoning or a message between
       tool calls. Only a call's output is shown, never its input, which repeats the history.
       A structured output that is not chat messages, such as a JSON action, is shown as the
       application recorded it. Output that repeats the reply or a sub-agent's answer is left
       out.
-    - ``Model (agent) called name: arguments`` for a tool the model chose in its output that
-      no ``TOOL`` observation carried out, by the rules in ``ToolObservation``. A choice that
+    - ``Model (agent) called name: arguments`` for a tool the model call chose that no
+      ``TOOL`` observation carried out, by the rules in ``ToolObservation``. A choice that
       a run carried out is shown once, as that run's tool call line.
-    - ``Handoff to agent (from caller):`` and ``agent returned (to caller):`` for a sub-agent.
+    - ``Handoff to agent (from caller):`` and ``agent returned (to caller):`` for a
+      sub-agent's ``AGENT`` observation, at its start and at its end.
     - ``[error on TYPE name (agent): message]`` or ``[warning on …]`` for an error Langfuse
       recorded on an observation that is not a tool call.
 
-    With ``tool_results``, each tool call line is followed by ``Tool result [status]: result``.
-    The status is ``error`` or ``warning`` when Langfuse recorded that level on the call, with
-    the status message when there is one, else ``ok``. A tool the model chose is followed by
-    ``Tool result: result`` when a later model call's input holds its result, with no status
-    because a result message records none, and by nothing when no result was found. Its
-    arguments are ``[unreadable: …]`` when they are neither a JSON object nor text. With
-    ``max_chars``, an argument or result longer than that ends in ``…[cut off]``. ``None``
-    cuts nothing, and the judge's ``max_input_tokens`` limits the size. A ``Problem`` passes
-    through unchanged, so a grader's loop needs no branch for a turn that cannot be judged.
+    The options change what is shown:
+
+    - *tool_results*: each tool call line is followed by ``Tool result [status]: result``.
+      The status is ``error`` or ``warning`` when Langfuse recorded that level on the call,
+      with the status message when there is one, else ``ok``. A tool the model chose is
+      followed by ``Tool result: result`` when a later model call's input holds its result,
+      with no status because a result message records none, and by nothing when no result
+      was found. Its arguments are ``[unreadable: …]`` when they are neither a JSON object
+      nor text.
+    - *max_chars*: an argument or result longer than this ends in ``…[cut off]``. ``None``
+      cuts nothing, and the judge's ``max_input_tokens`` limits the size.
+    - *dialogue_only*: only the dialogue observation's lines, as plain lines with no
+      sections, since their ``User:`` and ``Assistant:`` prefixes already say what each is.
+    - *user_messages*: ``False`` leaves out the ``User:`` lines, and with them the
+      ``### User message`` section.
+    - *scope_item*: the observations that the judge grades elsewhere in the prompt. Their
+      lines are never shown here. The transcript shows what came before the scope item's
+      first section. After that it shows only the observations inside the scope item, such
+      as a judged agent's model calls and tool runs, because they ran before the output
+      that ``<scope_item>`` shows, and then it stops. A scope item that gives no lines
+      starts at the first line from an observation that started at the same time or later.
     """
-    if isinstance(turns, Problem):
-        return turns
-    shown_prompts: set[tuple[str | None, str]] = set()
-    shown_menus: dict[str | None, tuple[str, ...] | None] = {}
-    described: set[tuple[str | None, str]] = set()
+    shown = _Shown()
+    judged: dict[int, set[str]] = {}
+    for turn, observation in scope_item:
+        judged.setdefault(turn.index, set()).add(observation.id)
+    options = _BriefOptions(
+        tool_results=tool_results,
+        max_chars=max_chars,
+        dialogue_only=dialogue_only,
+        user_messages=user_messages,
+    )
     blocks: list[str] = []
-    for turn in turns:
-        lines = [f"## Turn {turn.index + 1}", f"User: {_shown(turn.user)}"]
-        for event in turn.events:
-            if isinstance(event, OfferedMenu):
-                lines.extend(_offered_menu_lines(event, shown_menus, described))
-                continue
-            if isinstance(event, UnmatchedChoice):
-                choice = event.chosen_tool
-                arguments = _shown_payload(
-                    Problem(
-                        kind="unsupported",
-                        detail="the arguments are neither a JSON object nor text",
-                    )
-                    if choice.arguments is None
-                    else choice.arguments,
-                    max_chars,
-                )
-                lines.append(
-                    f"Model{_by(event.agent)} called {choice.name}: {arguments}"
-                )
-                if tool_results and choice.result is not None:
-                    result = _shown_payload(choice.result, max_chars)
-                    lines.append(f"Tool result: {result}")
-                continue
-            if not isinstance(event, ToolObservation):
-                lines.extend(_event_lines(event, shown_prompts, max_chars))
-                continue
-            arguments = _shown_payload(tool_arguments(event), max_chars)
-            lines.append(f"Tool {event.name or ''}{_by(event.agent)}: {arguments}")
-            if tool_results:
-                result = _shown_payload(tool_result(event), max_chars)
-                lines.append(f"Tool result [{_run_status(event)}]: {result}")
-        lines.append(f"Assistant: {_shown(turn.reply)}")
-        if turn.dialogue_observation.output is None:
-            lines.append("[target error: the target returned no reply]")
-        blocks.append("\n".join(lines))
+    for turn, chosen in _grouped_by_turn(selected):
+        turn_judged = judged.get(turn.index, set())
+        if dialogue_only:
+            lines, stopped = _turn_dialogue_lines(turn, chosen, turn_judged, options)
+            separator = "\n"
+        else:
+            lines, stopped = _turn_sections(turn, chosen, turn_judged, shown, options)
+            separator = "\n\n"
+        if lines:
+            blocks.append(separator.join([f"## Turn {turn.index + 1}", *lines]))
+        if stopped:
+            break
     return "\n\n".join(blocks)
 
 
-def render_dialogue(
-    turns: tuple[Turn, ...] | Problem, *, assistant_only: bool = False
-) -> str | Problem:
-    """The ``User:`` and ``Assistant:`` lines of ``render_session``, without tool calls.
-
-    For a judge of what the user reads. With ``assistant_only``, only the ``Assistant:`` lines,
-    for a judge of the replies' own wording. A ``Problem`` passes through unchanged.
-    """
-    if isinstance(turns, Problem):
-        return turns
-    blocks: list[str] = []
-    for turn in turns:
-        lines = [f"## Turn {turn.index + 1}"]
-        if not assistant_only:
-            lines.append(f"User: {_shown(turn.user)}")
-        lines.append(f"Assistant: {_shown(turn.reply)}")
-        blocks.append("\n".join(lines))
-    return "\n\n".join(blocks)
-
-
-def render_observation(selected: tuple[Turn, Observation]) -> str:
+def render_observation_detailed(selected: tuple[Turn, Observation]) -> str:
     """One observation as plain text: a ``## Turn N: TYPE name (agent)`` heading, then its
     ``Input:`` and ``Output:``, and a ``[error: message]`` or ``[warning: …]`` line when
     Langfuse recorded that level on it.
 
     A model call also shows its menu before its input, in the same lines as
-    ``render_session``: ``Tools offered to agent: name, name``, then a description of each
+    ``render_turns_brief``: ``Tools offered (agent): name, name``, then a description of each
     tool that has one. The menu reads ``none`` when the call was offered no tools and
     ``not recorded`` when the call records no menu.
 
@@ -918,7 +973,11 @@ def render_observation(selected: tuple[Turn, Observation]) -> str:
     heading = f"## Turn {turn.index + 1}: {kind} {observation.name or '(no name)'}"
     lines = [heading + _by(agent)]
     if isinstance(observation, GenerationObservation):
-        menu = OfferedMenu(agent=agent, tools=observation.offered_tools)
+        menu = OfferedMenu(
+            agent=agent,
+            tools=observation.offered_tools,
+            observation_id=observation.id,
+        )
         lines.extend(_offered_menu_lines(menu, {}, set()))
     lines += [
         f"Input: {_observation_payload(observation, 'input')}",
@@ -942,27 +1001,28 @@ class FileInput(BaseModel, frozen=True):
     data_url: str
 
 
-def render_artifact(path: Path | Problem) -> FileInput | Problem:
+def render_artifact_detailed(selected: Path | Problem) -> FileInput | Problem:
     """A file as the judge receives it. The judge reads the file itself, so METIS does not
     extract its text. A file that cannot be read, or that is larger than ``MAX_FILE_BYTES``,
     is a ``Problem``. A ``Problem`` passes through unchanged.
     """
-    if isinstance(path, Problem):
-        return path
+    if isinstance(selected, Problem):
+        return selected
     try:
-        data = path.read_bytes()
+        data = selected.read_bytes()
     except OSError as exc:
         return Problem(
-            kind="missing", detail=f"The file {path.name} cannot be read: {exc}"
+            kind="missing", detail=f"The file {selected.name} cannot be read: {exc}"
         )
     if len(data) > MAX_FILE_BYTES:
         return Problem(
             kind="unsupported",
-            detail=f"The file {path.name} is larger than {MAX_FILE_BYTES:,} bytes.",
+            detail=f"The file {selected.name} is larger than {MAX_FILE_BYTES:,} bytes.",
         )
     encoded = base64.b64encode(data).decode("ascii")
     return FileInput(
-        filename=path.name, data_url=f"data:{media_type(path.name)};base64,{encoded}"
+        filename=selected.name,
+        data_url=f"data:{media_type(selected.name)};base64,{encoded}",
     )
 
 
@@ -1662,15 +1722,41 @@ def _events(
             continue
         if isinstance(observation, GenerationObservation):
             for prompt in _system_prompts(observation.input):
-                timed.append((start, SystemPrompt(agent=agent, text=prompt)))
+                timed.append(
+                    (
+                        start,
+                        SystemPrompt(
+                            agent=agent, text=prompt, observation_id=observation.id
+                        ),
+                    )
+                )
             timed.append(
-                (start, OfferedMenu(agent=agent, tools=observation.offered_tools))
+                (
+                    start,
+                    OfferedMenu(
+                        agent=agent,
+                        tools=observation.offered_tools,
+                        observation_id=observation.id,
+                    ),
+                )
             )
             for text in _model_texts(observation):
                 if _plain(text) not in repeated:
-                    timed.append((start, ModelOutput(agent=agent, text=text)))
+                    timed.append(
+                        (
+                            start,
+                            ModelOutput(
+                                agent=agent, text=text, observation_id=observation.id
+                            ),
+                        )
+                    )
             unmatched.extend(
-                (start, UnmatchedChoice(agent=agent, chosen_tool=choice))
+                (
+                    start,
+                    UnmatchedChoice(
+                        agent=agent, chosen_tool=choice, observation_id=observation.id
+                    ),
+                )
                 for choice in observation.chosen_tools
                 if id(choice) not in carried_out
             )
@@ -1683,6 +1769,7 @@ def _events(
                         agent=name,
                         caller=agent,
                         direction="call",
+                        observation_id=observation.id,
                         payload=_recorded_text(observation, "input")
                         or observation.input,
                     ),
@@ -1695,6 +1782,7 @@ def _events(
                         agent=name,
                         caller=agent,
                         direction="return",
+                        observation_id=observation.id,
                         payload=_recorded_text(observation, "output")
                         or observation.output,
                     ),
@@ -1710,6 +1798,7 @@ def _events(
                         level=observation.level or "",
                         message=observation.status_message,
                         agent=agent,
+                        observation_id=observation.id,
                     ),
                 )
             )
@@ -2004,6 +2093,382 @@ def _level_word(level: str | None) -> str:
     return "warning" if level == "WARNING" else "error"
 
 
+@dataclasses.dataclass
+class _Shown:
+    """What a brief transcript has shown so far, so that it is not repeated."""
+
+    prompts: set[tuple[str | None, str]] = dataclasses.field(default_factory=set)
+    menus: dict[str | None, tuple[str, ...] | None] = dataclasses.field(
+        default_factory=dict
+    )
+    described: set[tuple[str | None, str]] = dataclasses.field(default_factory=set)
+
+
+@dataclasses.dataclass(frozen=True)
+class _BriefOptions:
+    tool_results: bool
+    max_chars: int | None
+    dialogue_only: bool
+    user_messages: bool
+
+
+def _grouped_by_turn(
+    selected: Sequence[tuple[Turn, Observation]],
+) -> list[tuple[Turn, set[str]]]:
+    """The selected observation ids, grouped by turn, with a new group each time the turn
+    changes."""
+    groups: list[tuple[Turn, set[str]]] = []
+    for turn, observation in selected:
+        if groups and groups[-1][0].index == turn.index:
+            groups[-1][1].add(observation.id)
+        else:
+            groups.append((turn, {observation.id}))
+    return groups
+
+
+# A turn's lines, in order, each with the id of the observation that gives it. ``None`` in
+# place of an event stands for the dialogue observation's ``User:`` line at the start, or
+# its ``Assistant:`` line at the end.
+_Entry = tuple[str, "Event | None"]
+
+
+def _turn_dialogue_lines(
+    turn: Turn,
+    chosen: set[str],
+    judged: set[str],
+    options: _BriefOptions,
+) -> tuple[list[str], bool]:
+    """One turn's ``User:`` and ``Assistant:`` lines for ``render_observations_brief`` with
+    ``dialogue_only``, and whether the transcript stops here, at the scope item. The other
+    observations' events give no lines, but they still place where the scope item starts."""
+    dialogue_id = turn.dialogue_observation.id
+    entries: list[_Entry] = [
+        (dialogue_id, None),
+        *((_owner(event), event) for event in turn.events),
+        (dialogue_id, None),
+    ]
+    at = _scope_item_position(turn, entries, judged) if judged else None
+    lines: list[str] = []
+    for position, (owner, event) in enumerate(entries):
+        if position == at:
+            return lines, True
+        if owner in judged or owner not in chosen:
+            continue
+        if event is not None:
+            continue
+        if position == 0:
+            if options.user_messages:
+                lines.append(f"User: {_shown(turn.user)}")
+        else:
+            lines.append(f"Assistant: {_shown(turn.reply)}")
+            if turn.dialogue_observation.output is None:
+                lines.append("[target error: the target returned no reply]")
+    return lines, False
+
+
+def _scope_item_position(turn: Turn, entries: list[_Entry], judged: set[str]) -> int:
+    """Where the scope item starts among a turn's lines: its first line, or, when it gives
+    none, the first line from an observation that started at the same time or later."""
+    owned = next((i for i, (owner, _) in enumerate(entries) if owner in judged), None)
+    if owned is not None:
+        return owned
+    by_id = {observation.id: observation for observation in turn.observations}
+    start = min(_when(by_id[i].start_time) for i in judged if i in by_id)
+    for position in range(1, len(entries) - 1):
+        event = entries[position][1]
+        if event is not None and _event_time(event, by_id) >= start:
+            return position
+    return len(entries) - 1
+
+
+_NOTHING_TO_SHOW = "[This observation has nothing to show here.]"
+_NOTHING_TO_SHOW_BUT_INSIDE = (
+    "[This observation has nothing to show here. The observations inside it have their own "
+    "sections.]"
+)
+
+
+@dataclasses.dataclass
+class _Section:
+    """One observation's part of a brief transcript, at one moment: when it starts, or, for
+    a sub-agent's answer and the reply, when it returns. ``time`` places it, and ``events``
+    give its lines."""
+
+    observation: Observation
+    returns: bool
+    time: tuple[bool, float]
+    events: list[Event] = dataclasses.field(default_factory=list)
+
+
+def _turn_sections(
+    turn: Turn,
+    chosen: set[str],
+    judged: set[str],
+    shown: _Shown,
+    options: _BriefOptions,
+) -> tuple[list[str], bool]:
+    """One turn's sections for ``render_observations_brief``, each a heading and its lines,
+    and whether the transcript stops here, at the scope item.
+
+    The turn gives what came before the scope item, then only the sections of the
+    observations inside it. A scope item that is the whole turn gives nothing.
+    """
+    by_id = {observation.id: observation for observation in turn.observations}
+    shown_ids = {
+        o.id for o in turn.observations if o.id in chosen and o.type != "EVALUATOR"
+    }
+    if judged and shown_ids and shown_ids <= judged:
+        return [], True
+    dialogue_id = turn.dialogue_observation.id
+    # The work inside a judged agent or span ran before the output that <scope_item>
+    # shows, so the judge needs it to see how that output came about.
+    inside = {
+        o.id
+        for o in turn.observations
+        if o.id not in judged and judged.intersection(_ancestors(o, by_id))
+    }
+    parts: list[str] = []
+    reached = False
+    grouped = False
+    for section in _sections_in_order(turn, shown_ids, by_id):
+        framing = section.observation.id == dialogue_id
+        if framing and not section.returns and not options.user_messages:
+            continue
+        if section.observation.id in judged:
+            reached = True
+            continue
+        if reached and section.observation.id not in inside:
+            continue
+        else:
+            lines = _section_lines(section, turn, shown, options) or [
+                _nothing_to_show(section.observation, turn, shown_ids)
+            ]
+        if not framing and not grouped:
+            parts.append("### Observations")
+            grouped = True
+        parts.append("\n".join([_section_heading(section, by_id, framing), *lines]))
+    return parts, reached
+
+
+def _sections_in_order(
+    turn: Turn, shown_ids: set[str], by_id: dict[str, Observation]
+) -> list[_Section]:
+    """The sections of the observations in ``shown_ids``, in the order things happened.
+
+    Each observation has a section where its first event falls, and a sub-agent has a
+    second one where its answer comes back. An observation with no events is placed after
+    the start of each of its ancestors, so a parent comes before its children, and then
+    before the first section that happened at the same moment or later. The dialogue
+    observation's
+    sections come first and last, around the rest.
+    """
+    sections: dict[tuple[str, bool], _Section] = {}
+    for event in turn.events:
+        owner = _owner(event)
+        if owner not in shown_ids:
+            continue
+        returns = isinstance(event, Handoff) and event.direction == "return"
+        if (owner, returns) not in sections:
+            sections[owner, returns] = _Section(
+                by_id[owner], returns, _event_time(event, by_id)
+            )
+        sections[owner, returns].events.append(event)
+    ordered = list(sections.values())
+    dialogue = turn.dialogue_observation
+    without_events = [
+        o
+        for o in turn.observations
+        if o.id in shown_ids
+        and o.id != dialogue.id
+        and (o.id, False) not in sections
+        and (o.id, True) not in sections
+    ]
+    for observation in sorted(
+        without_events,
+        key=lambda o: (_when(o.start_time), len(_ancestors(o, by_id))),
+    ):
+        start = _when(observation.start_time)
+        ordered.insert(
+            _position_by_start(observation, start, ordered, by_id),
+            _Section(observation, False, start),
+        )
+    if dialogue.id not in shown_ids:
+        return ordered
+    return [
+        _Section(dialogue, False, _when(dialogue.start_time)),
+        *ordered,
+        _Section(dialogue, True, _when(dialogue.end_time or dialogue.start_time)),
+    ]
+
+
+def _position_by_start(
+    observation: Observation,
+    start: tuple[bool, float],
+    ordered: list[_Section],
+    by_id: dict[str, Observation],
+) -> int:
+    """Where a section with no events goes among ``ordered``: after the start of each of its
+    ancestors, then before the first section that happened later, or at the same moment
+    unless that one has no events itself."""
+    above = set(_ancestors(observation, by_id))
+    after_ancestors = 1 + max(
+        (
+            position
+            for position, section in enumerate(ordered)
+            if section.observation.id in above and not section.returns
+        ),
+        default=-1,
+    )
+    for position in range(after_ancestors, len(ordered)):
+        section = ordered[position]
+        if section.time > start or (section.time == start and section.events):
+            return position
+    return len(ordered)
+
+
+def _section_lines(
+    section: _Section, turn: Turn, shown: _Shown, options: _BriefOptions
+) -> list[str]:
+    """A section's list items. The dialogue observation's are the user's message, or the
+    reply and a ``[target error: …]`` line when the target returned none."""
+    if section.observation.id != turn.dialogue_observation.id:
+        return [
+            item
+            for event in section.events
+            for item in _brief_event_items(event, shown, options)
+        ]
+    if not section.returns:
+        return [_item(f"User: {_shown(turn.user)}")]
+    lines = [_item(f"Assistant: {_shown(turn.reply)}")]
+    if turn.dialogue_observation.output is None:
+        lines.append(_item("[target error: the target returned no reply]"))
+    return lines
+
+
+def _nothing_to_show(observation: Observation, turn: Turn, shown_ids: set[str]) -> str:
+    """The note under a section with no lines, so the heading does not read as a failure."""
+    holds_others = any(
+        o.parent_observation_id == observation.id and o.id in shown_ids
+        for o in turn.observations
+    )
+    return _NOTHING_TO_SHOW_BUT_INSIDE if holds_others else _NOTHING_TO_SHOW
+
+
+def _section_heading(
+    section: _Section, by_id: dict[str, Observation], framing: bool
+) -> str:
+    """A section's heading, such as ``#### Observation (type: "TOOL", name: "search", …)``."""
+    if framing:
+        title = "### Assistant reply" if section.returns else "### User message"
+    elif section.returns:
+        title = "#### Return"
+    elif any(isinstance(event, Handoff) for event in section.events):
+        title = "#### Hand-off"
+    else:
+        title = "#### Observation"
+    return f"{title} ({', '.join(_heading_fields(section.observation, by_id))})"
+
+
+def _heading_fields(
+    observation: Observation, by_id: dict[str, Observation]
+) -> list[str]:
+    """The labelled fields of a section heading: the observation's type, name and id, then
+    the observations it ran inside, starting from the trace's ``root``, and its parent's id.
+
+    An observation whose parent is not in the trace is treated as a root, so it has no
+    ``ancestors`` or ``parent_id``.
+    """
+    fields = [f"type: {_quoted(observation.type)}"] if observation.type else []
+    if observation.name:
+        fields.append(f"name: {_quoted(observation.name)}")
+    fields.append(f"id: {_quoted(observation.id)}")
+    above = [by_id[ancestor_id] for ancestor_id in _ancestors(observation, by_id)]
+    if above:
+        # The topmost ancestor is the root, so it is named only by the word "root".
+        path = ["root", *(_ancestor_label(a) for a in reversed(above[:-1]))]
+        fields.append(f"ancestors: {' › '.join(path)}")
+        fields.append(f"parent_id: {_quoted(above[0].id)}")
+    return fields
+
+
+def _ancestor_label(observation: Observation) -> str:
+    kind = observation.type or "observation"
+    return f"{kind} {_quoted(observation.name)}" if observation.name else kind
+
+
+def _quoted(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _item(text: str, depth: int = 0) -> str:
+    """``text`` as a Markdown list item, ``depth`` levels in, with each further line of a
+    value indented four spaces more, so it stays inside the item."""
+    indent = "    " * depth
+    first, *rest = text.split("\n")
+    continued = "".join(f"\n{indent}    {line}" if line else "\n" for line in rest)
+    return f"{indent}- {first}{continued}"
+
+
+def _brief_event_items(
+    event: Event, shown: _Shown, options: _BriefOptions
+) -> list[str]:
+    """The list items of one event in a section. A menu's tool descriptions are items
+    nested under its ``Tools offered`` line."""
+    if not isinstance(event, OfferedMenu):
+        return [_item(line) for line in _brief_event_lines(event, shown, options)]
+    parts = _offered_menu(event, shown.menus, shown.described)
+    if parts is None:
+        return []
+    offered, descriptions = parts
+    return [_item(offered), *(_item(line, depth=1) for line in descriptions)]
+
+
+def _owner(event: Event) -> str:
+    """The id of the observation an event was read from."""
+    return event.id if isinstance(event, ToolObservation) else event.observation_id
+
+
+def _event_time(event: Event, by_id: dict[str, Observation]) -> tuple[bool, float]:
+    """When an event happened, as ``_events`` orders it: a sub-agent's answer at its end."""
+    observation = by_id.get(_owner(event))
+    if observation is None:
+        return _when(None)
+    if isinstance(event, Handoff) and event.direction == "return":
+        return _when(observation.end_time or observation.start_time)
+    return _when(observation.start_time)
+
+
+def _brief_event_lines(
+    event: Event, shown: _Shown, options: _BriefOptions
+) -> list[str]:
+    """The lines of one event in a brief transcript, other than a menu, which
+    ``_brief_event_items`` shows."""
+    max_chars = options.max_chars
+    if isinstance(event, UnmatchedChoice):
+        choice = event.chosen_tool
+        arguments = _shown_payload(
+            Problem(
+                kind="unsupported",
+                detail="the arguments are neither a JSON object nor text",
+            )
+            if choice.arguments is None
+            else choice.arguments,
+            max_chars,
+        )
+        lines = [f"Model{_by(event.agent)} called {choice.name}: {arguments}"]
+        if options.tool_results and choice.result is not None:
+            lines.append(f"Tool result: {_shown_payload(choice.result, max_chars)}")
+        return lines
+    if not isinstance(event, ToolObservation):
+        return _event_lines(event, shown.prompts, max_chars)
+    arguments = _shown_payload(tool_arguments(event), max_chars)
+    lines = [f"Tool {event.name or ''}{_by(event.agent)}: {arguments}"]
+    if options.tool_results:
+        result = _shown_payload(tool_result(event), max_chars)
+        lines.append(f"Tool result [{_run_status(event)}]: {result}")
+    return lines
+
+
 def _event_lines(
     event: Event, shown_prompts: set[tuple[str | None, str]], max_chars: int | None
 ) -> list[str]:
@@ -2039,19 +2504,33 @@ def _offered_menu_lines(
     shown_menus: dict[str | None, tuple[str, ...] | None],
     described: set[tuple[str | None, str]],
 ) -> list[str]:
-    """The lines of one model call's menu: none when it is the last menu shown for the
-    agent, else the menu and a description of each tool not yet described for it."""
+    """The lines of one model call's menu, with a ``- name: description`` line for each
+    tool described, or none when it is the last menu shown for the agent."""
+    parts = _offered_menu(menu, shown_menus, described)
+    if parts is None:
+        return []
+    offered, descriptions = parts
+    return [offered, *(f"- {description}" for description in descriptions)]
+
+
+def _offered_menu(
+    menu: OfferedMenu,
+    shown_menus: dict[str | None, tuple[str, ...] | None],
+    described: set[tuple[str | None, str]],
+) -> tuple[str, list[str]] | None:
+    """One model call's ``Tools offered`` line and a ``name: description`` for each tool not
+    yet described for the agent, or ``None`` when it is the last menu shown for the agent."""
     names = None if menu.tools is None else tuple(tool.name for tool in menu.tools)
     if menu.agent in shown_menus and shown_menus[menu.agent] == names:
-        return []
+        return None
     shown_menus[menu.agent] = names
     offered = "not recorded" if names is None else ", ".join(names) or "none"
-    lines = [f"Tools offered{f' to {menu.agent}' if menu.agent else ''}: {offered}"]
+    descriptions: list[str] = []
     for tool in menu.tools or ():
         if tool.description and (menu.agent, tool.name) not in described:
             described.add((menu.agent, tool.name))
-            lines.append(f"- {tool.name}: {tool.description}")
-    return lines
+            descriptions.append(f"{tool.name}: {tool.description}")
+    return f"Tools offered{_by(menu.agent)}: {offered}", descriptions
 
 
 def _by(agent: str | None, word: str = "") -> str:

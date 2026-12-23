@@ -89,8 +89,8 @@ example of all three:
 
 1. **An arguments model.** It validates `grader_args`. Every grader gets `threshold` from
    `GraderArgs`. A model-based grader extends `JudgeArgs`, which adds `model` and
-   `max_input_tokens`. It also inherits the settings
-   class for each scope that it supports, such as `TraceArgs` (see [Scopes](#scopes)).
+   `max_input_tokens`. A grader that supports the artifact scope also inherits
+   `ArtifactArgs`, which adds the `artifact` setting (see [Scopes](#scopes)).
    Unknown keys fail validation before the run starts.
 2. **A `taxonomy` declaration.** It names the one measure that the grader assesses and the
    values that it supports (see [Taxonomy](#taxonomy)).
@@ -107,7 +107,9 @@ async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
         return GradingOutput.errored(selected.detail)
     return GradingOutput(
         results=[
-            await judge(self, llm, label, scope.render(thing), self.criteria())
+            await judge(
+                self, llm, label, scope.render(thing), self.criteria(), evidence=""
+            )
             for label, thing in selected.items()
         ]
     )
@@ -126,8 +128,8 @@ rest:
 
 ## Scopes
 
-In this guide, in the `turn` setting, in `turn:N` labels, and in the prompts sent to the judge,
-"turn" means a **recorded turn**: one trace of the target's session, as defined in
+In this guide, in `turn:N` labels, and in the prompts sent to the judge, "turn" means a
+**recorded turn**: one trace of the target's session, as defined in
 [`GLOSSARY.md`](../../../GLOSSARY.md). It never means a simulated turn, which is one exchange
 in the engine's simulation loop. The prompts keep the bare word because the transcript the
 judge reads has `## Turn N` headings.
@@ -136,11 +138,14 @@ The scope decides what one result is about. A grader declares the scopes that it
 A criterion selects one with `grader_args.scope`. When `scope` is not set, the grader uses the
 first scope that it declares.
 
+Each scope gives one result for every unit of the session that it defines, such as every
+recorded turn or every observation. A result can be a skip, but no setting leaves a unit out,
+so the results show that every unit was graded.
+
 | Scope | One result is about | Label | Settings |
 |---|---|---|---|
 | `OBSERVATION` | One observation of a turn, such as a model call or a tool call | `"turn:3/observation:<id>"` | None |
-| `TRACE` | One recorded turn | `"turn:3"` | `turn`: `each` or `last` |
-| `SUBSESSION` | One recorded turn, with the recorded turns before it as context | `"turns:2-4"` | `turn`, and `window` (number of recorded turns) |
+| `TRACE` | One recorded turn | `"turn:3"` | None |
 | `SESSION` | The whole session | `"session"` | None |
 | `ARTIFACT` | The latest version of one file that the target produced | `"artifact:a.pdf"` | `artifact`: the file name |
 
@@ -152,6 +157,41 @@ observation. An `EVALUATOR` observation is never judged, because it records a sc
 target rather than the target's own work.
 
 At `ARTIFACT` scope, the judge reads the file itself. METIS does not extract text from it.
+
+### Evidence windows
+
+The judge reads two parts of the session for each result. The scope item is the part that it
+grades, inside `<scope_item>` tags. The evidence is the rest of the session that it reads only
+as background, inside `<evidence>` tags. `judge()` requires `evidence`. Where there is no
+transcript to show, the evidence is one marker line that tells the judge what it can see.
+Graders that don't build their evidence yet pass an empty string, which leaves the tags out.
+
+The grader's evidence window decides how much evidence the judge sees. Each scope allows only
+some windows, and `Grader` rejects any other:
+
+| Scope | Allowed windows | What the evidence shows |
+|---|---|---|
+| `TRACE` | `single`, `cumulative` | "[Only the scope item is shown. The rest of the session is not.]"; or every earlier recorded turn, or "[There are no turns before the scope item.]" for the first |
+| `OBSERVATION` | `single`, `cumulative` | "[Only the scope item is shown. The rest of the session is not.]"; or everything before the judged observation, and the observations inside it |
+| `SESSION` | `full` | "[The whole session is shown in <scope_item>.]", because the scope item already holds all of it |
+| `ARTIFACT` | `full` | The whole conversation |
+
+The `full` window is not allowed at the `TRACE` and `OBSERVATION` scopes. There it would show
+the judge what happened after the scope item, which the target could not have known when it
+acted. A judge that needs the whole session should judge the `SESSION` scope. The `ARTIFACT`
+scope keeps `full`, because a file is not one point in the conversation, and the request
+that explains it can come anywhere in the session.
+
+When a criterion sets no `evidence_window`, the grader uses the first window it declares that
+the scope allows. So a grader that supports a `TRACE` or `OBSERVATION` scope must declare
+`single` or `cumulative`, and a grader that supports the `SESSION` or `ARTIFACT` scope must
+declare `full`.
+
+`render_evidence_brief(input, scope, selected, window, **options)` in `metis.library.scope`
+builds the evidence for one scope item. Pass it the grader's own display options, such as
+`dialogue_only`, so the evidence reads the same way as the scope item.
+It raises `ValueError` for a scope item that is a `Problem`, because the judge isn't
+called for one, so build the evidence after the grader's `Problem` check.
 
 ## Results and records
 
@@ -210,17 +250,14 @@ trace, so for a session of N traces:
 | Scope | Setting | Results | Labels |
 |---|---|---|---|
 | `OBSERVATION` | None | One per observation, except `EVALUATOR` ones | `turn:N/observation:<id>`, oldest first |
-| `TRACE` | `turn: each` | N | `turn:1` … `turn:N` |
-| `TRACE` | `turn: last` | 1 | `turn:N` |
-| `SUBSESSION` | `turn: each` | N | `turns:1-1` … `turns:1-N` (with `window: 2`: `turns:1-1`, `turns:1-2`, `turns:2-3` …) |
-| `SUBSESSION` | `turn: last` | 1 | `turns:1-N`, or the last `window` recorded turns |
+| `TRACE` | None | N | `turn:1` … `turn:N` |
 | `SESSION` | None | 1 | `session` |
 | `ARTIFACT` | `artifact: <name>` | 1 | `artifact:<name>`, the latest version of the file |
 
 A grader that checks several rules still gives one result for each entry. It calls `judge`
 once for each rule, and the aggregation combines the rule results into one result. So
-`RequiredComponentCompletenessGrader` with 5 components at `turn: last` makes 5 judge calls
-and gives 1 result.
+`RequiredComponentCompletenessGrader` with 5 components makes 5 judge calls for each recorded
+turn and gives 1 result for that turn.
 
 There is always at least one result:
 
@@ -277,19 +314,21 @@ result.
 Do not read trace or observation fields in a grader. Use `metis.core.trace_processing`:
 
 - `turns(input.traces)` gives one recorded turn for each trace, oldest first.
-- `render_session` gives the text that the judge reads. It shows the user's message, system
+- `render_turns_brief` gives the text that the judge reads. It shows the user's message, system
   prompts, model output, sub-agent handoffs, tool calls and their results, errors, and the
-  reply, in time order. The
+  reply, in time order, with a section for each observation. The
   [criterion judge guide](criterionjudge.md#evidence-that-the-judge-reads) shows an example.
-- `render_dialogue` shows only what the user and the agent said to each other.
+- `render_turns_brief(selected, dialogue_only=True)` shows only what the user and the agent
+  said to each other.
+- `render_observations_brief` shows only some observations, as the same kind of transcript.
 - `find_artifacts` and `find_fixtures` give the records of the files that the target produced
   and the files that the user gave the target.
 
-The render function of a scope gives `render_session` with tool results. A grader whose
+The render function of a scope gives `render_turns_brief` with tool results. A grader whose
 measure needs other evidence calls its own render function in `grade()`, in place of
 `scope.render`. For example, `ToneAppropriatenessGrader` judges only what the user reads, so
-it uses `render_dialogue`. `OutputNaturalnessGrader` uses
-`render_dialogue(turns, assistant_only=True)`, because it judges only the replies.
+it uses `render_turns_brief(turns, dialogue_only=True)`. `OutputNaturalnessGrader` also
+passes `user_messages=False`, because it judges only the replies.
 
 If a grader needs a view that does not exist, add it to `trace_processing.py` with tests in
 `tests/unit/core/`. Do not build it in the grader.
@@ -304,7 +343,7 @@ The `taxonomy` declaration describes the grader with one vocabulary. It has six 
 | Field | Meaning | Most graders |
 |---|---|---|
 | `measure` | The property that the grader assesses. | One `Measure` value, such as `OUTPUT_CORRECTNESS` |
-| `scopes` | The parts of a session that it can judge. | `TRACE` and `ARTIFACT`, `SESSION`, or `SESSION` and `SUBSESSION` |
+| `scopes` | The parts of a session that it can judge. | `TRACE` and `ARTIFACT`, `SESSION`, or `SESSION` and `TRACE` |
 | `grader_types` | How it judges. | `LLM` |
 | `reference_types` | What it judges against. | `RUBRIC_BASED` or `EXPECTED_OUTPUT` |
 | `judgment_forms` | The form of the result. | `BINARY` |
@@ -341,7 +380,8 @@ To review an adaptation, compare `criteria()` with the linked upstream file.
 
 ## Checklist for a new grader
 
-1. Write the arguments model. Extend `JudgeArgs` and the settings class for each scope.
+1. Write the arguments model. Extend `JudgeArgs`, and `ArtifactArgs` if the grader supports
+   the artifact scope.
 2. Subclass `Grader[YourArgs]` and set `args_model = YourArgs`.
 3. Declare the `taxonomy`.
 4. Write `criteria()`, and use the `grade()` pattern that fits.
@@ -367,8 +407,8 @@ measure that, compare its results with human labels on representative sessions.
 | `TaskConstraintAdherenceGrader` | Several rules combined by `pass_if_all` |
 | `ClaimSupportByEvidenceGrader` | Output against sources |
 | `FormatSchemaComplianceGrader` | A check in code before the judge call, and `check_setup()` |
-| `RelevanceGrader` | `SESSION` by default, or `SUBSESSION` for one result for each recorded turn |
-| `ToneAppropriatenessGrader` | Its own render function, `render_dialogue` |
+| `RelevanceGrader` | `SESSION` by default, or `TRACE` with the `cumulative` window for one result for each recorded turn, with the earlier turns as evidence |
+| `ToneAppropriatenessGrader` | Its own render options, `render_turns_brief(turns, dialogue_only=True)` |
 | `ActionStatusTransparencyGrader` | A skipped result before the judge call when the session has no tool calls |
 | `demo.DemoTraceBudgetGrader` | A deterministic grader with no judge call |
 | `CriterionJudgeGrader` | The fallback judge, with `measure=None`. See the [Criterion Judge guide](criterionjudge.md). |

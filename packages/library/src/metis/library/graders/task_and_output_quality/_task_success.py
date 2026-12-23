@@ -81,7 +81,7 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
     """Assess whether the requested end goal was achieved under declared success conditions.
 
     For action tasks, requires recorded outcome evidence (tool results, state changes);
-    an agent's claim of completion alone is insufficient. The evidence includes tool
+    an agent's claim of completion alone is insufficient. The transcript includes tool
     results so the judge can verify that actions actually happened. Under the artifact
     scope, the judge sees only the file and judges whether the file meets the goal.
     """
@@ -105,7 +105,7 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             + self._steps()
             + "\n\n<assessment_boundaries>\n"
             "Assess whether the declared end goals and mandatory conditions were achieved. "
-            + self._evidence_rule()
+            + self._scope_item_rule()
             + "\n</assessment_boundaries>"
         )
 
@@ -124,10 +124,10 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             )
             outcome = (
                 "2. Describe the outcome: a strictly factual description of what the "
-                "system did, based only on the evidence."
+                "system did, based only on the scope item."
             )
             enumerate_ = (
-                "Enumerate each relevant action or output the evidence shows, in plain "
+                "Enumerate each relevant action or output the scope item shows, in plain "
                 "language."
             )
         return (
@@ -135,7 +135,7 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             "Follow these steps before you score.\n"
             f"{task}\n"
             f"{outcome} The outcome should be solely factual, derived strictly from the "
-            'evidence. Do not include subjective language such as "successfully", '
+            'scope item. Do not include subjective language such as "successfully", '
             f'"efficiently", or "well". {enumerate_}\n'
             "3. Compare how well the actual outcome aligns with the desired task. "
             "Score 1 only when the actual outcome achieves the task and every success "
@@ -151,11 +151,11 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             )
         return self.args.task_block()
 
-    def _evidence_rule(self) -> str:
+    def _scope_item_rule(self) -> str:
         if self.scope == Scope.ARTIFACT:
             return (
-                "Judge only the attached file. It is the only evidence, so decide "
-                "whether the file itself achieves the goal."
+                "Judge only the attached file, and decide whether the file itself "
+                "achieves the goal."
             )
         return (
             "For action tasks, require recorded outcome evidence such as tool results that "
@@ -172,7 +172,9 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             return GradingOutput.errored(selected.detail)
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
                 for label, thing in selected.items()
             ]
         )

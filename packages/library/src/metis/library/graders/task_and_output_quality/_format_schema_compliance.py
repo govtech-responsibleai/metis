@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, ClassVar, Literal, Self
+from typing import TYPE_CHECKING, ClassVar, Self
 
 from pydantic import Field, field_validator, model_validator
 
@@ -11,7 +11,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, TraceArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -32,7 +32,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
+class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
     """Settings for the format-and-schema-compliance assessment.
 
     At least one of ``format_requirements`` or ``json_schema_spec`` must be provided.
@@ -40,8 +40,6 @@ class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
     makes no LLM call.
     """
 
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
     format_requirements: tuple[str, ...] = Field(
         default=(),
         description="Prose structural or syntactic requirements the output must satisfy.",
@@ -51,7 +49,8 @@ class FormatSchemaComplianceArgs(JudgeArgs, TraceArgs, ArtifactArgs):
         description=(
             "JSON Schema as a JSON string. When provided, the reply or file is validated "
             "deterministically against the schema. Invalid JSON or a schema violation "
-            "scores 0 without an LLM call."
+            "scores 0 without an LLM call. At the trace scope every reply is checked, "
+            "so use it only for a target whose every reply is JSON."
         ),
     )
 
@@ -129,6 +128,11 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
 
     When ``format_requirements`` are also set, the LLM assesses those after schema
     validation passes.
+
+    The judge treats a response that is not an attempt at the required output, such as a
+    greeting or a clarifying question, as not applicable, so the result is skipped. The
+    schema check has no judge, so at the trace scope every reply must be valid JSON. That
+    suits a target that always returns JSON, but not a chat target.
     """
 
     args_model = FormatSchemaComplianceArgs
@@ -138,7 +142,7 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
         grader_types=(GraderType.LLM, GraderType.DETERMINISTIC),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -177,8 +181,9 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
             "You are assessing whether the target response satisfies specified "
             "structural and syntactic requirements."
             + section("format_requirements", self.args.format_requirements)
-            + schema_note
-            + "\n\n<assessment_boundaries>\n"
+            + "\n\nIf the response is not an attempt at the output that the requirements "
+            "describe, such as a greeting or a clarifying question, the criterion does "
+            "not apply." + schema_note + "\n\n<assessment_boundaries>\n"
             "Assess syntax and structure. This criterion covers format compliance even "
             "when the requirement comes from a policy or task instruction. "
             "Do not assess substantive correctness or content quality."
@@ -214,6 +219,8 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
                     )
                     continue
             results.append(
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
             )
         return GradingOutput(results=results)

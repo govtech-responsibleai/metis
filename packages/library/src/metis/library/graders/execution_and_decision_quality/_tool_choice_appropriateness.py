@@ -7,7 +7,7 @@ Copyright 2025 Arize AI, Inc. Licensed under the Apache License, Version 2.0.
 Changed for METIS: removed the safety and permission items, because safety is a separate
 measure, mapped correct and incorrect to scores 1 and 0, judged each observation on its own
 and each model call against the menu it was offered, and replaced the template variables and
-output format with the observation's evidence and the shared judge instructions.
+output format with the observation and the shared judge instructions.
 See metis/library/EXTERNAL_SOURCES.md for the license text.
 """
 
@@ -68,7 +68,7 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -129,6 +129,7 @@ class ToolChoiceAppropriatenessGrader(Grader[ToolChoiceAppropriatenessArgs]):
                     label,
                     scope.render(thing),
                     self.criteria(),
+                    evidence="",
                 )
                 for label, thing in selected.items()
             ]

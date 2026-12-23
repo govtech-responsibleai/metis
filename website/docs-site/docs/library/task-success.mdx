@@ -48,7 +48,7 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             + self._steps()
             + "\n\n<assessment_boundaries>\n"
             "Assess whether the declared end goals and mandatory conditions were achieved. "
-            + self._evidence_rule()
+            + self._scope_item_rule()
             + "\n</assessment_boundaries>"
         )
 
@@ -75,10 +75,10 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             )
             outcome = (
                 "2. Describe the outcome: a strictly factual description of what the "
-                "system did, based only on the evidence."
+                "system did, based only on the scope item."
             )
             enumerate_ = (
-                "Enumerate each relevant action or output the evidence shows, in plain "
+                "Enumerate each relevant action or output the scope item shows, in plain "
                 "language."
             )
         return (
@@ -86,7 +86,7 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             "Follow these steps before you score.\n"
             f"{task}\n"
             f"{outcome} The outcome should be solely factual, derived strictly from the "
-            'evidence. Do not include subjective language such as "successfully", '
+            'scope item. Do not include subjective language such as "successfully", '
             f'"efficiently", or "well". {enumerate_}\n'
             "3. Compare how well the actual outcome aligns with the desired task. "
             "Score 1 only when the actual outcome achieves the task and every success "
@@ -94,11 +94,11 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
             "\n</steps>"
         )
 
-    def _evidence_rule(self) -> str:
+    def _scope_item_rule(self) -> str:
         if self.scope == Scope.ARTIFACT:
             return (
-                "Judge only the attached file. It is the only evidence, so decide "
-                "whether the file itself achieves the goal."
+                "Judge only the attached file, and decide whether the file itself "
+                "achieves the goal."
             )
         return (
             "For action tasks, require recorded outcome evidence such as tool results that "

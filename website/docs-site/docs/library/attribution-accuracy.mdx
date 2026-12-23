@@ -22,15 +22,7 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class AttributionAccuracyArgs(JudgeArgs, TraceArgs, ArtifactArgs):
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
+class AttributionAccuracyArgs(JudgeArgs, ArtifactArgs):
     citation_required: bool = Field(
         default=True,
         description=(
@@ -58,6 +50,9 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
                 "If the session has no source content, the criterion does not apply.",
             )
             + f"\n\n<citation_policy>\n{citation_policy}\n</citation_policy>"
+            "\n\nIf the assessed output is not an attempt at the answer, such as a greeting "
+            "or a clarifying question, the criterion does not apply. This holds under "
+            "either citation policy."
             "\n\nA citation may take any form, such as a [N] marker, a source name, a "
             "link, or a footnote. Match each citation to the source it points to in the "
             "sources above.\n"

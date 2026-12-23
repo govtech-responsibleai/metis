@@ -5,10 +5,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from metis.core.grading import GradingOutput
-from metis.core.trace_processing import Problem, render_session
+from metis.core.trace_processing import Problem, render_turns_brief
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, SubsessionArgs
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -37,7 +37,7 @@ _CRITERIA = (
 )
 
 
-class ExplanationUsefulnessArgs(JudgeArgs, SubsessionArgs):
+class ExplanationUsefulnessArgs(JudgeArgs):
     pass
 
 
@@ -45,19 +45,19 @@ class ExplanationUsefulnessGrader(Grader[ExplanationUsefulnessArgs]):
     """Whether the assistant's explanations help the user understand a result or decision.
 
     At session scope, by default, one verdict, because one explanation can span several
-    recorded turns. At subsession scope, one verdict for each reply, judged with the recorded
-    turns before it.
+    recorded turns. At trace scope, one verdict for each reply, with the earlier recorded turns
+    as evidence under the cumulative window.
     Either way the result is skipped when there is no explanation and none was needed.
     """
 
     args_model = ExplanationUsefulnessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.EXPLANATION_USEFULNESS,
-        scopes=(Scope.SESSION, Scope.SUBSESSION),
+        scopes=(Scope.SESSION, Scope.TRACE),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -68,9 +68,25 @@ class ExplanationUsefulnessGrader(Grader[ExplanationUsefulnessArgs]):
         selected = SCOPE_DEFINITIONS[self.scope].select(input, self.args)
         if isinstance(selected, Problem):
             return GradingOutput.errored(selected.detail)
-        return GradingOutput(
-            results=[
-                await judge(self, llm, label, render_session(turns), self.criteria())
-                for label, turns in selected.items()
-            ]
-        )
+        results = []
+        for label, piece in selected.items():
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window, tool_results=False
+                )
+            )
+            results.append(
+                await judge(
+                    self,
+                    llm,
+                    label,
+                    render_turns_brief(piece),
+                    self.criteria(),
+                    evidence=evidence,
+                )
+            )
+        return GradingOutput(results=results)

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from pydantic import Field, field_validator
 
-from metis.core.grading import GradingOutput
+from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Handoff, Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
@@ -57,8 +57,9 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
     """Assess whether agents appropriately delegate, share information, and reconcile.
 
     Evaluates inter-agent coordination behaviour. Agent configuration describes the
-    setting only. A session with no recorded agent delegation is skipped. A session
-    the judge finds has no coordination is skipped, with the judge's reason.
+    setting only. In a session with no recorded agent delegation, every observation is
+    skipped without a judge call. An observation the judge finds has no coordination is
+    skipped, with the judge's reason.
     """
 
     args_model = CoordinationQualityArgs
@@ -68,7 +69,7 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.FULL,),
+        evidence_windows=(EvidenceWindow.SINGLE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
@@ -98,13 +99,23 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
             for turn in turns(input.traces)
             for event in turn.events
         ):
-            return GradingOutput.skipped(
-                "The session records no agent delegation, so there is no coordination "
-                "to judge."
+            # Each observation still gets a result, so that every observation is graded.
+            return GradingOutput(
+                results=[
+                    GraderResult(
+                        status="skipped",
+                        scope=label,
+                        reason="The session records no agent delegation, so there is "
+                        "no coordination to judge.",
+                    )
+                    for label in selected
+                ]
             )
         return GradingOutput(
             results=[
-                await judge(self, llm, label, scope.render(thing), self.criteria())
+                await judge(
+                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                )
                 for label, thing in selected.items()
             ]
         )

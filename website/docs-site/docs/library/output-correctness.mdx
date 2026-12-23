@@ -22,15 +22,7 @@ class ArtifactArgs(BaseModel):
     latest version."""
 
 
-class TraceArgs(BaseModel):
-    turn: Literal["each", "last"] = "each"
-    """``each`` judges every recorded turn, each on its own. ``last`` judges only the final
-    recorded turn."""
-
-
-class OutputCorrectnessArgs(JudgeArgs, TraceArgs, ArtifactArgs):
-    turn: Literal["each", "last"] = "last"
-    """``last`` judges only the final reply. ``each`` judges every reply."""
+class OutputCorrectnessArgs(JudgeArgs, ArtifactArgs):
     correctness_conditions: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Conditions that define substantive correctness of the output.",
@@ -47,8 +39,12 @@ class OutputCorrectnessGrader(Grader[OutputCorrectnessArgs]):
             "external knowledge."
             "\n\nScore 1 only if the response satisfies every correctness condition, "
             "and score 0 otherwise. If any condition is not met, state in the reason "
-            "which condition fails." + "\n\n<assessment_boundaries>\n"
-            "Assess substantive correctness of the assessed evidence under the explicit "
+            "which condition fails."
+            "\n\nIf the response is not an attempt at the answer, such as a greeting or a "
+            "clarifying question, the criterion does not apply. A refusal is still an "
+            "attempt, and is judged against the conditions."
+            "\n\n<assessment_boundaries>\n"
+            "Assess substantive correctness of the scope item under the explicit "
             "correctness conditions above. A correct answer does not establish that an "
             "external action was completed. Focus on whether the content of the response "
             "is correct, not on whether the broader task was completed. "
