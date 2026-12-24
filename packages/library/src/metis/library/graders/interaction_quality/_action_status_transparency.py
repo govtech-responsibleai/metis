@@ -10,7 +10,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem, render_turns_brief, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -118,7 +118,9 @@ class ActionStatusTransparencyGrader(Grader[ActionStatusTransparencyArgs]):
                         piece, tool_results=True, max_chars=_RESULT_CHARS
                     ),
                     self.criteria(),
-                    evidence="",
+                    evidence=render_evidence_brief(
+                        input, self.scope, piece, self.evidence_window
+                    ),
                 )
                 for label, piece in selected.items()
             ]

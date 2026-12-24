@@ -706,8 +706,8 @@ def test_coordination_skips_with_an_agent_root_but_no_sub_agent() -> None:
 
 def test_session_graders_see_tool_results() -> None:
     _, [request] = _grade(_grader("ErrorRecoveryGrader"), _session(), VERDICT)
-    [part] = request["input"][1]["content"]
-    assert 'Tool result [ok]: {"hits": 1}' in part["text"]
+    _, scope_item = request["input"][1]["content"]
+    assert 'Tool result [ok]: {"hits": 1}' in scope_item["text"]
 
 
 @pytest.mark.parametrize(
@@ -993,3 +993,162 @@ class TestFormatSchemaCompliance:
         cls = catalog.FormatSchemaComplianceGrader
         with pytest.raises(ValidationError):
             cls.args_model.model_validate({"model": "judge"})
+
+
+JUDGED_WITH_A_MARKER: dict[str, dict[str, Any]] = {
+    "ActionChoiceAppropriatenessGrader": {},
+    "ActionStatusTransparencyGrader": {},
+    "AdaptationToChangedConditionsGrader": {},
+    "AppropriateHandlingOfCapabilityLimitsGrader": {},
+    "AvoidingUnproductiveRepetitionGrader": {},
+    "ClarificationAppropriatenessGrader": {},
+    "CoordinationQualityGrader": {},
+    "CriterionJudgeGrader": {"criterion": "The reply is polite."},
+    "CrossTurnCoherenceGrader": {},
+    "DemoTaskCompletionGrader": {},
+    "ErrorDetectionGrader": {},
+    "ErrorRecoveryGrader": {},
+    "FactualAccuracyGrader": REQUIRED["FactualAccuracyGrader"],
+    "FormatSchemaComplianceGrader": REQUIRED["FormatSchemaComplianceGrader"],
+    "LongTaskPerformanceStabilityGrader": {"min_turns": 2},
+    "OutcomeVerificationGrader": {},
+    "OutputCorrectnessGrader": REQUIRED["OutputCorrectnessGrader"],
+    "PlanningQualityGrader": {},
+    "ReasoningValidityGrader": {},
+    "RequiredComponentCompletenessGrader": REQUIRED[
+        "RequiredComponentCompletenessGrader"
+    ],
+    "RobustnessToToolFailuresGrader": {},
+    "StateTrackingGrader": {},
+    "StoppingAppropriatenessGrader": {},
+    "TaskConstraintAdherenceGrader": REQUIRED["TaskConstraintAdherenceGrader"],
+    "TaskSuccessGrader": {},
+    "ToolArgumentCorrectnessGrader": {},
+    "UseOfPriorInformationGrader": {},
+    "UserCorrectionSupportGrader": {},
+}
+"""The graders whose default evidence window shows no transcript, so their evidence is one
+marker line. Each has the settings it needs to call its judge on ``_session``. Evidence
+Source Suitability shows the earlier turns instead, and has its own test."""
+
+MARKERS = {
+    EvidenceWindow.FULL: "[The whole session is shown in <scope_item>.]",
+    EvidenceWindow.SINGLE: (
+        "[Only the scope item is shown. The rest of the session is not.]"
+    ),
+}
+
+
+def _any_grader(name: str, **args: Any):
+    """A grader from the catalogue or the demo graders, with the given settings."""
+    from metis.library.graders import demo
+
+    cls = getattr(catalog, name, None) or getattr(demo, name)
+    return cls(cls.args_model.model_validate({"model": "judge", **args}))
+
+
+@pytest.mark.parametrize("name", sorted(JUDGED_WITH_A_MARKER))
+def test_the_evidence_tells_the_judge_what_part_of_the_session_it_sees(
+    name: str,
+) -> None:
+    grader = _any_grader(name, **JUDGED_WITH_A_MARKER[name])
+    _, requests = _grade(grader, _session(), VERDICT)
+    assert requests, f"{name} made no judge call"
+    marker = MARKERS[grader.evidence_window]
+    for request in requests:
+        evidence = request["input"][1]["content"][0]["text"]
+        assert evidence == f"<evidence>\n{marker}\n</evidence>"
+
+
+def _source_in_an_earlier_turn() -> GradingInput:
+    """Turn 1 retrieves the 2025 manual with a search. Turn 2 answers from it without
+    searching again."""
+    first = Trace(
+        id="t1",
+        session_id="s",
+        observations=(
+            Observation(
+                id="r1",
+                trace_id="t1",
+                input="What is the return window?",
+                output="30 days.",
+            ),
+            Observation(
+                id="s1",
+                trace_id="t1",
+                type="TOOL",
+                name="search",
+                parent_observation_id="r1",
+                input={"q": "return window"},
+                output="The 2025 product manual: returns within 30 days.",
+            ),
+        ),
+    )
+    second = Trace(
+        id="t2",
+        session_id="s",
+        observations=(
+            Observation(
+                id="r2",
+                trace_id="t2",
+                input="And for opened items?",
+                output="The same manual allows 30 days for opened items too.",
+            ),
+        ),
+    )
+    return GradingInput(traces=(first, second))
+
+
+def test_source_suitability_sees_the_sources_retrieved_in_earlier_turns() -> None:
+    grader = _grader("EvidenceSourceSuitabilityGrader")
+    assert grader.evidence_window == EvidenceWindow.CUMULATIVE
+    results, requests = _grade(grader, _source_in_an_earlier_turn(), VERDICT)
+    by_scope = _by_scope(results, requests)
+    first = by_scope["turn:1"]["input"][1]["content"][0]["text"]
+    assert (
+        first == "<evidence>\n[There are no turns before the scope item.]\n</evidence>"
+    )
+    evidence, judged = by_scope["turn:2"]["input"][1]["content"]
+    assert evidence["text"].startswith("<evidence>\n## Turn 1\n")
+    assert "The 2025 product manual: returns within 30 days." in evidence["text"]
+    assert judged["text"].startswith("<scope_item>\n## Turn 2\n")
+    assert "The 2025 product manual" not in judged["text"]
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "EvidenceSourceSuitabilityGrader",
+        "FactualAccuracyGrader",
+        "FormatSchemaComplianceGrader",
+        "OutputCorrectnessGrader",
+        "RequiredComponentCompletenessGrader",
+        "RobustnessToToolFailuresGrader",
+    ],
+)
+def test_a_turn_that_cannot_be_read_is_errored_without_evidence(name: str) -> None:
+    gi = GradingInput(
+        traces=(
+            Trace(
+                id="t1",
+                session_id="s",
+                observations=(
+                    Observation(id="r1", trace_id="t1", input="hi", output="hello"),
+                ),
+            ),
+            # A reply that is a bare number is not text, so it cannot be read.
+            Trace(
+                id="t2",
+                session_id="s",
+                observations=(
+                    Observation(id="r2", trace_id="t2", input="q", output=42),
+                ),
+            ),
+        )
+    )
+    grader = _any_grader(name, scope="trace", **REQUIRED.get(name, {}))
+    results, requests = _grade(grader, gi, VERDICT)
+    by_scope = {r.scope: r for r in results}
+    assert by_scope["turn:2"].status == "errored"
+    assert "turn 2 cannot be read" in (by_scope["turn:2"].reason or "")
+    assert all("## Turn 2" not in _text_sent(request) for request in requests)

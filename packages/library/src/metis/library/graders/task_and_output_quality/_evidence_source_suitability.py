@@ -11,7 +11,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -57,6 +57,8 @@ class EvidenceSourceSuitabilityArgs(JudgeArgs, ArtifactArgs):
 
 class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
     """Assess whether evidence sources meet authority, relevance, and currency requirements.
+    The judge also sees the turns before the judged reply, so a source that an earlier turn
+    retrieved counts.
 
     Suitability is independent of whether the source supports a particular claim. Each
     source is judged on its own, and a result scores 1 only when every source is
@@ -71,7 +73,7 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 
@@ -103,9 +105,23 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
         results = []
         for label, thing in selected.items():
             scope_item = scope.render(thing)
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(thing, Problem)
+                else render_evidence_brief(
+                    input, self.scope, thing, self.evidence_window
+                )
+            )
             per_rule = [
                 await judge(
-                    self, llm, label, scope_item, self.criteria(source), evidence=""
+                    self,
+                    llm,
+                    label,
+                    scope_item,
+                    self.criteria(source),
+                    evidence=evidence,
                 )
                 for source in self.args.sources
             ]
