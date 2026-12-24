@@ -559,12 +559,16 @@ function confirmScenarios() {
     tasks: STATE.selectedTasks
   }).then(function(data) {
     if (data.status === 'ok' || data.status === 'saved') {
-      enableTab(3);
-      markTabDone(2);
-      switchStep(3);
+      // Reload sessions on the server for the new selection, then proceed
+      return api('POST', '/api/sessions/load', { traces_dir: 'traces/originals' });
     } else {
       alert('Error: ' + (data.error || JSON.stringify(data)));
     }
+  }).then(function(loadResult) {
+    if (!loadResult) return;
+    enableTab(3);
+    markTabDone(2);
+    switchStep(3);
   });
 }
 
@@ -926,8 +930,8 @@ api('GET', '/api/state').then(function(st) {
           // Also unlock tabs based on saved state
           enableTab(2); markTabDone(1);
           document.getElementById('selected-grader-label').textContent = st.grader;
-          if (st.sanity_annotations > 0) { enableTab(3); markTabDone(2); }
-          if (st.sanity_annotations > 0) { enableTab(4); markTabDone(3); }
+          if (st.has_mapping) { enableTab(3); markTabDone(2); }
+          if (st.sanity_remaining === 0 && st.sanity_annotations > 0) { enableTab(4); markTabDone(3); }
           if (st.drafts_count > 0) { enableTab(5); markTabDone(4); }
         }
       });

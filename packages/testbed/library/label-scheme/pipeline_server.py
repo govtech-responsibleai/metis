@@ -748,11 +748,13 @@ class PipelineHandler(BaseHTTPRequestHandler):
             else:
                 self._json_response({"error": f"Session {sid} not found"})
         elif path == "/api/state":
+            sanity = _api_get_sanity_observations()
             self._json_response({
                 "grader": _state.get("grader"),
                 "has_mapping": _state.get("mapping") is not None,
                 "sessions_loaded": len(_state.get("sessions_cache", {})),
                 "sanity_annotations": len(_state.get("sanity_check", {})),
+                "sanity_remaining": len(sanity.get("observations", [])),
                 "drafts_count": len(_state.get("drafts", [])),
             })
         else:
