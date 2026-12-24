@@ -38,9 +38,10 @@ class ExecutionStepCountArgs(GraderArgs):
 class ExecutionStepCountGrader(Grader[ExecutionStepCountArgs]):
     """The session stayed within the allowed number of execution steps.
 
-    One execution step is one non-root observation of type GENERATION, TOOL, or AGENT. SPAN
-    observations are structural grouping and excluded. This counts model calls, tool calls, and
-    sub-agent invocations independently.
+    One execution step is one model call, tool call, or sub-agent run: an observation of type
+    GENERATION, TOOL, or AGENT. A root GENERATION or TOOL is a call in its own right and counts.
+    A root AGENT represents the whole run and is excluded. SPAN observations are structural
+    grouping and never count.
     """
 
     args_model = ExecutionStepCountArgs
