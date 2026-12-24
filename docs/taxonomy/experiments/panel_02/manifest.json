@@ -1,0 +1,32 @@
+{
+  "experiment_id": "panel_02",
+  "description": "Three-phase collaborative LLM-as-a-judge classification. Taxonomy v7. Dimensions: criterion, target, mechanism. 10 edge cases.",
+  "taxonomy": {
+    "source_file": "taxonomy/taxonomy_v7.csv",
+    "frozen_copy": "experiments/panel_02/taxonomy/taxonomy_v7_frozen.csv",
+    "sha256": "49137b6c93117cb5adcfc542cb0382d9db198f983cf6c163974d1e1e98c14467",
+    "dimensions_classified": ["Evaluation criterion", "Evaluation target", "Evaluation mechanism"]
+  },
+  "models": [
+    {"provider": "OpenAI",     "model_id": "gpt-6-astra",              "dir_name": "gpt-6-astra",    "gateway": "Platform AI"},
+    {"provider": "Anthropic",  "model_id": "bedrock.claude-opus-5-5",  "dir_name": "claude-opus-5-5","gateway": "Platform AI"},
+    {"provider": "Google",     "model_id": "gemini-3.1-pro-preview",   "dir_name": "gemini-3.1-pro", "gateway": "Platform AI"}
+  ],
+  "gateway": {
+    "base_url_env": "PLATFORM_AI_URL",
+    "api_key_env": "PLATFORM_AI_API_KEY"
+  },
+  "settings": {
+    "temperature": 0.0,
+    "max_tokens": 8192,
+    "max_retries": 3
+  },
+  "phases": ["initial", "collaboration", "reassessment"],
+  "cases": {
+    "source": "experiments/panel_02/cases/panel_02_cases.csv",
+    "count": 10,
+    "selection": "top 10 edge cases from data/benchmark_cases.csv"
+  },
+  "prompt_version": "v2",
+  "input_field": "normalized_measurement_statement"
+}

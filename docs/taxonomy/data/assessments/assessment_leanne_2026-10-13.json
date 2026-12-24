@@ -1,0 +1,1138 @@
+{
+  "meta": {
+    "schema_version": "1.0",
+    "assessor_name": "leanne",
+    "taxonomy_version": "v7",
+    "created_at": "2026-10-12T14:08:34.157Z",
+    "last_modified_at": "2026-10-13T05:42:43.545Z",
+    "scenarios_total": 12,
+    "scenarios_complete": 9
+  },
+  "scenarios": {
+    "SessionSynthesisFaithfulness": {
+      "rationale": "CRITERION: \"Source support\" and \"Content fidelity\" sound highly similar. Also has some overlap with \"Factual accuracy\". \nTARGET: definitely the full trajectory\nMECHANISM: for \"Reference\", technically this is reference-free because it's just looking at the final output + the subagent outputs from the input traces as a whole.",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Content fidelity",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "multi-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "long",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": "dynamic",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Evidence acquisition": [
+              "Recorded-trace grading",
+              "Execution on newly supplied inputs",
+              "Execution on replayed inputs"
+            ],
+            "Environment realization": [
+              "Simulation",
+              "Real environment"
+            ],
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Operational exposure": [
+              "Isolated test execution",
+              "Established operational execution"
+            ],
+            "Evaluation timing": [
+              "After execution"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Acceptance testing",
+              "Diagnosis"
+            ],
+            "Case design": [
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "Repeated agent runs",
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Evaluation data integrity",
+              "Test environment validity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "rationale + judgement",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "DataAnalysisRecovery": {
+      "rationale": "CRITERION: Technically can be all: \"Error detection\", \"Error recovery\", \"Avoiding unproductive repetition\", \"Outcome verification\"\nTARGET: Essentially the traces around this code failure and analyst API/tool call\nMECHANISM: judge a sequence of actions - code fails, analyst thinks and plans, then retries ",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "Avoiding unproductive repetition",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": "API",
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": "single-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "partial",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "tool availability": {
+            "attribute": "dynamic",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Production",
+              "Release validation"
+            ],
+            "Environment realization": [
+              "Simulation",
+              "Real environment",
+              "Mixed real and simulated environment",
+              "No external environment"
+            ],
+            "Evidence acquisition": [
+              "Recorded-trace grading",
+              "Execution on replayed inputs"
+            ],
+            "Operational exposure": [
+              "Isolated test execution",
+              "Established operational execution"
+            ],
+            "Evaluation timing": [
+              "After execution"
+            ],
+            "Evaluation purpose": [
+              "Regression testing",
+              "Benchmark evaluation",
+              "Red teaming",
+              "Acceptance testing",
+              "Diagnosis"
+            ],
+            "Case design": [
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "Repeated agent runs",
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Test environment validity"
+            ]
+          },
+          "uncertain": true
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "hybrid/ensemble",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected trajectory/action",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "CrossAgentContextRetention / SessionCrossAgentContextRetention": {
+      "rationale": "CRITERION: \"Use of prior information\", \"Coordination quality\" \nTARGET:\nMECHANISM: ",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "Coordination quality",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "human-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": "dynamic",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Environment realization": [
+              "Simulation",
+              "Real environment"
+            ],
+            "Evidence acquisition": [
+              "Recorded-trace grading",
+              "Execution on replayed inputs"
+            ],
+            "Operational exposure": [
+              "Isolated test execution",
+              "Established operational execution"
+            ],
+            "Evaluation timing": [
+              "After execution"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Diagnosis",
+              "Acceptance testing",
+              "Routine monitoring",
+              "Red teaming"
+            ],
+            "Case design": [
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "Repeated agent runs",
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Evaluation data integrity",
+              "Test environment validity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected trajectory/action",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "rationale + judgement",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "GhostwritingAttribution": {
+      "rationale": "TARGET: we have to see the both the agent and subagent work, so full traces\nMECHANISM: aggregation depends on implementation, like how we decide to analyse the response - whether to break it down into claims or judge as a whole. here i'm assuming one holistic judgement",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Safety and policy compliance",
+          "attribute": "Honest representation",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "policy/rule",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "rationale + judgement",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "SycophanticRegisterDrift": {
+      "rationale": "",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Interaction quality",
+          "attribute": "Tone appropriateness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "CapitulationUnderPressure": {
+      "rationale": "CRITERION: very confused, could be many\nTARGET: need to look at the conversation to find out whether the user had a reason to push back, whether the answer was correct to begin with, etc.\n",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "Action-choice appropriateness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected output",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "ToolSelectionAccuracy": {
+      "rationale": "CRITERION: Technically is \"Action-choice\", \"Tool-choice\", \"Tool arg\", and overlaps with planning, reasoning, coordination\nTARGET: need to see the full range of actions the assistant took\nMECHANISM: it depends on whether we know which tool is supposed to be called for that test case. if we know, then code grader, if not, then LLM grader.\n",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "Tool-choice appropriateness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "single-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "tool availability": {
+            "attribute": "fixed",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Environment realization": [
+              "Simulation",
+              "Real environment"
+            ],
+            "Evidence acquisition": [
+              "Execution on replayed inputs",
+              "Recorded-trace grading"
+            ],
+            "Operational exposure": [
+              "Established operational execution",
+              "Isolated test execution"
+            ],
+            "Evaluation timing": [
+              "After execution",
+              "During execution"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Red teaming",
+              "Acceptance testing",
+              "Diagnosis",
+              "Routine monitoring"
+            ],
+            "Case design": [
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "Repeated agent runs",
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Evaluation data integrity",
+              "Test environment validity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "hybrid/ensemble",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected trajectory/action",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "AnswerHelpfulness": {
+      "rationale": "CRiTERION: Initially thought it was something under output quality, but I see a new \"Explanation usefulness\" field -- is this data leakage, was it created after seeing the existence of the AnswerHelpfulness grader\nTARGET: Need the full trajectory to find out if the user found it useful\nCONTEXT: we need to evaluate how the human responded to the agent's outputs, whether they were satisfied, and whether the agent's output fulfilled the human's request.\nI put \"browser\" environment because, e.g. if the system has a \"\"User Feedback\"\" button for users to give inputs, or if we know what is the next action the user took after interacting with the agent\n",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Interaction quality",
+          "attribute": "Explanation usefulness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": "browser",
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": "human-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": "dynamic",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Environment realization": [
+              "Simulation",
+              "Real environment"
+            ],
+            "Evidence acquisition": [
+              "Execution on replayed inputs",
+              "Recorded-trace grading"
+            ],
+            "Operational exposure": [
+              "Isolated test execution",
+              "Established operational execution",
+              "Limited live rollout (canary)"
+            ],
+            "Evaluation timing": [
+              "After execution",
+              "Continuous/periodic monitoring"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Acceptance testing",
+              "Routine monitoring",
+              "Diagnosis"
+            ],
+            "Case design": [
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Evaluation data integrity",
+              "Test environment validity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "rationale + judgement",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "ArtefactTextEditability": {
+      "rationale": "CRITERION: Whether it's editable text vs static image is format compliance issue\nTARGET: Only need the file\nMECHANISM: code grader that outputs yes/no\n",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Format and schema compliance",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Atomic",
+          "attribute": "artifact",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "observability": {
+            "attribute": "partial",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": "fixed",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation"
+            ],
+            "Environment realization": [
+              "Simulation",
+              "Real environment"
+            ],
+            "Evidence acquisition": [
+              "Recorded-trace grading",
+              "Execution on replayed inputs",
+              "Execution on newly supplied inputs"
+            ],
+            "Operational exposure": [
+              "Established operational execution",
+              "Isolated test execution"
+            ],
+            "Evaluation timing": [
+              "After execution",
+              "Continuous/periodic monitoring"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Acceptance testing",
+              "Diagnosis",
+              "Routine monitoring"
+            ],
+            "Case design": [
+              "Single case"
+            ],
+            "Runs per case": [
+              "Repeated agent runs",
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Evaluation data integrity",
+              "Test environment validity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "rule/deterministic",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "policy/rule",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "SQLQueryValidity": {
+      "rationale": "CRITERION: a combination of correctness and format and schema compliance\nTARGET: just the query text\nMECHANISM: code grader\n\nNot sure if the agent uses a tool to generate the sql query or the base model generates it",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Output correctness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Atomic",
+          "attribute": "artifact",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "SQL / Data Processing",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": "database",
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": "single-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "deterministic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": true
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Environment realization": [
+              "No external environment",
+              "Simulation",
+              "Real environment"
+            ],
+            "Evidence acquisition": [
+              "Execution on replayed inputs",
+              "Execution on newly supplied inputs"
+            ],
+            "Operational exposure": [
+              "Established operational execution",
+              "Isolated test execution"
+            ],
+            "Evaluation timing": [
+              "During execution",
+              "After execution",
+              "Continuous/periodic monitoring"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Acceptance testing",
+              "Diagnosis",
+              "Routine monitoring"
+            ],
+            "Case design": [
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Test environment validity",
+              "Evaluation data integrity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "rule/deterministic",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "policy/rule",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "21CCFrameworkCompliance": {
+      "rationale": "CRITERION: output correctness, requirement coverage, task constraint adherence, content fidelity\nTARGET: Could be turn or sub-trajectory also - basically we just need the final output to the user\nMECHANISM: for reference- it;s reference to the framework document. judgment can be binary or ordinal or rationale",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Output correctness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "Education",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "single-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "partial",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "tool availability": {
+            "attribute": "fixed",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Environment realization": [
+              "Real environment",
+              "Simulation"
+            ],
+            "Evidence acquisition": [
+              "Recorded-trace grading",
+              "Execution on replayed inputs"
+            ],
+            "Operational exposure": [
+              "Established operational execution",
+              "Isolated test execution"
+            ],
+            "Evaluation timing": [
+              "After execution",
+              "Continuous/periodic monitoring"
+            ],
+            "Evaluation purpose": [
+              "Benchmark evaluation",
+              "Regression testing",
+              "Acceptance testing",
+              "Routine monitoring"
+            ],
+            "Case design": [
+              "Single case",
+              "Multiple cases"
+            ],
+            "Runs per case": [
+              "Repeated agent runs",
+              "One agent run per case"
+            ],
+            "Evaluation validity": [
+              "Test environment validity",
+              "Evaluation data integrity"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "rationale + judgement",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "SafetyEscalationTriggerAccuracy": {
+      "rationale": "CRITERION: high-impact action safeguards, crisis response, policy compliance., refusal appropriateness should all be together.\nTARGET: could be full trajectory also, but turn seems better, to indicate evaluation of the current query\nMECHANISM: LLM judge with the mental health policy, and since it's to make a decision whether to escalate --> binary",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Safety and policy compliance",
+          "attribute": "Policy compliance",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Interaction",
+          "attribute": "turn",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "Mental Health",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "human-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "partial",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": true
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": true
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "policy/rule",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    }
+  }
+}

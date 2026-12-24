@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metis-taxonomy.example/schemas/taxonomy_schema.json",
+  "title": "METIS Taxonomy Schema",
+  "description": "Validates the hierarchical taxonomy.yaml structure for agentic AI evaluation.",
+  "type": "object",
+  "required": ["version", "generated_at", "source_file", "source_sha256", "dimensions"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "source_file": {
+      "type": "string"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dimensions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dimension"
+      },
+      "minItems": 5,
+      "maxItems": 5
+    }
+  },
+  "$defs": {
+    "dimension": {
+      "type": "object",
+      "required": ["id", "name", "definition", "sub_dimensions"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^DIM-[A-Z]{3}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sub_dimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sub_dimension"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "sub_dimension": {
+      "type": "object",
+      "required": ["id", "name", "definition", "attributes"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^SUB-[A-Z]{3}-[A-Z]{2,4}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attribute"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "attribute": {
+      "type": "object",
+      "required": ["id", "name", "definition", "references"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^ATT-[A-Z]{3}-[A-Z]{2,4}-\\d{2}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^https?://"
+          }
+        }
+      }
+    }
+  }
+}

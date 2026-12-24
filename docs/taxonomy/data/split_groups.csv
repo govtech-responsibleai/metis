@@ -1,0 +1,35 @@
+case_id,group_id,group_reason,split,split_rationale
+BM-AITK-001,AITK-OP-EASY,Same benchmark + evaluation mechanism (essential-state list checking) but different app and difficulty; grouped loosely by source,dev,Independent task on different app; no structural dependency with other AITK cases
+BM-AITK-002,AITK-IR-MED,Same benchmark; information-retrieval category distinguishes from operation cases,dev,Different category from AITK-001; independent task
+BM-AITK-003,AITK-OP-MED,Same benchmark; operation category medium difficulty,dev,Independent task on different app
+BM-AITK-004,AITK-OP-HARD,Same benchmark; operation category hard difficulty,holdout,Hard difficulty variant held out for validation
+BM-DSWE-001,DSWE-GO,Independent coding task; Go language,dev,Different language/repo from other DSWE cases
+BM-DSWE-002,DSWE-TS,Independent coding task; TypeScript language,dev,Different language/repo from other DSWE cases
+BM-DSWE-003,DSWE-PY,Independent coding task; Python language,dev,Different language/repo from other DSWE cases
+BM-DSWE-004,DSWE-RS,Independent coding task; Rust language,holdout,One language variant held out
+BM-SATL-TW-001,SATL-TW,Same evaluation structure: LLM-judged rubric + mutation testing on test-writing tasks; related by shared evaluator pattern,dev,Two of three tw tasks in dev to represent the evaluation pattern
+BM-SATL-TW-002,SATL-TW,Same group as TW-001,dev,Same evaluation structure as TW-001
+BM-SATL-TW-003,SATL-TW,Same group as TW-001,holdout,One tw task held out; different language (Go vs JS/Python in dev)
+BM-SATL-QA-001,SATL-QA,Same evaluation structure: LLM-judged rubric on codebase Q&A tasks,dev,Two of three qa tasks in dev
+BM-SATL-QA-002,SATL-QA,Same group as QA-001,dev,Same evaluation structure as QA-001
+BM-SATL-QA-003,SATL-QA,Same group as QA-001,holdout,One qa task held out; different repo/technology
+BM-SATL-RF-001,SATL-RF,Same evaluation structure: LLM-judged rubric + test regression checking on refactoring tasks,dev,Two of three rf tasks in dev
+BM-SATL-RF-002,SATL-RF,Same group as RF-001,dev,Same evaluation structure as RF-001
+BM-SATL-RF-003,SATL-RF,Same group as RF-001,holdout,One rf task held out; different language (Go vs Python/TypeScript in dev)
+BM-OSW-001,OSW-EXACT,osworldv2 exact_match evaluator type,dev,Distinct evaluator type; no structural dependency
+BM-OSW-002,OSW-TABLE,osworldv2 compare_table evaluator type,dev,Distinct evaluator type from OSW-001
+BM-OSW-003,OSW-PPTX,osworldv2 compare_pptx_files evaluator type,holdout,Distinct evaluator type; held out for validation
+BM-OSW-004,OSW-DOCX,osworldv2 compare_docx_tables evaluator type; cross-application task,dev,Distinct evaluator type from others
+BM-OSW-005,OSW-INFEASIBLE,osworldv2 infeasible evaluator type; unique evaluation construct,holdout,Unique construct (infeasibility recognition); held out
+BM-GOR-001,GOR-TH,gorilla torchhub question; shares hub with GOR-004 — same retrieval variant structure and API documentation corpus,dev,Grouped with GOR-004 (same torchhub hub) in dev split
+BM-GOR-002,GOR-HF,gorilla huggingface question; independent hub from torchhub/tensorflowhub,dev,Independent hub; no structural overlap with other gorilla cases
+BM-GOR-003,GOR-TFH,gorilla tensorflowhub question; independent hub,holdout,Independent hub held out for validation
+BM-GOR-004,GOR-TH,gorilla torchhub question; same hub as GOR-001 — kept in same split,dev,Same hub as GOR-001; kept together to avoid split contamination from shared API corpus
+BM-MOBW-001,MOBW-STATE,mobile_world device state check; independent evaluation pattern,dev,Distinct evaluation mechanism (ADB state query)
+BM-MOBW-002,MOBW-MULTI,mobile_world multi-signal cross-app verification; independent evaluation pattern,dev,Distinct evaluation mechanism (SMS + tolerance check)
+BM-MOBW-003,MOBW-MCP,mobile_world MCP-backed ground truth; independent evaluation pattern,holdout,Distinct evaluation mechanism; held out
+BM-MOBW-004,MOBW-ANSWER,mobile_world regex answer extraction; independent evaluation pattern,dev,Moved to dev for 70/30 balance
+BM-EMBA-001,EMB-ALFRED,embodied_bench eb_alfred sub-benchmark; independent from other sub-benchmarks,dev,Different simulator and task type from other EMB cases
+BM-EMBN-001,EMB-NAV,embodied_bench eb_navigation sub-benchmark,dev,Different evaluation criterion (distance threshold) from other EMB cases
+BM-EMBM-001,EMB-MANIP,embodied_bench eb_manipulation sub-benchmark,dev,Different simulator (CoppeliaSim) and success criterion from other EMB cases
+BM-EMBH-001,EMB-HABITAT,embodied_bench eb_habitat sub-benchmark,holdout,Different simulator (Habitat) and evaluation (PDDL goal expression); held out

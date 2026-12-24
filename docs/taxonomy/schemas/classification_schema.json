@@ -1,0 +1,250 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://metis-taxonomy.gov.sg/schemas/classification_schema.json",
+  "title": "METIS Taxonomy Classification Output",
+  "description": "Schema for validating a single LLM classification of an evaluation construct against the METIS multi-dimensional taxonomy for agentic AI systems.",
+  "type": "object",
+  "required": [
+    "test_id",
+    "canonical_construct_id",
+    "aspect",
+    "target",
+    "context",
+    "stage",
+    "mechanism",
+    "general"
+  ],
+  "additionalProperties": false,
+
+  "$defs": {
+    "attribute_id": {
+      "type": "string",
+      "pattern": "^ATT-[A-Z]{3}-[A-Z]{2,4}-\\d{2}$"
+    },
+    "attribute_id_or_null": {
+      "oneOf": [
+        { "$ref": "#/$defs/attribute_id" },
+        { "type": "null" }
+      ]
+    },
+    "fit_status": {
+      "type": "string",
+      "enum": [
+        "CLEAN_FIT",
+        "MULTIPLE_FITS",
+        "PARTIAL_FIT",
+        "NO_FIT",
+        "INSUFFICIENT_INFORMATION"
+      ]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["HIGH", "MEDIUM", "LOW"]
+    },
+    "dimension_block": {
+      "type": "object",
+      "required": [
+        "primary",
+        "primary_name",
+        "secondary",
+        "secondary_name",
+        "fit_status",
+        "confidence",
+        "rationale",
+        "missing_concept"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "primary": { "$ref": "#/$defs/attribute_id_or_null" },
+        "primary_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "secondary": { "$ref": "#/$defs/attribute_id_or_null" },
+        "secondary_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "fit_status": { "$ref": "#/$defs/fit_status" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing_concept": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        }
+      }
+    }
+  },
+
+  "properties": {
+    "test_id": {
+      "type": "string",
+      "description": "Identifier of the evaluation construct being classified."
+    },
+    "canonical_construct_id": {
+      "type": "string",
+      "description": "Canonical construct identifier from the test suite."
+    },
+
+    "aspect": {
+      "$ref": "#/$defs/dimension_block",
+      "description": "Evaluation Aspect — what quality is being judged."
+    },
+
+    "target": {
+      "$ref": "#/$defs/dimension_block",
+      "description": "Evaluation Target — what object/unit is being evaluated."
+    },
+
+    "context": {
+      "type": "object",
+      "description": "Context — under what conditions the evaluation occurs.",
+      "required": ["values", "unknown_fields", "rationale"],
+      "additionalProperties": false,
+      "properties": {
+        "values": {
+          "type": "object",
+          "description": "Context sub-dimension attribute IDs. Each value is null or a taxonomy attribute ID string.",
+          "required": [
+            "domain",
+            "environment",
+            "interaction",
+            "observability",
+            "task_horizon",
+            "determinism",
+            "risk_level",
+            "tool_availability"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "domain": { "$ref": "#/$defs/attribute_id_or_null" },
+            "environment": { "$ref": "#/$defs/attribute_id_or_null" },
+            "interaction": { "$ref": "#/$defs/attribute_id_or_null" },
+            "observability": { "$ref": "#/$defs/attribute_id_or_null" },
+            "task_horizon": { "$ref": "#/$defs/attribute_id_or_null" },
+            "determinism": { "$ref": "#/$defs/attribute_id_or_null" },
+            "risk_level": { "$ref": "#/$defs/attribute_id_or_null" },
+            "tool_availability": { "$ref": "#/$defs/attribute_id_or_null" }
+          }
+        },
+        "unknown_fields": {
+          "type": "array",
+          "description": "Context sub-dimensions for which the source provides insufficient information.",
+          "items": { "type": "string" }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Brief explanation of context classification decisions."
+        }
+      }
+    },
+
+    "stage": {
+      "$ref": "#/$defs/dimension_block",
+      "description": "Evaluation Stage — when the evaluation is performed."
+    },
+
+    "mechanism": {
+      "type": "object",
+      "description": "Mechanism — how the judgement is produced.",
+      "required": [
+        "judge_type",
+        "judge_type_name",
+        "reference_type",
+        "reference_type_name",
+        "judgment_form",
+        "judgment_form_name",
+        "aggregation",
+        "aggregation_name",
+        "unknown_fields",
+        "rationale"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "judge_type": { "$ref": "#/$defs/attribute_id_or_null" },
+        "judge_type_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "reference_type": { "$ref": "#/$defs/attribute_id_or_null" },
+        "reference_type_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "judgment_form": { "$ref": "#/$defs/attribute_id_or_null" },
+        "judgment_form_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "aggregation": { "$ref": "#/$defs/attribute_id_or_null" },
+        "aggregation_name": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "unknown_fields": {
+          "type": "array",
+          "description": "Mechanism sub-fields for which the source provides insufficient information.",
+          "items": { "type": "string" }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Brief explanation of mechanism classification decisions."
+        }
+      }
+    },
+
+    "general": {
+      "type": "object",
+      "description": "General metadata flags for the classification.",
+      "required": [
+        "ambiguity_flags",
+        "composite_flag",
+        "suggested_split",
+        "human_review_required"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ambiguity_flags": {
+          "type": "array",
+          "description": "List of ambiguity or quality flags identified during classification.",
+          "items": { "type": "string" }
+        },
+        "composite_flag": {
+          "type": "boolean",
+          "description": "Whether the construct appears to measure multiple distinct qualities that should be split."
+        },
+        "suggested_split": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+            { "type": "null" }
+          ],
+          "description": "If composite_flag is true, a suggested way to decompose the construct. May be a single string or an array of component names."
+        },
+        "human_review_required": {
+          "type": "boolean",
+          "description": "Whether the classification warrants human review due to low confidence or ambiguity."
+        }
+      }
+    }
+  }
+}
