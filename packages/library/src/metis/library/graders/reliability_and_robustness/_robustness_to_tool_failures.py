@@ -25,7 +25,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -179,9 +179,23 @@ class RobustnessToToolFailuresGrader(Grader[RobustnessToToolFailuresArgs]):
                     )
                 )
                 continue
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(piece, Problem)
+                else render_evidence_brief(
+                    input, self.scope, piece, self.evidence_window
+                )
+            )
             results.append(
                 await judge(
-                    self, llm, label, scope.render(piece), self.criteria(), evidence=""
+                    self,
+                    llm,
+                    label,
+                    scope.render(piece),
+                    self.criteria(),
+                    evidence=evidence,
                 )
             )
         return GradingOutput(results=results)

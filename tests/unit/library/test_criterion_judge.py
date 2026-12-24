@@ -92,7 +92,11 @@ def test_response_contract_and_recorded_evidence(reply, status, score) -> None:
     [request] = requests
     assert request["model"] == "test-judge"
     assert "Name a source." in request["input"][0]["content"]
-    [scope_item] = request["input"][1]["content"]
+    evidence, scope_item = request["input"][1]["content"]
+    assert (
+        evidence["text"]
+        == "<evidence>\n[The whole session is shown in <scope_item>.]\n</evidence>"
+    )
     assert scope_item["text"] == (
         "<scope_item>\n## Turn 1\n\n"
         '### User message (id: "root")\n'

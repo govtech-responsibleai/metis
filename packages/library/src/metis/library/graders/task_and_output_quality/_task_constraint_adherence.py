@@ -20,7 +20,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -137,9 +137,17 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
         results = []
         for label, thing in selected.items():
             scope_item = scope.render(thing)
+            evidence = render_evidence_brief(
+                input, self.scope, thing, self.evidence_window
+            )
             per_rule = [
                 await judge(
-                    self, llm, label, scope_item, self.criteria(constraint), evidence=""
+                    self,
+                    llm,
+                    label,
+                    scope_item,
+                    self.criteria(constraint),
+                    evidence=evidence,
                 )
                 for constraint in self.args.constraints
             ]

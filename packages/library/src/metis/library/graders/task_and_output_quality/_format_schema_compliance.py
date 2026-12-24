@@ -11,7 +11,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -208,9 +208,23 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
                         )
                     )
                     continue
+            # A turn that cannot be read is errored without a judge call, so it needs no
+            # evidence.
+            evidence = (
+                ""
+                if isinstance(thing, Problem)
+                else render_evidence_brief(
+                    input, self.scope, thing, self.evidence_window
+                )
+            )
             results.append(
                 await judge(
-                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                    self,
+                    llm,
+                    label,
+                    scope.render(thing),
+                    self.criteria(),
+                    evidence=evidence,
                 )
             )
         return GradingOutput(results=results)
