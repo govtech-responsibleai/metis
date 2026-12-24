@@ -103,7 +103,11 @@ class TestTaskCompletion:
         out, [request] = _run(COMPLETION, load_session())
         (result,) = out.results
         assert (result.status, result.score, result.scope) == ("scored", 1.0, "session")
-        [scope_item] = _texts(request)
+        evidence, scope_item = _texts(request)
+        assert (
+            evidence
+            == "<evidence>\n[The whole session is shown in <scope_item>.]\n</evidence>"
+        )
         assert "## Turn 5" in scope_item
         assert "Collect everything the user asked for" in request["input"][0]["content"]
 

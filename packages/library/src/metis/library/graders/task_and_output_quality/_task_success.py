@@ -21,7 +21,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
+from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -173,7 +173,14 @@ class TaskSuccessGrader(Grader[TaskSuccessArgs]):
         return GradingOutput(
             results=[
                 await judge(
-                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                    self,
+                    llm,
+                    label,
+                    scope.render(thing),
+                    self.criteria(),
+                    evidence=render_evidence_brief(
+                        input, self.scope, thing, self.evidence_window
+                    ),
                 )
                 for label, thing in selected.items()
             ]

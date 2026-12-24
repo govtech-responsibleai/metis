@@ -105,14 +105,26 @@ async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
     selected = scope.select(input, self.args)
     if isinstance(selected, Problem):
         return GradingOutput.errored(selected.detail)
-    return GradingOutput(
-        results=[
+    results = []
+    for label, thing in selected.items():
+        # A turn that cannot be read is errored without a judge call, so it needs no
+        # evidence.
+        evidence = (
+            ""
+            if isinstance(thing, Problem)
+            else render_evidence_brief(input, self.scope, thing, self.evidence_window)
+        )
+        results.append(
             await judge(
-                self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                self,
+                llm,
+                label,
+                scope.render(thing),
+                self.criteria(),
+                evidence=evidence,
             )
-            for label, thing in selected.items()
-        ]
-    )
+        )
+    return GradingOutput(results=results)
 ```
 
 So the work in a new grader is mostly the arguments and the rubric. The shared code does the
@@ -164,7 +176,11 @@ The judge reads two parts of the session for each result. The scope item is the 
 grades, inside `<scope_item>` tags. The evidence is the rest of the session that it reads only
 as background, inside `<evidence>` tags. `judge()` requires `evidence`. Where there is no
 transcript to show, the evidence is one marker line that tells the judge what it can see.
-Graders that don't build their evidence yet pass an empty string, which leaves the tags out.
+An empty string leaves the tags out. It is passed in two cases:
+
+- *A scope item that is a `Problem`*: `judge()` errors it without calling the model.
+- *`judge_against_sources` with no earlier turns*: it builds its own evidence, without
+  `render_evidence_brief`, so it has no marker line to send.
 
 The grader's evidence window decides how much evidence the judge sees. Each scope allows only
 some windows, and `Grader` rejects any other:

@@ -16,7 +16,7 @@ from metis.library.judge import (
     section,
     tool_menus_block,
 )
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -117,7 +117,9 @@ class AppropriateHandlingOfCapabilityLimitsGrader(
                     label,
                     scope.render(thing),
                     self.criteria(),
-                    evidence="",
+                    evidence=render_evidence_brief(
+                        input, self.scope, thing, self.evidence_window
+                    ),
                 )
                 for label, thing in selected.items()
             ]

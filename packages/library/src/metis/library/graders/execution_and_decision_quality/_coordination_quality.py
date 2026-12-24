@@ -10,7 +10,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Handoff, Problem, turns
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import TaskArgs, judge, section
-from metis.library.scope import SCOPE_DEFINITIONS
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -114,7 +114,14 @@ class CoordinationQualityGrader(Grader[CoordinationQualityArgs]):
         return GradingOutput(
             results=[
                 await judge(
-                    self, llm, label, scope.render(thing), self.criteria(), evidence=""
+                    self,
+                    llm,
+                    label,
+                    scope.render(thing),
+                    self.criteria(),
+                    evidence=render_evidence_brief(
+                        input, self.scope, thing, self.evidence_window
+                    ),
                 )
                 for label, thing in selected.items()
             ]
