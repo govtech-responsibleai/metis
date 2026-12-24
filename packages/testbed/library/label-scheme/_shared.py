@@ -18,7 +18,7 @@ from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
 EXPERIMENT_DIR = Path(__file__).parent
 TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
-MAPPING_HTML_PATH = TESTBED_LIBRARY_DIR / "northstar-evals-grader-mapping (updated).html"
+MAPPING_HTML_PATH = TESTBED_LIBRARY_DIR / "northstar-evals-grader-mapping.html"
 MAPPING_JSON_PATH = EXPERIMENT_DIR / "mapping.json"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 PERTURBED_DIR = EXPERIMENT_DIR / "traces" / "perturbed"

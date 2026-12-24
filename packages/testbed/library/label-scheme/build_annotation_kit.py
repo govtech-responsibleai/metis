@@ -246,18 +246,17 @@ function parseBlocks(lines) {
   }
   flush(); return blocks;
 }
-function renderBlock(block, hlName) {
+function renderBlock(block) {
   if (block.type === 'turn-heading') return '<span class="turn-heading">' + escapeHtml(block.lines[0]) + '</span>';
   var text = block.lines.map(function(l){return escapeHtml(l);}).join('\\n');
   var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
   var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
-  var hl = hlName && isTC && block.lines[0].indexOf(' called ' + hlName + ':') >= 0;
-  var coll = COLLAPSED_DEFAULT[block.type] && !hl ? ' collapsed' : '';
-  return '<div class="obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '') + coll + '">'
+  var coll = COLLAPSED_DEFAULT[block.type] ? ' collapsed' : '';
+  return '<div class="obs-block obs-block-' + block.type + coll + '">'
     + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\\\'collapsed\\\')">' + escapeHtml(block.label||'') + '</span>'
     + '<div class="obs-block-content">' + content + '</div></div>';
 }
-function renderTraceText(text, hlName) {
+function renderTraceText(text) {
   var lines = text.split('\\n'), turnGroups = [], cur = [];
   for (var i = 0; i < lines.length; i++) {
     if (/^## Turn \\d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
@@ -268,15 +267,7 @@ function renderTraceText(text, hlName) {
   for (var g = 0; g < turnGroups.length; g++) {
     var tl = turnGroups[g], isHeaded = /^## Turn \\d+/.test(tl[0]);
     var blocks = parseBlocks(tl);
-    var cardHtml = blocks.map(function(b){return renderBlock(b, hlName);}).join('');
-    if (hlName) {
-      for (var j = 0; j < blocks.length - 1; j++) {
-        if (blocks[j].type === 'tool-call' && blocks[j].lines[0].indexOf(' called ' + hlName + ':') >= 0 && blocks[j+1].type === 'tool-result') {
-          cardHtml = cardHtml.replace('obs-block obs-block-tool-result">', 'obs-block obs-block-tool-result highlight-obs">');
-          break;
-        }
-      }
-    }
+    var cardHtml = blocks.map(function(b){return renderBlock(b);}).join('');
     html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
   }
   return html;
@@ -338,15 +329,6 @@ def _render_trace_html(
   <div class="verdict-buttons">{buttons}</div>
 </div>"""
 
-    import re as _re
-
-    agent_match = _re.search(r"\(([^)]+)\)\s*$", single_text.split("\n")[0])
-    obs_agent = agent_match.group(1) if agent_match else ""
-    obs_type_match = _re.search(
-        r":\s*(GENERATION|TOOL|SPAN|AGENT)\s", single_text.split("\n")[0]
-    )
-    obs_type_kw = obs_type_match.group(1) if obs_type_match else ""
-
     # Extract user question from cumulative text (last User: line)
 
     user_question = ""
@@ -387,9 +369,6 @@ def _render_trace_html(
         chosen_html = '<span class="tool-chip tool-none">not recorded</span>'
 
     trace_json = json.dumps(cumulative_text)
-    highlight_json = json.dumps(obs_name)
-    obs_agent_json = json.dumps(obs_agent)
-    obs_type_kw_json = json.dumps(obs_type_kw)
     schemes_json = json.dumps(scheme_order)
     trace_id_json = json.dumps(trace_id)
     kit_name_json = json.dumps(kit_name)
@@ -560,72 +539,33 @@ var SCHEMES = {schemes_json};
 // Verdicts are saved under "<kit>:<trace>:<scheme>", so two kits opened in
 // the same browser never see each other's answers.
 function verdictKey(scheme) {{ return KIT_NAME + ':' + TRACE_ID + ':' + scheme; }}
-document.getElementById('context-render').innerHTML = renderTraceText({trace_json}, {highlight_json});
-var OBS_AGENT = {obs_agent_json};
-var OBS_TYPE_KW = {obs_type_kw_json};
+document.getElementById('context-render').innerHTML = renderTraceText({trace_json});
 setTimeout(function() {{
-  var cards = document.querySelectorAll('#context-render .turn-card');
-  if (!cards.length) return;
-  var last = cards[cards.length - 1];
+  // The cumulative evidence window ends at the judged observation,
+  // so the last block is always the one being judged.
+  var allBlocks = document.querySelectorAll('#context-render .obs-block');
+  if (!allBlocks.length) return;
+  var targetBlock = allBlocks[allBlocks.length - 1];
 
-  // 1. Uncollapse all blocks in the judged turn
-  last.querySelectorAll('.obs-block.collapsed').forEach(function(el) {{
-    el.classList.remove('collapsed');
-  }});
-
-  // 2. Find the specific observation block within the turn
-  var blocks = last.querySelectorAll('.obs-block');
-  var targetBlock = null;
-
-  // Match by agent name in block text — look for "(agent-name)" pattern
-  if (OBS_AGENT) {{
-    var agentPattern = '(' + OBS_AGENT + ')';
-    for (var i = 0; i < blocks.length; i++) {{
-      var txt = blocks[i].textContent || '';
-      if (txt.indexOf(agentPattern) >= 0) {{
-        var label = blocks[i].querySelector('.obs-block-label');
-        var labelText = label ? label.textContent.trim() : '';
-        // For GENERATION obs, match TOOL CALL or MODEL blocks
-        // For TOOL obs, match TOOL CALL blocks
-        if (OBS_TYPE_KW === 'GENERATION' && (labelText === 'TOOL CALL' || labelText === 'MODEL')) {{
-          targetBlock = blocks[i];
-        }} else if (OBS_TYPE_KW === 'TOOL' && labelText === 'TOOL CALL') {{
-          targetBlock = blocks[i];
-        }} else if (!targetBlock && labelText !== 'USER' && labelText !== 'ASSISTANT') {{
-          targetBlock = blocks[i];
-        }}
-      }}
-    }}
+  // Uncollapse the target and its parent turn
+  targetBlock.classList.remove('collapsed');
+  var parentCard = targetBlock.closest('.turn-card');
+  if (parentCard) {{
+    parentCard.querySelectorAll('.obs-block.collapsed').forEach(function(el) {{
+      el.classList.remove('collapsed');
+    }});
   }}
 
-  // Fallback: first TOOL CALL or MODEL block in the turn
-  if (!targetBlock) {{
-    for (var j = 0; j < blocks.length; j++) {{
-      var lbl = blocks[j].querySelector('.obs-block-label');
-      var lt = lbl ? lbl.textContent.trim() : '';
-      if (lt === 'TOOL CALL' || lt === 'MODEL') {{
-        targetBlock = blocks[j];
-        break;
-      }}
-    }}
-  }}
-
-  // 3. Apply bright highlight to the target block
-  if (targetBlock) {{
-    targetBlock.style.borderLeft = '4px solid #ea580c';
-    targetBlock.style.background = '#fff7ed';
-    targetBlock.style.boxShadow = 'inset 0 0 0 1px rgba(234, 88, 12, 0.3)';
-    targetBlock.style.borderRadius = '8px';
-    var tag = document.createElement('span');
-    tag.textContent = '\u2b50 YOU ARE JUDGING THIS OBSERVATION \u2b50';
-    tag.style.cssText = 'font-size:0.75rem;font-weight:700;color:#ea580c;background:#ffedd5;padding:0.25rem 0.5rem;border-radius:4px;margin-left:0.5rem;border:1px solid #ea580c';
-    var label = targetBlock.querySelector('.obs-block-label');
-    if (label) label.appendChild(tag);
-    targetBlock.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
-  }} else {{
-    // No specific block found — just scroll to the turn
-    last.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
-  }}
+  targetBlock.style.borderLeft = '4px solid #ea580c';
+  targetBlock.style.background = '#fff7ed';
+  targetBlock.style.boxShadow = 'inset 0 0 0 1px rgba(234, 88, 12, 0.3)';
+  targetBlock.style.borderRadius = '8px';
+  var tag = document.createElement('span');
+  tag.textContent = '\u2b50 YOU ARE JUDGING THIS OBSERVATION \u2b50';
+  tag.style.cssText = 'font-size:0.75rem;font-weight:700;color:#ea580c;background:#ffedd5;padding:0.25rem 0.5rem;border-radius:4px;margin-left:0.5rem;border:1px solid #ea580c';
+  var label = targetBlock.querySelector('.obs-block-label');
+  if (label) label.appendChild(tag);
+  targetBlock.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
 }}, 100);
 
 function commentKey() {{ return KIT_NAME + ':' + TRACE_ID + ':comment'; }}
@@ -1174,12 +1114,28 @@ def main() -> None:
             target_obs_id = target_info.get("observation_id")
             manifest_obs_name = target_info.get("observation_name", "")
 
-            # Find the target observation in processed data
+            # Find the target observation in processed data.
+            # In perturbed traces the original obs ID may not match, so
+            # match by name first, then fall back to ID, then to any
+            # tool_call observation.
             target_obs = None
-            for obs in session_data.get("observations", []):
-                if obs["id"] == target_obs_id:
-                    target_obs = obs
-                    break
+            if manifest_obs_name:
+                for obs in session_data.get("observations", []):
+                    if (
+                        obs.get("name") == manifest_obs_name
+                        and obs.get("relevance") in ("tool_call", "no_tool_chosen")
+                    ):
+                        target_obs = obs
+                        break
+
+            if not target_obs and target_obs_id:
+                for obs in session_data.get("observations", []):
+                    if obs["id"] == target_obs_id and obs.get("relevance") in (
+                        "tool_call",
+                        "no_tool_chosen",
+                    ):
+                        target_obs = obs
+                        break
 
             if not target_obs:
                 for obs in session_data.get("observations", []):
@@ -1201,9 +1157,14 @@ def main() -> None:
             # grader's actual input for this observation
             single_text = target_obs.get("renders", {}).get("single", "")
 
-            # Use the manifest observation name for highlighting in the
-            # evidence window (matches the original obs name before perturbation)
-            obs_name = manifest_obs_name or target_obs.get("name", "")
+            # For highlighting in the evidence window, use the chosen tool
+            # name (e.g. "route_rag") — the renderTraceText highlight
+            # looks for "called <name>:" which matches tool call lines.
+            # Fall back to the observation name for non-tool observations.
+            _chosen = target_obs.get("chosen_tools") or []
+            obs_name = _chosen[0] if _chosen else (
+                manifest_obs_name or target_obs.get("name", "")
+            )
 
             entry["_single"] = single_text
             entry["_cumulative"] = cum_text
