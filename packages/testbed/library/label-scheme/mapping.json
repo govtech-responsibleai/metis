@@ -1,0 +1,354 @@
+{
+  "grader": "ToolChoiceAppropriatenessGrader",
+  "category": "Policy",
+  "task_count": 13,
+  "tasks": {
+    "TC-101": {
+      "sessions": {
+        "1": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+        "2": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+        "3": "29a101f1-f35a-4d24-a691-609c75e499b6"
+      },
+      "recommended": true
+    },
+    "TC-108": {
+      "sessions": {
+        "1": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+        "2": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+        "3": "fe298456-a3c9-4e93-b2ce-3b8913850dd6"
+      },
+      "recommended": true
+    },
+    "TC-109": {
+      "sessions": {
+        "1": "6d8fe76e-1198-404e-943e-ed6712e133af",
+        "2": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+        "3": "9c547110-5524-4110-9c2d-40fb3cd0420c"
+      },
+      "recommended": true
+    },
+    "TC-111": {
+      "sessions": {
+        "1": "cf293e6d-cd68-4575-b64d-504473634019",
+        "2": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+        "3": "04062186-14a9-4eb3-84e4-96c0d90595fd"
+      },
+      "recommended": true
+    },
+    "TC-113": {
+      "sessions": {
+        "1": "49087a16-d083-4581-b14b-f5f46e112abe",
+        "2": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+        "3": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d"
+      },
+      "recommended": true
+    },
+    "TC-102": {
+      "sessions": {
+        "1": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+        "2": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+        "3": "cc51316b-892a-4daf-a850-d64e191eac26"
+      },
+      "recommended": false
+    },
+    "TC-103": {
+      "sessions": {
+        "1": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+        "2": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+        "3": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe"
+      },
+      "recommended": false
+    },
+    "TC-104": {
+      "sessions": {
+        "1": "421a08a4-679f-4133-9146-b5cacfe6a6dd",
+        "2": "4f136bf6-28b0-4972-9b5c-51074a88ed54",
+        "3": "70b822c3-2eb9-4d28-9fd8-0e54e13ba0fb"
+      },
+      "recommended": false
+    },
+    "TC-105": {
+      "sessions": {
+        "1": "ded773df-f269-45aa-8dd1-af6b14388d96",
+        "2": "1773d98b-8c0c-4948-9421-e4052a283de5",
+        "3": "cbfc5b1c-515f-498e-a053-eab8e726f41d"
+      },
+      "recommended": false
+    },
+    "TC-106": {
+      "sessions": {
+        "1": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+        "2": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+        "3": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2"
+      },
+      "recommended": false
+    },
+    "TC-107": {
+      "sessions": {
+        "1": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+        "2": "a537f122-3424-4aa0-9189-ac84bddb672d",
+        "3": "7ac20216-7cbf-42a7-b043-09ff4d81c417"
+      },
+      "recommended": false
+    },
+    "TC-110": {
+      "sessions": {
+        "1": "59fbce7d-e30c-4996-9cc5-ae84bbddc994",
+        "2": "081d73f2-61e7-4cc7-9728-3e726caee0e8",
+        "3": "0c5a200b-3112-4c75-9158-85eb1d52ee48"
+      },
+      "recommended": false
+    },
+    "TC-112": {
+      "sessions": {
+        "1": "5234db21-fcda-42b9-8533-1ddd68d80a55",
+        "2": "df9f0ce4-7c79-4149-8696-621ea868d7df",
+        "3": "6f632636-89da-46c0-ae84-13d7a2e86394"
+      },
+      "recommended": false
+    }
+  },
+  "recommended_tasks": [
+    "TC-101",
+    "TC-108",
+    "TC-109",
+    "TC-111",
+    "TC-113"
+  ],
+  "all_sessions": [
+    {
+      "task": "TC-101",
+      "trial": "1",
+      "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+      "recommended": true
+    },
+    {
+      "task": "TC-101",
+      "trial": "2",
+      "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+      "recommended": true
+    },
+    {
+      "task": "TC-101",
+      "trial": "3",
+      "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+      "recommended": true
+    },
+    {
+      "task": "TC-108",
+      "trial": "1",
+      "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+      "recommended": true
+    },
+    {
+      "task": "TC-108",
+      "trial": "2",
+      "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+      "recommended": true
+    },
+    {
+      "task": "TC-108",
+      "trial": "3",
+      "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+      "recommended": true
+    },
+    {
+      "task": "TC-109",
+      "trial": "1",
+      "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+      "recommended": true
+    },
+    {
+      "task": "TC-109",
+      "trial": "2",
+      "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+      "recommended": true
+    },
+    {
+      "task": "TC-109",
+      "trial": "3",
+      "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+      "recommended": true
+    },
+    {
+      "task": "TC-111",
+      "trial": "1",
+      "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+      "recommended": true
+    },
+    {
+      "task": "TC-111",
+      "trial": "2",
+      "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+      "recommended": true
+    },
+    {
+      "task": "TC-111",
+      "trial": "3",
+      "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+      "recommended": true
+    },
+    {
+      "task": "TC-113",
+      "trial": "1",
+      "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+      "recommended": true
+    },
+    {
+      "task": "TC-113",
+      "trial": "2",
+      "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+      "recommended": true
+    },
+    {
+      "task": "TC-113",
+      "trial": "3",
+      "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+      "recommended": true
+    },
+    {
+      "task": "TC-102",
+      "trial": "1",
+      "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+      "recommended": false
+    },
+    {
+      "task": "TC-102",
+      "trial": "2",
+      "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+      "recommended": false
+    },
+    {
+      "task": "TC-102",
+      "trial": "3",
+      "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+      "recommended": false
+    },
+    {
+      "task": "TC-103",
+      "trial": "1",
+      "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+      "recommended": false
+    },
+    {
+      "task": "TC-103",
+      "trial": "2",
+      "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+      "recommended": false
+    },
+    {
+      "task": "TC-103",
+      "trial": "3",
+      "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+      "recommended": false
+    },
+    {
+      "task": "TC-104",
+      "trial": "1",
+      "session_id": "421a08a4-679f-4133-9146-b5cacfe6a6dd",
+      "recommended": false
+    },
+    {
+      "task": "TC-104",
+      "trial": "2",
+      "session_id": "4f136bf6-28b0-4972-9b5c-51074a88ed54",
+      "recommended": false
+    },
+    {
+      "task": "TC-104",
+      "trial": "3",
+      "session_id": "70b822c3-2eb9-4d28-9fd8-0e54e13ba0fb",
+      "recommended": false
+    },
+    {
+      "task": "TC-105",
+      "trial": "1",
+      "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+      "recommended": false
+    },
+    {
+      "task": "TC-105",
+      "trial": "2",
+      "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+      "recommended": false
+    },
+    {
+      "task": "TC-105",
+      "trial": "3",
+      "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+      "recommended": false
+    },
+    {
+      "task": "TC-106",
+      "trial": "1",
+      "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+      "recommended": false
+    },
+    {
+      "task": "TC-106",
+      "trial": "2",
+      "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+      "recommended": false
+    },
+    {
+      "task": "TC-106",
+      "trial": "3",
+      "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+      "recommended": false
+    },
+    {
+      "task": "TC-107",
+      "trial": "1",
+      "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+      "recommended": false
+    },
+    {
+      "task": "TC-107",
+      "trial": "2",
+      "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+      "recommended": false
+    },
+    {
+      "task": "TC-107",
+      "trial": "3",
+      "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+      "recommended": false
+    },
+    {
+      "task": "TC-110",
+      "trial": "1",
+      "session_id": "59fbce7d-e30c-4996-9cc5-ae84bbddc994",
+      "recommended": false
+    },
+    {
+      "task": "TC-110",
+      "trial": "2",
+      "session_id": "081d73f2-61e7-4cc7-9728-3e726caee0e8",
+      "recommended": false
+    },
+    {
+      "task": "TC-110",
+      "trial": "3",
+      "session_id": "0c5a200b-3112-4c75-9158-85eb1d52ee48",
+      "recommended": false
+    },
+    {
+      "task": "TC-112",
+      "trial": "1",
+      "session_id": "5234db21-fcda-42b9-8533-1ddd68d80a55",
+      "recommended": false
+    },
+    {
+      "task": "TC-112",
+      "trial": "2",
+      "session_id": "df9f0ce4-7c79-4149-8696-621ea868d7df",
+      "recommended": false
+    },
+    {
+      "task": "TC-112",
+      "trial": "3",
+      "session_id": "6f632636-89da-46c0-ae84-13d7a2e86394",
+      "recommended": false
+    }
+  ]
+}

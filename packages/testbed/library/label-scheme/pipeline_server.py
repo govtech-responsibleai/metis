@@ -1,0 +1,900 @@
+#!/usr/bin/env python3
+"""Unified pipeline server for grader validation experiments.
+
+Replaces the separate annotation_server.py (port 8080) and
+review_perturbations.py (port 8081) with one server that orchestrates all
+five steps:
+
+1. Choose grader
+2. Choose scenarios (with northstar alignment check)
+3. Sanity check
+4. Create perturbations
+5. Build & download annotation kits
+
+Usage:
+    python pipeline_server.py
+    python pipeline_server.py --port 8080 --traces-dir traces/originals
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(_REPO_ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from _shared import (  # noqa: E402
+    CORE_PERTURBATION_TYPES,
+    EXPERIMENT_DIR,
+    MAPPING_HTML_PATH,
+    MAPPING_JSON_PATH,
+    PERTURBED_DIR,
+    SANITY_CHECK_FILE,
+    PerturbationType,
+    SanityLabel,
+    get_recommended_sessions,
+    parse_all_graders,
+    parse_grader_mapping,
+    save_json,
+    save_mapping,
+    save_sanity_check,
+)
+
+# ---------------------------------------------------------------------------
+# Pipeline state
+# ---------------------------------------------------------------------------
+
+_state: dict = {
+    "grader": None,
+    "mapping": None,
+    "sessions_cache": {},
+    "sanity_check": {},
+    "drafts": [],
+}
+
+_lock = threading.Lock()
+
+DRAFTS_DIR = EXPERIMENT_DIR / "drafts"
+MANIFEST_PATH = EXPERIMENT_DIR / "perturbations.json"
+KITS_DIR = EXPERIMENT_DIR / "kits"
+
+
+def _load_state(traces_dir: Path | None = None) -> None:
+    """Load persisted state from JSON files."""
+    if MAPPING_JSON_PATH.exists():
+        _state["mapping"] = json.loads(
+            MAPPING_JSON_PATH.read_text(encoding="utf-8")
+        )
+        _state["grader"] = _state["mapping"].get("grader")
+
+    if SANITY_CHECK_FILE.exists():
+        _state["sanity_check"] = json.loads(
+            SANITY_CHECK_FILE.read_text(encoding="utf-8")
+        )
+
+    drafts_file = DRAFTS_DIR / "drafts.json"
+    if drafts_file.exists():
+        _state["drafts"] = json.loads(drafts_file.read_text(encoding="utf-8"))
+
+    if traces_dir and traces_dir.is_dir():
+        from _shared import load_sessions_from_dir
+
+        mapping = _state.get("mapping") or {}
+        recommended = mapping.get("recommended_tasks", [])
+        session_ids = [
+            s["session_id"]
+            for s in mapping.get("all_sessions", [])
+            if s["task"] in recommended
+        ]
+        _state["sessions_cache"] = load_sessions_from_dir(
+            traces_dir, session_ids or None
+        )
+        _auto_skip_irrelevant()
+
+
+def _auto_skip_irrelevant() -> None:
+    """Auto-skip observations that have no tool choice decision."""
+    count = 0
+    for sid, data in _state["sessions_cache"].items():
+        for obs in data.get("observations", []):
+            key = f"{sid}/{obs['id']}"
+            if key in _state["sanity_check"]:
+                continue
+            relevance = obs.get("relevance", "")
+            if relevance in ("no_tool_choice", "tool_execution"):
+                reason = (
+                    "Auto-skipped: tool execution, not a choice"
+                    if relevance == "tool_execution"
+                    else "Auto-skipped: no tool choice decision"
+                )
+                _state["sanity_check"][key] = {
+                    "session_id": sid,
+                    "observation_id": obs["id"],
+                    "label": "SKIPPED",
+                    "rationale": reason,
+                    "auto": True,
+                }
+                count += 1
+    if count:
+        save_sanity_check(_state["sanity_check"])
+        print(f"Auto-skipped {count} irrelevant observations")
+
+
+# ---------------------------------------------------------------------------
+# API handlers
+# ---------------------------------------------------------------------------
+
+
+def _api_get_graders() -> list[dict]:
+    """Return all graders from the northstar mapping with taxonomy info."""
+    if not MAPPING_HTML_PATH.exists():
+        return []
+
+    grader_names = parse_all_graders(MAPPING_HTML_PATH)
+    result = []
+
+    for name in grader_names:
+        info: dict = {
+            "name": name,
+            "measure": None,
+            "scopes": [],
+            "evidence_windows": [],
+            "judgment_forms": [],
+            "grader_types": [],
+            "reference_types": [],
+            "aggregations": [],
+        }
+        try:
+            from metis.library import graders as catalog
+
+            cls = getattr(catalog, name, None)
+            if cls and hasattr(cls, "taxonomy"):
+                tax = cls.taxonomy
+                info["measure"] = tax.measure.value if tax.measure else None
+                info["scopes"] = [s.value for s in tax.scopes]
+                info["evidence_windows"] = [
+                    ew.value for ew in tax.evidence_windows
+                ]
+                info["judgment_forms"] = [
+                    jf.value for jf in tax.judgment_forms
+                ]
+                info["grader_types"] = [gt.value for gt in tax.grader_types]
+                info["reference_types"] = [
+                    rt.value for rt in tax.reference_types
+                ]
+                info["aggregations"] = [a.value for a in tax.aggregations]
+        except Exception:
+            pass
+
+        result.append(info)
+    return result
+
+
+def _api_get_scenarios(grader_name: str) -> dict:
+    """Return tasks and recommendations for a grader."""
+    if not MAPPING_HTML_PATH.exists():
+        return {"error": "Mapping HTML not found"}
+
+    try:
+        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+    current_mapping = _state.get("mapping")
+    alignment = None
+    if current_mapping and current_mapping.get("grader") == grader_name:
+        current_rec = set(current_mapping.get("recommended_tasks", []))
+        northstar_rec = set(mapping["recommended_tasks"])
+        if current_rec != northstar_rec:
+            alignment = {
+                "current": sorted(current_rec),
+                "recommended": sorted(northstar_rec),
+                "added_not_recommended": sorted(current_rec - northstar_rec),
+                "missing_recommended": sorted(northstar_rec - current_rec),
+            }
+
+    return {
+        "grader": mapping["grader"],
+        "category": mapping.get("category", ""),
+        "task_count": mapping.get("task_count", 0),
+        "tasks": mapping["tasks"],
+        "recommended_tasks": mapping["recommended_tasks"],
+        "all_sessions": mapping["all_sessions"],
+        "current_selection": (
+            current_mapping.get("recommended_tasks")
+            if current_mapping
+            else None
+        ),
+        "alignment": alignment,
+    }
+
+
+def _api_select_scenarios(body: dict) -> dict:
+    """Save the selected tasks and create Langfuse resources."""
+    grader_name = body.get("grader", "")
+    tasks = body.get("tasks", [])
+
+    if not grader_name or not tasks:
+        return {"error": "grader and tasks are required"}
+
+    try:
+        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+    mapping["recommended_tasks"] = tasks
+    save_mapping(mapping)
+
+    with _lock:
+        _state["mapping"] = mapping
+        _state["grader"] = grader_name
+
+    return {"status": "saved", "tasks": tasks, "session_count": len(
+        get_recommended_sessions(mapping)
+    )}
+
+
+def _api_alignment_check(grader_name: str) -> dict:
+    """Compare current selection against northstar recommendations."""
+    if not grader_name:
+        return {"mismatches": []}
+
+    try:
+        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+    except ValueError:
+        return {"mismatches": []}
+
+    northstar_rec = set(mapping["recommended_tasks"])
+    current_mapping = _state.get("mapping")
+    if not current_mapping or current_mapping.get("grader") != grader_name:
+        return {"mismatches": []}
+
+    current_rec = set(current_mapping.get("recommended_tasks", []))
+    mismatches = []
+    for task in sorted(northstar_rec - current_rec):
+        mismatches.append({"type": "missing", "task": task})
+    for task in sorted(current_rec - northstar_rec):
+        mismatches.append({"type": "extra", "task": task})
+
+    return {"mismatches": mismatches}
+
+
+def _api_alignment_fix(body: dict) -> dict:
+    """Apply the northstar recommended tasks, replacing current selection.
+
+    Also fetches missing trace files from Langfuse for newly added sessions.
+    """
+    grader_name = body.get("grader", "")
+    if not grader_name:
+        return {"error": "grader is required"}
+
+    try:
+        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+    except ValueError as exc:
+        return {"error": str(exc)}
+
+    save_mapping(mapping)
+
+    with _lock:
+        _state["mapping"] = mapping
+        _state["grader"] = grader_name
+
+    originals_dir = EXPERIMENT_DIR / "traces" / "originals"
+    originals_dir.mkdir(parents=True, exist_ok=True)
+    recommended_sessions = get_recommended_sessions(mapping)
+    missing = [
+        s["session_id"]
+        for s in recommended_sessions
+        if not (originals_dir / f"{s['session_id']}.json").exists()
+    ]
+
+    fetched = 0
+    if missing:
+        try:
+            from _shared import fetch_and_save_traces
+
+            fetched = fetch_and_save_traces(missing, originals_dir)
+        except Exception as exc:
+            return {
+                "status": "ok",
+                "recommended_tasks": mapping["recommended_tasks"],
+                "session_count": len(recommended_sessions),
+                "warning": f"Mapping saved but failed to fetch {len(missing)} traces: {exc}",
+            }
+
+    return {
+        "status": "ok",
+        "recommended_tasks": mapping["recommended_tasks"],
+        "session_count": len(recommended_sessions),
+        "fetched_traces": fetched,
+    }
+
+
+def _api_get_sanity_observations() -> dict:
+    """Return observations for the sanity check step.
+
+    Only returns observations that still need a label — already-labelled
+    and auto-skipped observations are filtered out.
+    """
+    sessions = _state.get("sessions_cache", {})
+    annotations = _state.get("sanity_check", {})
+
+    pending = []
+    total = 0
+    labelled = 0
+    for sid, data in sessions.items():
+        for obs in data.get("observations", []):
+            key = f"{sid}/{obs['id']}"
+            ann = annotations.get(key)
+            total += 1
+            if ann:
+                labelled += 1
+            else:
+                pending.append({**obs, "session_id": sid, "annotation": None})
+
+    return {
+        "observations": pending,
+        "total": total,
+        "labelled": labelled,
+        "next_index": 0,
+    }
+
+
+def _api_sanity_label(body: dict) -> dict:
+    """Save a sanity check label."""
+    session_id = body.get("session_id", "")
+    obs_id = body.get("observation_id", "")
+    label = body.get("label", "")
+    rationale = body.get("rationale", "")
+
+    if not session_id or not obs_id or not label:
+        return {"error": "session_id, observation_id, and label required"}
+    if label not in {lv.value for lv in SanityLabel}:
+        return {"error": f"label must be one of {', '.join(lv.value for lv in SanityLabel)}"}
+
+    key = f"{session_id}/{obs_id}"
+
+    with _lock:
+        _state["sanity_check"][key] = {
+            "session_id": session_id,
+            "observation_id": obs_id,
+            "label": label,
+            "rationale": rationale,
+        }
+        save_sanity_check(_state["sanity_check"])
+
+    return {"status": "saved", "key": key}
+
+
+def _api_sanity_progress() -> dict:
+    """Return sanity check completion state."""
+    annotations = _state.get("sanity_check", {})
+    sessions = _state.get("sessions_cache", {})
+
+    total = 0
+    annotated = 0
+    correct = 0
+    incorrect = 0
+    skipped = 0
+
+    for sid, data in sessions.items():
+        for obs in data.get("observations", []):
+            if obs.get("relevance") not in ("tool_call", "no_tool_chosen"):
+                continue
+            total += 1
+            key = f"{sid}/{obs['id']}"
+            ann = annotations.get(key)
+            if ann:
+                annotated += 1
+                lbl = ann.get("label", "")
+                if lbl == "CORRECT":
+                    correct += 1
+                elif lbl == "INCORRECT":
+                    incorrect += 1
+                elif lbl == "SKIPPED":
+                    skipped += 1
+
+    return {
+        "total": total,
+        "annotated": annotated,
+        "correct": correct,
+        "incorrect": incorrect,
+        "skipped": skipped,
+        "complete": annotated >= total,
+    }
+
+
+def _api_get_perturbation_coverage() -> dict:
+    """Return perturbation coverage matrix.
+
+    The HTML expects::
+
+        {
+            sessions: ["sid1", "sid2", ...],
+            perturbation_types: ["TOOL_SWAP", ...],
+            coverage: {
+                "sid1": {
+                    "TOOL_SWAP": {status: "approved"|"pending"|"missing"},
+                    ...
+                },
+                ...
+            }
+        }
+    """
+    mapping = _state.get("mapping")
+    if not mapping:
+        return {"sessions": [], "perturbation_types": [], "coverage": {}}
+
+    sessions = get_recommended_sessions(mapping)
+
+    manifest: list[dict] = []
+    if MANIFEST_PATH.exists():
+        manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+
+    existing: dict[str, set[str]] = {}
+    for entry in manifest:
+        sid = entry.get("session_id", "").split("_")[0]
+        pt = entry.get("perturbation_type", "")
+        existing.setdefault(sid, set()).add(pt)
+
+    drafts_by_key: dict[str, dict] = {}
+    for draft in _state.get("drafts", []):
+        key = f"{draft.get('session_id', '')}:{draft.get('perturbation_type', '')}"
+        drafts_by_key[key] = draft
+
+    session_ids = []
+    coverage: dict[str, dict[str, dict]] = {}
+    for s in sessions:
+        sid = s["session_id"]
+        session_ids.append(sid)
+        coverage[sid] = {}
+        types_done = existing.get(sid, set())
+        for pt in CORE_PERTURBATION_TYPES:
+            draft_key = f"{sid}:{pt.value}"
+            if pt.value in types_done:
+                coverage[sid][pt.value] = {"status": "approved"}
+            elif draft_key in drafts_by_key:
+                draft = drafts_by_key[draft_key]
+                review = draft.get("review", "pending") or "pending"
+                perturbation = draft.get("perturbation", {})
+                coverage[sid][pt.value] = {
+                    "status": "approved" if review == "approve" else (
+                        "rejected" if review == "reject" else "pending"
+                    ),
+                    "draft": {
+                        "observation_name": draft.get("observation_name", ""),
+                        "replacement_tool": perturbation.get("replacement_tool_name", ""),
+                        "reasoning": perturbation.get("reasoning", ""),
+                        "continuation_count": len(perturbation.get("continuation", [])),
+                        "replacement_output": perturbation.get("replacement_output", ""),
+                    },
+                }
+            else:
+                coverage[sid][pt.value] = {"status": "missing"}
+
+    return {
+        "sessions": session_ids,
+        "perturbation_types": [pt.value for pt in CORE_PERTURBATION_TYPES],
+        "coverage": coverage,
+    }
+
+
+def _api_generate_perturbation(body: dict) -> dict:
+    """Generate a perturbation draft via LLM."""
+    session_id = body.get("session_id", "")
+    perturbation_type = body.get("perturbation_type", "")
+
+    if not session_id or not perturbation_type:
+        return {"error": "session_id and perturbation_type required"}
+
+    try:
+        ptype = PerturbationType(perturbation_type)
+    except ValueError:
+        return {"error": f"Unknown perturbation type: {perturbation_type}"}
+
+    originals_dir = EXPERIMENT_DIR / "traces" / "originals"
+    originals_dir.mkdir(parents=True, exist_ok=True)
+    trace_path = originals_dir / f"{session_id}.json"
+    if not trace_path.exists():
+        try:
+            from _shared import fetch_and_save_traces
+
+            fetched = fetch_and_save_traces([session_id], originals_dir)
+            if fetched == 0:
+                return {"error": f"Trace {session_id} not found on disk or in Langfuse"}
+        except Exception as exc:
+            return {"error": f"Trace not on disk and Langfuse fetch failed: {exc}"}
+
+    try:
+        from _shared import get_judge_model, load_trace
+        from perturb import (
+            _build_perturbation_prompt,
+            _extract_observations,
+            _get_perturbation,
+            _select_observation_position,
+        )
+
+        session = load_trace(trace_path)
+        obs_list = _extract_observations(session.to_traces())
+
+        if not obs_list:
+            return {"error": "No observations found in trace"}
+
+        if ptype == PerturbationType.QUESTION_CHANGE:
+            target_obs = next(
+                (o for o in obs_list
+                 if o.get("obs_type") == "GENERATION"
+                 and "clarify" in (o.get("offered_tools") or [])),
+                None,
+            )
+            if not target_obs:
+                return {"error": "No routing observation with clarify on menu found"}
+        else:
+            target_obs = _select_observation_position(obs_list, 0)
+            if not target_obs:
+                return {"error": "Could not select target observation"}
+
+        from _shared import render_trace
+
+        rendered = render_trace(session)
+
+        offered_tools = target_obs.get("offered_tools", [])
+        prompt = _build_perturbation_prompt(
+            rendered, ptype, target_obs, offered_tools
+        )
+
+        import os
+
+        from openai import OpenAI
+
+        api_key = os.environ.get("JUDGE_API_KEY") or os.environ.get(
+            "OPENAI_API_KEY"
+        )
+        base_url = os.environ.get("JUDGE_BASE_URL") or os.environ.get(
+            "OPENAI_BASE_URL"
+        )
+        client = OpenAI(api_key=api_key, base_url=base_url)
+        model = get_judge_model()
+        perturbation = _get_perturbation(client, prompt, model)
+
+        draft = {
+            "session_id": session_id,
+            "perturbation_type": ptype.value,
+            "observation_id": target_obs["id"],
+            "observation_name": target_obs.get("name", ""),
+            "position": target_obs.get("position", ""),
+            "trace_path": str(trace_path),
+            "perturbation": perturbation,
+            "review": None,
+        }
+
+        with _lock:
+            _state["drafts"].append(draft)
+            save_json(DRAFTS_DIR / "drafts.json", _state["drafts"])
+
+        return {"status": "generated", "draft_index": len(_state["drafts"]) - 1, "draft": draft}
+
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+def _api_review_perturbation(body: dict) -> dict:
+    """Approve, reject, or skip a perturbation draft.
+
+    Accepts either ``{index, action}`` or ``{session_id, perturbation_type, action}``.
+    """
+    action = body.get("action", "")
+    if action not in ("approve", "reject", "skip"):
+        return {"error": "action must be approve, reject, or skip"}
+
+    idx = body.get("index")
+    if idx is None:
+        sid = body.get("session_id", "")
+        ptype = body.get("perturbation_type", "")
+        if not sid or not ptype:
+            return {"error": "index or (session_id + perturbation_type) required"}
+        for i, d in enumerate(_state["drafts"]):
+            if d.get("session_id") == sid and d.get("perturbation_type") == ptype:
+                idx = i
+        if idx is None:
+            return {"error": f"No draft for {sid} / {ptype}"}
+
+    with _lock:
+        if not isinstance(idx, int) or idx < 0 or idx >= len(_state["drafts"]):
+            return {"error": "invalid index"}
+
+        draft = _state["drafts"][idx]
+        draft["review"] = action
+
+        if action == "approve":
+            try:
+                from perturb import _apply_perturbation
+
+                source_path = Path(draft["trace_path"])
+                ptype_enum = PerturbationType(draft["perturbation_type"])
+                _apply_perturbation(
+                    source_path, ptype_enum, draft["observation_id"], draft["perturbation"]
+                )
+            except Exception as exc:
+                draft["error"] = str(exc)
+
+        save_json(DRAFTS_DIR / "drafts.json", _state["drafts"])
+
+    return {"status": "ok", "index": idx, "action": action}
+
+
+def _api_get_kits_status() -> dict:
+    """Return the status of annotation kits."""
+    kits_exist = KITS_DIR.exists()
+    kit_files = sorted(KITS_DIR.glob("*.zip")) if kits_exist else []
+
+    mapping = _state.get("mapping")
+    if not mapping:
+        return {"ready": False, "reason": "No mapping loaded"}
+
+    sessions = get_recommended_sessions(mapping)
+    originals = len(sessions)
+    perturbed = len(list(PERTURBED_DIR.glob("*.json"))) if PERTURBED_DIR.exists() else 0
+
+    return {
+        "ready": perturbed > 0,
+        "original_traces": originals,
+        "perturbed_traces": perturbed,
+        "total_traces": originals + perturbed,
+        "perturbation_types": len(CORE_PERTURBATION_TYPES),
+        "kits": [
+            {"name": f.stem, "traces": originals + perturbed}
+            for f in kit_files
+        ],
+        "kits_dir": str(KITS_DIR),
+    }
+
+
+def _api_build_kits(body: dict) -> dict:
+    """Build annotation kits by running build_annotation_kit.py."""
+    annotators = body.get("annotators", 5)
+    originals_dir = EXPERIMENT_DIR / "traces" / "originals"
+
+    if not originals_dir.is_dir():
+        return {"error": f"Originals directory not found: {originals_dir}"}
+
+    try:
+        script = EXPERIMENT_DIR / "build_annotation_kit.py"
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(script),
+                "--traces-dir",
+                str(originals_dir),
+                "--annotators",
+                str(annotators),
+                "--out-dir",
+                str(KITS_DIR),
+            ],
+            capture_output=True,
+            text=True,
+            cwd=str(EXPERIMENT_DIR),
+            timeout=120,
+        )
+
+        if result.returncode != 0:
+            return {"error": result.stderr or "Build failed", "output": result.stdout}
+
+        kit_files = sorted(KITS_DIR.glob("*.zip"))
+        originals_count = len(list((EXPERIMENT_DIR / "traces" / "originals").glob("*.json")))
+        perturbed_count = len(list(PERTURBED_DIR.glob("*.json"))) if PERTURBED_DIR.exists() else 0
+        total = originals_count + perturbed_count
+        return {
+            "status": "ok",
+            "kits": [
+                {"name": f.stem, "traces": total}
+                for f in kit_files
+            ],
+            "output": result.stdout,
+        }
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
+# ---------------------------------------------------------------------------
+# HTTP handler
+# ---------------------------------------------------------------------------
+
+
+class PipelineHandler(BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+        params = parse_qs(parsed.query)
+
+        if path == "" or path == "/":
+            self._serve_file("pipeline.html", "text/html")
+        elif path == "/api/graders":
+            self._json_response(_api_get_graders())
+        elif path == "/api/scenarios":
+            grader = (params.get("grader") or [""])[0]
+            self._json_response(_api_get_scenarios(grader))
+        elif path == "/api/alignment-check":
+            grader = (params.get("grader") or [""])[0]
+            self._json_response(_api_alignment_check(grader))
+        elif path == "/api/sanity-check/observations":
+            self._json_response(_api_get_sanity_observations())
+        elif path == "/api/sanity-check/progress":
+            self._json_response(_api_sanity_progress())
+        elif path == "/api/perturbations/coverage":
+            self._json_response(_api_get_perturbation_coverage())
+        elif path == "/api/kits/status":
+            self._json_response(_api_get_kits_status())
+        elif path.startswith("/api/kits/") and path.endswith(".zip"):
+            kit_name = path[len("/api/kits/"):]
+            self._serve_file(
+                str(KITS_DIR / kit_name), "application/zip", absolute=True
+            )
+        elif path == "/api/session":
+            sid = (params.get("id") or [""])[0]
+            data = _state["sessions_cache"].get(sid)
+            if data:
+                for obs in data.get("observations", []):
+                    key = f"{sid}/{obs['id']}"
+                    obs["annotation"] = _state["sanity_check"].get(key)
+                self._json_response(data)
+            else:
+                self._json_response({"error": f"Session {sid} not found"})
+        elif path == "/api/state":
+            sanity = _api_get_sanity_observations()
+            self._json_response({
+                "grader": _state.get("grader"),
+                "has_mapping": _state.get("mapping") is not None,
+                "sessions_loaded": len(_state.get("sessions_cache", {})),
+                "sanity_annotations": len(_state.get("sanity_check", {})),
+                "sanity_remaining": len(sanity.get("observations", [])),
+                "drafts_count": len(_state.get("drafts", [])),
+            })
+        else:
+            self.send_error(404, "Not found")
+
+    def do_POST(self) -> None:  # noqa: N802
+        parsed = urlparse(self.path)
+        path = parsed.path.rstrip("/")
+
+        body = self._read_body()
+
+        if path == "/api/scenarios/select":
+            self._json_response(_api_select_scenarios(body))
+        elif path == "/api/alignment-fix":
+            self._json_response(_api_alignment_fix(body))
+        elif path == "/api/sanity-check/label":
+            self._json_response(_api_sanity_label(body))
+        elif path == "/api/perturbations/generate":
+            self._json_response(_api_generate_perturbation(body))
+        elif path == "/api/perturbations/review":
+            self._json_response(_api_review_perturbation(body))
+        elif path == "/api/kits/build":
+            self._json_response(_api_build_kits(body))
+        elif path == "/api/sessions/load":
+            self._json_response(self._load_sessions(body))
+        else:
+            self.send_error(404, "Not found")
+
+    def _load_sessions(self, body: dict) -> dict:
+        """Load sessions from a traces directory or Langfuse."""
+        traces_dir = body.get("traces_dir")
+        if traces_dir:
+            from _shared import load_sessions_from_dir
+
+            path = Path(traces_dir)
+            if not path.is_dir():
+                return {"error": f"Not a directory: {traces_dir}"}
+
+            mapping = _state.get("mapping") or {}
+            recommended = mapping.get("recommended_tasks", [])
+            session_ids = [
+                s["session_id"]
+                for s in mapping.get("all_sessions", [])
+                if s["task"] in recommended
+            ]
+
+            with _lock:
+                _state["sessions_cache"] = load_sessions_from_dir(
+                    path, session_ids or None
+                )
+                _auto_skip_irrelevant()
+
+            return {
+                "status": "loaded",
+                "sessions": len(_state["sessions_cache"]),
+            }
+        return {"error": "traces_dir is required"}
+
+    def _serve_file(
+        self,
+        filename: str,
+        content_type: str,
+        absolute: bool = False,
+    ) -> None:
+        path = Path(filename) if absolute else (EXPERIMENT_DIR / filename)
+        if not path.exists():
+            self.send_error(404, f"{filename} not found")
+            return
+        content = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def _json_response(self, data: object) -> None:
+        body = json.dumps(data, default=str).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_body(self) -> dict:
+        length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(length)
+        return json.loads(raw) if raw else {}
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        pass
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(
+        description="Unified grader validation pipeline server."
+    )
+    parser.add_argument(
+        "--traces-dir",
+        type=Path,
+        default=EXPERIMENT_DIR / "traces" / "originals",
+        help="Directory with original trace files.",
+    )
+    parser.add_argument(
+        "--port", type=int, default=8080, help="Port (default 8080)."
+    )
+    args = parser.parse_args()
+
+    print("Loading pipeline state...")
+    _load_state(args.traces_dir if args.traces_dir.is_dir() else None)
+
+    if _state.get("mapping"):
+        grader = _state["mapping"].get("grader", "?")
+        tasks = _state["mapping"].get("recommended_tasks", [])
+        print(f"Grader: {grader}")
+        print(f"Recommended tasks: {tasks}")
+    else:
+        print("No mapping.json found — start from Step 1.")
+
+    print(f"Sessions loaded: {len(_state.get('sessions_cache', {}))}")
+    print(f"Sanity annotations: {len(_state.get('sanity_check', {}))}")
+    print(f"Perturbation drafts: {len(_state.get('drafts', []))}")
+
+    server = HTTPServer(("127.0.0.1", args.port), PipelineHandler)
+    print(f"\nPipeline server running at http://localhost:{args.port}")
+    print("Press Ctrl+C to stop.\n")
+
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

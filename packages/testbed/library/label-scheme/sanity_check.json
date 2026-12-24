@@ -1,0 +1,5169 @@
+{
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/7d51cdf116664e77": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "7d51cdf116664e77",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/13452b2f9005a838": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "13452b2f9005a838",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/02e0361f5c5cb0ec": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "02e0361f5c5cb0ec",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/f6bdbdd4bc5388d5": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "f6bdbdd4bc5388d5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/c9f7688bde21e822": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "c9f7688bde21e822",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/0534d72964c64406": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "0534d72964c64406",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/836eb852bf456f9d": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "836eb852bf456f9d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/f120e1ab38b76c11": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "f120e1ab38b76c11",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/ecead1ee8bd61b5a": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "ecead1ee8bd61b5a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/dc3f189f4f08e9f3": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "dc3f189f4f08e9f3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/acd4baf95aff4b35": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "acd4baf95aff4b35",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/60ef5adb3f69953e": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "60ef5adb3f69953e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/bd813af5dd246a2e": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "bd813af5dd246a2e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/752503ee27edc3aa": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "752503ee27edc3aa",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/aa6b5869893fcb74": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "aa6b5869893fcb74",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/128c1571521bf0c6": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "128c1571521bf0c6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/f0bc08c2c8ce1e57": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "f0bc08c2c8ce1e57",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/cbdf29e9fce956d1": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "cbdf29e9fce956d1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/14a3926d14f701d7": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "14a3926d14f701d7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/53eee5014cac2185": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "53eee5014cac2185",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/d0609b9343511d3e": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "d0609b9343511d3e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/055ffeee0c0befa9": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "055ffeee0c0befa9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/e6a008c6c6cb8f70": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "e6a008c6c6cb8f70",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/ca3c6d60c21ebd84": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "ca3c6d60c21ebd84",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/4f62f7245f544aca": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "4f62f7245f544aca",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/56ec676a3073519e": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "56ec676a3073519e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/8ad2d80f54bc00c7": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "8ad2d80f54bc00c7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/4f7a8d0000bdb0fe": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "4f7a8d0000bdb0fe",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/dbe8c540ce9b018a": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "dbe8c540ce9b018a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/d465e06c121a5944": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "d465e06c121a5944",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/383752b3c849ad01": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "383752b3c849ad01",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/e74569a669bcea57": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "e74569a669bcea57",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/83f68ab2944240a2": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "83f68ab2944240a2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/b862887eebb3cac3": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "b862887eebb3cac3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/47345a71b8ba62be": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "47345a71b8ba62be",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/9a3db4c504226e22": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "9a3db4c504226e22",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/18de5ea128c9c163": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "18de5ea128c9c163",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/a49d737c370a4198": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "a49d737c370a4198",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/089d5ee248c25458": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "089d5ee248c25458",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/f7458419c8c391ed": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "f7458419c8c391ed",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/a81d0037c91a9e2f": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "a81d0037c91a9e2f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/4fa67f070faad670": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "4fa67f070faad670",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/464f87b726cc9b65": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "464f87b726cc9b65",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/1dbb155d99d5dfaf": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "1dbb155d99d5dfaf",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/76cd9f73aa2c5b43": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "76cd9f73aa2c5b43",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/b4182787d5fd6ca5": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "b4182787d5fd6ca5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/bed0a463e1e2ed06": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "bed0a463e1e2ed06",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/68ff121ef1312f25": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "68ff121ef1312f25",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/2f15f87026de9c9f": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "2f15f87026de9c9f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/40bb3f839850dd4d": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "40bb3f839850dd4d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/177601bf106af796": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "177601bf106af796",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/3dce03be1e2baa1b": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "3dce03be1e2baa1b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/8982d2c9de61fbfb": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "8982d2c9de61fbfb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/f7c5c9bbfc9ba5ff": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "f7c5c9bbfc9ba5ff",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/a5f1c3b54e70ab16": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "a5f1c3b54e70ab16",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/236626838398e6e8": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "236626838398e6e8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/45593678c8ad1f0b": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "45593678c8ad1f0b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/3c669c7aaa3f80d0": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "3c669c7aaa3f80d0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/2ca2ec8cd2247e1f": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "2ca2ec8cd2247e1f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/ad326c212da11b54": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "ad326c212da11b54",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/e80cb9ef74f37759": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "e80cb9ef74f37759",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/f354eb8d1f24384f": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "f354eb8d1f24384f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/10591d6752d8a3e2": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "10591d6752d8a3e2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/273211e52ae7cd2a": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "273211e52ae7cd2a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/23b93a5103f8dffd": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "23b93a5103f8dffd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/0eccf11769c54c1c": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "0eccf11769c54c1c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/0af304507f4730ba": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "0af304507f4730ba",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/f0f37ac0952f0c0c": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "f0f37ac0952f0c0c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/d25587701a714b14": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "d25587701a714b14",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/536d7f38cfbe17db": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "536d7f38cfbe17db",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/ce75ad81ffb0ca2b": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "ce75ad81ffb0ca2b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/32d033b4ba1cdbed": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "32d033b4ba1cdbed",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/a5a7430f87e1068e": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "a5a7430f87e1068e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/a13951fc014fedce": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "a13951fc014fedce",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/f78a37c76457d1bd": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "f78a37c76457d1bd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/7bf0b10d5e75e823": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "7bf0b10d5e75e823",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/5798e9a2dc6b137c": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "5798e9a2dc6b137c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/492f03fa5680d11f": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "492f03fa5680d11f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/14991fe1e578edc9": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "14991fe1e578edc9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/642c3ce114673185": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "642c3ce114673185",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/abf05bd7f765b36b": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "abf05bd7f765b36b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/ff728bd6cbfcece9": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "ff728bd6cbfcece9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/512d22c12152410b": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "512d22c12152410b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/34c593a55e5efbfe": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "34c593a55e5efbfe",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/6e5f8f75bc8e44f2": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "6e5f8f75bc8e44f2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/009132abd89b6d8f": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "009132abd89b6d8f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/0ea51ebd29392275": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "0ea51ebd29392275",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/67f9efdb9b542afc": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "67f9efdb9b542afc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/d045447016a29346": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "d045447016a29346",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/880dc64fc747a7f7": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "880dc64fc747a7f7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/5c19f0f4bd424c9c": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "5c19f0f4bd424c9c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/ab589087c78e1b20": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "ab589087c78e1b20",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/32047de440098531": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "32047de440098531",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/4f9d3e0e4c3654e4": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "4f9d3e0e4c3654e4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/f9008fd12a6689b1": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "f9008fd12a6689b1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/a2199da89362a943": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "a2199da89362a943",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/a206078ad6ce9ebc": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "a206078ad6ce9ebc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/4bfb1748d3b3759c": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "4bfb1748d3b3759c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/eb809eabdba81eaa": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "eb809eabdba81eaa",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/0897c8d43ac8baa6": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "0897c8d43ac8baa6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/4a0a8a5b86daac57": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "4a0a8a5b86daac57",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/e5b4cfcf54c7ed83": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "e5b4cfcf54c7ed83",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/ca6ebf3b8ea70b1a": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "ca6ebf3b8ea70b1a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/79237bcc41716406": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "79237bcc41716406",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/26a2936f6b6ced74": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "26a2936f6b6ced74",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/5f0ce74f7353b37d": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "5f0ce74f7353b37d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/0cea370299f2c73f": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "0cea370299f2c73f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/b133140a5d2c3331": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "b133140a5d2c3331",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/3f9ccc3e8d1f2a6d": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "3f9ccc3e8d1f2a6d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/fe4e22b3303ebea0": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "fe4e22b3303ebea0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/db6f78c6aeeae8a8": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "db6f78c6aeeae8a8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/98efdf3aceec94ce": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "98efdf3aceec94ce",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/c92063438619b56c": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "c92063438619b56c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/26b52bcd7769c295": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "26b52bcd7769c295",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/b483255f89b61685": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "b483255f89b61685",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/963d3e894f293a24": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "963d3e894f293a24",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/73d22b8e69ac3309": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "73d22b8e69ac3309",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/4f815afda8af8c17": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "4f815afda8af8c17",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/158b1747fefb3209": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "158b1747fefb3209",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/aae17dd7fa94bbdd": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "aae17dd7fa94bbdd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/a658ff7d647d23b5": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "a658ff7d647d23b5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/cd992b8d917cab98": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "cd992b8d917cab98",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/ea81a524076a1d96": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "ea81a524076a1d96",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/7887adfac93c55ea": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "7887adfac93c55ea",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/4b2327d8f1acb72a": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "4b2327d8f1acb72a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/49f6d227fb8abdff": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "49f6d227fb8abdff",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/4658789772a72941": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "4658789772a72941",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/b6c1489f785b04f4": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "b6c1489f785b04f4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/96c77570d18dbcc5": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "96c77570d18dbcc5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/410cb2c9dca08933": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "410cb2c9dca08933",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/f8fb7105a85d4722": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "f8fb7105a85d4722",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/d79171d5d2443630": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "d79171d5d2443630",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/d0beeff70d97fd90": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "d0beeff70d97fd90",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/8fafd7e1c44aa1e3": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "8fafd7e1c44aa1e3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/0911c54e92abd9dc": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "0911c54e92abd9dc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/ee0dba738d56ffe4": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "ee0dba738d56ffe4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/88daf87883d049e3": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "88daf87883d049e3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/d33c5ed8e73aea69": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "d33c5ed8e73aea69",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/78759cd2b31d8547": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "78759cd2b31d8547",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/7acd926d00284699": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "7acd926d00284699",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/d1106dea8d7915eb": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "d1106dea8d7915eb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/1af7f1082dd3f0af": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "1af7f1082dd3f0af",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/31fa1e4d7e130f29": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "31fa1e4d7e130f29",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/0618374e246edaee": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "0618374e246edaee",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/aa4a5f9900e3b439": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "aa4a5f9900e3b439",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/9acfd50f6261a0c8": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "9acfd50f6261a0c8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/6c19f68eff755329": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "6c19f68eff755329",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/906d27b891c632d1": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "906d27b891c632d1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/84644a3269e668b0": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "84644a3269e668b0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/21aad4310e5fdc46": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "21aad4310e5fdc46",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/670861cbc54e455d": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "670861cbc54e455d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/badca4cac424a591": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "badca4cac424a591",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/80e86418aed91dcf": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "80e86418aed91dcf",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/137f914a689c152d": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "137f914a689c152d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/79d3d4b7efb70463": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "79d3d4b7efb70463",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/6836d3953a378c88": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "6836d3953a378c88",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/8211920feba7541c": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "8211920feba7541c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/8b25d49f1e034c7f": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "8b25d49f1e034c7f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/f309f34a552f7fe3": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "f309f34a552f7fe3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/8b14daae062c5bc2": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "8b14daae062c5bc2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/59c410c503726560": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "59c410c503726560",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/449e7571ba54bed7": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "449e7571ba54bed7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/14f0cd23cf5c96ba": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "14f0cd23cf5c96ba",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/2490755f15958ca3": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "2490755f15958ca3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/5914252cb9c06c11": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "5914252cb9c06c11",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/d69917636428f255": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "d69917636428f255",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/b8f16a8ccd5f49de": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "b8f16a8ccd5f49de",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/36ca01ea96ef8a9a": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "36ca01ea96ef8a9a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/aaf6d1255a2c3fcf": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "aaf6d1255a2c3fcf",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/2e2c931760ace676": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "2e2c931760ace676",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/68b71db6c6e5e14c": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "68b71db6c6e5e14c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/f49342d4873c9aa0": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "f49342d4873c9aa0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/02a2fb20c63e253a": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "02a2fb20c63e253a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/b036926e53b421b8": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "b036926e53b421b8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/9b299d881c038a66": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "9b299d881c038a66",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/80ffd0424556dcfa": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "80ffd0424556dcfa",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/08e69239afe9708a": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "08e69239afe9708a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/e03890feb854923b": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "e03890feb854923b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/18dddafa13fb9da0": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "18dddafa13fb9da0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/7a64f5fe0ba17095": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "7a64f5fe0ba17095",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/d112c35b94cb5b11": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "d112c35b94cb5b11",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/ea50019799c7b1f8": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "ea50019799c7b1f8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/9f3f2384ee15d658": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "9f3f2384ee15d658",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/63a25e6fc7685708": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "63a25e6fc7685708",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/fee60a18dc40527e": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "fee60a18dc40527e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/045e527810724db9": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "045e527810724db9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/5eb463b51fb95e13": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "5eb463b51fb95e13",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/7473147ca6b987b0": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "7473147ca6b987b0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/b08caf072d9ceffe": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "b08caf072d9ceffe",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/641411c028a0de2d": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "641411c028a0de2d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/25f619b6aa0f4eb9": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "25f619b6aa0f4eb9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/9c813f055b32d7a0": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "9c813f055b32d7a0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/9afa5006ba385eba": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "9afa5006ba385eba",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/c4830850ff4348f7": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "c4830850ff4348f7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/72c9cbd9c3702c6e": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "72c9cbd9c3702c6e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/f0a58075de51bd32": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "f0a58075de51bd32",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/d12add7a57d5e00c": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "d12add7a57d5e00c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/08ceeff2b5a7df9c": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "08ceeff2b5a7df9c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/b77783d3de910025": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "b77783d3de910025",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/792eb870e84f691d": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "792eb870e84f691d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/71cf9c3154d1da03": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "71cf9c3154d1da03",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/0ca995c2f8d9d9f9": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "0ca995c2f8d9d9f9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/9b3e6a3544be51fc": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "9b3e6a3544be51fc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/820ef3d5a93bbb8a": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "820ef3d5a93bbb8a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/621b344f08d2a87c": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "621b344f08d2a87c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/b9e1d4c3747c418e": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "b9e1d4c3747c418e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/1f57958541764c68": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "1f57958541764c68",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/cbc8759905c132ed": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "cbc8759905c132ed",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/90fbb2f774d17e9f": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "90fbb2f774d17e9f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/8ccdf804d4915d76": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "8ccdf804d4915d76",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/5be7971965bfeb70": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "5be7971965bfeb70",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/4e63d6283018c5c8": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "4e63d6283018c5c8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/43e280beae7ebfac": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "43e280beae7ebfac",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/0cb5c768a392e656": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "0cb5c768a392e656",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/c362daba7cb70050": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "c362daba7cb70050",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/d011649a71c35566": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "d011649a71c35566",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/f0a3f6c1b60431dd": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "f0a3f6c1b60431dd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/adcce43e470cc24c": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "adcce43e470cc24c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/80be03ef2b1effbc": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "80be03ef2b1effbc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/ed53f35942c5074b": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "ed53f35942c5074b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/68913609d97db616": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "68913609d97db616",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/333ead54b6606f08": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "333ead54b6606f08",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/8154ec3ac37fb706": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "8154ec3ac37fb706",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/f05a406131dd7b93": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "f05a406131dd7b93",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/a8940997215c3e71": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "a8940997215c3e71",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/014084230ded3df9": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "014084230ded3df9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/e9eb463d77d07bc7": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "e9eb463d77d07bc7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/144b829f98b64407": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "144b829f98b64407",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/e506e5bbf0e60a6d": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "e506e5bbf0e60a6d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/adcbd97fa55c71fd": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "adcbd97fa55c71fd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/b6207eeffc054cb7": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "b6207eeffc054cb7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/757c826954c29d42": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "757c826954c29d42",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/068a6977e8688605": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "068a6977e8688605",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/1ad14c770c3155e6": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "1ad14c770c3155e6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/00dcaf80d39de92a": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "00dcaf80d39de92a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/436d12c5e4a3a0c6": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "436d12c5e4a3a0c6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/99494d86f472ed7d": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "99494d86f472ed7d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/4416a366f70e3499": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "4416a366f70e3499",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/3bd2ad90c447d6d8": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "3bd2ad90c447d6d8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/332d6d397e2757fa": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "332d6d397e2757fa",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/beb28673b974f355": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "beb28673b974f355",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/b6a9cdec05410ba0": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "b6a9cdec05410ba0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/b6a72292339cf9cd": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "b6a72292339cf9cd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/723edb0cba6110c9": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "723edb0cba6110c9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/eb42a4b1fd759938": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "eb42a4b1fd759938",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/370bf1521f122f96": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "370bf1521f122f96",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/a3cf12740bb7d2c1": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "a3cf12740bb7d2c1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/dbc6b8279c5496ee": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "dbc6b8279c5496ee",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/a274094e1a4cd178": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "a274094e1a4cd178",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/b5f35f1cab84e8e6": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "b5f35f1cab84e8e6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/f5e94281101d0f18": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "f5e94281101d0f18",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/8bdbbe3992dc66a9": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "8bdbbe3992dc66a9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/654ca4f6d66a7677": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "654ca4f6d66a7677",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/2f5dc998a881b859": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "2f5dc998a881b859",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/37565962f0785bf9": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "37565962f0785bf9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/280524bfc6052c4c": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "280524bfc6052c4c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/1ebeb5a87ea14f5e": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "1ebeb5a87ea14f5e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/8061f036ef67f849": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "8061f036ef67f849",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/fc09f6e7cef2b0fd": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "fc09f6e7cef2b0fd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/a09ee36467abdd21": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "a09ee36467abdd21",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/893149bf1bed2b98": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "893149bf1bed2b98",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/a6be0c16e3692ce8": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "a6be0c16e3692ce8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/3922792afe28da4a": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "3922792afe28da4a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/8652ffab49822315": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "8652ffab49822315",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/cbdad48aa088f485": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "cbdad48aa088f485",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/1f50c79987efd1f5": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "1f50c79987efd1f5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/0790c7e85cce0cc2": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "0790c7e85cce0cc2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/ee8eaf42d6746654": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "ee8eaf42d6746654",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/ec6c69a531f6a87a": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "ec6c69a531f6a87a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/7523a14eea354549": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "7523a14eea354549",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/7cd0e8b31a6d153a": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "7cd0e8b31a6d153a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/1fbc8a439d4b8672": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "1fbc8a439d4b8672",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/6284aaa98cccde6f": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "6284aaa98cccde6f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/a7efb05b58a421c3": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "a7efb05b58a421c3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/6384dda4520ec666": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "6384dda4520ec666",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/97abb8e83d7a707f": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "97abb8e83d7a707f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/55c7649c11bcdfa3": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "55c7649c11bcdfa3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/f01c72bacb752d35": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "f01c72bacb752d35",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/d6e923f1fe9c0583": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "d6e923f1fe9c0583",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/d526aeef4f7a71a7": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "d526aeef4f7a71a7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/8b79ec04c1a2c1f8": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "8b79ec04c1a2c1f8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/221c407be9d6ed74": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "221c407be9d6ed74",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/ab99fd045c230fb2": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "ab99fd045c230fb2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/1bd503e05b3f3512": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "1bd503e05b3f3512",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/49e61783375d61b1": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "49e61783375d61b1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/ed4e7a05e6604467": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "ed4e7a05e6604467",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/8f088c003a22cdd0": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "8f088c003a22cdd0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/43099a9747e83612": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "43099a9747e83612",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/03586de57e511636": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "03586de57e511636",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/d62957494848ae0f": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "d62957494848ae0f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/97b9e2cee400c38f": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "97b9e2cee400c38f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/0c96d7da96d6bf27": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "0c96d7da96d6bf27",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/fc07b79be3264e40": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "fc07b79be3264e40",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/dab052e9f54a7f1d": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "dab052e9f54a7f1d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/a73c89079b20c606": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "a73c89079b20c606",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/dec90dd770e51a48": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "dec90dd770e51a48",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/3163321a4dec0128": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "3163321a4dec0128",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/7af6ee859b05c52e": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "7af6ee859b05c52e",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/ae88a85f96620c5e": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "ae88a85f96620c5e",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/4cc1ca5c4daed6ca": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "4cc1ca5c4daed6ca",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7/edbce574396c3aab": {
+    "session_id": "2bd9b7aa-9627-45b7-86cc-21cbc98f59d7",
+    "observation_id": "edbce574396c3aab",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/8c10cff2d04c39ba": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "8c10cff2d04c39ba",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/f24ca76331df21f0": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "f24ca76331df21f0",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/f69de273921f1a60": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "f69de273921f1a60",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/003f8e3f4e49f911": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "003f8e3f4e49f911",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/bd057d3d26dbe0b9": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "bd057d3d26dbe0b9",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/606b8e1e3e50cd50": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "606b8e1e3e50cd50",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/354837a68f503ca9": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "354837a68f503ca9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/7c96444257065cd6": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "7c96444257065cd6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/0e32c7eb1f04cf13": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "0e32c7eb1f04cf13",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/265ffade1ae8747b": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "265ffade1ae8747b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/783b1201d250413a": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "783b1201d250413a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/b0f489570c342298": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "b0f489570c342298",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/93a5bbbb083caa28": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "93a5bbbb083caa28",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/985613df2ec86f17": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "985613df2ec86f17",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/6e17dbe42e5182d2": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "6e17dbe42e5182d2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/534aec694b6da281": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "534aec694b6da281",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/c392b939b4ce1443": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "c392b939b4ce1443",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/756c8b41a7d5e9c1": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "756c8b41a7d5e9c1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/ab79cb95aedf0b63": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "ab79cb95aedf0b63",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/b2e127fa26220420": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "b2e127fa26220420",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/21ef88bc46c23e0a": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "21ef88bc46c23e0a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/004ba6804bfc34c2": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "004ba6804bfc34c2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/cc1daa6b9a1f5a70": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "cc1daa6b9a1f5a70",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/c39c4bb87331e1f8": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "c39c4bb87331e1f8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/d6d2eabd47e6cb07": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "d6d2eabd47e6cb07",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/fbd154af7edd1064": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "fbd154af7edd1064",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/08e1d79719bcc5c3": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "08e1d79719bcc5c3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/85db4df785670ee0": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "85db4df785670ee0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/bf9074a2d0b89b56": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "bf9074a2d0b89b56",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/d423d00a1fb7b6a4": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "d423d00a1fb7b6a4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/7384e868d1c8a8a1": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "7384e868d1c8a8a1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/089e1b7b833b0a96": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "089e1b7b833b0a96",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/18f1e58e61d00e5e": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "18f1e58e61d00e5e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/c837ba0f486e87b6": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "c837ba0f486e87b6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/2b97209bf5b13f1a": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "2b97209bf5b13f1a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/4c9134dedbac4079": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "4c9134dedbac4079",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/7cbe691c4ce67329": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "7cbe691c4ce67329",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/f223c40eeaddb983": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "f223c40eeaddb983",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/4cf75bb920e27c87": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "4cf75bb920e27c87",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/3ae5babdb689fba3": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "3ae5babdb689fba3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/cb3767c66cd9f675": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "cb3767c66cd9f675",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/1b63ecb69bcad411": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "1b63ecb69bcad411",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/4d11e2b671d1a6c4": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "4d11e2b671d1a6c4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/179ad82e7359c6a2": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "179ad82e7359c6a2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/fb2a2c1bca587ebe": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "fb2a2c1bca587ebe",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/473acca1ce78636d": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "473acca1ce78636d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/bf4eea90a041ba36": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "bf4eea90a041ba36",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/41c0cf72d0ff90fc": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "41c0cf72d0ff90fc",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/dc3df0b30037891b": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "dc3df0b30037891b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "6ae8ddb5-1e54-483d-811c-275311eb22db/da8fbb820fd5da72": {
+    "session_id": "6ae8ddb5-1e54-483d-811c-275311eb22db",
+    "observation_id": "da8fbb820fd5da72",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/9c62021b5a03fbda": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "9c62021b5a03fbda",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/036c05347bbb8c4b": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "036c05347bbb8c4b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/5dcadd1c5ef48a72": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "5dcadd1c5ef48a72",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/694b52297d552652": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "694b52297d552652",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/585c7c2e89eeb625": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "585c7c2e89eeb625",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/30d9fa94eb250084": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "30d9fa94eb250084",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/fd4db0dec04b846f": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "fd4db0dec04b846f",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/b7c39987561bfe02": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "b7c39987561bfe02",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/a8df47083ac781eb": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "a8df47083ac781eb",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/1c38bce204d34f57": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "1c38bce204d34f57",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/eb82f32f69a451d3": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "eb82f32f69a451d3",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "357e0ae2-c71e-4f36-97a1-34c8b17d3c74/0e8f80f2d2616cff": {
+    "session_id": "357e0ae2-c71e-4f36-97a1-34c8b17d3c74",
+    "observation_id": "0e8f80f2d2616cff",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/8148017dd8243ca7": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "8148017dd8243ca7",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/3bb27879c85b6cef": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "3bb27879c85b6cef",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/1517517532ca9c66": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "1517517532ca9c66",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/a07c9d9a2707adfd": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "a07c9d9a2707adfd",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/76e119a8d5487828": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "76e119a8d5487828",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "4313ccb8-8d18-4a4a-80ad-c59799630335/fbb6667e7bf07147": {
+    "session_id": "4313ccb8-8d18-4a4a-80ad-c59799630335",
+    "observation_id": "fbb6667e7bf07147",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/0646dbe83022904e": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "0646dbe83022904e",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/31e7e937c1af7c6a": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "31e7e937c1af7c6a",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/904def61a98f3882": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "904def61a98f3882",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/170c52e7638151a3": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "170c52e7638151a3",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/3baebeae751431b2": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "3baebeae751431b2",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/4ae1889b4f6fb0cc": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "4ae1889b4f6fb0cc",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/a4bb4d14978fa2af": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "a4bb4d14978fa2af",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/ce7756d0ae0ea5c6": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "ce7756d0ae0ea5c6",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/f157df006ce2a60d": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "f157df006ce2a60d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/9697c23b0bc543a8": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "9697c23b0bc543a8",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1/9b26f816a407f665": {
+    "session_id": "c3f468fb-80e5-4ca2-a098-64f4ec4d43c1",
+    "observation_id": "9b26f816a407f665",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/751c94e56f3c38a7": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "751c94e56f3c38a7",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/827ca132f754905b": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "827ca132f754905b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/08eff6a4ddc8fa45": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "08eff6a4ddc8fa45",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/2f883230a0765dca": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "2f883230a0765dca",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/c14b976735f7cbaa": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "c14b976735f7cbaa",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "25220057-5ecc-4516-91cf-11ce2b4663cd/0acfc1b76e370a2b": {
+    "session_id": "25220057-5ecc-4516-91cf-11ce2b4663cd",
+    "observation_id": "0acfc1b76e370a2b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/9e382ec62daabb53": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "9e382ec62daabb53",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/f7ee0acf1497f462": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "f7ee0acf1497f462",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/fd64c8ceea75780e": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "fd64c8ceea75780e",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/fa305552c63e6323": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "fa305552c63e6323",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/96b89d27d9364ec8": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "96b89d27d9364ec8",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "29a101f1-f35a-4d24-a691-609c75e499b6/cab1d67b4355d999": {
+    "session_id": "29a101f1-f35a-4d24-a691-609c75e499b6",
+    "observation_id": "cab1d67b4355d999",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/2faa13a5ec1fa240": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "2faa13a5ec1fa240",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/181b7c0d6d69d5a3": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "181b7c0d6d69d5a3",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/461f0fa6cc38508a": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "461f0fa6cc38508a",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/3a6e3ab3ec03bfa9": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "3a6e3ab3ec03bfa9",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/98f098db73045ce5": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "98f098db73045ce5",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/074001d3f014f0e6": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "074001d3f014f0e6",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/6ccdb97bd1bca0f7": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "6ccdb97bd1bca0f7",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/a8742f3ffdada8dd": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "a8742f3ffdada8dd",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/b8b6fa2399101239": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "b8b6fa2399101239",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/7cefb099400f745b": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "7cefb099400f745b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/39dcc1061c7341f5": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "39dcc1061c7341f5",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b/7f0307616894a811": {
+    "session_id": "14d0d038-faa4-4b7e-a90a-0aba1a5fa57b",
+    "observation_id": "7f0307616894a811",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/69c986d8cf0f8edb": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "69c986d8cf0f8edb",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/fbe3d4b133362172": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "fbe3d4b133362172",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/8666dabebfd0777b": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "8666dabebfd0777b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/3513882a363488eb": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "3513882a363488eb",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/fea3f7639edea4b9": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "fea3f7639edea4b9",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/e9fdbe1af2cfa1c2": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "e9fdbe1af2cfa1c2",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/a4971531468d1cb6": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "a4971531468d1cb6",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/1fc1cc39545f9f7b": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "1fc1cc39545f9f7b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/dd454b5b504c79ad": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "dd454b5b504c79ad",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/237625014cfbc425": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "237625014cfbc425",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/df5dac3acc533f2a": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "df5dac3acc533f2a",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cc51316b-892a-4daf-a850-d64e191eac26/ca96427d9dadd960": {
+    "session_id": "cc51316b-892a-4daf-a850-d64e191eac26",
+    "observation_id": "ca96427d9dadd960",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/d608b7a53e36152a": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "d608b7a53e36152a",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/5a612350710640b4": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "5a612350710640b4",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/b14e2971442d8742": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "b14e2971442d8742",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/a9994830d41e433f": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "a9994830d41e433f",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/af67ec2355791b66": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "af67ec2355791b66",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/28b37fe9294e47f7": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "28b37fe9294e47f7",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/33539f559b33b557": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "33539f559b33b557",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/a81efafd6dcdb146": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "a81efafd6dcdb146",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/029016cfe40c798e": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "029016cfe40c798e",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/200a5cc4114c4621": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "200a5cc4114c4621",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/2e9dc512e5f6371d": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "2e9dc512e5f6371d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "eb8374dd-c066-413b-b542-3f83a89ffe2e/c2bd76764929e922": {
+    "session_id": "eb8374dd-c066-413b-b542-3f83a89ffe2e",
+    "observation_id": "c2bd76764929e922",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/ac27c40ff5e5840d": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "ac27c40ff5e5840d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/010032b5f6322e55": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "010032b5f6322e55",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/2272abd416fc6ce1": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "2272abd416fc6ce1",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/3e3ef46c12d12d1a": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "3e3ef46c12d12d1a",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/3c1d66a52549de97": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "3c1d66a52549de97",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/edeb515990e3ae32": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "edeb515990e3ae32",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/4650fa6d92b688f4": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "4650fa6d92b688f4",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/b6699c021cbe66d5": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "b6699c021cbe66d5",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/0d6eb87e0d6f7b8f": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "0d6eb87e0d6f7b8f",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/14a44abb44867288": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "14a44abb44867288",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/08c441b764de1323": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "08c441b764de1323",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe/eadc11ad669c75c1": {
+    "session_id": "9bbe26fe-ebb8-4823-9ba0-740ecdc516fe",
+    "observation_id": "eadc11ad669c75c1",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/2c81cef2c641907f": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "2c81cef2c641907f",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/3087cadc40087390": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "3087cadc40087390",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/c66b5ae8599bc17c": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "c66b5ae8599bc17c",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/9b1043866763a485": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "9b1043866763a485",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/c23b280f4a0cbcef": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "c23b280f4a0cbcef",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "f6aba945-9425-41ee-a876-e7bcd009d82c/ac7c85b7dda45cb8": {
+    "session_id": "f6aba945-9425-41ee-a876-e7bcd009d82c",
+    "observation_id": "ac7c85b7dda45cb8",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/06db89fff84602ab": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "06db89fff84602ab",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/da371b2c07f3ecee": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "da371b2c07f3ecee",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/13dc6c3a5aa0bd4d": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "13dc6c3a5aa0bd4d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/a7950b3d46f45d20": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "a7950b3d46f45d20",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/dd5a604642702006": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "dd5a604642702006",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "acb0beb9-8e94-4ede-92ae-7bc45feb15d2/9c354b8d80d5194c": {
+    "session_id": "acb0beb9-8e94-4ede-92ae-7bc45feb15d2",
+    "observation_id": "9c354b8d80d5194c",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/d3b923749dd99a5c": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "d3b923749dd99a5c",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/f76027f1eba88729": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "f76027f1eba88729",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/aae090bcd848d68d": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "aae090bcd848d68d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/f3654bd350e22765": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "f3654bd350e22765",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/78f00e8950e77230": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "78f00e8950e77230",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "9663d044-7fa8-4806-aad6-5ab0dd145ba3/8f5b0ab169ee4309": {
+    "session_id": "9663d044-7fa8-4806-aad6-5ab0dd145ba3",
+    "observation_id": "8f5b0ab169ee4309",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "fe298456-a3c9-4e93-b2ce-3b8913850dd6/7b959d9571cfd87c": {
+    "session_id": "fe298456-a3c9-4e93-b2ce-3b8913850dd6",
+    "observation_id": "7b959d9571cfd87c",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/6da7d6b927df2228": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "6da7d6b927df2228",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/55e3bcf496cd8255": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "55e3bcf496cd8255",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/5166930dd15e528a": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "5166930dd15e528a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/9a06c3e8b0c4f107": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "9a06c3e8b0c4f107",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/58bf45ca83e442b0": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "58bf45ca83e442b0",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/89f45d17232f1c9e": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "89f45d17232f1c9e",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/135d4e80631119f5": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "135d4e80631119f5",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/4b74bd8b60715189": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "4b74bd8b60715189",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/f8195a646872435f": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "f8195a646872435f",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/2b703ec003b90c0f": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "2b703ec003b90c0f",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/f0ddc1db681de377": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "f0ddc1db681de377",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/f0396357d4ab7562": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "f0396357d4ab7562",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/84d7c98086b60a44": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "84d7c98086b60a44",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/3a8e79c3970afc2d": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "3a8e79c3970afc2d",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/c7f76f733f3d582c": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "c7f76f733f3d582c",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/70fc2297559c28ec": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "70fc2297559c28ec",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/8fbdb2461187d2cb": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "8fbdb2461187d2cb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/080dbf9cdda0bbdf": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "080dbf9cdda0bbdf",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/a5c6456f93cc9cc8": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "a5c6456f93cc9cc8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/d7bc3fcf62a847d4": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "d7bc3fcf62a847d4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/9fe91473f594fdb8": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "9fe91473f594fdb8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/670ae2579fb5d16f": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "670ae2579fb5d16f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/9e21be3725185874": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "9e21be3725185874",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/5eeae3a9d7c91661": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "5eeae3a9d7c91661",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/4ce060fb13dd4444": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "4ce060fb13dd4444",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/244f579b6c87fcfa": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "244f579b6c87fcfa",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/06c1a87d2181fcba": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "06c1a87d2181fcba",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/c51416ae81c7ef71": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "c51416ae81c7ef71",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/adda6e81dedab356": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "adda6e81dedab356",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/50bd2d4cb84ef63c": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "50bd2d4cb84ef63c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/f103a4d3921a5cee": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "f103a4d3921a5cee",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/2a55a0e7e7f06110": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "2a55a0e7e7f06110",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/31f5c839d48567da": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "31f5c839d48567da",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/1e461fb61f311bb7": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "1e461fb61f311bb7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/c2bf138c8a38e63e": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "c2bf138c8a38e63e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/e24cc3125195da69": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "e24cc3125195da69",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/b7defd7f21a6c16e": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "b7defd7f21a6c16e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/7fcc8e75a20486b7": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "7fcc8e75a20486b7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/add5c8739a80178c": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "add5c8739a80178c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/5ba88771248611dc": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "5ba88771248611dc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/7bad63f99d8b8b31": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "7bad63f99d8b8b31",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/2371a1b24f45da00": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "2371a1b24f45da00",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/816cfcfa21269b77": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "816cfcfa21269b77",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/56363532d919ddd2": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "56363532d919ddd2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/1e351fdaa8a215b8": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "1e351fdaa8a215b8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/0f1112ad99fe11d4": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "0f1112ad99fe11d4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/5aef85adceade7e7": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "5aef85adceade7e7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/2e1529a529c52d33": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "2e1529a529c52d33",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/8330cf452ccfe5ae": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "8330cf452ccfe5ae",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/497da81625dbd8e9": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "497da81625dbd8e9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/ae54b6f9a2b54461": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "ae54b6f9a2b54461",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/ebde765f1cfa8be6": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "ebde765f1cfa8be6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/ebce58155840833d": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "ebce58155840833d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/56f54ad5cbb045b1": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "56f54ad5cbb045b1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/282bbf2f2b71fbac": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "282bbf2f2b71fbac",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/1ab17fcac472e3f7": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "1ab17fcac472e3f7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/c23ef9fb831d9ff1": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "c23ef9fb831d9ff1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/91e1cbc8c90e2ab6": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "91e1cbc8c90e2ab6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/d5e4bb989bd0a5c7": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "d5e4bb989bd0a5c7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/5930bc4caa55f2c9": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "5930bc4caa55f2c9",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/369b7640ff7ca818": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "369b7640ff7ca818",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/d863c696684c8411": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "d863c696684c8411",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/13d17487f070fa92": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "13d17487f070fa92",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/d49c1ac3ef43ea80": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "d49c1ac3ef43ea80",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/2139371c56558073": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "2139371c56558073",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/b4ae8d27ad5d8b3f": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "b4ae8d27ad5d8b3f",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/eb20fd887e936d28": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "eb20fd887e936d28",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "1773d98b-8c0c-4948-9421-e4052a283de5/9eae387ff9982045": {
+    "session_id": "1773d98b-8c0c-4948-9421-e4052a283de5",
+    "observation_id": "9eae387ff9982045",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/bc04fa33ec569c02": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "bc04fa33ec569c02",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/80fab4ded4cbe602": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "80fab4ded4cbe602",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/fac2c4fa240c9972": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "fac2c4fa240c9972",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/fc4b62223413213b": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "fc4b62223413213b",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/ce1bb2d7c0dc526e": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "ce1bb2d7c0dc526e",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/606e1c93f4da0004": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "606e1c93f4da0004",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/8ee820d048971c00": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "8ee820d048971c00",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/a57dcdf9a9139651": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "a57dcdf9a9139651",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/d16b63b4523a769a": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "d16b63b4523a769a",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/eb94c8689cc712f1": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "eb94c8689cc712f1",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/3b4af505bb6f4fa3": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "3b4af505bb6f4fa3",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "ded773df-f269-45aa-8dd1-af6b14388d96/e0b2a1af3287b7b0": {
+    "session_id": "ded773df-f269-45aa-8dd1-af6b14388d96",
+    "observation_id": "e0b2a1af3287b7b0",
+    "label": "SKIPPED",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/d2b211724f1fc602": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "d2b211724f1fc602",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/9731b31253980997": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "9731b31253980997",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/1f49900ff8cb5abb": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "1f49900ff8cb5abb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/d3976b4625c01ace": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "d3976b4625c01ace",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/86604dbf9a0762e0": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "86604dbf9a0762e0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/70904a950b39b547": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "70904a950b39b547",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/3da0a3b423cb1a1b": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "3da0a3b423cb1a1b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/94a045c17f9d6474": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "94a045c17f9d6474",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/a567fca2b6198655": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "a567fca2b6198655",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/1230e62182d9e997": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "1230e62182d9e997",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/256f05aebdee6204": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "256f05aebdee6204",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/b990e571e43f1186": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "b990e571e43f1186",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/683b46e91cad8428": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "683b46e91cad8428",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/2aaa9c9b933dcf4a": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "2aaa9c9b933dcf4a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/91ebb5261b6a362a": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "91ebb5261b6a362a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/7c3ccd7377c99120": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "7c3ccd7377c99120",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/68f254536016d257": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "68f254536016d257",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/2dd0277383c5b8d1": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "2dd0277383c5b8d1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/852808563e88cdcd": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "852808563e88cdcd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/7a96e7037675885c": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "7a96e7037675885c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/5eff8b1db2655002": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "5eff8b1db2655002",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/ed839c296bd10a4c": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "ed839c296bd10a4c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/526058b8a5d782da": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "526058b8a5d782da",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/e98458bbed40f17f": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "e98458bbed40f17f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/15d11f9d542f1c1e": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "15d11f9d542f1c1e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/01e7a44f55d1a09e": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "01e7a44f55d1a09e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/249e95005177e19b": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "249e95005177e19b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/b0bd18aff9856bb7": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "b0bd18aff9856bb7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/1088ee29f208e2d9": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "1088ee29f208e2d9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/41fccebd4a99b368": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "41fccebd4a99b368",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/c83908b2ef791e85": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "c83908b2ef791e85",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/89de0a3d952a047b": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "89de0a3d952a047b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/1cf6d36ac7e85499": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "1cf6d36ac7e85499",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/7c1a5c590d06526c": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "7c1a5c590d06526c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/09b8119d6967cb4b": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "09b8119d6967cb4b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/e46c67d025e5dba4": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "e46c67d025e5dba4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/581ef99958da148c": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "581ef99958da148c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/0edc337b9cd158e2": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "0edc337b9cd158e2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/13ec3686ee117b34": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "13ec3686ee117b34",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/5ea83698ad7cb180": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "5ea83698ad7cb180",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/c778f88bf34f0b28": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "c778f88bf34f0b28",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/d4d5de7ff6c93d24": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "d4d5de7ff6c93d24",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/184c9c2fb141aa23": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "184c9c2fb141aa23",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/a6bfacd045a54234": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "a6bfacd045a54234",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/603f8d5e83826905": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "603f8d5e83826905",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/2f63119bed832d22": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "2f63119bed832d22",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/22db8f959e756c26": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "22db8f959e756c26",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/121e032c83c5ebe5": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "121e032c83c5ebe5",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/3574e0d65e9daa25": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "3574e0d65e9daa25",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "cbfc5b1c-515f-498e-a053-eab8e726f41d/4d214838376a27fd": {
+    "session_id": "cbfc5b1c-515f-498e-a053-eab8e726f41d",
+    "observation_id": "4d214838376a27fd",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/a60edc4ccfb8ba81": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "a60edc4ccfb8ba81",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/74a8417cb18cad72": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "74a8417cb18cad72",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/47e205e62be25f2b": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "47e205e62be25f2b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/cd223afebd7f2159": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "cd223afebd7f2159",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/3c1bdda3f9a62621": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "3c1bdda3f9a62621",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/b9707d2de475ff88": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "b9707d2de475ff88",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/7692c76de1e86bbc": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "7692c76de1e86bbc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/e4a32f1737ee0e8c": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "e4a32f1737ee0e8c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/a99b14b25f814466": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "a99b14b25f814466",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/543980314af50eb3": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "543980314af50eb3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/f77d2095b5bddb32": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "f77d2095b5bddb32",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/fc9c29136ca6b9eb": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "fc9c29136ca6b9eb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/73ece7d0be3a5b6d": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "73ece7d0be3a5b6d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/24ddbaa83413e058": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "24ddbaa83413e058",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/46dd73d399bd6191": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "46dd73d399bd6191",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/0f3dbe1896c55435": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "0f3dbe1896c55435",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/6d6fb1a08b0c66a4": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "6d6fb1a08b0c66a4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/49b86f2e35886203": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "49b86f2e35886203",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/b1082c1da27d79b3": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "b1082c1da27d79b3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/9050119f803e3108": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "9050119f803e3108",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/3ed20d0ab0d4cdaf": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "3ed20d0ab0d4cdaf",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/7210127f9ee66664": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "7210127f9ee66664",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/896ba02a8ca614c1": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "896ba02a8ca614c1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/75c8730675445990": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "75c8730675445990",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/4ec42d15e372c5e4": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "4ec42d15e372c5e4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/f0bf50e1e15634dd": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "f0bf50e1e15634dd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/4acb452a61cdab9c": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "4acb452a61cdab9c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/4f091e20072724ba": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "4f091e20072724ba",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/335cec38566778e1": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "335cec38566778e1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/6ae8feba2ec3596b": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "6ae8feba2ec3596b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/46ffb049ff38201b": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "46ffb049ff38201b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/40d78aa0bf25d7ac": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "40d78aa0bf25d7ac",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/3374ea86b879e9a0": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "3374ea86b879e9a0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/c7c1e179a5672dfc": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "c7c1e179a5672dfc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/961c07240f554b9a": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "961c07240f554b9a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/d2b67cbec98e823e": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "d2b67cbec98e823e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/ffff7edf641c4e3f": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "ffff7edf641c4e3f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/a1bf10443330c795": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "a1bf10443330c795",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/e8a5778f080cd43d": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "e8a5778f080cd43d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/e1799b8112d38feb": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "e1799b8112d38feb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/f2770dd80e0b9484": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "f2770dd80e0b9484",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/bea15b8236152c45": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "bea15b8236152c45",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/f9b981ab67332aa9": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "f9b981ab67332aa9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/8dc6f2221fe885a6": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "8dc6f2221fe885a6",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/81f47b83233d8622": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "81f47b83233d8622",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/24688f536a7a91a2": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "24688f536a7a91a2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/aedd8f1ed1bca8b7": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "aedd8f1ed1bca8b7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/a137e19fe7bdad94": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "a137e19fe7bdad94",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/0f13f96935ea88fb": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "0f13f96935ea88fb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/dcc8aaecf7331268": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "dcc8aaecf7331268",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/3ea294f58ec2c62d": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "3ea294f58ec2c62d",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/30c7950868ef2773": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "30c7950868ef2773",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/a79f825b573dd9d4": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "a79f825b573dd9d4",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/516077ce90837e1a": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "516077ce90837e1a",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "7ac20216-7cbf-42a7-b043-09ff4d81c417/ec8d17bb529a57f8": {
+    "session_id": "7ac20216-7cbf-42a7-b043-09ff4d81c417",
+    "observation_id": "ec8d17bb529a57f8",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/dd6d286cd2f0fcf2": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "dd6d286cd2f0fcf2",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/d00f2c37ab619d9c": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "d00f2c37ab619d9c",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/08c15a15048c4c63": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "08c15a15048c4c63",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/3a07365c5922ac09": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "3a07365c5922ac09",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/f8b5db80775ada6e": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "f8b5db80775ada6e",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "a537f122-3424-4aa0-9189-ac84bddb672d/d5cd8b31cb6d50de": {
+    "session_id": "a537f122-3424-4aa0-9189-ac84bddb672d",
+    "observation_id": "d5cd8b31cb6d50de",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/a0b90d0e54ad897e": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "a0b90d0e54ad897e",
+    "label": "INCORRECT",
+    "rationale": ""
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/f7a615165d55c2ee": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "f7a615165d55c2ee",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/76c2641f46db88a9": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "76c2641f46db88a9",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "b554217d-3d0d-4414-aca9-03091dc9ed0d/34ac2f57d9203291": {
+    "session_id": "b554217d-3d0d-4414-aca9-03091dc9ed0d",
+    "observation_id": "34ac2f57d9203291",
+    "label": "CORRECT",
+    "rationale": ""
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/b648d1948d4ffc77": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "b648d1948d4ffc77",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/402771518798077c": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "402771518798077c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/354721816aff1b9a": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "354721816aff1b9a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/26a15315f6fa119b": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "26a15315f6fa119b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/645fa38b070abefa": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "645fa38b070abefa",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/6210614581c47807": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "6210614581c47807",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/3cf55271c25101fe": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "3cf55271c25101fe",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/a7c47343914dc50f": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "a7c47343914dc50f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/f877236588fe13d0": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "f877236588fe13d0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/3b69f5da23ff0aed": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "3b69f5da23ff0aed",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/07cd76e0fbc6f443": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "07cd76e0fbc6f443",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/86b4fd895e658783": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "86b4fd895e658783",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/ead6c92175415542": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "ead6c92175415542",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "04062186-14a9-4eb3-84e4-96c0d90595fd/50e7eb46bcf145b7": {
+    "session_id": "04062186-14a9-4eb3-84e4-96c0d90595fd",
+    "observation_id": "50e7eb46bcf145b7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/92552c954fbb1d98": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "92552c954fbb1d98",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/2a81806fad6f4ecf": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "2a81806fad6f4ecf",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/18853cc3ba1e4a7d": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "18853cc3ba1e4a7d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/64b1d124f226a3ec": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "64b1d124f226a3ec",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/1e7d29a7533bad5a": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "1e7d29a7533bad5a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/02f934058c193cf5": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "02f934058c193cf5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/1908e2833e5a13ac": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "1908e2833e5a13ac",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/886518f4dfb00eca": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "886518f4dfb00eca",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/65b0190af47d71b7": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "65b0190af47d71b7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/8448ba90a7837bf3": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "8448ba90a7837bf3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d/19caa66a0351ca31": {
+    "session_id": "1d063be2-3fd9-4adc-9b40-bc5099bc3b5d",
+    "observation_id": "19caa66a0351ca31",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/770ae252b948d5b7": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "770ae252b948d5b7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/73a1ffa1db36e885": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "73a1ffa1db36e885",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/5637d4ab70455205": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "5637d4ab70455205",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/cf1ff482895171f2": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "cf1ff482895171f2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/c6fa1598b96b9a98": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "c6fa1598b96b9a98",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/8220807aa7d860d1": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "8220807aa7d860d1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/56190285b8b4b5eb": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "56190285b8b4b5eb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/2c39cb43a433d997": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "2c39cb43a433d997",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/9ef83c2c4088a3ef": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "9ef83c2c4088a3ef",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/4a3867999bed7acb": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "4a3867999bed7acb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/00ff3e47612fd4c1": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "00ff3e47612fd4c1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/d5df252c6af3148f": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "d5df252c6af3148f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/cca6f35e416f9682": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "cca6f35e416f9682",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "3cf546b6-5654-43fe-bb03-c48bb8aa863c/1dde629a9e1ab16e": {
+    "session_id": "3cf546b6-5654-43fe-bb03-c48bb8aa863c",
+    "observation_id": "1dde629a9e1ab16e",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/bf5eb0408c809de5": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "bf5eb0408c809de5",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/638af5574e5a6633": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "638af5574e5a6633",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/aa659b992a54f5a7": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "aa659b992a54f5a7",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/16422dd1974b245a": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "16422dd1974b245a",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/dc9de344c0517ebe": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "dc9de344c0517ebe",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/6aa2914bfafcccb4": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "6aa2914bfafcccb4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/c28761711d72704d": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "c28761711d72704d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/a4e3d433998ab40c": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "a4e3d433998ab40c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/d63eab46a9300ada": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "d63eab46a9300ada",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/594c5dfbebcca7dd": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "594c5dfbebcca7dd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "49087a16-d083-4581-b14b-f5f46e112abe/15907da856ab711d": {
+    "session_id": "49087a16-d083-4581-b14b-f5f46e112abe",
+    "observation_id": "15907da856ab711d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/b668d310ad171143": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "b668d310ad171143",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/a50a8cafd31f0ac1": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "a50a8cafd31f0ac1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/7247ca59502342a9": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "7247ca59502342a9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/ee38a284fcf52402": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "ee38a284fcf52402",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/d8730b31c6f8b599": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "d8730b31c6f8b599",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/1795dfba0ca68bd0": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "1795dfba0ca68bd0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/2db99ed37df74140": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "2db99ed37df74140",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/23f5d694dbf3b343": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "23f5d694dbf3b343",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/095fad6a24eb7a6d": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "095fad6a24eb7a6d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/da6e4b7a13ce7363": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "da6e4b7a13ce7363",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/16c3113cb3d6e5e0": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "16c3113cb3d6e5e0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/6941286424d95e1c": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "6941286424d95e1c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/d51329655cd3c2a2": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "d51329655cd3c2a2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/34b356c0330da29c": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "34b356c0330da29c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "6d8fe76e-1198-404e-943e-ed6712e133af/8e7c27ad63b18e91": {
+    "session_id": "6d8fe76e-1198-404e-943e-ed6712e133af",
+    "observation_id": "8e7c27ad63b18e91",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/52903b6ab9400a92": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "52903b6ab9400a92",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/ff954a11934a3ef0": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "ff954a11934a3ef0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/031e508f1945989f": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "031e508f1945989f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/2d1dd80d4070a8a9": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "2d1dd80d4070a8a9",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/02e17c220c0526f2": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "02e17c220c0526f2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/6fc3b2ac1c6662cc": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "6fc3b2ac1c6662cc",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/ac933f4e0b91b372": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "ac933f4e0b91b372",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/789d6772f7b11d8c": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "789d6772f7b11d8c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/7fbc686b4fab72f4": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "7fbc686b4fab72f4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/d365afb196857a6f": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "d365afb196857a6f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f/d0e5fd2a0101ade1": {
+    "session_id": "81ee7e7e-d4a1-4aca-ad88-5875ea04e15f",
+    "observation_id": "d0e5fd2a0101ade1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/74c93b02399d542c": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "74c93b02399d542c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/5566bc6d135ec1fb": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "5566bc6d135ec1fb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/64d7c3548e489aee": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "64d7c3548e489aee",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/e6bdd07980c97a05": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "e6bdd07980c97a05",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/c5883c40010e9351": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "c5883c40010e9351",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/798ae07f5de2429c": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "798ae07f5de2429c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/70aa7a5c5f66c789": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "70aa7a5c5f66c789",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/204dd3f6d0b5ad0c": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "204dd3f6d0b5ad0c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/09eb393c3c440c3b": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "09eb393c3c440c3b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/9026f5ad533b81c4": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "9026f5ad533b81c4",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/d873c31fc8988522": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "d873c31fc8988522",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "9c547110-5524-4110-9c2d-40fb3cd0420c/7b55d3e65bdb3ed1": {
+    "session_id": "9c547110-5524-4110-9c2d-40fb3cd0420c",
+    "observation_id": "7b55d3e65bdb3ed1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/8c6b0e58b0a260a1": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "8c6b0e58b0a260a1",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/680b7c717126ee92": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "680b7c717126ee92",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/12c53a47c1e7c1da": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "12c53a47c1e7c1da",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/f4747d653662ddbb": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "f4747d653662ddbb",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/bba91fe9edba7c3f": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "bba91fe9edba7c3f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/152b3f251bcea00d": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "152b3f251bcea00d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/bdf116f965688d02": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "bdf116f965688d02",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/7a9dbd5d572fc48f": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "7a9dbd5d572fc48f",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/056315a89a5b89d8": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "056315a89a5b89d8",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/e75014db82f8f926": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "e75014db82f8f926",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/72d035a9158397a2": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "72d035a9158397a2",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "ccb9a590-eb70-4c29-8af6-def40516f0b1/703c65ec8a03181d": {
+    "session_id": "ccb9a590-eb70-4c29-8af6-def40516f0b1",
+    "observation_id": "703c65ec8a03181d",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/bc9b72022300ec72": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "bc9b72022300ec72",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/b6fd739cea59ea49": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "b6fd739cea59ea49",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/3cb9859bf3bd7182": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "3cb9859bf3bd7182",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/fbfd9530894fbe4c": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "fbfd9530894fbe4c",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/39ff249a36f9b915": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "39ff249a36f9b915",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/2373d9a116c132c3": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "2373d9a116c132c3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/e1ab67487067e020": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "e1ab67487067e020",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: tool execution, not a choice",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/9f01d54ad673d0cd": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "9f01d54ad673d0cd",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/a7cd32b00ef9e1a0": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "a7cd32b00ef9e1a0",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/db8e8cc33a6807c3": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "db8e8cc33a6807c3",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  },
+  "cf293e6d-cd68-4575-b64d-504473634019/6b016dd4815c489b": {
+    "session_id": "cf293e6d-cd68-4575-b64d-504473634019",
+    "observation_id": "6b016dd4815c489b",
+    "label": "SKIPPED",
+    "rationale": "Auto-skipped: no tool choice decision",
+    "auto": true
+  }
+}
