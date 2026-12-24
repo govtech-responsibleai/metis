@@ -14,13 +14,7 @@ Assess whether an output satisfies specified structural and syntactic requiremen
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
+class FormatSchemaComplianceArgs(JudgeArgs):
     format_requirements: tuple[str, ...] = Field(
         default=(),
         description="Prose structural or syntactic requirements the output must satisfy.",
@@ -28,7 +22,7 @@ class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
     json_schema_spec: str | None = Field(
         default=None,
         description=(
-            "JSON Schema as a JSON string. When provided, the reply or file is validated "
+            "JSON Schema as a JSON string. When provided, the reply is validated "
             "deterministically against the schema. Invalid JSON or a schema violation "
             "scores 0 without an LLM call. At the trace scope every reply is checked, "
             "so use it only for a target whose every reply is JSON."

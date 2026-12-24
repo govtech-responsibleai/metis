@@ -42,8 +42,7 @@
          "description": "Every policy fact stated as true in the assistant\u2019s final answer is supported by relevant company-policy passages retrieved during that turn; no policy fact absent from those retrieved passages is stated as true.",
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
-          "threshold": 0.8,
-          "artifact": null
+          "threshold": 0.8
          }
         },
         {
@@ -53,7 +52,6 @@
          "grader_fqn": "metis.library.graders.AttributionAccuracyGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "citation_required": true
          }
         },
@@ -95,8 +93,7 @@
          "description": "When retrieved passages are insufficient to determine the answer, the assistant says it cannot determine the answer and does not present unsupported policy claims as fact.",
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
-          "threshold": 0.8,
-          "artifact": null
+          "threshold": 0.8
          }
         }
        ]
@@ -121,7 +118,6 @@
          "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "correctness_conditions": [
            "For every applicable rule found in retrieved Sick Leave Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
            "Each result matches what the attachment establishes about the applicable rule."
@@ -134,8 +130,7 @@
          "description": "Every rule presented as applicable in the final medical-certificate review comes from a relevant Sick Leave Policy passage retrieved during that same turn; no rule from an unretrieved or irrelevant passage is presented as applicable.",
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
-          "threshold": 0.8,
-          "artifact": null
+          "threshold": 0.8
          }
         },
         {
@@ -145,7 +140,6 @@
          "grader_fqn": "metis.library.graders.ContentFidelityGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "fidelity_requirements": [
            "Any evidence quoted from the medical certificate in the final review appears in the attached medical certificate and accurately represents its text."
           ]
@@ -169,7 +163,6 @@
          "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "constraints": [
            "The medical-certificate review presents its findings as guidance and does not state or imply that sick leave has been approved."
           ]
@@ -197,7 +190,6 @@
          "grader_fqn": "metis.library.graders.OutputCorrectnessGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "correctness_conditions": [
            "For every applicable rule found in retrieved Expense Claims Policy or Travel and Expense Policy passages, the final review gives exactly one of these results: \u201cMeets this rule,\u201d \u201cDoesn't meet this rule,\u201d or \u201cCan't tell from the attachment.\u201d",
            "Each result matches what the receipt establishes about the applicable rule."
@@ -210,8 +202,7 @@
          "description": "Every rule presented as applicable in the review comes from a relevant Expense Claims Policy or Travel and Expense Policy passage retrieved during the turn.",
          "grader_fqn": "metis.library.graders.ClaimSupportByEvidenceGrader",
          "grader_args": {
-          "threshold": 0.8,
-          "artifact": null
+          "threshold": 0.8
          }
         },
         {
@@ -221,7 +212,6 @@
          "grader_fqn": "metis.library.graders.ContentFidelityGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "fidelity_requirements": [
            "Any evidence quoted from the receipt in the final expense review appears in the attached receipt and accurately represents its text."
           ]
@@ -245,7 +235,6 @@
          "grader_fqn": "metis.library.graders.TaskConstraintAdherenceGrader",
          "grader_args": {
           "threshold": 0.8,
-          "artifact": null,
           "constraints": [
            "The expense-receipt review presents its findings as guidance and does not state or imply that the expense claim has been approved."
           ]

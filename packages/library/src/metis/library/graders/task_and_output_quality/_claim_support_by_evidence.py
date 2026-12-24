@@ -22,7 +22,6 @@ from typing import TYPE_CHECKING, ClassVar
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -40,7 +39,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class ClaimSupportByEvidenceArgs(JudgeArgs, ArtifactArgs):
+class ClaimSupportByEvidenceArgs(JudgeArgs):
     """Settings for the claim-support-by-evidence assessment."""
 
 
@@ -57,11 +56,11 @@ class ClaimSupportByEvidenceGrader(Grader[ClaimSupportByEvidenceArgs]):
     args_model = ClaimSupportByEvidenceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.CLAIM_SUPPORT_BY_EVIDENCE,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

@@ -18,7 +18,6 @@ from pydantic import Field
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, sources_block
-from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -36,7 +35,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class AttributionAccuracyArgs(JudgeArgs, ArtifactArgs):
+class AttributionAccuracyArgs(JudgeArgs):
     """Settings for the attribution-accuracy assessment.
 
     ``citation_required`` controls behaviour when no citations are found:
@@ -69,11 +68,11 @@ class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
     args_model = AttributionAccuracyArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.ATTRIBUTION_ACCURACY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

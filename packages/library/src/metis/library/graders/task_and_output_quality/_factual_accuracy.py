@@ -21,7 +21,7 @@ from metis.core.grading import GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs
+from metis.library.scope import SCOPE_DEFINITIONS
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class FactualAccuracyArgs(JudgeArgs, ArtifactArgs):
+class FactualAccuracyArgs(JudgeArgs):
     """Settings for the factual-accuracy assessment.
 
     ``ground_truth`` is the authoritative reference. Claims not addressed by the
@@ -64,11 +64,11 @@ class FactualAccuracyGrader(Grader[FactualAccuracyArgs]):
     args_model = FactualAccuracyArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.FACTUAL_ACCURACY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.SINGLE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

@@ -14,13 +14,7 @@ Assess whether evidence sources meet authority, relevance, and currency requirem
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class EvidenceSourceSuitabilityArgs(JudgeArgs, ArtifactArgs):
+class EvidenceSourceSuitabilityArgs(JudgeArgs):
     suitability_requirements: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Requirements for authority, relevance, and currency of sources.",

@@ -343,7 +343,7 @@ The `taxonomy` declaration describes the grader with one vocabulary. It has six 
 | Field | Meaning | Most graders |
 |---|---|---|
 | `measure` | The property that the grader assesses. | One `Measure` value, such as `OUTPUT_CORRECTNESS` |
-| `scopes` | The parts of a session that it can judge. | `TRACE` and `ARTIFACT`, `SESSION`, or `SESSION` and `TRACE` |
+| `scopes` | The parts of a session that it can judge. | `TRACE`, `SESSION`, or `SESSION` and `TRACE` |
 | `grader_types` | How it judges. | `LLM` |
 | `reference_types` | What it judges against. | `RUBRIC_BASED` or `EXPECTED_OUTPUT` |
 | `judgment_forms` | The form of the result. | `BINARY` |
@@ -403,7 +403,7 @@ measure that, compare its results with human labels on representative sessions.
 
 | Grader | Shows |
 |---|---|
-| `OutputCorrectnessGrader` | One criterion, at `TRACE` or `ARTIFACT` scope |
+| `OutputCorrectnessGrader` | One criterion, at `TRACE` scope |
 | `TaskConstraintAdherenceGrader` | Several rules combined by `pass_if_all` |
 | `ClaimSupportByEvidenceGrader` | Output against sources |
 | `FormatSchemaComplianceGrader` | A check in code before the judge call, and `check_setup()` |

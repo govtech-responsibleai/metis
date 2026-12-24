@@ -16,13 +16,7 @@ Adapted from [MLflow Correctness](https://github.com/mlflow/mlflow/blob/ad841971
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class OutputCorrectnessArgs(JudgeArgs, ArtifactArgs):
+class OutputCorrectnessArgs(JudgeArgs):
     correctness_conditions: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Conditions that define substantive correctness of the output.",

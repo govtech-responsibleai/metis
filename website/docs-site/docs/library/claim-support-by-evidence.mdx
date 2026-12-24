@@ -16,12 +16,6 @@ Adapted from [DeepEval Faithfulness](https://github.com/confident-ai/deepeval/bl
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
 class ClaimSupportByEvidenceGrader(Grader[ClaimSupportByEvidenceArgs]):
     def criteria(self) -> str:
         return (

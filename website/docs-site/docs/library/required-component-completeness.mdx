@@ -16,13 +16,7 @@ Adapted from [Phoenix completeness](https://github.com/Arize-ai/phoenix/blob/d5f
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class RequiredComponentCompletenessArgs(JudgeArgs, ArtifactArgs):
+class RequiredComponentCompletenessArgs(JudgeArgs):
     required_components: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Components that must be present in the scope item.",

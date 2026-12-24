@@ -14,13 +14,7 @@ Assess whether a transformation preserves the meaning of its source.
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class ContentFidelityArgs(JudgeArgs, ArtifactArgs):
+class ContentFidelityArgs(JudgeArgs):
     fidelity_requirements: tuple[str, ...] = Field(
         default=(),
         description=(
