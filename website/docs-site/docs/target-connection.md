@@ -15,6 +15,10 @@ The specification defines what to test in the Target system, and how. The Engine
 to your Target to simulate a user interaction on your real application. A runner carries each
 message to the Target and reads the reply, and the Engine records every step for the Graders.
 
+Once your target is connected, the `check-eval-ready-observability` skill can send its test
+conversations through this connection. See
+[Check your setup](set-up-observability.md#check-with-claude-code).
+
 ## Connection Options
 
 | | HTTP API | Browser |
