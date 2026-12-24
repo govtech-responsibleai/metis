@@ -11,7 +11,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class EvidenceSourceSuitabilityArgs(JudgeArgs, ArtifactArgs):
+class EvidenceSourceSuitabilityArgs(JudgeArgs):
     """Settings for the evidence-source-suitability assessment.
 
     ``sources`` lists the evidence sources to assess. Each source is judged on its own,
@@ -69,11 +69,11 @@ class EvidenceSourceSuitabilityGrader(Grader[EvidenceSourceSuitabilityArgs]):
     args_model = EvidenceSourceSuitabilityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.EVIDENCE_SOURCE_SUITABILITY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 

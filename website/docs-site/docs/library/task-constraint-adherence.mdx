@@ -16,13 +16,7 @@ Adapted from [MLflow Guidelines](https://github.com/mlflow/mlflow/blob/ad8419718
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class TaskConstraintAdherenceArgs(JudgeArgs, ArtifactArgs):
+class TaskConstraintAdherenceArgs(JudgeArgs):
     constraints: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Explicit execution or presentation restrictions to check.",
@@ -55,12 +49,6 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
         )
 
     def _scope_item_rule(self) -> str:
-        if self.scope == Scope.ARTIFACT:
-            return (
-                "Judge only the attached file. A constraint on how the "
-                "agent worked, such as spending or timing, cannot be decided from the "
-                "file. "
-            )
         return (
             "Look for evidence in tool call arguments, tool results, and agent responses. "
             "A constraint on spending, timing, or resource use may be established solely "

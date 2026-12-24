@@ -16,13 +16,7 @@ Adapted from [DeepEval Citation Faithfulness](https://github.com/confident-ai/de
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class AttributionAccuracyArgs(JudgeArgs, ArtifactArgs):
+class AttributionAccuracyArgs(JudgeArgs):
     citation_required: bool = Field(
         default=True,
         description=(

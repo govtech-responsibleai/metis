@@ -11,7 +11,7 @@ from metis.core.grading import GraderResult, GradingOutput
 from metis.core.trace_processing import Problem
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge, section
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -24,15 +24,13 @@ from metis.library.taxonomy import (
 )
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from metis.core.specification import Specification
     from metis.core.trace_processing import Turn
     from metis.core.traces import GradingInput
     from metis.library.grader import LLMSettings
 
 
-class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
+class FormatSchemaComplianceArgs(JudgeArgs):
     """Settings for the format-and-schema-compliance assessment.
 
     At least one of ``format_requirements`` or ``json_schema_spec`` must be provided.
@@ -47,7 +45,7 @@ class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
     json_schema_spec: str | None = Field(
         default=None,
         description=(
-            "JSON Schema as a JSON string. When provided, the reply or file is validated "
+            "JSON Schema as a JSON string. When provided, the reply is validated "
             "deterministically against the schema. Invalid JSON or a schema violation "
             "scores 0 without an LLM call. At the trace scope every reply is checked, "
             "so use it only for a target whose every reply is JSON."
@@ -71,19 +69,11 @@ class FormatSchemaComplianceArgs(JudgeArgs, ArtifactArgs):
         return self
 
 
-def _output_text(thing: tuple[Turn, ...] | Path | Problem) -> str | Problem:
-    """The text to validate: the selected turn's reply, or the selected file's contents."""
+def _output_text(thing: tuple[Turn, ...] | Problem) -> str | Problem:
+    """The text to validate: the selected turn's reply."""
     if isinstance(thing, Problem):
         return thing
-    if isinstance(thing, tuple):
-        return thing[-1].reply
-    try:
-        return thing.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        return Problem(
-            kind="unsupported",
-            detail=f"The file {thing.name} cannot be read as UTF-8 text: {exc}",
-        )
+    return thing[-1].reply
 
 
 def _schema_failure(text: str, schema_spec: str, label: str) -> GraderResult | None:
@@ -118,10 +108,10 @@ def _schema_failure(text: str, schema_spec: str, label: str) -> GraderResult | N
 class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
     """Assess whether an output satisfies specified structural and syntactic requirements.
 
-    When ``json_schema_spec`` is provided, each judged reply or file is validated
+    When ``json_schema_spec`` is provided, each judged reply is validated
     deterministically against the JSON Schema first. Invalid JSON or a schema violation
     scores 0.0 without an LLM call. An LLM verdict cannot override a deterministic schema
-    failure. A reply or file that cannot be read is errored, with the reason.
+    failure. A turn that cannot be read is errored, with the reason.
 
     When only ``json_schema_spec`` is set (no prose ``format_requirements``), a successful
     deterministic validation scores 1.0 with no LLM call.
@@ -138,11 +128,11 @@ class FormatSchemaComplianceGrader(Grader[FormatSchemaComplianceArgs]):
     args_model = FormatSchemaComplianceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.FORMAT_AND_SCHEMA_COMPLIANCE,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM, GraderType.DETERMINISTIC),
         reference_types=(ReferenceType.RUBRIC_BASED,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.SINGLE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 

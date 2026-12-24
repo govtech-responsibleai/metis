@@ -9,7 +9,6 @@ results.
 from __future__ import annotations
 
 import asyncio
-import base64
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -61,7 +60,6 @@ REQUIRED: dict[str, dict[str, Any]] = {
     "ToolChoiceAppropriatenessGrader": {},
     "UseOfPriorInformationGrader": {},
 }
-ARTIFACT_GOAL = {"TaskSuccessGrader": {"success_conditions": ["Lists two items."]}}
 MULTI_RULE = {
     "EvidenceSourceSuitabilityGrader": "sources",
     "RequiredComponentCompletenessGrader": "required_components",
@@ -710,63 +708,40 @@ def test_session_graders_see_tool_results() -> None:
     assert 'Tool result [ok]: {"hits": 1}' in scope_item["text"]
 
 
-@pytest.mark.parametrize(
-    "name",
-    sorted(
-        n for n in REQUIRED if Scope.ARTIFACT in getattr(catalog, n).taxonomy.scopes
-    ),
-)
-def test_artifact_scope_judges_the_latest_revision(name: str, tmp_path: Path) -> None:
-    draft, final = tmp_path / "draft", tmp_path / "final"
-    for folder, text in ((draft, "- one"), (final, "- one\n- two")):
-        folder.mkdir()
-        (folder / "report.txt").write_text(text)
-    files = tuple(
-        Artifact(
-            name="report.txt",
-            source="target",
-            state="received",
-            path=str(folder / "report.txt"),
-            at_simulated_turn=turn,
-        )
-        for folder, turn in ((draft, 1), (final, 2))
-    )
-    grader = _grader(
-        name, scope="artifact", artifact="report.txt", **ARTIFACT_GOAL.get(name, {})
-    )
-    results, requests = _grade(grader, _session(artifacts=files), VERDICT)
-    assert [r.scope for r in results] == ["artifact:report.txt"]
-    [attached] = [
-        part
-        for part in requests[0]["input"][1]["content"]
-        if part["type"] == "input_file"
-    ]
-    assert attached["filename"] == "report.txt"
-    assert attached["file_data"].endswith(base64.b64encode(b"- one\n- two").decode())
+OUTPUT_GRADERS: dict[str, tuple[tuple[Scope, ...], tuple[EvidenceWindow, ...]]] = {
+    "AttributionAccuracyGrader": ((Scope.TRACE,), (EvidenceWindow.CUMULATIVE,)),
+    "ClaimSupportByEvidenceGrader": ((Scope.TRACE,), (EvidenceWindow.CUMULATIVE,)),
+    "ContentFidelityGrader": ((Scope.TRACE,), (EvidenceWindow.CUMULATIVE,)),
+    "EvidenceSourceSuitabilityGrader": ((Scope.TRACE,), (EvidenceWindow.CUMULATIVE,)),
+    "FactualAccuracyGrader": ((Scope.TRACE,), (EvidenceWindow.SINGLE,)),
+    "FormatSchemaComplianceGrader": ((Scope.TRACE,), (EvidenceWindow.SINGLE,)),
+    "OutputCorrectnessGrader": ((Scope.TRACE,), (EvidenceWindow.SINGLE,)),
+    "RequiredComponentCompletenessGrader": ((Scope.TRACE,), (EvidenceWindow.SINGLE,)),
+    "TaskConstraintAdherenceGrader": ((Scope.SESSION,), (EvidenceWindow.FULL,)),
+    "TaskSuccessGrader": ((Scope.SESSION,), (EvidenceWindow.FULL,)),
+}
+"""The graders that judged a file as well until #516, with the scopes and evidence windows
+they keep. No specification used their artifact scope."""
 
 
-@pytest.mark.parametrize(
-    ("name", "args"),
-    [
-        ("TaskSuccessGrader", {"success_conditions": ["Lists two items."]}),
-        ("TaskSuccessGrader", {"task_description": "Summarise the report."}),
-        ("TaskConstraintAdherenceGrader", {}),
-    ],
-)
-def test_artifact_scope_prompt_judges_only_the_file(
-    name: str, args: dict[str, Any], tmp_path: Path
+@pytest.mark.parametrize("name", sorted(OUTPUT_GRADERS))
+def test_an_output_grader_declares_only_the_scope_and_window_it_is_used_with(
+    name: str,
 ) -> None:
-    path = tmp_path / "report.txt"
-    path.write_text("- one\n- two")
-    file = Artifact(
-        name="report.txt", source="target", state="received", path=str(path)
-    )
-    grader = _grader(name, scope="artifact", artifact="report.txt", **args)
-    _, [request] = _grade(grader, _session(artifacts=(file,)), VERDICT)
-    criteria = request["input"][0]["content"].split("</criteria>")[0]
-    assert "Judge only the attached file" in criteria
-    assert "user's messages" not in criteria
-    assert "tool results" not in criteria
+    taxonomy = getattr(catalog, name).taxonomy
+    assert (taxonomy.scopes, taxonomy.evidence_windows) == OUTPUT_GRADERS[name]
+
+
+@pytest.mark.parametrize("name", sorted(OUTPUT_GRADERS))
+def test_an_output_grader_rejects_the_artifact_setting(name: str) -> None:
+    with pytest.raises(ValidationError, match="artifact"):
+        _grader(name, artifact="report.txt")
+
+
+@pytest.mark.parametrize("name", sorted(OUTPUT_GRADERS))
+def test_an_output_grader_rejects_the_artifact_scope(name: str) -> None:
+    with pytest.raises(ValueError, match="artifact"):
+        _grader(name, scope="artifact")
 
 
 SOURCE_GRADERS = sorted(
@@ -868,39 +843,6 @@ def test_the_files_the_user_gave_reach_the_request(name: str, tmp_path: Path) ->
         parts = request["input"][1]["content"]
         files = [p for p in parts if p["type"] == "input_file"]
         assert [f["filename"] for f in files] == ["minutes.txt"]
-
-
-@pytest.mark.parametrize("name", SOURCE_GRADERS)
-def test_on_a_file_the_session_and_the_given_files_are_the_sources(
-    name: str, tmp_path: Path
-) -> None:
-    path = tmp_path / "report.txt"
-    path.write_text("Friday.")
-    output = Artifact(
-        name="report.txt", source="target", state="received", path=str(path)
-    )
-    grader = _grader(name, scope="artifact", artifact="report.txt")
-    _, [request] = _grade(
-        grader, _session(artifacts=(output, _fixture(tmp_path))), VERDICT
-    )
-    parts = request["input"][1]["content"]
-    assert parts[0]["text"].startswith("<evidence>\n## Turn 1\n\n### User message")
-    assert "- User: hi\n" in parts[0]["text"]
-    assert [p.get("filename", p.get("text")) for p in parts[1:]] == [
-        "<scope_item>",
-        "report.txt",
-        "</scope_item>",
-        "minutes.txt",
-    ]
-    assert (
-        "The assessed output is the file inside <scope_item>."
-        in request["input"][0]["content"]
-    )
-
-
-def test_task_success_on_a_file_needs_a_goal() -> None:
-    with pytest.raises(ValidationError, match="task_description or success_conditions"):
-        _grader("TaskSuccessGrader", scope="artifact", artifact="report.txt")
 
 
 @pytest.mark.parametrize("name", sorted(MULTI_RULE))

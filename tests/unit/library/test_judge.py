@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 import pytest
 
+from metis.core.artifacts import Artifact
 from metis.core.grading import GraderResult
 from metis.core.trace_processing import (
     Problem,
@@ -19,6 +20,7 @@ from metis.core.traces import GradingInput, Observation, Trace
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs, LLMSettings
 from metis.library.judge import judge, judge_against_sources, sources_block
+from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -367,3 +369,81 @@ def test_judge_against_sources_sends_no_earlier_turns_under_the_observation_scop
         content = request["input"][1]["content"]
         [text] = [p["text"] for p in content if p["type"] == "input_text"]
         assert text.count("## Turn ") == 1
+
+
+class _FileArgs(JudgeArgs, ArtifactArgs):
+    pass
+
+
+class _FileGrader(Grader[_FileArgs]):
+    args_model = _FileArgs
+    taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
+        measure=None,
+        scopes=(Scope.ARTIFACT,),
+        grader_types=(GraderType.LLM,),
+        reference_types=(ReferenceType.RUBRIC_BASED,),
+        judgment_forms=(JudgmentForm.BINARY,),
+        evidence_windows=(EvidenceWindow.FULL,),
+        aggregations=(Aggregation.NONE_SINGLE_SCORE,),
+    )
+
+    async def grade(self, input: GradingInput, llm: LLMSettings) -> GradingOutput:
+        raise NotImplementedError
+
+
+def test_judge_against_sources_on_a_file_uses_the_session_and_given_files_as_sources(
+    tmp_path: Path,
+) -> None:
+    def received(name: str, source: str, text: str) -> Artifact:
+        path = tmp_path / name
+        path.write_text(text)
+        return Artifact(name=name, source=source, state="received", path=str(path))
+
+    grading_input = GradingInput(
+        session_id="s",
+        traces=(
+            Trace(
+                id="t1",
+                session_id="s",
+                observations=(
+                    Observation(id="r", trace_id="t1", input="q", output="a"),
+                ),
+            ),
+        ),
+        artifacts=(
+            received("report.txt", "target", "Friday."),
+            received("minutes.txt", "fixture", "The meeting moved to Friday."),
+        ),
+    )
+    requests: list[dict[str, Any]] = []
+    client = judge_client(json.dumps(_reply(1)), requests)
+    grader = _FileGrader(
+        _FileArgs(model="test-judge", scope=Scope.ARTIFACT, artifact="report.txt")
+    )
+
+    async def run() -> GradingOutput:
+        async with client:
+            return await judge_against_sources(
+                grader,
+                LLMSettings(client),
+                grading_input,
+                "Check it." + sources_block(Scope.ARTIFACT, "Match each claim."),
+            )
+
+    [result] = asyncio.run(run()).results
+    assert result.scope == "artifact:report.txt"
+    [request] = requests
+    parts = request["input"][1]["content"]
+    # The whole session is evidence, the produced file is the scope item, and the file the
+    # user gave comes after it as a source.
+    assert parts[0]["text"].startswith("<evidence>\n## Turn 1")
+    assert [p.get("filename", p.get("text")) for p in parts[1:]] == [
+        "<scope_item>",
+        "report.txt",
+        "</scope_item>",
+        "minutes.txt",
+    ]
+    assert (
+        "The assessed output is the file inside <scope_item>."
+        in request["input"][0]["content"]
+    )

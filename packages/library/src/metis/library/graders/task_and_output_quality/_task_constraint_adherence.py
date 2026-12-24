@@ -20,7 +20,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class TaskConstraintAdherenceArgs(JudgeArgs, ArtifactArgs):
+class TaskConstraintAdherenceArgs(JudgeArgs):
     """Settings for the task-constraint-adherence assessment.
 
     ``constraints`` is the authoritative list of restrictions. Each constraint is judged on
@@ -83,14 +83,13 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
     requirements. Each constraint is judged on its own, and the results are combined
     by ``pass_if_all``: a result scores 0 when any constraint is not met, is errored
     when no constraint failed but one cannot be judged, and scores 1 otherwise. The
-    transcript includes tool results for execution constraints. Under the artifact
-    scope, the judge looks only at the file.
+    transcript includes tool results for execution constraints.
     """
 
     args_model = TaskConstraintAdherenceArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.TASK_CONSTRAINT_ADHERENCE,
-        scopes=(Scope.SESSION, Scope.ARTIFACT),
+        scopes=(Scope.SESSION,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.POLICY_RULE,),
         judgment_forms=(JudgmentForm.BINARY,),
@@ -123,12 +122,6 @@ class TaskConstraintAdherenceGrader(Grader[TaskConstraintAdherenceArgs]):
         )
 
     def _scope_item_rule(self) -> str:
-        if self.scope == Scope.ARTIFACT:
-            return (
-                "Judge only the attached file. A constraint on how the "
-                "agent worked, such as spending or timing, cannot be decided from the "
-                "file. "
-            )
         return (
             "Look for evidence in tool call arguments, tool results, and agent responses. "
             "A constraint on spending, timing, or resource use may be established solely "

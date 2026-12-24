@@ -16,13 +16,7 @@ Adapted from [Braintrust Factuality](https://github.com/braintrustdata/autoevals
 <GraderCode>
 
 ```python
-class ArtifactArgs(BaseModel):
-    artifact: NonEmptyText | None = None
-    """The name of the file to judge. When the target revised the file, the judge reads the
-    latest version."""
-
-
-class FactualAccuracyArgs(JudgeArgs, ArtifactArgs):
+class FactualAccuracyArgs(JudgeArgs):
     ground_truth: tuple[NonEmptyText, ...] = Field(
         min_length=1,
         description="Authoritative facts to check claims against.",

@@ -28,7 +28,7 @@ from metis.core.trace_processing import Problem
 from metis.library.aggregation import AGGREGATION_DEFINITIONS
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge
-from metis.library.scope import SCOPE_DEFINITIONS, ArtifactArgs, render_evidence_brief
+from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -46,7 +46,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class RequiredComponentCompletenessArgs(JudgeArgs, ArtifactArgs):
+class RequiredComponentCompletenessArgs(JudgeArgs):
     """Settings for the required-component-completeness assessment.
 
     ``required_components`` is the authoritative list of components. Each component is
@@ -88,11 +88,11 @@ class RequiredComponentCompletenessGrader(Grader[RequiredComponentCompletenessAr
     args_model = RequiredComponentCompletenessArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.REQUIRED_COMPONENT_COMPLETENESS,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.SINGLE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.SINGLE,),
         aggregations=(Aggregation.PASS_IF_ALL,),
     )
 

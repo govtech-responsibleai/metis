@@ -8,7 +8,6 @@ from pydantic import Field, field_validator
 
 from metis.library.grader import Grader, JudgeArgs
 from metis.library.judge import judge_against_sources, section, sources_block
-from metis.library.scope import ArtifactArgs
 from metis.library.taxonomy import (
     Aggregation,
     EvidenceWindow,
@@ -26,7 +25,7 @@ if TYPE_CHECKING:
     from metis.library.grader import LLMSettings
 
 
-class ContentFidelityArgs(JudgeArgs, ArtifactArgs):
+class ContentFidelityArgs(JudgeArgs):
     """Settings for the content-fidelity assessment.
 
     ``fidelity_requirements`` optionally specifies coverage, addition, or omission rules.
@@ -65,11 +64,11 @@ class ContentFidelityGrader(Grader[ContentFidelityArgs]):
     args_model = ContentFidelityArgs
     taxonomy: ClassVar[GraderTaxonomy] = GraderTaxonomy(
         measure=Measure.CONTENT_FIDELITY,
-        scopes=(Scope.TRACE, Scope.ARTIFACT),
+        scopes=(Scope.TRACE,),
         grader_types=(GraderType.LLM,),
         reference_types=(ReferenceType.EXPECTED_OUTPUT,),
         judgment_forms=(JudgmentForm.BINARY,),
-        evidence_windows=(EvidenceWindow.CUMULATIVE, EvidenceWindow.FULL),
+        evidence_windows=(EvidenceWindow.CUMULATIVE,),
         aggregations=(Aggregation.NONE_SINGLE_SCORE,),
     )
 
