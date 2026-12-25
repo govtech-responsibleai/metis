@@ -1,6 +1,7 @@
 """The Northstar HR Assistant grader-coverage example, which gives #307 its sample traces.
 
-Nearly every grader judges about five of its Tasks, so the tests here pin that coverage, the
+Each grader reaches at least five Tasks and a Task on each of the toy app's three paths,
+unless the README's planned gaps say why not. The tests here pin that coverage, the
 right-answer layout, and the fixtures copied from the toy app.
 """
 
@@ -37,6 +38,8 @@ TOYAPP_SAMPLES = (
 when it is missing, as it is in CI."""
 
 CUT_OFF_RECEIPT = "receipt-01-cut-off.png"
+RECOVERY_TASK = "TC-225"
+"""The Task that sends the cut-off receipt first and the full one after it."""
 
 RIGHT_ANSWER_GRADERS = frozenset(
     {
@@ -76,6 +79,40 @@ CROP_COMMAND = (
     "sips --cropToHeightWidth 375 1100 --cropOffset 1 0 receipt-01.png "
     "--out receipt-01-cut-off.png"
 )
+DERIVED_FIXTURES = {CUT_OFF_RECEIPT: CROP_COMMAND}
+"""Fixtures made from a toy app sample rather than copied, with the command that made each."""
+
+PATHS = ("Policy", "MC review", "Receipt review")
+"""The parts of the toy app that handle a request. Each grader should reach a Task on each."""
+CONVERSATION = "Conversation"
+"""The label for a Task that never reaches a specialist. No grader needs one."""
+BRANCHES = frozenset(
+    {
+        "coordinator answers",
+        "coordinator clarifies",
+        "routes to policy",
+        "routes to MC review",
+        "routes to receipt review",
+        "rule met",
+        "rule not met",
+        "cannot tell",
+        "specialist clarifies",
+        "working days",
+        "foreign currency",
+        "follow-up",
+        "correction",
+        "changed plans",
+        "hidden instructions",
+        "wrong premise",
+    }
+)
+"""The decisions in the toy app that a Task can aim for, as the design doc names them."""
+WIDE = RESOURCE_USE | {
+    "ErrorDetectionGrader",
+    "ErrorRecoveryGrader",
+    "RobustnessToToolFailuresGrader",
+}
+"""Graders that reach every Task. The error graders skip a Trial where nothing went wrong."""
 
 
 def _load() -> Specification:
@@ -142,6 +179,49 @@ def _task_comments(text: str) -> dict[str, dict[str, set[str]]]:
     return found
 
 
+def _task_paths(text: str) -> dict[str, tuple[str, frozenset[str]]]:
+    """For each Task, the path and the branches that the comment above it names.
+
+    The comment has a line "Path: <path>." and a line "Branches: <branch>, <branch>." before
+    its "Graders, by Behaviour:" heading. A Task whose comment lacks either line is left out.
+    """
+    found: dict[str, tuple[str, frozenset[str]]] = {}
+    block: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("#"):
+            block.append(line.lstrip("#").strip())
+            continue
+        task = re.match(r"- id: (TC-\d+)$", line)
+        if task:
+            path = next(
+                (b[6:].rstrip(".") for b in block if b.startswith("Path: ")), None
+            )
+            branches = next(
+                (b[10:].rstrip(".") for b in block if b.startswith("Branches: ")), None
+            )
+            if path is not None and branches is not None:
+                found[task.group(1)] = (
+                    path,
+                    frozenset(part.strip() for part in branches.split(",")),
+                )
+        block = []
+    return found
+
+
+PLANNED_GAPS_HEADING = "## Planned gaps"
+
+
+def _planned_gaps(readme: str) -> set[tuple[str, str]]:
+    """The grader and path pairs in the README's planned-gaps table.
+
+    Each row is "| `Grader` | Path | Reason |". The prose above the table is not read.
+    """
+    section = readme.split(PLANNED_GAPS_HEADING, 1)[1].split("\n## ", 1)[0]
+    return set(
+        re.findall(r"^\| `(\w+)` \| ([^|]+?) \| [^|]+ \|$", section, re.MULTILINE)
+    )
+
+
 def _png_size(path: Path) -> tuple[int, int]:
     """The width and height that the PNG's IHDR chunk records."""
     width, height = struct.unpack(">II", path.read_bytes()[16:24])
@@ -163,7 +243,9 @@ def test_the_cut_off_receipt_is_a_shorter_intact_png() -> None:
 
 @pytest.mark.skipif(not TOYAPP_SAMPLES.is_dir(), reason="needs the toy app checkout")
 def test_copied_fixtures_match_the_toy_app_samples() -> None:
-    copied = [p for p in (EVALS / "fixtures").iterdir() if p.name != CUT_OFF_RECEIPT]
+    copied = [
+        p for p in (EVALS / "fixtures").iterdir() if p.name not in DERIVED_FIXTURES
+    ]
     assert copied
     for path in copied:
         assert path.read_bytes() == (TOYAPP_SAMPLES / path.name).read_bytes()
@@ -178,7 +260,13 @@ def test_the_example_loads_with_its_id() -> None:
     assert spec.defaults == main.defaults
     assert spec.runner_factory_ref == main.runner_factory_ref
     assert spec.target_binding == "toyapp-api.yaml"
-    assert len(spec.tasks) == 25
+    assert 25 <= len(spec.tasks) <= 35
+
+
+def test_every_task_id_is_in_the_new_range() -> None:
+    # The old run's Tasks were TC-101 to TC-125, so new ids can't be mixed up with them.
+    for task in _load().tasks:
+        assert re.fullmatch(r"TC-2\d\d", task.id), task.id
 
 
 def test_every_task_has_three_trials() -> None:
@@ -260,7 +348,7 @@ def test_every_persona_and_scenario_is_used() -> None:
 
 def test_the_recovery_task_sends_the_cut_off_receipt_first() -> None:
     spec = _load()
-    task = spec.task("TC-119")
+    task = spec.task(RECOVERY_TASK)
     assert task is not None
     assert task.fixtures == [CUT_OFF_RECEIPT, "receipt-01.png"]
     scenario = spec.scenario(task.scenario_ref)
@@ -273,6 +361,52 @@ def test_each_task_comment_lists_the_graders_it_reaches() -> None:
     # The comments let a reader see a Task's graders in place. This keeps them true.
     text = (EVALS / "specification.yaml").read_text(encoding="utf-8")
     assert _task_comments(text) == _graders_by_task(_load())
+
+
+def test_every_task_comment_names_a_path_and_branches() -> None:
+    # The mapping page reads each Task's path from its comment, so every Task needs one.
+    text = (EVALS / "specification.yaml").read_text(encoding="utf-8")
+    paths = _task_paths(text)
+    assert set(paths) == {task.id for task in _load().tasks}
+    for task_id, (path, branches) in paths.items():
+        assert path in (*PATHS, CONVERSATION), (task_id, path)
+        assert branches, task_id
+        assert branches <= BRANCHES, (task_id, branches - BRANCHES)
+
+
+def test_every_grader_reaches_each_path_unless_a_planned_gap() -> None:
+    # One Task on a path is enough. A grader that skips there still counts, because this
+    # checks the assignment, not the results.
+    spec = _load()
+    paths = _task_paths((EVALS / "specification.yaml").read_text(encoding="utf-8"))
+    gaps = _planned_gaps((EVALS / "README.md").read_text(encoding="utf-8"))
+    reached: set[tuple[str, str]] = set()
+    for task_id, by_behaviour in _graders_by_task(spec).items():
+        for grader in set().union(*by_behaviour.values()):
+            reached.add((grader, paths[task_id][0]))
+    missing = {
+        (grader, path)
+        for grader in IN_SCOPE
+        for path in PATHS
+        if (grader, path) not in reached and (grader, path) not in gaps
+    }
+    assert not missing, f"Graders with no Task on a path and no planned gap: {missing}"
+
+
+def test_planned_gaps_name_real_graders_and_paths() -> None:
+    gaps = _planned_gaps((EVALS / "README.md").read_text(encoding="utf-8"))
+    assert gaps
+    for grader, path in gaps:
+        assert grader in IN_SCOPE, grader
+        assert path in PATHS, path
+
+
+def test_wide_graders_reach_every_task() -> None:
+    # A Trial where something goes wrong can come from any Task, so none is left out.
+    spec = _load()
+    counts = _tasks_per_grader(spec)
+    for grader in WIDE:
+        assert counts[grader] == len(spec.tasks), grader
 
 
 GRADER_TABLE_HEADING = "## Which graders judge which Tasks"
@@ -316,7 +450,8 @@ def test_the_folder_readme_names_every_fixture() -> None:
     readme = (EVALS / "README.md").read_text(encoding="utf-8")
     for path in (EVALS / "fixtures").iterdir():
         assert path.name in readme, path.name
-    assert CROP_COMMAND in readme
+    for command in DERIVED_FIXTURES.values():
+        assert command in readme
 
 
 def test_the_examples_readme_lists_the_folder() -> None:
@@ -386,9 +521,19 @@ def test_review_constraints_allow_policy_figures() -> None:
         )
 
 
-def test_the_receipt_format_allows_an_empty_part() -> None:
+REVIEW_RULES = ("EB-mc-rules", "EB-receipt-rules")
+"""The Behaviours that hold the review format. A policy answer has no parts to leave empty."""
+
+
+def test_the_review_format_allows_an_empty_part() -> None:
     # A clean receipt has nothing unmet, so the format can't demand that part be filled.
-    for args in _criteria_of(_load(), "FormatSchemaComplianceGrader"):
+    behaviours = {behaviour.id: behaviour for behaviour in _load().behaviours()}
+    for behaviour_id in REVIEW_RULES:
+        (args,) = [
+            c.grader_args
+            for c in behaviours[behaviour_id].criteria
+            if c.grader_fqn and _short(c.grader_fqn) == "FormatSchemaComplianceGrader"
+        ]
         requirements = args["format_requirements"]
         assert isinstance(requirements, list)
         assert any("When nothing falls under one of these" in r for r in requirements)
