@@ -139,7 +139,7 @@ Its shape is `TargetBinding` in `metis.core.target_binding`, published as
 change these:
 
 - `identity` names the app.
-- `spec_url` is where the OpenAPI document lives. `${NAME}` is read from the environment.
+- `spec_url` is where the OpenAPI document lives, in JSON or YAML. `${NAME}` is read from the environment.
   The runner joins each path to the specification's first server URL, so patterns and
   paths are written *relative to that server*: if the document's server is `/`, a chat call is
   `/api/v1/chat`; if it is `/api/v1`, the same call is `/chat`.

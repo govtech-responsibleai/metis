@@ -201,7 +201,7 @@
         }
       ],
       "default": null,
-      "description": "Where to fetch the app's OpenAPI specification; required for `http`. `${NAME}` references are expanded from the environment by the engine.",
+      "description": "Where to fetch the app's OpenAPI specification, in JSON or YAML; required for `http`. `${NAME}` references are expanded from the environment by the engine.",
       "title": "Spec Url"
     },
     "start_url": {
