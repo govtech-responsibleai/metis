@@ -23,6 +23,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 
 import httpx
 import openai
+import yaml
 from openai import AsyncOpenAI
 
 from metis.core.artifacts import media_type
@@ -105,6 +106,42 @@ class Rejected:
     status: int
     excerpt: str
     """The start of the response body, copied from the transport log."""
+
+
+class _SpecificationLoader(yaml.SafeLoader):
+    """``yaml.SafeLoader`` that keeps a date as text, as it is in a JSON document.
+
+    ``operation`` sends definitions to the agent as JSON, which has no date type.
+    """
+
+    yaml_implicit_resolvers = {
+        first: [r for r in resolvers if r[0] != "tag:yaml.org,2002:timestamp"]
+        for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+
+
+def _parse_specification(raw: bytes, spec_url: str) -> dict[str, Any]:
+    """Read an OpenAPI document written in JSON or YAML.
+
+    :param spec_url: The address as the binding writes it, for the error message.
+    :raises TargetBindingError: When ``raw`` is neither, or is not a mapping.
+    """
+    try:
+        document = loads(raw)
+    except ValueError:
+        try:
+            document = yaml.load(raw, Loader=_SpecificationLoader)
+        except yaml.YAMLError as exc:
+            raise TargetBindingError(
+                f"the specification at spec_url {spec_url!r} could not be parsed; "
+                "it must be an OpenAPI document in JSON or YAML"
+            ) from exc
+    if not isinstance(document, dict):
+        raise TargetBindingError(
+            f"the specification at spec_url {spec_url!r} is not a mapping; "
+            "it must be an OpenAPI document in JSON or YAML"
+        )
+    return document
 
 
 class HttpRunner(Runner):
@@ -199,7 +236,7 @@ class HttpRunner(Runner):
                     f"the specification could not be fetched: {response.status_code}"
                 )
             raw = response.content
-        self.document = loads(raw)
+        self.document = _parse_specification(raw, str(self._binding.binding.spec_url))
         servers = self.document.get("servers") or [{"url": "/"}]
         self._base = urljoin(url, str(servers[0].get("url") or "/")).rstrip("/")
         if not self._base.startswith(("http://", "https://")):
