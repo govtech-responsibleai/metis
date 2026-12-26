@@ -202,7 +202,7 @@ def tracing_key(env: Mapping[str, str] | None = None) -> str:
 def _client(settings: RoleSettings) -> Any:
     # The drop-in traces every call; unconfigured it is a quiet no-op. The OpenAI client
     # does not connect on construction, so this stays offline until a call is made.
-    from langfuse.openai import OpenAI
+    from langfuse.openai import OpenAI  # pyright: ignore[reportPrivateImportUsage]
 
     # The base URL is the full OpenAI-compatible endpoint; the client uses it as given.
     return OpenAI(
