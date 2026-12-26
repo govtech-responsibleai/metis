@@ -12,7 +12,8 @@ they act as two browsers of one project.
 Import the fixtures you need into a conftest to register them for that test subtree:
 
     from tests.fixtures.api._shared import (
-        client, make_client, no_demo_target, no_engine_setup, project_dir, project_cwd, store
+        cheap_password_hashes, client, make_client, no_demo_target, no_engine_setup,
+        project_dir, project_cwd, store
     )
 """
 
@@ -68,6 +69,16 @@ def project_cwd(project_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Start each test in the project folder, so an app that builds its own store finds it."""
     monkeypatch.chdir(project_dir)
     monkeypatch.delenv("METIS_DATABASE_URL", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def cheap_password_hashes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hash each new password at the lowest scrypt cost, so the tests do not spend CPU on it.
+
+    The production cost takes about 30 ms for each hash and for each login. A hash keeps its
+    cost in its text, so a login checks a cheap hash with the same code as a production hash.
+    """
+    monkeypatch.setattr("metis.api.accounts._SCRYPT_N", 2)
 
 
 @pytest.fixture
