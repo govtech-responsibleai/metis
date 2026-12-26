@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from metis.core import resolve_artifact_path
 from metis.core.logging import get_logger
@@ -93,7 +93,9 @@ def infer_artifact_type(filename: str) -> str:
     return _TYPE_MAP.get(ext, "unknown")
 
 
-def _save_artifacts(record: TrialRecord, run_dir: Path, experiment_root: Path) -> dict:
+def _save_artifacts(
+    record: TrialRecord, run_dir: Path, experiment_root: Path
+) -> dict[str, Any]:
     """Write an artifact manifest for a completed simulation run.
 
     Artifacts are already on disk at their collected paths (written live during

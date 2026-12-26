@@ -228,7 +228,7 @@ class TrialResult(BaseModel):
 
 class WilsonConfidenceInterval(BaseModel):
     method: Literal["wilson"] = "wilson"
-    confidence_level: float = Field(0.95, ge=0.95, le=0.95)
+    confidence_level: float = Field(default=0.95, ge=0.95, le=0.95)
     lower: float = Field(ge=0, le=1)
     upper: float = Field(ge=0, le=1)
 

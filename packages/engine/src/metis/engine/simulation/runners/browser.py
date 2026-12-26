@@ -1,3 +1,6 @@
+# Playwright is the optional `playwright` extra, which CI does not install. A line-level ignore
+# would be reported as unneeded where the extra is installed, so this file turns the check off.
+# pyright: reportMissingImports=false
 """The generic browser runner: the page tools and the rules code enforces on them.
 
 **Status: built and tested offline only; it has never met a live page.** Its tests drive a
@@ -987,7 +990,12 @@ class BrowserRunnerFactory:
         runner.use_ledger(ArtifactLedger(self._login_dir, self._login_dir))
         try:
             await runner.setup(
-                TrialConfig(persona="login", scenario="login", **self._models)
+                TrialConfig(
+                    persona="login",
+                    scenario="login",
+                    user_agent_model=self._models["user_agent_model"],
+                    runner_agent_model=self._models["runner_agent_model"],
+                )
             )
             observation = await runner.sign_in()
             if observation.reading.outcome != "done" or runner.has_password_field():
@@ -1018,6 +1026,7 @@ class BrowserRunnerFactory:
     async def close(self) -> None:
         self._storage_state = None
         if self._playwright is not None:
-            await self._browser.close()
+            if self._browser is not None:
+                await self._browser.close()
             await self._playwright.stop()
             self._browser = self._playwright = None

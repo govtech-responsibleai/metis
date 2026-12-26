@@ -245,9 +245,11 @@ def definition(document: dict[str, Any], method: str, path: str) -> dict[str, An
         )
     method = method.lower()
     item = (document.get("paths") or {}).get(path)
-    op = item.get(method) if isinstance(item, dict) else None
+    if not isinstance(item, dict):
+        item = {}
+    op = item.get(method)
     if not isinstance(op, dict):
-        known = [m.upper() for m in _METHODS if isinstance(item, dict) and m in item]
+        known = [m.upper() for m in _METHODS if m in item]
         if known:
             raise ToolRefused(
                 f"no operation {method.upper()} {path}; that path has {', '.join(known)}"

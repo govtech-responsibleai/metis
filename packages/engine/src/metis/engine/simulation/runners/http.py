@@ -180,6 +180,8 @@ class HttpRunner(Runner):
         self._deadline = _now() + config.timeout_minutes * 60
         self._wait = config.response_wait_ms / 1000
         url = self._binding.spec_url
+        if url is None:
+            raise TargetBindingError("the binding has no spec_url")
         parts = urlsplit(url)
         if parts.scheme in ("http", "https") and not parts.netloc:
             raise TargetBindingError(
@@ -573,7 +575,8 @@ class HttpRunner(Runner):
         files: dict[str, tuple[str, bytes, str]] | None,
     ) -> httpx.Response:
         """Send, resending a 429 after its ``Retry-After`` while the trial has time."""
-        for attempt in range(MAX_429_RESENDS + 1):
+        attempt = 0
+        while True:
             response = await self._client.request(
                 method,
                 self._base + path,
@@ -584,12 +587,12 @@ class HttpRunner(Runner):
                 files=files,
             )
             if response.status_code != 429 or attempt == MAX_429_RESENDS:
-                break
+                return response
             wait = _retry_after(response)
             if wait > self._deadline - _now():
-                break
+                return response
             await _sleep(wait)
-        return response
+            attempt += 1
 
     async def act(self, action: str, promised: list[Promise]) -> Observation:
         """Carry out ``action``: settle an open submission, run the agent, build the result.
