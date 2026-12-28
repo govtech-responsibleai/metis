@@ -152,6 +152,14 @@ class MetisWizardTarget:
         return self._state(result)
 
 
+# The reviews that a one-shot run accepts, in the order the Wizard reaches them, with the
+# operation name that the record gives to each acceptance.
+_ACCEPTED_REVIEWS = (
+    ("scenarios", "accept_scenario_review"),
+    ("test_cases", "accept_test_case_review"),
+)
+
+
 class OneShotInteraction:
     """Start an Interview and immediately ask the Target to finish it."""
 
@@ -178,26 +186,29 @@ class OneShotInteraction:
             record("start", started)
             finished = target.end(started)
             record("end", finished)
-            # The evaluation policy accepts the generated Scenario review once. It does not
-            # invent clarification answers or bypass a disabled readiness gate.
-            if (
-                finished.outcome == "awaiting_response"
-                and finished.stage == "scenarios"
-                and finished.pending
-            ):
+            # The evaluation policy accepts each review that the Wizard generates, once and in
+            # order. It does not invent clarification answers or bypass a disabled readiness gate.
+            for stage, operation in _ACCEPTED_REVIEWS:
+                if not (
+                    finished.outcome == "awaiting_response"
+                    and finished.stage == stage
+                    and finished.pending
+                ):
+                    continue
                 pending = TypeAdapter(AnyRequest).validate_python(finished.pending)
                 selected = [
                     key
                     for key, option in options_of(pending).items()
                     if option.id.action == "continue" and option.enabled
                 ]
-                if len(selected) == 1:
-                    response: dict[str, JsonValue] = {
-                        "type": "choice",
-                        "selected": list(selected),
-                    }
-                    finished = target.respond(finished, response)
-                    record("accept_review", finished, response)
+                if len(selected) != 1:
+                    break
+                response: dict[str, JsonValue] = {
+                    "type": "choice",
+                    "selected": list(selected),
+                }
+                finished = target.respond(finished, response)
+                record(operation, finished, response)
         except WizardTargetError as exc:
             exc.events = events
             raise

@@ -364,36 +364,57 @@ def test_incomplete_interview_keeps_scores_without_claiming_completion(
     )
 
 
-@pytest.mark.parametrize("enabled", [True, False])
-def test_one_shot_accepts_only_ready_final_review(enabled: bool) -> None:
+@pytest.mark.parametrize(
+    ("reviews", "enabled", "outcome", "operations"),
+    [
+        (["scenarios"], True, "done", ["accept_scenario_review"]),
+        (["test_cases"], True, "done", ["accept_test_case_review"]),
+        (
+            ["scenarios", "test_cases"],
+            True,
+            "done",
+            ["accept_scenario_review", "accept_test_case_review"],
+        ),
+        (["scenarios"], False, "awaiting_response", []),
+        (["test_cases"], False, "awaiting_response", []),
+        (["behaviours"], True, "awaiting_response", []),
+    ],
+)
+def test_one_shot_accepts_each_ready_review(
+    reviews: list[str], enabled: bool, outcome: str, operations: list[str]
+) -> None:
     from metis.wizard.contracts import ChoiceRequest, Option, OptionId
+
+    review = ChoiceRequest(
+        prompt="Review",
+        options=[
+            Option(id=OptionId(action="continue"), label="Continue", enabled=enabled),
+        ],
+    ).model_dump(mode="json")
+    remaining = list(reviews)
 
     class ReviewTarget(ReferenceTarget):
         def end(self, state):
-            state.stage = "scenarios"
-            state.pending = ChoiceRequest(
-                prompt="Review",
-                options=[
-                    Option(
-                        id=OptionId(action="continue"),
-                        label="Continue",
-                        enabled=enabled,
-                    ),
-                ],
-            ).model_dump(mode="json")
+            state.stage = remaining.pop(0)
+            state.pending = review
             return state
 
         def respond(self, state, response):
             assert response == {"type": "choice", "selected": ["continue"]}
-            state.outcome = "done"
-            state.stage = "done"
-            state.pending = None
+            if remaining:
+                state.stage = remaining.pop(0)
+            else:
+                state.outcome = "done"
+                state.stage = "done"
+                state.pending = None
             return state
 
     candidate = OneShotInteraction().run(
         ReviewTarget(), WizardInput(case_id="billing-support", description="Billing")
     )
-    assert candidate.outcome == ("done" if enabled else "awaiting_response")
-    assert [event.operation for event in candidate.events] == (
-        ["start", "end", "accept_review"] if enabled else ["start", "end"]
-    )
+    assert candidate.outcome == outcome
+    assert [event.operation for event in candidate.events] == [
+        "start",
+        "end",
+        *operations,
+    ]
