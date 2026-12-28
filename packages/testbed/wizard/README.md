@@ -708,6 +708,23 @@ has the same text.
 Each question is independent of the others. When the text does not give enough information to
 answer yes, the answer is no.
 
+Check the judge against the labels with these commands:
+
+```bash
+# Write the queue of the judge set.
+uv run metis-testbed check test-case-judge queue
+
+# Label the pairs in the annotation view.
+uv run metis-testbed check annotate
+
+# Get the answers of the judge, and compare them with the labels of each person.
+uv run metis-testbed check test-case-judge compare
+```
+
+`compare` asks the judge only about the pairs that have no answer in `<name>.judge.jsonl`, next
+to the queue. A second `compare` makes no model call. The judge uses the judge role of the model
+gateway: `JUDGE_*`, then `OPENAI_*`.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,

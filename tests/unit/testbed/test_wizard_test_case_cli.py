@@ -28,8 +28,10 @@ class FixedModel:
     """Answer yes, except to the fixtures of a Test Case that got the notice of another."""
 
     model = "fixed-model"
+    calls: list[str] = []
 
     def reply(self, system: str, user: str, schema: dict[str, Any]) -> str:
+        self.calls.append(user)
         return json.dumps(
             {
                 question: {
@@ -45,6 +47,7 @@ class FixedModel:
 
 @pytest.fixture
 def invoke(monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.setattr(FixedModel, "calls", [])
     monkeypatch.setattr(
         "metis.testbed.wizard.test_case_judge.cli.GatewayJudgeModel", FixedModel
     )
@@ -129,23 +132,26 @@ def test_the_queue_command_writes_a_queue_for_the_annotation_view(
     assert str(path) in output
 
 
-def test_the_run_command_saves_the_answers_next_to_the_queue(
+def test_the_compare_command_reuses_the_saved_answers_of_the_judge(
     queue_path: Path, invoke: Any
 ) -> None:
-    output = invoke("run", "--queue", queue_path)
-
+    invoke("compare", "--queue", queue_path)
     answers = read_judge_answers(queue_path.with_name("judge.judge.jsonl"))
+    FixedModel.calls.clear()
+
+    output = invoke("compare", "--queue", queue_path)
+
+    assert FixedModel.calls == []
     assert [answer.item_id for answer in answers] == [
         item.id for item in read_queue(queue_path).items
     ]
     assert {answer.model for answer in answers} == {"fixed-model"}
-    assert "The judge accepts 6 of 8 pairs." in output
+    assert "The judge answered" not in output
 
 
 def test_the_compare_command_reports_the_agreement_with_each_person(
     queue_path: Path, invoke: Any
 ) -> None:
-    invoke("run", "--queue", queue_path)
     for item in read_queue(queue_path).items:
         save_label(
             queue_path,
@@ -164,6 +170,7 @@ def test_the_compare_command_reports_the_agreement_with_each_person(
         for line in output.splitlines()
         if "│" in line
     ]
+    assert "The judge answered 8 pairs." in output
     assert "Test Case judge and annotator-1" in output
     assert rows == [
         ["Behavioural relevance", "8", "0.750", "0.000", "6", "0", "2", "0"],
@@ -187,14 +194,3 @@ def test_the_compare_command_reports_the_agreement_with_each_person(
         ["other_fixtures", "information_sufficiency", "Test Case judge", "2", "2"],
         ["other_fixtures", "information_sufficiency", "annotator-1", "2", "2"],
     ]
-
-
-def test_the_compare_command_needs_the_answers_of_the_judge(
-    queue_path: Path,
-) -> None:
-    result = CliRunner().invoke(
-        app, ["check", "test-case-judge", "compare", "--queue", str(queue_path)]
-    )
-
-    assert result.exit_code == 2
-    assert "Cannot compare the judge with the labels" in result.output

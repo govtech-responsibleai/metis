@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from openai import OpenAIError
@@ -29,13 +29,18 @@ from metis.testbed.wizard.test_case_judge.pairs import (
     save_queue,
 )
 
+if TYPE_CHECKING:
+    from metis.testbed.wizard.test_case_judge.judge import JudgeAnswer
+
 _WIZARD_DATA = Path(__file__).resolve().parents[5] / "wizard"
 DEFAULT_QUEUE = _WIZARD_DATA / "annotations/test-case-judge.queue.json"
 JUDGE_SET = _WIZARD_DATA / "test-case-judge"
 """The Specifications that a model wrote for the queue, some Test Cases bad on purpose."""
 JUDGE_SET_MARKS = JUDGE_SET / "bad-pairs.yaml"
 
-app = typer.Typer(help="Build the queue of the Test Case judge, run it, and check it.")
+app = typer.Typer(
+    help="Build the queue of the Test Case judge, and compare the judge with the labels."
+)
 
 QueuePath = Annotated[
     Path, typer.Option("--queue", dir_okay=False, help="The annotation queue.")
@@ -113,24 +118,28 @@ def write_queue(
     console.print(f"Saved: {queue}")
 
 
-@app.command("run")
-def run_judge(queue: QueuePath = DEFAULT_QUEUE) -> None:
-    """Ask the judge about every item of the queue and save its answers."""
-    try:
-        output = judge_path(queue)
-        items = read_queue(queue)
-        model = GatewayJudgeModel()
-        with Progress(console=console, transient=True) as progress:
-            task = progress.add_task("Test Case judge", total=len(items.items))
-            answers = judge_queue(
-                items, model, on_answer=lambda _: progress.advance(task)
-            )
-        save_judge_answers(output, answers)
-    except (OSError, OpenAIError, ValueError) as exc:
-        raise _stop("run the Test Case judge", exc) from exc
-    accepted = sum(answer.accepted for answer in answers)
-    console.print(f"The judge accepts {accepted} of {len(answers)} pairs.")
+def _collect_answers(queue: Path) -> list[JudgeAnswer]:
+    """Ask the judge about each item that has no saved answer, and save the answers."""
+    output = judge_path(queue)
+    items = read_queue(queue)
+    saved = read_judge_answers(output) if output.exists() else []
+    answered = {answer.item_id for answer in saved}
+    missing = [item for item in items.items if item.id not in answered]
+    if not missing:
+        return saved
+    model = GatewayJudgeModel()
+    with Progress(console=console, transient=True) as progress:
+        task = progress.add_task("Test Case judge", total=len(missing))
+        new = judge_queue(
+            items.model_copy(update={"items": missing}),
+            model,
+            on_answer=lambda _: progress.advance(task),
+        )
+    answers = saved + new
+    save_judge_answers(output, answers)
+    console.print(f"The judge answered {len(new)} pairs.")
     console.print(f"Saved: {output}")
+    return answers
 
 
 def _share(value: float | None) -> str:
@@ -152,12 +161,17 @@ def _row(table: Table, name: str, agreement: Agreement) -> None:
 
 @app.command("compare")
 def compare_with_labels(queue: QueuePath = DEFAULT_QUEUE) -> None:
-    """Report how the answers of the judge agree with the labels of each person."""
+    """Get the answers of the judge, and report how they agree with each person.
+
+    The judge answers only the items that have no saved answer.
+    """
+    try:
+        answers = _collect_answers(queue)
+    except (OSError, OpenAIError, ValueError) as exc:
+        raise _stop("run the Test Case judge", exc) from exc
     try:
         comparison = compare(
-            read_queue(queue),
-            read_labels(labels_path(queue)),
-            read_judge_answers(judge_path(queue)),
+            read_queue(queue), read_labels(labels_path(queue)), answers
         )
     except (OSError, ValueError) as exc:
         raise _stop("compare the judge with the labels", exc) from exc

@@ -261,7 +261,7 @@ def judge_path(queue_path: Path) -> Path:
 
 
 def save_judge_answers(path: Path, answers: list[JudgeAnswer]) -> None:
-    """Write the judge file. It replaces the answers of an earlier run."""
+    """Write the judge file with every saved answer of the queue."""
     path.write_text(
         "".join(answer.model_dump_json() + "\n" for answer in answers),
         encoding="utf-8",
