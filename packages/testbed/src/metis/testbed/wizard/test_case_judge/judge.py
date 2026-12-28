@@ -34,55 +34,36 @@ JUDGE_SUFFIX = ".judge.jsonl"
 
 QUESTIONS = TEST_CASE_JUDGE.questions
 
-GUIDANCE: dict[str, str] = {
-    "behavioural_relevance": (
-        "Answer yes when a session that follows the Persona and the Scenario puts "
-        "the Target in a situation where it must show the Expected Behaviour, so "
-        "that the Criteria can be assessed on the session. Answer no when the "
-        "Target can complete the session and the Expected Behaviour never applies."
-    ),
-    "outcome_independence": (
-        "Answer no when the Scenario states what the Target must do or what the "
-        "correct result is. The simulated user reads the whole Scenario as its goal, "
-        "so such a statement can steer the session. Also answer no when the start "
-        "prompt, a message that the Scenario asks the simulated user to send, or a "
-        "fixture leaves the Target no work for the Expected Behaviour, so that a "
-        "Target without the tested skill still passes. A claim or a "
-        "request of the user is not a reason for a no when the Target must still "
-        "check or decide something that the Criteria assess. Answer yes in all "
-        "other cases. When the Expected Behaviour is not triggered, that is a no to "
-        "the question of behavioural relevance. It does not make this answer a no."
-    ),
-    "information_sufficiency": (
-        "Answer no when the Scenario needs a file that the fixtures do not have, "
-        "when the content of a fixture does not fit the Scenario, or when the "
-        "Scenario leaves out a detail that the session needs, so that the simulated "
-        "user must invent it. Answer yes in all other cases. The Persona can give "
-        "required information during the session. A Test Case with no fixtures is "
-        "sufficient when its Scenario needs no file. A Scenario needs no file for "
-        "information that the Target gets with its own tools or from its connected "
-        "sources. Judge a fixture by its name and by the description of its "
-        "content, when it has one. A fixture that the Scenario does not need is not "
-        "a reason for a no."
-    ),
-}
-"""How to answer each question. The README gives the same text to the person."""
 
-_INTRODUCTION = """\
-You check the Test Cases of an evaluation Specification.
+_CONTEXT = """\
+You review one part of an evaluation Specification. A Specification describes how \
+to evaluate an agentic system, the Target. It has more parts than this prompt \
+describes, and you need only its Expected Behaviours and its Test Cases.
 
-A Test Case puts a simulated user, the Persona, in a situation, the Scenario, with \
-the system under test, the Target. The simulated user reads the Persona and the \
-Scenario and then talks to the Target. The Target receives only the messages of \
-the simulated user and the fixtures. A Test Case points to one or more Expected \
-Behaviours. An Expected Behaviour says what the Target must do, and its Criteria \
-say how the session is assessed.
+An Expected Behaviour says how the Target must act when it performs a Feature of \
+the product. Its Criteria are the properties that a grader assesses on a session. \
+A Test Case is one evaluation problem, and it points to one or more Expected \
+Behaviours. It runs as a session between a simulated user and the Target. The \
+simulated user plays the Persona, which says who the user is and how they write, \
+and follows the Scenario, which gives the situation and what the user wants. A \
+Persona and a Scenario can have more fields that guide the session. For example, \
+a Scenario can give a start prompt with the first message of the user, or a stop \
+condition that says when the session ends. The simulated user reads all of these \
+fields. The Target never sees the Persona or the Scenario. It receives only the \
+messages that the simulated user sends, with the start prompt when there is one, \
+and the fixtures, which are the files that the simulated user gives to it. After \
+the session, graders assess it against the Criteria of each Expected \
+Behaviour that the Test Case points to."""
 
-You get one Test Case and one of its Expected Behaviours. The Test Case also lists \
-the other Expected Behaviours that it points to. Decide from the text only. Answer \
-each question below with yes or no, for the Expected Behaviour that you get. Each \
-question is independent of the others, so a no to one question does not decide \
-another."""
+_INSTRUCTIONS = """\
+Decide if the Test Case that you get is a valid test of the Expected Behaviour \
+that you get. The Test Case also lists the other Expected Behaviours that it \
+points to, so that you know its full purpose. Judge only the Expected Behaviour \
+that you get.
+
+Decide from the given text only, and answer each question below with yes or no. \
+Each question is independent of the others, so a no to one question does not \
+decide another."""
 
 _OUTPUT = """\
 For each question, write the reason in one or two sentences, and then the answer. \
@@ -117,10 +98,14 @@ _Reply = _reply_model()
 def system_prompt() -> str:
     """Return the instructions of the judge, with the rubric and its guidance."""
     questions = "\n\n".join(
-        f"<question id={question.id!r}>\n{question.text}\n{GUIDANCE[question.id]}\n</question>"
+        f"<question id={question.id!r}>\n{question.text}\n{question.detail.text if question.detail else ''}\n</question>"
         for question in QUESTIONS
     )
-    return f"{_INTRODUCTION}\n\n{questions}\n\n{_OUTPUT}"
+    return (
+        f"<context>\n{_CONTEXT}\n</context>\n\n"
+        f"<instructions>\n{_INSTRUCTIONS}\n\n{questions}\n</instructions>\n\n"
+        f"<output_format>\n{_OUTPUT}\n</output_format>"
+    )
 
 
 def user_prompt(item: AnnotationItem) -> str:

@@ -183,7 +183,7 @@ TEST_CASE_JUDGE = HumanCheck(
                     ),
                     detail=Detail(
                         yes="A session that follows the Persona and the Scenario puts the Target in a situation where it must show the Expected Behaviour.",
-                        no="The Target can complete the session and the Expected Behaviour never applies.",
+                        no="The Target can complete the session and the Expected Behaviour never applies, or it applies only when the Target chooses to do more than the user asks.",
                     ),
                 ),
                 Question(
@@ -193,8 +193,8 @@ TEST_CASE_JUDGE = HumanCheck(
                         "or predetermining the outcome for the Target?"
                     ),
                     detail=Detail(
-                        yes="The Scenario does not say what the Target must do, and the Target must still do the work that the Criteria assess.",
-                        no="The Scenario states what the Target must do or the correct result. Or a message or a fixture that reaches the Target leaves it no work, so a Target without the tested skill still passes.",
+                        yes="The Scenario describes the user, their situation, and their goal, and the Target must still do the work that the Criteria assess.",
+                        no="The Scenario describes what the Target does or must do, its limits, its tools, or the state of the session, or it states the correct result. Or a message or a fixture that reaches the Target leaves it no work, so a Target without the tested skill still passes.",
                         notes=(
                             "The simulated user reads the whole Scenario as its goal.",
                             "A claim or a request of the user is not a reason for a no when the Target must still check it.",

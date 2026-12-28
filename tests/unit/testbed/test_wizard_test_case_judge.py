@@ -11,7 +11,6 @@ from tests.fixtures.testbed import library_desk
 
 from metis.testbed.wizard.annotation import TEST_CASE_JUDGE, AnnotationQueue
 from metis.testbed.wizard.test_case_judge.judge import (
-    GUIDANCE,
     QUESTIONS,
     judge_item,
     judge_path,
@@ -125,9 +124,11 @@ def test_the_readme_gives_the_person_the_rubric_of_the_judge() -> None:
     rows = readme.read_text(encoding="utf-8").splitlines()
 
     for question in QUESTIONS:
+        assert question.detail is not None
         row = (
             f"| `{question.id}` | {question.name} | {question.text} | "
-            f"{GUIDANCE[question.id]} |"
+            f"{question.detail.yes} | {question.detail.no} | "
+            f"{' '.join(question.detail.notes)} |"
         )
         assert row in rows
 
