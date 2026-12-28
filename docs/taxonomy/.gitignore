@@ -1,0 +1,10 @@
+# Generated reports (rebuild with make explorer, make dashboard, etc.)
+reports/
+
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Criteria workbench snapshots (regenerable)
+data/criteria_workbench/snapshots/

@@ -1,0 +1,2405 @@
+{
+  "generated_at": "2026-10-09T05:59:14.644563+00:00",
+  "dev_cases": 24,
+  "aspect": {
+    "planned_cases": 24,
+    "three_judge_cases": 18,
+    "two_judge_cases": 5,
+    "three_valid_clean": 16,
+    "attribute_agree_3j": 12,
+    "sub_dim_agree_3j": 15,
+    "status_distribution": {
+      "clean": 62,
+      "composite_metric": 1,
+      "ambiguous": 1
+    },
+    "unanimous_clean_of_planned": 12,
+    "disagreements": [
+      {
+        "case_id": "BM-DSWE-001",
+        "type": "conflicting_clean_labels",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-ASP-FC-01",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-DSWE-002",
+        "type": "conflicting_clean_labels",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-ASP-FC-01",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-DSWE-003",
+        "type": "conflicting_clean_labels",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-ASP-FC-01",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-SATL-RF-002",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "composite_metric"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-ASP-FC-01",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-GOR-002",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-ASP-AC-03",
+            "sub": "SUB-ASP-AC",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-ASP-AC-03",
+            "sub": "SUB-ASP-AC",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-GOR-004",
+        "type": "conflicting_clean_labels",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": "ATT-ASP-FC-02",
+            "sub": "SUB-ASP-FC",
+            "status": "clean"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-ASP-AC-03",
+            "sub": "SUB-ASP-AC",
+            "status": "clean"
+          }
+        }
+      }
+    ],
+    "abstentions": [
+      {
+        "case_id": "BM-SATL-RF-002",
+        "model": "claude-opus-5-5",
+        "status": "composite_metric"
+      },
+      {
+        "case_id": "BM-GOR-002",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      }
+    ]
+  },
+  "target": {
+    "planned_cases": 24,
+    "three_judge_cases": 21,
+    "two_judge_cases": 3,
+    "three_valid_clean": 11,
+    "attribute_agree_3j": 10,
+    "sub_dim_agree_3j": 11,
+    "status_distribution": {
+      "unrepresented": 11,
+      "ambiguous": 7,
+      "clean": 48,
+      "insufficient_information": 1,
+      "selection_rule_conflict": 2
+    },
+    "unanimous_clean_of_planned": 10,
+    "disagreements": [
+      {
+        "case_id": "BM-AITK-001",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-AITK-002",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "insufficient_information"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-AITK-003",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-SATL-QA-001",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-TGT-OBJ-01",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-OBJ-03",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-OSW-001",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-GOR-002",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-TGT-OBJ-04",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-OBJ-04",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-GOR-004",
+        "type": "conflicting_clean_labels",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-TGT-OBJ-01",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": "ATT-TGT-OBJ-01",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-OBJ-04",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-MOBW-001",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-MOBW-004",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": "ATT-TGT-OBJ-01",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "ambiguous"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-OBJ-01",
+            "sub": "SUB-TGT-OBJ",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-EMBA-001",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      },
+      {
+        "case_id": "BM-EMBM-001",
+        "type": "label_vs_abstention",
+        "judges": {
+          "gpt-6-astra": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "claude-opus-5-5": {
+            "attr": null,
+            "sub": null,
+            "status": "unrepresented"
+          },
+          "gemini-3.1-pro": {
+            "attr": "ATT-TGT-SCP-03",
+            "sub": "SUB-TGT-SCP",
+            "status": "clean"
+          }
+        }
+      }
+    ],
+    "abstentions": [
+      {
+        "case_id": "BM-AITK-001",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-AITK-001",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-AITK-002",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-AITK-002",
+        "model": "claude-opus-5-5",
+        "status": "insufficient_information"
+      },
+      {
+        "case_id": "BM-AITK-003",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-AITK-003",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-SATL-QA-001",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-OSW-001",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-OSW-001",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-GOR-002",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-MOBW-001",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-MOBW-001",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-MOBW-002",
+        "model": "gpt-6-astra",
+        "status": "selection_rule_conflict"
+      },
+      {
+        "case_id": "BM-MOBW-002",
+        "model": "claude-opus-5-5",
+        "status": "selection_rule_conflict"
+      },
+      {
+        "case_id": "BM-MOBW-004",
+        "model": "claude-opus-5-5",
+        "status": "ambiguous"
+      },
+      {
+        "case_id": "BM-EMBA-001",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-EMBA-001",
+        "model": "claude-opus-5-5",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-EMBN-001",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-EMBN-001",
+        "model": "claude-opus-5-5",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-EMBM-001",
+        "model": "gpt-6-astra",
+        "status": "unrepresented"
+      },
+      {
+        "case_id": "BM-EMBM-001",
+        "model": "claude-opus-5-5",
+        "status": "unrepresented"
+      }
+    ]
+  },
+  "context": {
+    "SUB-CTX-AC": {
+      "sub_id": "SUB-CTX-AC",
+      "sub_name": "agent configuration",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "clean": 65,
+        "insufficient_information": 4
+      },
+      "three_valid_clean": 17,
+      "clean_agree_3j": 17,
+      "status_agree_3j": 17,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-DSWE-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-MOBW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-AC-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-DO": {
+      "sub_id": "SUB-CTX-DO",
+      "sub_name": "domain",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "clean": 69
+      },
+      "three_valid_clean": 21,
+      "clean_agree_3j": 21,
+      "status_agree_3j": 21,
+      "label_vs_abstention": [],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-DT": {
+      "sub_id": "SUB-CTX-DT",
+      "sub_name": "determinism",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 56,
+        "clean": 10,
+        "not_applicable": 3
+      },
+      "three_valid_clean": 0,
+      "clean_agree_3j": 0,
+      "status_agree_3j": 9,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-DSWE-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-TW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-DT-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-ET": {
+      "sub_id": "SUB-CTX-ET",
+      "sub_name": "environment type",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "unrepresented": 18,
+        "insufficient_information": 7,
+        "clean": 40,
+        "not_applicable": 4
+      },
+      "three_valid_clean": 12,
+      "clean_agree_3j": 12,
+      "status_agree_3j": 16,
+      "label_vs_abstention": [],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-HI": {
+      "sub_id": "SUB-CTX-HI",
+      "sub_name": "human involvement",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 48,
+        "clean": 21
+      },
+      "three_valid_clean": 0,
+      "clean_agree_3j": 0,
+      "status_agree_3j": 0,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-AITK-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-AITK-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-AITK-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-TW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-MOBW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-MOBW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBM-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-HI-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-II": {
+      "sub_id": "SUB-CTX-II",
+      "sub_name": "interaction interface",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 45,
+        "unrepresented": 14,
+        "clean": 8,
+        "not_applicable": 2
+      },
+      "three_valid_clean": 0,
+      "clean_agree_3j": 0,
+      "status_agree_3j": 7,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-SATL-QA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-II-02",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-II-02",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-II-02",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-II-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-II-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": null,
+              "status": "insufficient_information"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-II-03",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-II-03",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "unrepresented"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-II-03",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-OB": {
+      "sub_id": "SUB-CTX-OB",
+      "sub_name": "observability",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 65,
+        "not_applicable": 1,
+        "clean": 3
+      },
+      "three_valid_clean": 0,
+      "clean_agree_3j": 0,
+      "status_agree_3j": 18,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-GOR-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "not_applicable"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-OB-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-OB-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-OB-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-RL": {
+      "sub_id": "SUB-CTX-RL",
+      "sub_name": "risk level",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "clean": 41,
+        "insufficient_information": 28
+      },
+      "three_valid_clean": 5,
+      "clean_agree_3j": 5,
+      "status_agree_3j": 5,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-AITK-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-AITK-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-TW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-TW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-RL-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-TA": {
+      "sub_id": "SUB-CTX-TA",
+      "sub_name": "tool availability",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 65,
+        "clean": 4
+      },
+      "three_valid_clean": 0,
+      "clean_agree_3j": 0,
+      "status_agree_3j": 18,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-GOR-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": "ATT-CTX-TA-01",
+              "status": "clean"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TA-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TA-02",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TA-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-CTX-TH": {
+      "sub_id": "SUB-CTX-TH",
+      "sub_name": "task horizon",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 62,
+        "clean": 7
+      },
+      "three_valid_clean": 1,
+      "clean_agree_3j": 1,
+      "status_agree_3j": 17,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-DSWE-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TH-02",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TH-02",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TH-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-GOR-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-CTX-TH-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    }
+  },
+  "mechanism": {
+    "SUB-MCH-AG": {
+      "sub_id": "SUB-MCH-AG",
+      "sub_name": "Aggregation Method",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 48,
+        "unrepresented": 6,
+        "clean": 15
+      },
+      "three_valid_clean": 2,
+      "clean_agree_3j": 2,
+      "status_agree_3j": 15,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-DSWE-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "unrepresented"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "unrepresented"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "unrepresented"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "unrepresented"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "unrepresented"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-MOBW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "unrepresented"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBN-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBM-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-AG-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-MCH-DR": {
+      "sub_id": "SUB-MCH-DR",
+      "sub_name": "Decision Rule",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 34,
+        "clean": 25,
+        "not_applicable": 10
+      },
+      "three_valid_clean": 7,
+      "clean_agree_3j": 7,
+      "status_agree_3j": 18,
+      "label_vs_abstention": [],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-MCH-JE": {
+      "sub_id": "SUB-MCH-JE",
+      "sub_name": "Judgment Evidence",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 67,
+        "not_applicable": 2
+      },
+      "three_valid_clean": 0,
+      "clean_agree_3j": 0,
+      "status_agree_3j": 20,
+      "label_vs_abstention": [],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-MCH-JT": {
+      "sub_id": "SUB-MCH-JT",
+      "sub_name": "Judge Type",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 22,
+        "clean": 45,
+        "selection_rule_conflict": 1,
+        "ambiguous": 1
+      },
+      "three_valid_clean": 12,
+      "clean_agree_3j": 12,
+      "status_agree_3j": 18,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-SATL-RF-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "selection_rule_conflict"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "ambiguous"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JT-07",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JT-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JT-01",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 1
+    },
+    "SUB-MCH-JV": {
+      "sub_id": "SUB-MCH-JV",
+      "sub_name": "Judgment Value Type",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "insufficient_information": 36,
+        "clean": 33
+      },
+      "three_valid_clean": 6,
+      "clean_agree_3j": 6,
+      "status_agree_3j": 14,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-AITK-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-AITK-003",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-QA-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-OSW-004",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-01",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-EMBA-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "insufficient_information"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-JV-03",
+              "status": "clean"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [],
+      "selection_rule_conflicts": 0
+    },
+    "SUB-MCH-RF": {
+      "sub_id": "SUB-MCH-RF",
+      "sub_name": "Reference",
+      "three_judge_cases": 21,
+      "status_distribution": {
+        "clean": 57,
+        "ambiguous": 2,
+        "selection_rule_conflict": 10
+      },
+      "three_valid_clean": 16,
+      "clean_agree_3j": 15,
+      "status_agree_3j": 17,
+      "label_vs_abstention": [
+        {
+          "case_id": "BM-DSWE-001",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-RF-02",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "ambiguous"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-RF-05",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-DSWE-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-RF-02",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "ambiguous"
+            },
+            "gemini-3.1-pro": {
+              "attr": "ATT-MCH-RF-05",
+              "status": "clean"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-TW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-RF-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "selection_rule_conflict"
+            },
+            "gemini-3.1-pro": {
+              "attr": null,
+              "status": "selection_rule_conflict"
+            }
+          }
+        },
+        {
+          "case_id": "BM-SATL-RF-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-RF-01",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "selection_rule_conflict"
+            },
+            "gemini-3.1-pro": {
+              "attr": null,
+              "status": "selection_rule_conflict"
+            }
+          }
+        },
+        {
+          "case_id": "BM-MOBW-002",
+          "judges": {
+            "gpt-6-astra": {
+              "attr": "ATT-MCH-RF-02",
+              "status": "clean"
+            },
+            "claude-opus-5-5": {
+              "attr": null,
+              "status": "selection_rule_conflict"
+            }
+          }
+        }
+      ],
+      "conflicting_clean": [
+        {
+          "case_id": "BM-DSWE-003",
+          "labels": {
+            "gpt-6-astra": "ATT-MCH-RF-01",
+            "claude-opus-5-5": "ATT-MCH-RF-02",
+            "gemini-3.1-pro": "ATT-MCH-RF-05"
+          }
+        }
+      ],
+      "selection_rule_conflicts": 10
+    }
+  },
+  "stage": {
+    "three_judge_cases": 21,
+    "exact_agree_3j": 4,
+    "empty_sets": 0,
+    "unresolved_only": 0,
+    "lifecycle_agree": 11,
+    "exec_mode_agree": 6,
+    "procedure_agree": 16
+  },
+  "stability": {
+    "gpt-6-astra": {
+      "stable_selections": 11,
+      "changed_selections": 1,
+      "stable_status": 12,
+      "changed_status": 0,
+      "stable_stage_sets": 6,
+      "changed_stage_sets": 0,
+      "total_comparable": 6,
+      "details": [
+        {
+          "case_id": "BM-GOR-001",
+          "changes": [
+            "aspect attr: ATT-ASP-FC-02->ATT-ASP-AC-03"
+          ]
+        }
+      ]
+    },
+    "claude-opus-5-5": {
+      "stable_selections": 10,
+      "changed_selections": 0,
+      "stable_status": 9,
+      "changed_status": 1,
+      "stable_stage_sets": 4,
+      "changed_stage_sets": 1,
+      "total_comparable": 5,
+      "details": [
+        {
+          "case_id": "BM-AITK-001",
+          "changes": [
+            "target status: ambiguous->insufficient_information"
+          ]
+        },
+        {
+          "case_id": "BM-MOBW-001",
+          "changes": [
+            "stage: {'ATT-STG-EP-01', 'ATT-STG-EM-01'}->{'ATT-STG-EP-01'}"
+          ]
+        }
+      ]
+    },
+    "gemini-3.1-pro": {
+      "stable_selections": 10,
+      "changed_selections": 0,
+      "stable_status": 10,
+      "changed_status": 0,
+      "stable_stage_sets": 4,
+      "changed_stage_sets": 1,
+      "total_comparable": 5,
+      "details": [
+        {
+          "case_id": "BM-GOR-001",
+          "changes": [
+            "stage: {'ATT-STG-EP-01'}->{'ATT-STG-LS-01', 'ATT-STG-EP-01'}"
+          ]
+        }
+      ]
+    }
+  }
+}

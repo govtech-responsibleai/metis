@@ -53,6 +53,7 @@ reportUnnecessaryTypeIgnoreComment = true
 
 [tool.ruff]
 src = ["packages/*/src", "apps/*/src"]
+extend-exclude = ["docs/taxonomy"]
 target-version = "py311"
 
 [tool.ruff.lint]

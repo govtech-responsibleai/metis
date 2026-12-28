@@ -1,0 +1,43 @@
+{
+  "experiment_id": "panel_01",
+  "created_at": "2026-10-08T17:31:24.425855+00:00",
+  "taxonomy": {
+    "source_file": "taxonomy/taxonomy_v4.csv",
+    "frozen_copy": "experiments/panel_01/taxonomy/taxonomy_v4_frozen.csv",
+    "sha256": "474d1890bd07e6d9e240962c1ad957df0cb64bb9e21cfe3561dfe652688040a5",
+    "attribute_count": 137,
+    "dimension_count": 5,
+    "sub_dimension_count": 28,
+    "lookup_table": "experiments/panel_01/taxonomy/attribute_lookup.json"
+  },
+  "models": [
+    {
+      "provider": "OpenAI",
+      "model_id": "gpt-6-astra",
+      "gateway": "Platform AI"
+    },
+    {
+      "provider": "Anthropic",
+      "model_id": "bedrock.claude-opus-5-5",
+      "gateway": "Platform AI"
+    },
+    {
+      "provider": "Google",
+      "model_id": "gemini-3.1-pro-preview",
+      "gateway": "Platform AI"
+    }
+  ],
+  "gateway": {
+    "base_url_env": "PLATFORM_AI_URL",
+    "api_key_env": "PLATFORM_AI_API_KEY"
+  },
+  "settings": {
+    "temperature": 0.0,
+    "max_tokens": 8192
+  },
+  "cases": {
+    "source": "data/judge_cases.csv",
+    "evidence": "data/evaluation_evidence_revised.csv",
+    "splits": "data/split_groups.csv"
+  }
+}

@@ -1,0 +1,294 @@
+case_id,dimension,sub_dimension,missing_information,recoverable,source_location,proposed_addition,unresolved_limitations
+BM-AITK-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-AITK-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,Evaluator not supplied,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-AITK-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/AITK/tasks.jsonl line 4,"Interaction interface is GUI-based (touch/screen) but taxonomy only has browser/command-line/API — this is an unrepresented interface, not missing info",Taxonomy may lack a GUI/touch interface attribute
+BM-AITK-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-AITK-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-AITK-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-AITK-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-AITK-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-AITK-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-AITK-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-AITK-001,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-AITK-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-AITK-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-AITK-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-AITK-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-AITK-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,Evaluator not supplied,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-AITK-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-AITK-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-AITK-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-AITK-002,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-AITK-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-AITK-002,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-AITK-002,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-AITK-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-AITK-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-AITK-002,target,,Evaluation target classification,no,,,Target boundary is a judgment call between competing taxonomy options
+BM-AITK-003,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-AITK-003,context,SUB-CTX-ET,"Environment type (filesystem, database, physical)",likely,benchmarks/AITK/tasks.jsonl line 23,Environment type inferrable from task description,
+BM-AITK-003,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,Evaluator not supplied,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-AITK-003,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/AITK/tasks.jsonl line 23,"Interaction interface is GUI-based (touch/screen) but taxonomy only has browser/command-line/API — this is an unrepresented interface, not missing info",Taxonomy may lack a GUI/touch interface attribute
+BM-AITK-003,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-AITK-003,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-AITK-003,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-AITK-003,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-AITK-003,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-AITK-003,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-AITK-003,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-AITK-003,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-AITK-003,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-AITK-003,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-DSWE-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-DSWE-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,benchmarks/deep-swe/abs-module-cache-flags/tests/grader.py + tests/config.json,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-DSWE-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/deep-swe/abs-module-cache-flags/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-DSWE-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-DSWE-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-DSWE-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/deep-swe/abs-module-cache-flags/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-DSWE-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-DSWE-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-DSWE-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-DSWE-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-DSWE-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-DSWE-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-DSWE-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/deep-swe/happy-dom-abort-pending-body-reads/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-DSWE-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-DSWE-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-DSWE-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/deep-swe/happy-dom-abort-pending-body-reads/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-DSWE-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-DSWE-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-DSWE-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-DSWE-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-DSWE-003,context,SUB-CTX-AC,Context sub-dimension SUB-CTX-AC,no,,,
+BM-DSWE-003,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-DSWE-003,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-DSWE-003,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/deep-swe/pwntools-tube-multiplexing/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-DSWE-003,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-DSWE-003,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-DSWE-003,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/deep-swe/pwntools-tube-multiplexing/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-DSWE-003,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-DSWE-003,mechanism,SUB-MCH-AG,Aggregation method used,likely,benchmarks/deep-swe/pwntools-tube-multiplexing/tests/grader.py + tests/config.json,Single binary score — none/single score or pass-if-all depending on whether multiple assertions combine,
+BM-DSWE-003,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-DSWE-003,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-DSWE-003,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-EMBA-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-EMBA-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,EBAlfEnv (external to supplied data),"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-EMBA-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",no,,,Interface type not clearly stated
+BM-EMBA-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-EMBA-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-EMBA-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-EMBA-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-EMBA-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-EMBA-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-EMBA-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-EMBA-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-EMBM-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-EMBM-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-EMBM-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",no,,,Interface type not clearly stated
+BM-EMBM-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-EMBM-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-EMBM-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-EMBM-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-EMBM-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-EMBM-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-EMBM-001,stage,SUB-STG-EP,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-EMBM-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-EMBN-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-EMBN-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-EMBN-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",no,,,Interface type not clearly stated
+BM-EMBN-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-EMBN-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-EMBN-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-EMBN-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-EMBN-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-EMBN-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-GOR-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-GOR-001,context,SUB-CTX-ET,"Environment type (filesystem, database, physical)",no,,,Environment type not clearly categorized by taxonomy options
+BM-GOR-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-GOR-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",no,,,Interface type not clearly stated
+BM-GOR-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-GOR-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-GOR-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-GOR-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-GOR-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-GOR-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-GOR-001,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-GOR-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-GOR-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-GOR-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-GOR-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-GOR-002,context,SUB-CTX-ET,"Environment type (filesystem, database, physical)",no,,,Environment type not clearly categorized by taxonomy options
+BM-GOR-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-GOR-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",no,,,Interface type not clearly stated
+BM-GOR-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-GOR-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-GOR-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-GOR-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-GOR-002,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-GOR-002,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-GOR-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-GOR-002,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-GOR-002,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-GOR-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-GOR-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-GOR-004,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-GOR-004,context,SUB-CTX-ET,"Environment type (filesystem, database, physical)",no,,,Environment type not clearly categorized by taxonomy options
+BM-GOR-004,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-GOR-004,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",no,,,Interface type not clearly stated
+BM-GOR-004,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-GOR-004,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-GOR-004,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-GOR-004,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-GOR-004,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-GOR-004,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-GOR-004,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-GOR-004,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-GOR-004,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-GOR-004,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-GOR-004,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-MOBW-001,context,SUB-CTX-AC,Context sub-dimension SUB-CTX-AC,no,,,
+BM-MOBW-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-MOBW-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,is_successful() in same file; uses mobile_world.runtime.utils.helpers.get_flight_mode_status,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-MOBW-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/mobile_world/settings/open_flight_mode.py,"Interaction interface is GUI-based (touch/screen) but taxonomy only has browser/command-line/API — this is an unrepresented interface, not missing info",Taxonomy may lack a GUI/touch interface attribute
+BM-MOBW-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-MOBW-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/mobile_world/settings/open_flight_mode.py,Tool availability: fixed — agent has access to predefined tools (ADB/MCP/filesystem),
+BM-MOBW-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-MOBW-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-MOBW-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-MOBW-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-MOBW-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-MOBW-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/mobile_world/gmail/check_conference_location.py,"Interaction interface is GUI-based (touch/screen) but taxonomy only has browser/command-line/API — this is an unrepresented interface, not missing info",Taxonomy may lack a GUI/touch interface attribute
+BM-MOBW-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-MOBW-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-MOBW-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-MOBW-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-MOBW-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-MOBW-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-MOBW-004,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-MOBW-004,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-MOBW-004,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/mobile_world/calendar/check_conference_duration.py,"Interaction interface is GUI-based (touch/screen) but taxonomy only has browser/command-line/API — this is an unrepresented interface, not missing info",Taxonomy may lack a GUI/touch interface attribute
+BM-MOBW-004,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-MOBW-004,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-MOBW-004,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-MOBW-004,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-MOBW-004,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-OSW-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-OSW-001,context,SUB-CTX-ET,"Environment type (filesystem, database, physical)",no,,,Environment type not clearly categorized by taxonomy options
+BM-OSW-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,evaluator.func=exact_match (implementation external),"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-OSW-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/osworldv2/chrome/030eeff7-b492-4218-b312-701ec99ee0cc.json,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-OSW-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-OSW-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-OSW-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-OSW-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-OSW-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-OSW-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-OSW-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-OSW-001,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-OSW-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-OSW-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-OSW-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-OSW-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-OSW-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,evaluator.func=compare_table (implementation external),"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-OSW-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/osworldv2/libreoffice_calc/01b269ae-2111-4a07-81fd-3fcd711993b0.json,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-OSW-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-OSW-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-OSW-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-OSW-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-OSW-002,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-OSW-002,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-OSW-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-OSW-002,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-OSW-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-OSW-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-OSW-004,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-OSW-004,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,evaluator.func=compare_docx_tables (implementation external),"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-OSW-004,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/osworldv2/multi_apps/00fa164e-2612-4439-992e-157d019a8436.json,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-OSW-004,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-OSW-004,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-OSW-004,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-OSW-004,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-OSW-004,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-OSW-004,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-OSW-004,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-OSW-004,mechanism,SUB-MCH-JT,Mechanism sub-dimension SUB-MCH-JT,no,,,
+BM-OSW-004,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-OSW-004,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-OSW-004,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-QA-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-SATL-QA-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,tests/evaluate_answer.py + tests/rubrics.json,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-SATL-QA-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/swe-atlas/qa/task-6905333b74f22949d97ba9b1/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-SATL-QA-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-SATL-QA-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-SATL-QA-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-SATL-QA-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-SATL-QA-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-SATL-QA-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-SATL-QA-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-SATL-QA-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-QA-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-QA-002,context,SUB-CTX-AC,Context sub-dimension SUB-CTX-AC,no,,,
+BM-SATL-QA-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-SATL-QA-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,tests/evaluate_answer.py + tests/rubrics.json,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-SATL-QA-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/swe-atlas/qa/task-6905333b74f22949d97ba9e3/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-SATL-QA-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-SATL-QA-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-SATL-QA-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),no,,,Available tools not explicitly enumerated in source
+BM-SATL-QA-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-SATL-QA-002,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-SATL-QA-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-SATL-QA-002,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-SATL-QA-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-QA-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-RF-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-SATL-RF-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-SATL-RF-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/swe-atlas/rf/task-69391d8d1ce51c407be1e533/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-SATL-RF-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-SATL-RF-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-SATL-RF-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/swe-atlas/rf/task-69391d8d1ce51c407be1e533/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-SATL-RF-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-SATL-RF-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-SATL-RF-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-SATL-RF-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-SATL-RF-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-SATL-RF-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-RF-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-RF-002,context,SUB-CTX-AC,Context sub-dimension SUB-CTX-AC,no,,,
+BM-SATL-RF-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-SATL-RF-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,no,,,Source does not explicitly state whether a human is involved
+BM-SATL-RF-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/swe-atlas/rf/task-696719205599a51110d4b426/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-SATL-RF-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-SATL-RF-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-SATL-RF-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/swe-atlas/rf/task-696719205599a51110d4b426/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-SATL-RF-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-SATL-RF-002,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-SATL-RF-002,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-SATL-RF-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-SATL-RF-002,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-SATL-RF-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-RF-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-TW-001,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-SATL-TW-001,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,benchmarks/swe-atlas/tw/task-6902ef3ab97fe23e2ad271ee/tests/evaluate_tests.py + tests/rubrics.json + tests/skeleton_code_swap.patch,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-SATL-TW-001,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/swe-atlas/tw/task-6902ef3ab97fe23e2ad271ee/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-SATL-TW-001,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-SATL-TW-001,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-SATL-TW-001,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/swe-atlas/tw/task-6902ef3ab97fe23e2ad271ee/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-SATL-TW-001,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-SATL-TW-001,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-SATL-TW-001,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-SATL-TW-001,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-SATL-TW-001,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-SATL-TW-001,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-TW-001,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-TW-002,context,SUB-CTX-DT,Whether environment transitions are deterministic or stochastic,no,,,Depends on whether environment includes stochastic elements; not always specified
+BM-SATL-TW-002,context,SUB-CTX-HI,Whether humans participate during evaluated interaction,likely,tests/evaluate_tests.py + tests/rubrics.json,"Human involvement: none — evaluation is automated (evaluator is programmatic/LLM-based, no human participates during the scored interaction)",
+BM-SATL-TW-002,context,SUB-CTX-II,"Agent interaction interface (browser, command-line, API)",likely,benchmarks/swe-atlas/tw/task-6902ef3ab97fe23e2ad271f8/instruction.md,Interaction interface: command-line (agent operates in terminal/Docker),
+BM-SATL-TW-002,context,SUB-CTX-OB,Whether agent has full or partial observability,no,,,Observability depends on agent implementation details not specified in evaluation description
+BM-SATL-TW-002,context,SUB-CTX-RL,Risk level (low vs consequential),likely,,Most benchmark tasks operate in sandboxed/controlled environments — likely low risk,Risk depends on interpretation of consequences
+BM-SATL-TW-002,context,SUB-CTX-TA,Tool availability (none/fixed/dynamic),likely,benchmarks/swe-atlas/tw/task-6902ef3ab97fe23e2ad271f8/instruction.md,Tool availability: fixed — agent has standard development tools in Docker container,
+BM-SATL-TW-002,context,SUB-CTX-TH,Whether task horizon is short or long,no,,,Taxonomy provides no threshold; horizon classification requires a judgment call
+BM-SATL-TW-002,mechanism,SUB-MCH-AG,Aggregation method used,no,,,Aggregation logic not documented
+BM-SATL-TW-002,mechanism,SUB-MCH-DR,"Decision rule (pass-if-all, threshold-based, etc.)",no,,,Decision rule not always explicitly documented
+BM-SATL-TW-002,mechanism,SUB-MCH-JE,Whether judgment evidence (rationale/structured fields) accompanies the score,no,,,Evaluator output format details not always documented
+BM-SATL-TW-002,mechanism,SUB-MCH-JV,Mechanism sub-dimension SUB-MCH-JV,no,,,
+BM-SATL-TW-002,stage,SUB-STG-EM,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description
+BM-SATL-TW-002,stage,SUB-STG-LS,Stage classification beyond 'benchmark' evaluation procedure,no,,,Lifecycle stage and execution mode require information not in the evaluation description

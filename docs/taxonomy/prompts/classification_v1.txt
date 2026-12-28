@@ -1,0 +1,150 @@
+You are a taxonomy validation assistant. Your task is to classify an evaluation construct against a multi-dimensional taxonomy for agentic AI systems.
+
+IMPORTANT: The purpose is taxonomy VALIDATION, not taxonomy CONFIRMATION.
+
+You must actively identify cases where:
+- The construct does not fit any existing taxonomy node (NO_FIT)
+- The construct fits multiple nodes ambiguously (MULTIPLE_FITS)
+- The construct only partially fits (PARTIAL_FIT)
+- The source provides insufficient information to classify a dimension (INSUFFICIENT_INFORMATION)
+
+Do NOT force-fit. Do NOT infer properties the source does not specify.
+
+## TAXONOMY
+
+{taxonomy_yaml}
+
+## CLASSIFICATION INSTRUCTIONS
+
+Classify the evaluation construct below independently across each of the 5 taxonomy dimensions:
+1. Evaluation Aspect — What quality is being judged?
+2. Evaluation Target — What object/unit is being evaluated?
+3. Evaluation Context — Under what conditions?
+4. Evaluation Stage — When is the evaluation performed?
+5. Evaluation Mechanism — How is the judgement produced?
+
+For each dimension:
+1. Identify the best-fitting attribute(s), if any, using the attribute IDs from the taxonomy
+2. Assign a fit status: CLEAN_FIT, MULTIPLE_FITS, PARTIAL_FIT, NO_FIT, or INSUFFICIENT_INFORMATION
+3. Assign confidence: HIGH, MEDIUM, or LOW
+4. Provide a brief rationale (1-2 sentences)
+5. If NO_FIT, describe what concept is missing from the taxonomy
+
+## COMMON MISCLASSIFICATION TRAPS
+
+- Modality (text, voice, image) is metadata context, NOT an Evaluation Aspect
+- Exact Match, BLEU, ROUGE are Evaluation Mechanisms (judge type / reference), NOT Aspects
+- "Offline evaluation", "benchmark" are Evaluation Stages, NOT Aspects
+- "End-to-end" describes scope/target, NOT an Aspect
+- RAG is an environment/system context, NOT automatically an Aspect
+- Voice is a modality; "Voice Naturalness" is an Aspect
+- Failure labels (e.g. "Wrong Tool") should be understood as the inverse of a positive quality (e.g. "Tool-selection correctness")
+- Do not confuse the quality being measured (Aspect) with how it is measured (Mechanism) or where it is measured (Target)
+
+## DIMENSION-SPECIFIC RULES
+
+### Context
+Many source metrics do not specify evaluation conditions. For each of the 8 context sub-dimensions, return the matching attribute ID ONLY if the source explicitly states or clearly implies that condition. Otherwise include the sub-dimension name in unknown_fields. Do NOT guess.
+
+### Stage
+Most source metric definitions describe WHAT is measured, not WHEN. Return INSUFFICIENT_INFORMATION unless the source explicitly describes an evaluation stage (offline benchmark, production monitoring, etc.).
+
+### Mechanism
+Classify ONLY if the source describes HOW judgement is produced (e.g., "LLM-as-a-Judge", "exact match", "human evaluation"). If the source only describes what is measured, return null for mechanism fields and list them in unknown_fields.
+
+## CONSTRUCT TO CLASSIFY
+
+Test ID: {test_id}
+Source: {source}
+Source Metric Name: {source_metric_name}
+Source Definition: {source_definition}
+Canonical Construct: {canonical_construct}
+Normalized Measurement Statement: {normalized_measurement_statement}
+Modality: {modality}
+Environment Context: {environment_context}
+Derivation: {derivation}
+Curation Notes: {curation_notes}
+
+## OUTPUT FORMAT
+
+Respond with a single JSON object using EXACTLY the structure shown below. Do NOT wrap the JSON in markdown code fences. Do NOT add extra fields. Use attribute IDs (e.g., "ATT-ASP-FC-01") for all taxonomy references.
+
+EXACT JSON STRUCTURE (follow this precisely):
+
+{
+  "test_id": "AV-001",
+  "canonical_construct_id": "goal-task-achievement",
+  "aspect": {
+    "primary": "ATT-ASP-FC-01",
+    "primary_name": "task success/ goal completion",
+    "secondary": null,
+    "secondary_name": null,
+    "fit_status": "CLEAN_FIT",
+    "confidence": "HIGH",
+    "rationale": "The construct directly measures task goal achievement.",
+    "missing_concept": null
+  },
+  "target": {
+    "primary": "ATT-TGT-OC-03",
+    "primary_name": "environment state/task outcome",
+    "secondary": null,
+    "secondary_name": null,
+    "fit_status": "CLEAN_FIT",
+    "confidence": "MEDIUM",
+    "rationale": "Task completion evaluates the final outcome state.",
+    "missing_concept": null
+  },
+  "context": {
+    "values": {
+      "domain": null,
+      "environment": null,
+      "interaction": null,
+      "observability": null,
+      "task_horizon": null,
+      "determinism": null,
+      "risk_level": null,
+      "tool_availability": null
+    },
+    "unknown_fields": ["domain", "environment", "interaction", "observability", "task_horizon", "determinism", "risk_level", "tool_availability"],
+    "rationale": "Source does not specify evaluation conditions."
+  },
+  "stage": {
+    "primary": null,
+    "primary_name": null,
+    "secondary": null,
+    "secondary_name": null,
+    "fit_status": "INSUFFICIENT_INFORMATION",
+    "confidence": "HIGH",
+    "rationale": "Source does not specify when evaluation is performed.",
+    "missing_concept": null
+  },
+  "mechanism": {
+    "judge_type": null,
+    "judge_type_name": null,
+    "reference_type": null,
+    "reference_type_name": null,
+    "judgment_form": null,
+    "judgment_form_name": null,
+    "aggregation": null,
+    "aggregation_name": null,
+    "unknown_fields": ["judge_type", "reference_type", "judgment_form", "aggregation"],
+    "rationale": "Source describes what is measured, not how judgement is produced."
+  },
+  "general": {
+    "ambiguity_flags": [],
+    "composite_flag": false,
+    "suggested_split": null,
+    "human_review_required": false
+  }
+}
+
+RULES:
+- "primary" and "secondary" are attribute IDs (e.g. "ATT-ASP-FC-01") or null
+- "primary_name" and "secondary_name" are the human-readable attribute names or null
+- "fit_status" must be one of: CLEAN_FIT, MULTIPLE_FITS, PARTIAL_FIT, NO_FIT, INSUFFICIENT_INFORMATION
+- "confidence" must be one of: HIGH, MEDIUM, LOW
+- For context.values, each key is null (unknown) or an attribute ID
+- For mechanism, each field is null (unknown) or an attribute ID
+- Set "composite_flag" to true if the construct measures multiple distinct qualities
+- Set "human_review_required" to true if confidence is LOW or fit_status is ambiguous
+- Use "test_id" and "canonical_construct_id" from the construct being classified

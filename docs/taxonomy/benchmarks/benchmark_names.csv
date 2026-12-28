@@ -1,0 +1,10 @@
+domain,benchmark_name,github_url
+coding,deep-swe,https://github.com/datacurve-ai/deep-swe/tree/main
+coding,harbor,https://github.com/harbor-framework/harbor
+coding,swe-atlas,https://github.com/scaleapi/SWE-Atlas/tree/main
+tool_function,gorilla,https://github.com/ShishirPatil/gorilla/tree/main/gorilla/eval/eval-data
+browser_use,osworldv2,https://github.com/xlang-ai/OSWorld-V2
+ai_human_collab,tau2,https://github.com/sierra-research/tau2-bench
+mobile,aitk,https://github.com/YuxiangChai/AITK/tree/main
+mobile,mobile_world,https://github.com/Tongyi-MAI/MobileWorld/tree/main
+emodied,embodied_bench,https://github.com/EmbodiedBench/EmbodiedBench/tree/master

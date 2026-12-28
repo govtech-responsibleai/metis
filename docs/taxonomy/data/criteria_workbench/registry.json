@@ -1,0 +1,66 @@
+[
+  {
+    "id": "legacy-unverified",
+    "source": "taxonomy/taxonomy.csv",
+    "sha256": "336847d0f8f3086b383300ff9c0e5ec5b2d1afebf1a21ed7e488b6231ecf3153",
+    "identity_note": "Unnumbered historical source; not verified as v1.",
+    "criterion_count": 66,
+    "snapshot": "snapshots/336847d0f8f3086b383300ff9c0e5ec5b2d1afebf1a21ed7e488b6231ecf3153.csv"
+  },
+  {
+    "id": "v2",
+    "source": "taxonomy/taxonomy_v2.csv",
+    "sha256": "54396a730d938df07067a5c3a726b0b7734b1340544911e3570411bd01171775",
+    "identity_note": "",
+    "criterion_count": 62,
+    "snapshot": "snapshots/54396a730d938df07067a5c3a726b0b7734b1340544911e3570411bd01171775.csv"
+  },
+  {
+    "id": "v3",
+    "source": "taxonomy/taxonomy_v3.csv",
+    "sha256": "b09a2da551bde0104a4bad3805603c0c50b558eba1d83f2bc21fbe5b1338d9af",
+    "identity_note": "",
+    "criterion_count": 62,
+    "snapshot": "snapshots/b09a2da551bde0104a4bad3805603c0c50b558eba1d83f2bc21fbe5b1338d9af.csv"
+  },
+  {
+    "id": "v4",
+    "source": "taxonomy/taxonomy_v4.csv",
+    "sha256": "474d1890bd07e6d9e240962c1ad957df0cb64bb9e21cfe3561dfe652688040a5",
+    "identity_note": "",
+    "criterion_count": 61,
+    "snapshot": "snapshots/474d1890bd07e6d9e240962c1ad957df0cb64bb9e21cfe3561dfe652688040a5.csv"
+  },
+  {
+    "id": "v5",
+    "source": "taxonomy/taxonomy_v5.csv",
+    "sha256": "63db9907783ba2ac4f2ef6578e34af849f9c3d962a2b10bcfb55dab64a382fa4",
+    "identity_note": "",
+    "criterion_count": 72,
+    "snapshot": "snapshots/63db9907783ba2ac4f2ef6578e34af849f9c3d962a2b10bcfb55dab64a382fa4.csv"
+  },
+  {
+    "id": "v6",
+    "source": "taxonomy/taxonomy_v6.csv",
+    "sha256": "787d4cf1c7e70e62ea2368420b70191b44c3ddca8312564e2e4e90491806b3ae",
+    "identity_note": "",
+    "criterion_count": 87,
+    "snapshot": "snapshots/787d4cf1c7e70e62ea2368420b70191b44c3ddca8312564e2e4e90491806b3ae.csv"
+  },
+  {
+    "id": "v7",
+    "source": "taxonomy/taxonomy_v7.csv",
+    "sha256": "49137b6c93117cb5adcfc542cb0382d9db198f983cf6c163974d1e1e98c14467",
+    "identity_note": "",
+    "criterion_count": 88,
+    "snapshot": "snapshots/49137b6c93117cb5adcfc542cb0382d9db198f983cf6c163974d1e1e98c14467.csv"
+  },
+  {
+    "id": "v8",
+    "source": "taxonomy/taxonomy_v8.csv",
+    "sha256": "27f83c8c2937ed316f591c32b2748f6700f558719d10bb7e0a15eb6dd0c400ed",
+    "identity_note": "",
+    "criterion_count": 93,
+    "snapshot": "snapshots/27f83c8c2937ed316f591c32b2748f6700f558719d10bb7e0a15eb6dd0c400ed.csv"
+  }
+]

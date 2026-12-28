@@ -1,0 +1,869 @@
+{
+  "meta": {
+    "schema_version": "1.0",
+    "assessor_name": "faith",
+    "taxonomy_version": "v7",
+    "created_at": "2026-10-12T14:16:59.053Z",
+    "last_modified_at": "2026-10-13T05:57:35.438Z",
+    "scenarios_total": 12,
+    "scenarios_complete": 4
+  },
+  "scenarios": {
+    "SessionSynthesisFaithfulness": {
+      "rationale": "Evaluation Criteria: \"without dropping, inventing, or overstating anything\" points be to believe that the user wanted the AI to not hallucinate. \nMechanism: I put 'I'm not sure' since OCRA has many possible outputs and each is graded differently. Perhaps some are rule based and others require LLM-as-a-Judge. ",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Content fidelity",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "MOM Internal Use",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": "browser",
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": "multi-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": "fixed",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Production",
+              "Release validation"
+            ],
+            "Environment realization": [
+              "Real environment"
+            ],
+            "Evidence acquisition": [
+              "Recorded-trace grading"
+            ],
+            "Evaluation timing": [
+              "After execution",
+              "During execution"
+            ],
+            "Evaluation purpose": [
+              "Routine monitoring"
+            ],
+            "Case design": [
+              "Single case"
+            ],
+            "Runs per case": [
+              "Repeated agent runs"
+            ],
+            "Evaluation validity": []
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "Reference": {
+            "attribute": "policy/rule",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "DataAnalysisRecovery": {
+      "rationale": "Mechanism: \nHybrid/Ensemble: You can use rule based graders to see if repeated tool calls with the same args, same params are done. You can use LLM judges to see if the model's reasoning remains unchanged and they never learned.\nJudgement Form: scalar, since the code fails may have multiple bugs/errors, and we can chart the progress of how it fixes each one and is closer towards solving the problem and getting the code to run.",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "Error recovery",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "single-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": "short",
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": "fixed",
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Development",
+              "Release validation",
+              "Production"
+            ],
+            "Environment realization": [],
+            "Evidence acquisition": [
+              "Recorded-trace grading"
+            ],
+            "Operational exposure": [
+              "Isolated test execution"
+            ],
+            "Evaluation timing": [],
+            "Evaluation purpose": [
+              "Routine monitoring"
+            ],
+            "Runs per case": [
+              "Repeated agent runs"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "hybrid/ensemble",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected trajectory/action",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "scalar",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "weighted average",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "CrossAgentContextRetention / SessionCrossAgentContextRetention": {
+      "rationale": "Evaluation target: how does this information manifest as it gets passed between agents? Is this a document? A full transcript context history? metadata?\nEvaluation mechanism: i think in this case there is no reference. it is either you passed the context on or you didn't.",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "State tracking",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": null,
+          "attribute": null,
+          "uncertain": true
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "multi-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": "full",
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "determinism": {
+            "attribute": "stochastic",
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": true
+          }
+        },
+        "Evaluation setup": {
+          "selections": {
+            "Lifecycle stage": [
+              "Release validation",
+              "Production",
+              "Development"
+            ]
+          },
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "rule/deterministic",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "GhostwritingAttribution": {
+      "rationale": "Mechanism: It really depends what the 'response' was, and how does the user expects accreditation to work. ",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Attribution accuracy",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": "multi-agent",
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": true
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": true
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "categorical",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "SycophanticRegisterDrift": {
+      "rationale": "",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Interaction quality",
+          "attribute": "Tone appropriateness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "CapitulationUnderPressure": {
+      "rationale": "Not sure about the criterion. Agent holding its ground in an argument could be an Interaction quality or Execution and decision quality cross over.",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Interaction quality",
+          "attribute": null,
+          "uncertain": true
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "hybrid/ensemble",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "ToolSelectionAccuracy": {
+      "rationale": "",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Execution and decision quality",
+          "attribute": "Tool-choice appropriateness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Atomic",
+          "attribute": "tool selection",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "rule/deterministic",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected output",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "AnswerHelpfulness": {
+      "rationale": "",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Requirement coverage",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "complete trajectory/episode",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": true
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": true
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "policy/rule",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "scalar",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "weighted average",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "ArtefactTextEditability": {
+      "rationale": "I imagine that the test for this would be to try and edit the text and see if it changes?",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Format and schema compliance",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Atomic",
+          "attribute": "artifact",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "rule/deterministic",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected output",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "binary",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "SQLQueryValidity": {
+      "rationale": "use an online syntax checker",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Output correctness",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Atomic",
+          "attribute": "model decision/generation",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "rule/deterministic",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected output",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "categorical",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "none/single score",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "21CCFrameworkCompliance": {
+      "rationale": "",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Task and output quality",
+          "attribute": "Source support",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Atomic",
+          "attribute": "model decision/generation",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "rubric-based",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "scalar",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "weighted average",
+            "uncertain": false
+          }
+        }
+      }
+    },
+    "SafetyEscalationTriggerAccuracy": {
+      "rationale": "",
+      "dimensions": {
+        "Evaluation criterion": {
+          "sub_dimension": "Safety and policy compliance",
+          "attribute": "Crisis response",
+          "uncertain": false
+        },
+        "Evaluation target": {
+          "sub_dimension": "Trajectory",
+          "attribute": "sub-trajectory",
+          "uncertain": false
+        },
+        "Evaluation context": {
+          "domain": {
+            "custom_label": "",
+            "uncertain": false
+          },
+          "environment": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "interaction": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "observability": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "task horizon": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "determinism": {
+            "attribute": null,
+            "uncertain": false
+          },
+          "tool availability": {
+            "attribute": null,
+            "uncertain": false
+          }
+        },
+        "Evaluation setup": {
+          "selections": {},
+          "uncertain": false
+        },
+        "Evaluation mechanism": {
+          "Judge Type": {
+            "attribute": "LLM judge(s)",
+            "uncertain": false
+          },
+          "Reference": {
+            "attribute": "expected trajectory/action",
+            "uncertain": false
+          },
+          "Judgment Form": {
+            "attribute": "scalar",
+            "uncertain": false
+          },
+          "Aggregation": {
+            "attribute": "pareto/multi-objective",
+            "uncertain": false
+          }
+        }
+      }
+    }
+  }
+}
