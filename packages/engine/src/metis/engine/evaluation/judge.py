@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from langfuse.openai import AsyncOpenAI
+from langfuse.openai import AsyncOpenAI  # pyright: ignore[reportPrivateImportUsage]
 
 from metis.core.model_settings import ModelRole, resolve_role
 from metis.library.grader import JudgeArgs, LLMSettings, criterion_judge_args

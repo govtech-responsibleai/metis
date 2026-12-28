@@ -57,17 +57,13 @@ def _steps(path: str) -> list[str | int]:
 def _walk(document: Any, path: str, entry_id: str) -> Any:
     value = document
     for step in _steps(path):
-        if (
-            isinstance(step, int)
-            and isinstance(value, list)
-            and step < len(value)
-            or isinstance(step, str)
-            and isinstance(value, dict)
-            and step in value
-        ):
+        if isinstance(step, int) and isinstance(value, list) and step < len(value):
             value = value[step]
-        else:
-            raise PointerError(f"{path!r} is not in the body of entry {entry_id}")
+            continue
+        if isinstance(step, str) and isinstance(value, dict) and step in value:
+            value = value[step]
+            continue
+        raise PointerError(f"{path!r} is not in the body of entry {entry_id}")
     return value
 
 

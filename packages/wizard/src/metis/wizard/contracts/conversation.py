@@ -17,7 +17,7 @@ saying different things.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Annotated, Literal, TypeAlias
+from typing import TYPE_CHECKING, Annotated, Literal, TypeAlias
 
 from pydantic import (
     BaseModel,
@@ -35,6 +35,9 @@ from pydantic import (
 from metis.wizard.domain.patch import Patch
 from metis.wizard.domain.permissions import InterviewStep
 from metis.wizard.domain.types import InteractionType
+
+if TYPE_CHECKING:
+    from pydantic.config import JsonDict
 
 # ── what the user clicked ──────────────────────────────────────────────────
 
@@ -405,7 +408,7 @@ class WizardRequestState(StrEnum):
     RESOLVED = "resolved"
 
 
-def _require_turn_metadata(schema: dict[str, object]) -> None:
+def _require_turn_metadata(schema: JsonDict) -> None:
     """Expose pending turn metadata as required and non-null in client schemas.
 
     Screen builders use the same models before the turn binder has the final stage and request

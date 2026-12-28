@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from pydantic import ValidationError
 
@@ -69,6 +69,8 @@ from metis.wizard.domain.patch import Patch, PatchOp, PatchOrigin
 from metis.wizard.domain.permissions import (
     KEPT_ON_REWORD,
     PROTECTED,
+    TRIALS_MAX,
+    TRIALS_MIN,
     InterviewStep,
     PatchReason,
 )
@@ -1600,7 +1602,14 @@ def _settings_set(patches: list[Patch]) -> frozenset[tuple[str, str]]:
     return frozenset(pairs)
 
 
-def _known(state: DriverState) -> dict[str, frozenset[str]]:
+class _Known(TypedDict):
+    """The keyword arguments that `_known` gives to each `PatchScope`."""
+
+    fixture_names: frozenset[str]
+    issued_ids: frozenset[str]
+
+
+def _known(state: DriverState) -> _Known:
     """What every review needs from the Interview: the files that a drafted Test Case may name,
     and the ids already given out, so that the gateway's review gives the same ids as the apply."""
     return {
@@ -1685,8 +1694,8 @@ def _task_settings(
         trials = int(raw_trials)
     except ValueError:
         trials = 0
-    if not screens.TRIALS_MIN <= trials <= screens.TRIALS_MAX:
-        return f"Trials must be a whole number from {screens.TRIALS_MIN} to {screens.TRIALS_MAX}."
+    if not TRIALS_MIN <= trials <= TRIALS_MAX:
+        return f"Trials must be a whole number from {TRIALS_MIN} to {TRIALS_MAX}."
     return behaviours, trials, fixtures
 
 

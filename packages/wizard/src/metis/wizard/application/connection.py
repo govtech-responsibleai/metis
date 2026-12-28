@@ -326,7 +326,8 @@ def _server_url(document: Mapping[str, Any], url: str) -> str:
 
 def _summary(document: Mapping[str, Any]) -> str:
     """For example `OpenAPI document: Billing API 2.0, 14 endpoints`."""
-    info = document.get("info") if isinstance(document.get("info"), dict) else {}
+    raw_info = document.get("info")
+    info = raw_info if isinstance(raw_info, dict) else {}
     title = str(info.get("title") or "untitled API")
     version = f" {info['version']}" if info.get("version") else ""
     count = sum(

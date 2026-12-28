@@ -285,7 +285,7 @@ class Grader(abc.ABC, Generic[ArgsT]):
         if taxonomy is None:
             return
         # A grader that judges a file needs the setting that names the file.
-        if (Scope.ARTIFACT in taxonomy.scopes) != issubclass(args_model, ArtifactArgs):
+        if (Scope.ARTIFACT in taxonomy.scopes) != issubclass(declared, ArtifactArgs):
             raise TypeError(
                 f"{cls.__name__}: declare scope 'artifact' and use ArtifactArgs "
                 "together, or neither."

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json as json_mod
-from typing import IO, TYPE_CHECKING, Literal
+from typing import IO, TYPE_CHECKING, Any, Literal
 
 from metis.core.logging import iso_timestamp
 
@@ -43,7 +43,7 @@ class OrchestrationLogger:
         self._handle.write(f"[{self._timestamp()}] {line}\n")
         self._handle.flush()
 
-    def _write_json(self, data: dict) -> None:
+    def _write_json(self, data: dict[str, Any]) -> None:
         data["timestamp"] = self._timestamp()
         self._handle.write(json_mod.dumps(data, default=str) + "\n")
         self._handle.flush()

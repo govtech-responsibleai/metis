@@ -1654,13 +1654,13 @@ def _message(raw: object) -> Message | None:
         return Message(role=role, text="\n".join(texts), tool_calls=tuple(calls))
     if "content" in raw or "tool_calls" in raw:
         text = _content_text(raw.get("content"))
-        calls = _tool_call_parts(raw.get("tool_calls"))
+        tool_calls = _tool_call_parts(raw.get("tool_calls"))
         # A model's tool call can arrive as content blocks with no text block, as Claude's
         # do. The calls are what the message holds, so its text is empty, unlike a message
         # of only images or files, which is unsupported.
-        if text is None and not calls:
+        if text is None and not tool_calls:
             return None
-        return Message(role=role, text=text or "", tool_calls=calls)
+        return Message(role=role, text=text or "", tool_calls=tool_calls)
     return None
 
 

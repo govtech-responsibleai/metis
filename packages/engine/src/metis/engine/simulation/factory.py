@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Protocol
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from metis.engine.simulation.runner import Runner
+
 
 class RunnerFactory(Protocol):
     """Factory that manages shared resources and creates Runner instances.
@@ -19,8 +21,8 @@ class RunnerFactory(Protocol):
     ``specification/`` folder instead of with no arguments. It is optional, so it is not declared
     here.
 
-    ``create`` returns a :class:`metis.engine.simulation.runner.Runner`; it is typed
-    ``object`` here so this module does not import the runner.
+    ``create`` returns a :class:`metis.engine.simulation.runner.Runner`. The runner is imported
+    for type checking only, so this module does not import it at runtime.
     """
 
     async def start(self) -> None:
@@ -29,7 +31,7 @@ class RunnerFactory(Protocol):
 
     async def create(
         self, run_dir: Path, fixtures_dir: Path, experiment_root: Path
-    ) -> object:
+    ) -> Runner:
         """Create a fresh Runner for one attempt."""
         ...
 
