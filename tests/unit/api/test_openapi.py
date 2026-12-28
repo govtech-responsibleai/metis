@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING, Any
+
+import pytest
 from fastapi.testclient import TestClient
 
+from metis.api.main import create_app
+from metis.api.store import Store
 from metis.wizard import (
     InterviewEndRequest,
     InterviewFailure,
@@ -11,12 +16,30 @@ from metis.wizard import (
     InterviewSuccess,
     InterviewTurnRequest,
 )
+from tests.fixtures.api._shared import database_url, scripted_interview_handler
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+
+@pytest.fixture(scope="module")
+def document(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, Any]]:
+    """The OpenAPI document that the API serves, fetched once for every test in this module.
+
+    The document does not depend on the store or on the requests before it, and each test only
+    reads it. One fetch saves the time that FastAPI takes to build the document for a new app.
+    """
+    project_dir = tmp_path_factory.mktemp("project")
+    store = Store(database_url(project_dir), project_dir)
+    app = create_app(interview_handler=scripted_interview_handler(), store=store)
+    yield TestClient(app).get("/openapi.json").json()
+    store.close()
 
 
 def test_the_route_table_is_exactly_the_documented_routes(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = document["paths"]
 
     assert set(paths) == {
         "/health",
@@ -57,17 +80,17 @@ def test_the_route_table_is_exactly_the_documented_routes(
     }
 
 
-def test_grader_route_documents_success_and_internal_error(client: TestClient) -> None:
-    responses = client.get("/openapi.json").json()["paths"]["/api/v1/graders"]["get"][
-        "responses"
-    ]
+def test_grader_route_documents_success_and_internal_error(
+    document: dict[str, Any],
+) -> None:
+    responses = document["paths"]["/api/v1/graders"]["get"]["responses"]
     assert {"200", "500"} <= set(responses)
 
 
 def test_each_interview_route_documents_its_service_statuses(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = document["paths"]
     for path in (
         "/api/v1/wizard/interview/start",
         "/api/v1/wizard/interview/turn",
@@ -81,9 +104,8 @@ def test_each_interview_route_documents_its_service_statuses(
 
 
 def test_each_route_has_a_tag_and_each_described_tag_has_routes(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    document = client.get("/openapi.json").json()
     operations = [op for path in document["paths"].values() for op in path.values()]
     used = {tag for op in operations for tag in op.get("tags", [])}
     described = {tag["name"] for tag in document["tags"]}
@@ -92,8 +114,9 @@ def test_each_route_has_a_tag_and_each_described_tag_has_routes(
     assert described <= used
 
 
-def test_wizard_tag_explains_the_client_held_state_loop(client: TestClient) -> None:
-    document = client.get("/openapi.json").json()
+def test_wizard_tag_explains_the_client_held_state_loop(
+    document: dict[str, Any],
+) -> None:
     wizard = next(tag for tag in document["tags"] if tag["name"] == "wizard")
 
     assert "save the complete returned state" in wizard["description"].lower()
@@ -101,9 +124,9 @@ def test_wizard_tag_explains_the_client_held_state_loop(client: TestClient) -> N
 
 
 def test_lifecycle_request_examples_are_named_and_schema_valid(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = document["paths"]
 
     start_examples = paths["/api/v1/wizard/interview/start"]["post"]["requestBody"][
         "content"
@@ -129,9 +152,9 @@ def test_lifecycle_request_examples_are_named_and_schema_valid(
 
 
 def test_lifecycle_response_examples_cover_success_and_safe_retry(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = document["paths"]
 
     started = paths["/api/v1/wizard/interview/start"]["post"]["responses"]["200"][
         "content"
@@ -146,8 +169,10 @@ def test_lifecycle_response_examples_cover_success_and_safe_retry(
     assert failure.state is not None
 
 
-def test_concrete_request_models_have_flat_required_fields(client: TestClient) -> None:
-    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+def test_concrete_request_models_have_flat_required_fields(
+    document: dict[str, Any],
+) -> None:
+    schemas = document["components"]["schemas"]
 
     start = schemas["InterviewStartRequest"]
     assert start["required"] == ["description"]
@@ -164,8 +189,10 @@ def test_concrete_request_models_have_flat_required_fields(client: TestClient) -
     assert end["additionalProperties"] is False
 
 
-def test_response_union_is_discriminated_by_result_type(client: TestClient) -> None:
-    paths = client.get("/openapi.json").json()["paths"]
+def test_response_union_is_discriminated_by_result_type(
+    document: dict[str, Any],
+) -> None:
+    paths = document["paths"]
     result = paths["/api/v1/wizard/interview/turn"]["post"]["responses"]["200"][
         "content"
     ]["application/json"]["schema"]
@@ -174,9 +201,9 @@ def test_response_union_is_discriminated_by_result_type(client: TestClient) -> N
 
 
 def test_turn_response_body_is_discriminated_by_typed_response_kind(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    schemas = document["components"]["schemas"]
     response = schemas["InterviewTurnRequest"]["properties"]["response"]
 
     assert response["discriminator"]["propertyName"] == "type"
@@ -188,9 +215,9 @@ def test_turn_response_body_is_discriminated_by_typed_response_kind(
 
 
 def test_state_schema_bounds_history_and_requires_non_null_pending_metadata(
-    client: TestClient,
+    document: dict[str, Any],
 ) -> None:
-    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    schemas = document["components"]["schemas"]
 
     assert schemas["InterviewState-Input"]["properties"]["history"]["maxItems"] == 12
     for name in ("ChatRequest", "ChoiceRequest", "FormRequest"):
@@ -202,18 +229,18 @@ def test_state_schema_bounds_history_and_requires_non_null_pending_metadata(
         }
 
 
-def test_the_engine_status_has_queued_and_its_place(client: TestClient) -> None:
-    schema = client.get("/openapi.json").json()["components"]["schemas"]["EngineStatus"]
+def test_the_engine_status_has_queued_and_its_place(document: dict[str, Any]) -> None:
+    schema = document["components"]["schemas"]["EngineStatus"]
 
     assert "queued" in schema["properties"]["status"]["enum"]
     assert "queue_ahead" in schema["required"]
     assert {"type": "integer"} in schema["properties"]["queue_ahead"]["anyOf"]
 
 
-def test_only_the_engine_start_routes_document_503(client: TestClient) -> None:
+def test_only_the_engine_start_routes_document_503(document: dict[str, Any]) -> None:
     # 503 is engine_stopping, for a start while the server shuts down. A busy engine
     # queues the start, so no route gives 503 for that.
-    paths = client.get("/openapi.json").json()["paths"]
+    paths = document["paths"]
 
     engine = {
         (path, method): operation
