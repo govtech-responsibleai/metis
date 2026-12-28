@@ -441,10 +441,11 @@ those earlier answers are then locked. The page, the layout, and the style stay 
 
 The Profile match needs a method that decides whether a generated item and a reference item
 are the same item. The benchmark checks each matching method on the labels of
-`similarity-pairs.queue.json`. Each method decides each pairing whose annotators agree, and the
-command reports the agreement of each method for each level, for all levels, and for each run.
-The agreement is the share of labelled pairings where the method gives the same answer as the
-person. The command also shows the false matches and the missed matches.
+`similarity-pairs.queue.json`. Each method decides each pairing that at least one annotator
+labelled. The command scores the decisions against the labels of each annotator separately. For
+each annotator, it reports the agreement of each method for each level, for all levels, and for
+each run. The agreement is the share of the pairings of the annotator where the method gives the
+same answer as the annotator. The command also shows the false matches and the missed matches.
 
 The benchmark runs in two steps under `metis-testbed check matcher`. `queue` writes the
 pairings of saved runs as `similarity-pairs.queue.json`. `compare` scores the matching methods
@@ -470,6 +471,30 @@ one time for each run. The cut-off is the one with the fewest errors on the labe
 runs, as for the best threshold. The command shows the three cut-offs of each fitted method.
 A judge is not fitted. The command also shows the share of pairings whose three calls of a
 judge do not all give the same answer.
+
+### Annotators
+
+The command prints the full set of tables once for each annotator, in the order of their names.
+Each set has the name of the annotator in its heading and in the title of each table. A method
+is scored against an annotator only on the pairings that the annotator labelled. So a pairing
+that only one annotator labelled is still scored for that annotator. The answers of the models
+do not depend on the annotator, so each pairing is answered one time.
+
+With two or more annotators, the command then prints the table "Agreement between annotators".
+It has one row for each two annotators, and it counts only the pairings that both labelled.
+
+| Column | Content |
+|---|---|
+| Both labelled | The pairings that both annotators labelled. |
+| Both yes | The pairings where both said that the two items are the same item. |
+| Both no | The pairings where both said that the two items differ. |
+| Disagree | The pairings where the two annotators give different answers. |
+| Agreement | The share of the pairings that both labelled where they give the same answer. |
+
+With one annotator, the command says that the agreement between annotators needs a second
+annotator.
+
+### Models
 
 The models read the rules that the person reads: the question of the human check, its detail,
 and its notes. They read the pairing as the annotation view shows it, with the Reference block
@@ -511,7 +536,8 @@ selected.
 
 A method without its key is not scored, and the command says which variable is not set. A
 method with a pairing that has no answer is not scored either, and the command shows each
-failed call. The command exits with status `1` when a method is not scored.
+failed call. The command exits with status `1` when a method is not scored against an
+annotator.
 
 ### Answer file
 

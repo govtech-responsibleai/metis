@@ -34,13 +34,16 @@ from metis.testbed.wizard.matching_benchmark import (
     JudgeSource,
     Method,
     MethodAnswers,
+    MethodResult,
     Prompt,
     Unavailable,
+    annotator_agreement,
     collect_answers,
     decision_probability,
     held_out_decisions,
     match_instructions,
     render_item,
+    run_benchmark,
     score_methods,
     selected_decisions,
     sent_hash,
@@ -63,31 +66,37 @@ def test_agreement_is_shown_as_a_percent_with_one_decimal() -> None:
     )
 
 
-def _item(
-    number: int, run: str, similarity: float, same_item: bool, level: str = "features"
-) -> BenchmarkItem:
-    return BenchmarkItem(
-        id=f"item-{number}",
-        run=run,
-        level=level,
-        similarity=similarity,
-        same_item=same_item,
-        text=f"text {number}",
-    )
+def _items(
+    *specs: tuple[int, str, float, bool] | tuple[int, str, float, bool, str],
+) -> tuple[list[BenchmarkItem], dict[str, bool]]:
+    """Return the items and the labels of one annotator: number, run, similarity, label, level."""
+    items: list[BenchmarkItem] = []
+    labels: dict[str, bool] = {}
+    for number, run, similarity, same_item, *level in specs:
+        item = BenchmarkItem(
+            id=f"item-{number}",
+            run=run,
+            level=level[0] if level else "features",
+            similarity=similarity,
+            text=f"text {number}",
+        )
+        items.append(item)
+        labels[item.id] = same_item
+    return items, labels
 
 
 def test_each_run_is_decided_with_a_cutoff_fitted_without_it() -> None:
-    items = [
-        _item(1, "run-a", 0.55, True),
-        _item(2, "run-a", 0.45, False),
-        _item(3, "run-b", 0.7, True),
-        _item(4, "run-b", 0.3, False),
-        _item(5, "run-c", 0.8, True),
-        _item(6, "run-c", 0.2, False),
-    ]
+    items, labels = _items(
+        (1, "run-a", 0.55, True),
+        (2, "run-a", 0.45, False),
+        (3, "run-b", 0.7, True),
+        (4, "run-b", 0.3, False),
+        (5, "run-c", 0.8, True),
+        (6, "run-c", 0.2, False),
+    )
 
     decisions, cutoffs = held_out_decisions(
-        items, {item.id: item.similarity for item in items}
+        items, labels, {item.id: item.similarity for item in items}
     )
 
     assert cutoffs == {"run-a": 0.7, "run-b": 0.55, "run-c": 0.55}
@@ -102,19 +111,19 @@ def test_each_run_is_decided_with_a_cutoff_fitted_without_it() -> None:
 
 
 def test_errors_are_counted_for_each_level_all_levels_and_each_run() -> None:
-    items = [
-        _item(1, "run-a", 0.9, True, "features"),
-        _item(2, "run-a", 0.9, False, "behaviours"),
-        _item(3, "run-b", 0.1, True, "criteria"),
-        _item(4, "run-b", 0.1, False, "criteria"),
-    ]
+    items, labels = _items(
+        (1, "run-a", 0.9, True, "features"),
+        (2, "run-a", 0.9, False, "behaviours"),
+        (3, "run-b", 0.1, True, "criteria"),
+        (4, "run-b", 0.1, False, "criteria"),
+    )
     yes, no = (True,) * JUDGE_CALLS, (False,) * JUDGE_CALLS
     calls = {"item-1": yes, "item-2": yes, "item-3": no, "item-4": no}
 
     (result,) = [
         result
         for result in score_methods(
-            items, {("judge.gpt-6-sol", "person"): MethodAnswers(calls=calls)}
+            items, labels, {("judge.gpt-6-sol", "person"): MethodAnswers(calls=calls)}
         )
         if result.method == "judge.gpt-6-sol" and result.prompt == "person"
     ]
@@ -136,7 +145,7 @@ def test_errors_are_counted_for_each_level_all_levels_and_each_run() -> None:
 def test_a_judge_decides_by_the_majority_of_its_calls_and_the_panel_by_the_judges() -> (
     None
 ):
-    items = [_item(1, "run-a", 0.5, True), _item(2, "run-a", 0.5, False)]
+    items, labels = _items((1, "run-a", 0.5, True), (2, "run-a", 0.5, False))
     calls = {
         "judge.gpt-6-sol": {"item-1": (True, True, False), "item-2": (False,) * 3},
         "judge.claude-sonnet-5-5": {"item-1": (False,) * 3, "item-2": (True,) * 3},
@@ -147,6 +156,7 @@ def test_a_judge_decides_by_the_majority_of_its_calls_and_the_panel_by_the_judge
         result.method: result
         for result in score_methods(
             items,
+            labels,
             {
                 (method, "person"): MethodAnswers(calls=given)
                 for method, given in calls.items()
@@ -166,12 +176,13 @@ def test_a_judge_decides_by_the_majority_of_its_calls_and_the_panel_by_the_judge
 
 
 def test_a_method_with_an_unanswered_item_is_not_scored() -> None:
-    items = [_item(1, "run-a", 0.5, True), _item(2, "run-b", 0.5, False)]
+    items, labels = _items((1, "run-a", 0.5, True), (2, "run-b", 0.5, False))
 
     results = {
         result.method: result
         for result in score_methods(
             items,
+            labels,
             {
                 ("decision.gpt-6-luna", "person"): MethodAnswers(
                     scores={"item-1": 0.9}
@@ -248,7 +259,6 @@ def _judged_items() -> list[BenchmarkItem]:
             run="run-a",
             level="features",
             similarity=0.5,
-            same_item=True,
             text=f"Reference\nFeature: {number}\n\nGenerated\nFeature: same {number}",
         )
         for number in range(3)
@@ -289,7 +299,7 @@ def test_a_failed_call_is_reported_and_the_other_items_are_answered(
     method = METHOD["judge.gpt-6-sol"]
     items = [
         *_judged_items(),
-        BenchmarkItem("item-x", "run-a", "features", 0.5, False, "Generated fails"),
+        BenchmarkItem("item-x", "run-a", "features", 0.5, "Generated fails"),
     ]
 
     answers = collect_answers(method, PERSON, items, tmp_path, CountingJudge())
@@ -326,8 +336,8 @@ def _invented_source(
     return InventedModel(method)
 
 
-def _annotations(folder: Path) -> Path:
-    """Write a queue with labels over three runs, two pairings per run and level."""
+def _queue_items() -> list[AnnotationItem]:
+    """Return a queue over three runs, with two pairings for each run and level."""
     items: list[AnnotationItem] = []
     for run in RUNS:
         for level in ("features", "behaviours", "criteria"):
@@ -351,28 +361,47 @@ def _annotations(folder: Path) -> Path:
                         },
                     )
                 )
+    return items
+
+
+RIGHT = {item.id: item.id.endswith(".same") for item in _queue_items()}
+"""The label of each item that agrees with the invented models."""
+
+
+def _annotations(
+    folder: Path, labels: Mapping[str, Mapping[str, bool]] | None = None
+) -> Path:
+    """Write the queue and the labels of each annotator.
+
+    Without `labels`, annotator-1 labels each item as the invented models answer.
+    """
     queue_path = folder / "similarity-pairs.queue.json"
     folder.mkdir(parents=True)
     queue_path.write_text(
-        AnnotationQueue(check="similarity_pairs", items=items).model_dump_json()
+        AnnotationQueue(
+            check="similarity_pairs", items=_queue_items()
+        ).model_dump_json()
     )
-    for item in items:
-        save_label(
-            queue_path,
-            item_id=item.id,
-            annotator="annotator-1",
-            answers={"same_item": item.id.endswith(".same")},
-        )
+    for annotator, given in (labels or {"annotator-1": RIGHT}).items():
+        for item_id, same_item in given.items():
+            save_label(
+                queue_path,
+                item_id=item_id,
+                annotator=annotator,
+                answers={"same_item": same_item},
+            )
     return folder
 
 
-def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _run_command(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    labels: Mapping[str, Mapping[str, bool]] | None = None,
+) -> tuple[int, str, Path]:
     monkeypatch.setattr(matching_benchmark, "source_for", _invented_source)
     monkeypatch.setattr(matching_benchmark, "load_env", lambda: None)
     monkeypatch.setenv("COLUMNS", "250")
-    annotations = _annotations(tmp_path / "annotations")
+    annotations = _annotations(tmp_path / "annotations", labels)
     cache = tmp_path / "cache"
 
     result = CliRunner().invoke(
@@ -387,16 +416,23 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
             str(cache),
         ],
     )
+    return result.exit_code, result.output, cache
 
-    assert result.exit_code == 1, result.output
-    output = result.output
-    assert "18 pairings have a label that every annotator agrees on" in output
+
+def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exit_code, output, cache = _run_command(tmp_path, monkeypatch)
+
+    assert exit_code == 1, output
+    assert "18 pairings have a label of at least one annotator" in output
+    assert "annotator-1 labelled 18 pairings" in output
     for title in (
-        "Matching errors by level",
-        "Matching errors by run",
-        "Cut-offs fitted without the held-out run",
-        "Judges whose 3 calls differ",
-        "Methods not scored",
+        "Matching errors by level against annotator-1",
+        "Matching errors by run against annotator-1",
+        "Cut-offs fitted without the held-out run against annotator-1",
+        "Judges whose 3 calls differ against annotator-1",
+        "Methods not scored against annotator-1",
         "Agreement",
     ):
         assert title in output
@@ -405,7 +441,7 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
     assert "A false match is a pairing that the method decides is a match" in output
     assert "Judge GPT-6 Sol [levels-core]" in output
     assert "Judge GPT-6 Sol, prompt selected per run" in output
-    assert "Prompt selected without the held-out run" in output
+    assert "Prompt selected without the held-out run against annotator-1" in output
     assert "100.0%" in output
     assert sorted(path.name for path in cache.iterdir()) == sorted(
         f"{method.id}.{prompt}.answers.json"
@@ -413,6 +449,124 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
         if method.id not in {"embedding-threshold", "decision.jev", "judges.majority"}
         for prompt in method.prompts
     )
+
+
+def test_one_annotator_prints_that_the_agreement_between_annotators_needs_a_second(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, output, _ = _run_command(tmp_path, monkeypatch)
+
+    assert "The agreement between annotators needs a second annotator." in output
+    assert "Agreement between annotators" not in output
+
+
+def _two_annotators() -> dict[str, dict[str, bool]]:
+    """annotator-2 labels run-a and run-b only, and says no to the same Features."""
+    second = {
+        item_id: False if ".features." in item_id else same_item
+        for item_id, same_item in RIGHT.items()
+        if not item_id.startswith("run-c.")
+    }
+    return {"annotator-1": dict(RIGHT), "annotator-2": second}
+
+
+def _judge_result(results: list[MethodResult]) -> MethodResult:
+    (result,) = [
+        result
+        for result in results
+        if result.method == "judge.gpt-6-sol" and result.prompt == "person"
+    ]
+    return result
+
+
+def test_each_method_is_scored_against_each_annotator_separately() -> None:
+    items, first = _items(
+        (1, "run-a", 0.5, True), (2, "run-a", 0.5, False), (3, "run-b", 0.5, True)
+    )
+    second = {**first, "item-3": False}
+    yes, no = (True,) * JUDGE_CALLS, (False,) * JUDGE_CALLS
+    answers = {
+        ("judge.gpt-6-sol", "person"): MethodAnswers(
+            calls={"item-1": yes, "item-2": no, "item-3": yes}
+        )
+    }
+
+    against_first = _judge_result(score_methods(items, first, answers))
+    against_second = _judge_result(score_methods(items, second, answers))
+
+    assert against_first.all_levels == MatchingErrors(
+        labelled=3, false_matches=0, missed_matches=0
+    )
+    assert against_second.all_levels == MatchingErrors(
+        labelled=3, false_matches=1, missed_matches=0
+    )
+
+
+def test_the_agreement_between_two_annotators_counts_only_the_items_both_labelled() -> (
+    None
+):
+    agreements = annotator_agreement(
+        {
+            "annotator-2": {"item-1": True, "item-2": False, "item-3": True},
+            "annotator-1": {"item-1": True, "item-2": True, "item-4": False},
+        }
+    )
+
+    (agreement,) = agreements
+    assert (agreement.first, agreement.second) == ("annotator-1", "annotator-2")
+    assert (agreement.labelled, agreement.both_yes, agreement.both_no) == (2, 1, 0)
+    assert agreement.disagreed == 1
+    assert agreement.agreement == 0.5
+
+
+def test_items_labelled_by_only_one_of_two_annotators_are_scored_for_that_annotator(
+    tmp_path: Path,
+) -> None:
+    annotations = _annotations(tmp_path / "annotations", _two_annotators())
+
+    benchmark = run_benchmark(
+        annotations / "similarity-pairs.queue.json",
+        tmp_path / "cache",
+        env={},
+        sources=_invented_source,
+    )
+
+    assert len(benchmark.items) == 18
+    first = _judge_result(benchmark.results["annotator-1"])
+    second = _judge_result(benchmark.results["annotator-2"])
+    assert first.all_levels == MatchingErrors(
+        labelled=18, false_matches=0, missed_matches=0
+    )
+    assert second.all_levels == MatchingErrors(
+        labelled=12, false_matches=2, missed_matches=0
+    )
+    assert set(second.by_run) == {"run-a", "run-b"}
+
+
+def test_two_annotators_print_the_tables_of_each_and_their_agreement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, output, _ = _run_command(tmp_path, monkeypatch, _two_annotators())
+
+    assert "Matching errors by level against annotator-1" in output
+    assert "Matching errors by level against annotator-2" in output
+    assert "annotator-2 labelled 12 pairings" in output
+    assert "Agreement between annotators" in output
+    assert "needs a second annotator" not in output
+    # The two annotators both labelled 12 pairings and disagree on the 2 same Features.
+    cells = [
+        [cell.strip() for cell in row.strip("│ ").split("│")]
+        for row in output.splitlines()
+    ]
+    assert [
+        "annotator-1",
+        "annotator-2",
+        "12",
+        "4",
+        "6",
+        "2",
+        "83.3%",
+    ] in cells
 
 
 def test_each_method_reads_the_person_prompt_first_and_only_a_judge_gives_a_reason() -> (
@@ -540,32 +694,38 @@ TWO_PROMPTS = Method(
 )
 
 
-def _right(items: list[BenchmarkItem], runs: set[str]) -> MethodAnswers:
+def _right(
+    items: list[BenchmarkItem], labels: Mapping[str, bool], runs: set[str]
+) -> MethodAnswers:
     """Answer each item of `runs` as the person did, and each other item wrongly."""
     return MethodAnswers(
         calls={
-            item.id: (item.same_item == (item.run in runs),) * JUDGE_CALLS
+            item.id: (labels[item.id] == (item.run in runs),) * JUDGE_CALLS
             for item in items
         }
     )
 
 
 def test_the_prompt_of_a_run_is_selected_without_the_labels_of_that_run() -> None:
-    items = [
-        _item(number * 2 + offset, run, 0.5, offset == 0)
-        for number, run in enumerate(RUNS)
-        for offset in (0, 1)
-    ]
+    items, labels = _items(
+        *(
+            (number * 2 + offset, run, 0.5, offset == 0)
+            for number, run in enumerate(RUNS)
+            for offset in (0, 1)
+        )
+    )
     # person is right on run-a and run-b; levels is wrong on one item of run-a only.
-    levels = _right(items, set(RUNS))
+    levels = _right(items, labels, set(RUNS))
     levels_calls = dict(levels.calls)
     levels_calls["item-0"] = (False,) * JUDGE_CALLS
     answers = {
-        "person": _right(items, {"run-a", "run-b"}),
+        "person": _right(items, labels, {"run-a", "run-b"}),
         "levels": MethodAnswers(calls=levels_calls),
     }
 
-    decisions, selected, cutoffs = selected_decisions(TWO_PROMPTS, items, answers)
+    decisions, selected, cutoffs = selected_decisions(
+        TWO_PROMPTS, items, labels, answers
+    )
 
     # On run-c, levels is right and person is wrong. The other runs select person.
     assert selected == {"run-a": "levels", "run-b": "levels", "run-c": "person"}
@@ -577,19 +737,19 @@ def test_the_prompt_of_a_run_is_selected_without_the_labels_of_that_run() -> Non
 
 
 def test_a_tie_between_prompts_selects_the_first_prompt_of_the_method() -> None:
-    items = [
-        _item(1, "run-a", 0.9, True),
-        _item(2, "run-a", 0.2, False),
-        _item(3, "run-b", 0.8, True),
-        _item(4, "run-b", 0.3, False),
-        _item(5, "run-c", 0.7, False),
-        _item(6, "run-c", 0.1, False),
-    ]
+    items, labels = _items(
+        (1, "run-a", 0.9, True),
+        (2, "run-a", 0.2, False),
+        (3, "run-b", 0.8, True),
+        (4, "run-b", 0.3, False),
+        (5, "run-c", 0.7, False),
+        (6, "run-c", 0.1, False),
+    )
     method = METHOD["decision.jev"]
     scores = MethodAnswers(scores={item.id: item.similarity for item in items})
     answers = {prompt: scores for prompt in reversed(method.prompts)}
 
-    _, selected, cutoffs = selected_decisions(method, items, answers)
+    _, selected, cutoffs = selected_decisions(method, items, labels, answers)
 
     assert selected == dict.fromkeys(RUNS, "person")
     assert set(cutoffs) == set(RUNS)

@@ -1,7 +1,9 @@
 """Benchmark the matching methods of the Profile match on the human labels.
 
 Each method decides, for each labelled pairing of the scorer, whether the
-reference item and the generated item are the same item. A scored method gives
+reference item and the generated item are the same item. The decisions are
+scored against the labels of each annotator separately, and the agreement
+between each two annotators is counted on the pairings that both labelled. A scored method gives
 one score for each pairing, and a cut-off that is fitted on the labels decides
 the match. A judged method answers yes or no `JUDGE_CALLS` times, and the
 majority of the calls decides.
@@ -26,6 +28,7 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
+from itertools import combinations
 from pathlib import Path  # noqa: TC003  Typer reads the option types at runtime.
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol
 
@@ -58,9 +61,9 @@ from metis.testbed.wizard.similarity_threshold import (
     ANNOTATIONS,
     QUEUE_NAME,
     MatchingErrors,
+    PairingMetadata,
     best_cutoff,
     format_agreement,
-    labelled_pairings,
 )
 
 if TYPE_CHECKING:
@@ -298,27 +301,91 @@ class BenchmarkItem:
     run: str
     level: str
     similarity: float
-    same_item: bool
     text: str
 
 
+def annotator_labels(
+    queue: AnnotationQueue, labels: Sequence[Label]
+) -> dict[str, dict[str, bool]]:
+    """Return the answer of each annotator for each item of the queue that it labelled.
+
+    The answer is True when the annotator said that the pairing is the same
+    item. The annotators are in the order of their names.
+    """
+    question = SIMILARITY_PAIRS.steps[0].questions[0].id
+    queued = {item.id for item in queue.items}
+    by_annotator: dict[str, dict[str, bool]] = {}
+    for label in labels:
+        if label.item_id in queued:
+            given = by_annotator.setdefault(label.annotator, {})
+            given[label.item_id] = label.answers[question]
+    return {name: by_annotator[name] for name in sorted(by_annotator)}
+
+
 def benchmark_items(
-    queue: AnnotationQueue, labels: list[Label]
-) -> tuple[list[BenchmarkItem], int]:
-    """Return the pairings whose annotators agree, and how many they disagree on."""
-    labelled, disagreed = labelled_pairings(queue, labels)
-    content = {item.id: item.content for item in queue.items}
-    return [
-        BenchmarkItem(
-            id=pairing.item_id,
-            run=pairing.run,
-            level=pairing.level,
-            similarity=pairing.similarity,
-            same_item=pairing.same_item,
-            text=render_item(content[pairing.item_id]),
+    queue: AnnotationQueue, labels: Mapping[str, Mapping[str, bool]]
+) -> list[BenchmarkItem]:
+    """Return the pairings that at least one annotator labelled, in queue order."""
+    labelled = {item_id for given in labels.values() for item_id in given}
+    items: list[BenchmarkItem] = []
+    for item in queue.items:
+        if item.id not in labelled:
+            continue
+        metadata = PairingMetadata.model_validate(item.metadata)
+        items.append(
+            BenchmarkItem(
+                id=item.id,
+                run=metadata.run,
+                level=metadata.level,
+                similarity=metadata.similarity,
+                text=render_item(item.content),
+            )
         )
-        for pairing in labelled
-    ], disagreed
+    return items
+
+
+class AnnotatorAgreement(BaseModel):
+    """How two annotators answer the pairings that both labelled."""
+
+    model_config = ConfigDict(frozen=True)
+
+    first: str
+    second: str
+    labelled: int
+    both_yes: int
+    both_no: int
+    disagreed: int
+
+    @property
+    def agreement(self) -> float | None:
+        """The share of the pairings that both labelled where they give the same answer."""
+        if not self.labelled:
+            return None
+        return (self.both_yes + self.both_no) / self.labelled
+
+
+def annotator_agreement(
+    labels: Mapping[str, Mapping[str, bool]],
+) -> list[AnnotatorAgreement]:
+    """Return the agreement of each two annotators, on the items that both labelled."""
+    agreements: list[AnnotatorAgreement] = []
+    for first, second in combinations(sorted(labels), 2):
+        both = [
+            (answer, labels[second][item_id])
+            for item_id, answer in labels[first].items()
+            if item_id in labels[second]
+        ]
+        agreements.append(
+            AnnotatorAgreement(
+                first=first,
+                second=second,
+                labelled=len(both),
+                both_yes=sum(one and other for one, other in both),
+                both_no=sum(not one and not other for one, other in both),
+                disagreed=sum(one != other for one, other in both),
+            )
+        )
+    return agreements
 
 
 @dataclass(frozen=True)
@@ -361,18 +428,24 @@ class MethodResult(BaseModel):
 
 
 def decision_errors(
-    items: Sequence[BenchmarkItem], decisions: Mapping[str, bool]
+    items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
+    decisions: Mapping[str, bool],
 ) -> MatchingErrors:
-    """Count the items that the decisions decide against their label."""
+    """Count the items that the decisions decide against the label of one annotator."""
     return MatchingErrors(
         labelled=len(items),
-        false_matches=sum(decisions[item.id] and not item.same_item for item in items),
-        missed_matches=sum(not decisions[item.id] and item.same_item for item in items),
+        false_matches=sum(decisions[item.id] and not labels[item.id] for item in items),
+        missed_matches=sum(
+            not decisions[item.id] and labels[item.id] for item in items
+        ),
     )
 
 
 def held_out_decisions(
-    items: Sequence[BenchmarkItem], scores: Mapping[str, float]
+    items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
+    scores: Mapping[str, float],
 ) -> tuple[dict[str, bool], dict[str, float]]:
     """Decide each run with the cut-off that the other runs give.
 
@@ -382,7 +455,7 @@ def held_out_decisions(
     cutoffs: dict[str, float] = {}
     for run in sorted({item.run for item in items}):
         training = [
-            (scores[item.id], item.same_item) for item in items if item.run != run
+            (scores[item.id], labels[item.id]) for item in items if item.run != run
         ]
         try:
             cutoff = best_cutoff(training)
@@ -410,6 +483,7 @@ def _decide(answers: MethodAnswers, item: BenchmarkItem, cutoff: float | None) -
 def selected_decisions(
     method: Method,
     items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
     answers: Mapping[str, MethodAnswers],
 ) -> tuple[dict[str, bool], dict[str, str], dict[str, float]]:
     """Decide each run with the prompt that has the fewest errors on the other runs.
@@ -433,7 +507,7 @@ def selected_decisions(
             given = answers[prompt]
             cutoff = None
             if method.fitted:
-                scored = [(given.scores[item.id], item.same_item) for item in training]
+                scored = [(given.scores[item.id], labels[item.id]) for item in training]
                 try:
                     cutoff = best_cutoff(scored)
                 except ValueError as exc:
@@ -441,7 +515,7 @@ def selected_decisions(
                         f"No cut-off without the run {run}: {exc}"
                     ) from exc
             errors = sum(
-                _decide(given, item, cutoff) != item.same_item for item in training
+                _decide(given, item, cutoff) != labels[item.id] for item in training
             )
             if best is None or errors < best[0]:
                 best = (errors, prompt, cutoff)
@@ -459,6 +533,7 @@ def selected_decisions(
 def _result(
     method: Method,
     items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
     decisions: dict[str, bool],
     *,
     title: str,
@@ -479,12 +554,14 @@ def _result(
         prompt=prompt,
         decisions=decisions,
         by_level={
-            level: decision_errors(members, decisions)
+            level: decision_errors(members, labels, decisions)
             for level, members in levels.items()
         },
-        all_levels=decision_errors(items, decisions),
+        all_levels=decision_errors(items, labels, decisions),
         by_run={
-            run: decision_errors([item for item in items if item.run == run], decisions)
+            run: decision_errors(
+                [item for item in items if item.run == run], labels, decisions
+            )
             for run in runs
         },
         cutoffs=cutoffs or {},
@@ -509,10 +586,11 @@ def score_method(
     method: Method,
     prompt: str,
     items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
     answers: MethodAnswers,
     person: Mapping[str, MethodResult],
 ) -> MethodResult:
-    """Return the errors of one prompt of a method.
+    """Return the errors of one prompt of a method against the labels of one annotator.
 
     `person` has the result of the `person` prompt of each method before it.
     """
@@ -526,6 +604,7 @@ def score_method(
         return _result(
             method,
             items,
+            labels,
             {
                 item.id: majority([member.decisions[item.id] for member in members])
                 for item in items
@@ -542,15 +621,22 @@ def score_method(
         return _not_scored(method, reason, title=title, prompt=prompt)
     if method.fitted:
         try:
-            decisions, cutoffs = held_out_decisions(items, answers.scores)
+            decisions, cutoffs = held_out_decisions(items, labels, answers.scores)
         except ValueError as exc:
             return _not_scored(method, str(exc), title=title, prompt=prompt)
         return _result(
-            method, items, decisions, title=title, prompt=prompt, cutoffs=cutoffs
+            method,
+            items,
+            labels,
+            decisions,
+            title=title,
+            prompt=prompt,
+            cutoffs=cutoffs,
         )
     return _result(
         method,
         items,
+        labels,
         {item.id: majority(answers.calls[item.id]) for item in items},
         title=title,
         prompt=prompt,
@@ -561,6 +647,7 @@ def score_method(
 def score_selected(
     method: Method,
     items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
     answers: Mapping[str, MethodAnswers],
     variants: Sequence[MethodResult],
 ) -> MethodResult:
@@ -575,12 +662,15 @@ def score_selected(
         reason = f"Not scored: {', '.join(missing)}."
         return _not_scored(method, reason, title=title, prompt=None)
     try:
-        decisions, selected, cutoffs = selected_decisions(method, items, answers)
+        decisions, selected, cutoffs = selected_decisions(
+            method, items, labels, answers
+        )
     except ValueError as exc:
         return _not_scored(method, str(exc), title=title, prompt=None)
     return _result(
         method,
         items,
+        labels,
         decisions,
         title=title,
         prompt=None,
@@ -594,15 +684,19 @@ AnswerKey = tuple[str, str]
 
 
 def score_methods(
-    items: Sequence[BenchmarkItem], answers: Mapping[AnswerKey, MethodAnswers]
+    items: Sequence[BenchmarkItem],
+    labels: Mapping[str, bool],
+    answers: Mapping[AnswerKey, MethodAnswers],
 ) -> list[MethodResult]:
     """Return the results of each method of `METHODS`, in its order.
 
-    A method has one result for each prompt, in the order of its prompts. A
+    `labels` has the labels of one annotator. Only the items that the annotator
+    labelled are scored. A method has one result for each prompt, in the order of its prompts. A
     method with more than one prompt has one more result, which selects a
     prompt for each held-out run. The majority of the judges reads the result
     of the `person` prompt of each judge.
     """
+    items = [item for item in items if item.id in labels]
     results: list[MethodResult] = []
     person: dict[str, MethodResult] = {}
     for method in METHODS:
@@ -611,13 +705,13 @@ def score_methods(
             for prompt in method.prompts
         }
         variants = [
-            score_method(method, prompt, items, given[prompt], person)
+            score_method(method, prompt, items, labels, given[prompt], person)
             for prompt in method.prompts
         ]
         results += variants
         person[method.id] = variants[method.prompts.index(PERSON)]
         if len(method.prompts) > 1:
-            results.append(score_selected(method, items, given, variants))
+            results.append(score_selected(method, items, labels, given, variants))
     return results
 
 
@@ -993,27 +1087,38 @@ def collect_answers(
     )
 
 
+@dataclass(frozen=True)
+class Benchmark:
+    """The items, the labels, the answers, and the results of each annotator."""
+
+    items: list[BenchmarkItem]
+    labels: dict[str, dict[str, bool]]
+    """The labels of each annotator, from `annotator_labels`."""
+    answers: dict[AnswerKey, MethodAnswers]
+    results: dict[str, list[MethodResult]]
+    """The results of `score_methods` against the labels of each annotator."""
+
+
 def run_benchmark(
     queue_path: Path,
     cache_dir: Path,
     *,
     env: Mapping[str, str],
     sources: Callable[[Method, Prompt, Mapping[str, str]], AnswerSource] | None = None,
-) -> tuple[
-    list[BenchmarkItem], int, list[MethodResult], dict[AnswerKey, MethodAnswers]
-]:
-    """Answer each labelled item with each prompt of each method.
+) -> Benchmark:
+    """Answer each labelled item with each prompt of each method, and score them.
 
-    Return the items, the number of disagreed pairings, the results, and the
-    answers.
+    The answers do not depend on the annotator, so each item is answered once
+    and scored against the labels of each annotator.
 
     `sources` gives the model of a method. The default is `source_for`.
     """
     sources = sources or source_for
     queue = read_queue(queue_path)
-    items, disagreed = benchmark_items(queue, read_labels(labels_path(queue_path)))
+    labels = annotator_labels(queue, read_labels(labels_path(queue_path)))
+    items = benchmark_items(queue, labels)
     if not items:
-        raise ValueError(f"{queue_path.name} has no pairing with an agreed label.")
+        raise ValueError(f"{queue_path.name} has no labelled pairing.")
     answers: dict[AnswerKey, MethodAnswers] = {}
     for method in METHODS:
         if isinstance(method.kind, JudgePanel):
@@ -1031,7 +1136,15 @@ def run_benchmark(
                 answers[key] = MethodAnswers(unavailable=str(exc))
                 continue
             answers[key] = collect_answers(method, prompt, items, cache_dir, source)
-    return items, disagreed, score_methods(items, answers), answers
+    return Benchmark(
+        items=items,
+        labels=labels,
+        answers=answers,
+        results={
+            annotator: score_methods(items, given, answers)
+            for annotator, given in labels.items()
+        },
+    )
 
 
 def _errors_row(errors: MatchingErrors) -> list[str]:
@@ -1053,13 +1166,15 @@ def _errors_table(title: str, key: str) -> Table:
 
 
 def print_results(
-    items: Sequence[BenchmarkItem],
-    results: Sequence[MethodResult],
-    answers: Mapping[AnswerKey, MethodAnswers],
+    annotator: str, labelled: int, results: Sequence[MethodResult]
 ) -> None:
-    """Print the tables of the benchmark."""
+    """Print the tables of the benchmark against the labels of one annotator.
+
+    `labelled` is the number of items that the annotator labelled.
+    """
+    against = f"against {escape(annotator)}"
     scored = [result for result in results if result.all_levels is not None]
-    by_level = _errors_table("Matching errors by level", "Level")
+    by_level = _errors_table(f"Matching errors by level {against}", "Level")
     for result in scored:
         by_level.add_section()
         for level, title in PROFILE_LEVELS.items():
@@ -1072,7 +1187,7 @@ def print_results(
         )
     console.print(by_level)
 
-    by_run = _errors_table("Matching errors by run", "Run")
+    by_run = _errors_table(f"Matching errors by run {against}", "Run")
     for result in scored:
         by_run.add_section()
         for run, errors in result.by_run.items():
@@ -1085,7 +1200,7 @@ def print_results(
         "same item."
     )
 
-    cutoffs = Table(title="Cut-offs fitted without the held-out run")
+    cutoffs = Table(title=f"Cut-offs fitted without the held-out run {against}")
     for heading in ("Method", "Held-out run"):
         cutoffs.add_column(heading, no_wrap=True)
     cutoffs.add_column("Cut-off", justify="right")
@@ -1097,7 +1212,7 @@ def print_results(
     console.print(cutoffs)
 
     titles = {method.id: method.title for method in METHODS}
-    selected = Table(title="Prompt selected without the held-out run")
+    selected = Table(title=f"Prompt selected without the held-out run {against}")
     for heading in ("Method", "Held-out run", "Prompt"):
         selected.add_column(heading, no_wrap=True)
     for result in scored:
@@ -1107,7 +1222,7 @@ def print_results(
             selected.add_row(escape(titles[result.method]), run, prompt)
     console.print(selected)
 
-    differ = Table(title=f"Judges whose {JUDGE_CALLS} calls differ")
+    differ = Table(title=f"Judges whose {JUDGE_CALLS} calls differ {against}")
     differ.add_column("Method", no_wrap=True)
     for heading in ("Items", "Calls differ", "Share"):
         differ.add_column(heading, justify="right")
@@ -1115,24 +1230,51 @@ def print_results(
         if result.calls_differ is not None:
             differ.add_row(
                 escape(result.title),
-                str(len(items)),
+                str(labelled),
                 str(result.calls_differ),
-                f"{result.calls_differ / len(items):.3f}",
+                f"{result.calls_differ / labelled:.3f}",
             )
     console.print(differ)
 
     missing = [result for result in results if result.not_scored]
     if missing:
-        table = Table(title="Methods not scored")
+        table = Table(title=f"Methods not scored {against}")
         table.add_column("Method", no_wrap=True)
         table.add_column("Reason")
         for result in missing:
             table.add_row(escape(result.title), escape(result.not_scored or ""))
         console.print(table)
+
+
+def print_failures(answers: Mapping[AnswerKey, MethodAnswers]) -> None:
+    """Print each failed call of a model."""
     for (method_id, prompt), given in answers.items():
         for failure in given.failures:
             reason = failure if len(failure) <= 240 else failure[:237] + "..."
             console.print(f"{method_id} [{prompt}]: {reason}", markup=False)
+
+
+def print_annotator_agreement(labels: Mapping[str, Mapping[str, bool]]) -> None:
+    """Print the agreement of each two annotators, or say that it needs two."""
+    if len(labels) < 2:
+        console.print("The agreement between annotators needs a second annotator.")
+        return
+    table = Table(title="Agreement between annotators")
+    for heading in ("Annotator", "Other annotator"):
+        table.add_column(heading, no_wrap=True)
+    for heading in ("Both labelled", "Both yes", "Both no", "Disagree", "Agreement"):
+        table.add_column(heading, justify="right")
+    for agreement in annotator_agreement(labels):
+        table.add_row(
+            escape(agreement.first),
+            escape(agreement.second),
+            str(agreement.labelled),
+            str(agreement.both_yes),
+            str(agreement.both_no),
+            str(agreement.disagreed),
+            "" if agreement.agreement is None else f"{agreement.agreement:.1%}",
+        )
+    console.print(table)
 
 
 def benchmark_command(
@@ -1149,22 +1291,29 @@ def benchmark_command(
         typer.Option(file_okay=False, help="Folder of the saved model answers."),
     ] = CACHE,
 ) -> None:
-    """Report the matching errors of each matching method on the labels."""
+    """Report the matching errors of each matching method against each annotator."""
     queue_path = annotations / f"{QUEUE_NAME}{QUEUE_SUFFIX}"
     try:
         load_env()
-        items, disagreed, results, answers = run_benchmark(
-            queue_path, cache, env=os.environ
-        )
+        benchmark = run_benchmark(queue_path, cache, env=os.environ)
     except (OSError, ValueError, ModelSettingsError) as exc:
         console.print(f"[red]Cannot run the matching benchmark:[/red] {exc}")
         raise typer.Exit(code=2) from exc
     console.print(
-        f"{len(items)} pairings have a label that every annotator agrees on. "
-        f"Annotators disagree on {disagreed}."
+        f"{len(benchmark.items)} pairings have a label of at least one annotator."
     )
-    print_results(items, results, answers)
-    if any(result.not_scored for result in results):
+    for annotator, results in benchmark.results.items():
+        labelled = len(benchmark.labels[annotator])
+        console.print(f"[bold]Labels of {escape(annotator)}[/bold]")
+        console.print(f"{escape(annotator)} labelled {labelled} pairings.")
+        print_results(annotator, labelled, results)
+    print_failures(benchmark.answers)
+    print_annotator_agreement(benchmark.labels)
+    if any(
+        result.not_scored
+        for results in benchmark.results.values()
+        for result in results
+    ):
         raise typer.Exit(code=1)
 
 
@@ -1183,7 +1332,9 @@ __all__ = [
     "REASONED_JUDGE_SCHEMA",
     "AnswerCache",
     "AnswerKey",
+    "AnnotatorAgreement",
     "AnswerSource",
+    "Benchmark",
     "BenchmarkItem",
     "CachedAnswer",
     "DecisionModel",
@@ -1197,6 +1348,8 @@ __all__ = [
     "MethodResult",
     "Prompt",
     "Unavailable",
+    "annotator_agreement",
+    "annotator_labels",
     "answers_path",
     "benchmark_command",
     "benchmark_items",
@@ -1208,6 +1361,8 @@ __all__ = [
     "judge_prompt",
     "majority",
     "match_instructions",
+    "print_annotator_agreement",
+    "print_failures",
     "print_results",
     "prompt_instructions",
     "render_item",
