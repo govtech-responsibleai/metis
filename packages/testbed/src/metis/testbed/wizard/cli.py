@@ -40,9 +40,18 @@ DEFAULT_CONFIG = TESTBED_ROOT / "wizard/cases/config.yaml"
 DEFAULT_RESULTS = TESTBED_ROOT / "results"
 DEFAULT_ANNOTATIONS = TESTBED_ROOT / "wizard/annotations"
 
-app = typer.Typer(help="Run and compare shared METIS evaluations.")
-app.command("embed")(embed_folder)
-app.command("score")(score_folder)
+app = typer.Typer(
+    help="Evaluate Wizard versions, and check the tools of the evaluation."
+)
+eval_app = typer.Typer(
+    help="Evaluate a Wizard version: run the cases, score the Specifications, "
+    "and compare versions."
+)
+check_app = typer.Typer(help="Check a tool of the evaluation against human labels.")
+app.add_typer(eval_app, name="eval")
+app.add_typer(check_app, name="check")
+eval_app.command("embed")(embed_folder)
+eval_app.command("score")(score_folder)
 
 
 def _score(value: float | None) -> str:
@@ -74,7 +83,7 @@ def _print_behaviour_nn(record: EvaluationRecord) -> None:
     )
 
 
-@app.command()
+@eval_app.command()
 def wizard(
     target_version: Annotated[
         str | None,
@@ -169,7 +178,7 @@ def wizard(
         raise typer.Exit(code=1)
 
 
-@app.command()
+@eval_app.command()
 def compare(
     older_version: Annotated[str, typer.Argument(help="Older Target version.")],
     newer_version: Annotated[str, typer.Argument(help="Newer Target version.")],
@@ -216,7 +225,7 @@ def compare(
     console.print(f"Compared {comparison.older_id} with {comparison.newer_id}.")
 
 
-@app.command()
+@check_app.command()
 def annotate(
     annotations: Annotated[
         Path,

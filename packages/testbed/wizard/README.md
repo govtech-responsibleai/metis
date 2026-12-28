@@ -115,19 +115,23 @@ packages/testbed/AGENTS.md                    The ground rules.
 
 ## Run and compare versions
 
+The testbed commands are in two groups. `metis-testbed eval` evaluates a Wizard version: it
+runs the cases, scores the Specifications, and compares versions. `metis-testbed check` checks a
+tool of the evaluation against human labels, for example in the annotation view.
+
 From the repository root, configure `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and an
 `INTERVIEW_MODEL` that your API key can access. Set `INTERVIEW_CONTEXT_TOKENS` to
 the model's supported limit when using large inputs.
 
 ```bash
 # Run all four cases and save results under a version name.
-uv run metis-testbed wizard --target-version version-a
+uv run metis-testbed eval wizard --target-version version-a
 
 # Run again after changing the Wizard version.
-uv run metis-testbed wizard --target-version version-b
+uv run metis-testbed eval wizard --target-version version-b
 
 # Compare the latest saved run for each version. No model calls are needed.
-uv run metis-testbed compare version-a version-b
+uv run metis-testbed eval compare version-a version-b
 ```
 
 Without `--target-version`, the command uses the current Wizard Git tag or branch
@@ -247,7 +251,7 @@ Self-comparisons are excluded. A set with fewer than two Behaviours has no NN sc
 Reports show each nearest neighbour and the Behaviour count; compare counts when
 comparing sets. This score does not measure requirement coverage. Both text forms
 are reported, with Behaviour-only text as the starting point for overlap review.
-The normal `wizard` run shows reference and generated mean NN scores and Behaviour
+The normal `eval wizard` run shows reference and generated mean NN scores and Behaviour
 counts in an experimental overlap table. Both text versions are saved in `run.json`,
 each case's `result.json`, and the run report. NN scores do not set pass/fail status
 or contribute to the existing aggregate similarity scores.
@@ -319,7 +323,7 @@ The annotation view is one local page where a person labels samples. It has one 
 annotation queue in a folder.
 
 ```bash
-uv run metis-testbed annotate
+uv run metis-testbed check annotate
 ```
 
 Open `http://127.0.0.1:8766/` and enter your name. Each answer is saved when you give it. You
