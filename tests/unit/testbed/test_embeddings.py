@@ -380,13 +380,13 @@ def test_cli_embeds_missing_inputs_once_and_reuses_them(
         "metis.testbed.wizard.embeddings.GatewayEmbedder", lambda: provider
     )
     runner = CliRunner()
-    result = runner.invoke(app, ["score", str(specification_path.parent)])
+    result = runner.invoke(app, ["eval", "score", str(specification_path.parent)])
     assert result.exit_code == 0, result.output
     assert provider.calls
     provider.calls.clear()
-    result = runner.invoke(app, ["embed", str(specification_path)])
+    result = runner.invoke(app, ["eval", "embed", str(specification_path)])
     assert result.exit_code == 0, result.output
-    result = runner.invoke(app, ["score", str(specification_path)])
+    result = runner.invoke(app, ["eval", "score", str(specification_path)])
     assert result.exit_code == 0, result.output
     assert provider.calls == []
 
