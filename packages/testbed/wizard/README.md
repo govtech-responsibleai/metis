@@ -447,9 +447,9 @@ each annotator, it reports the agreement of each method for each level, for all 
 each run. The agreement is the share of the pairings of the annotator where the method gives the
 same answer as the annotator. The command also shows the false matches and the missed matches.
 
-The benchmark runs in two steps under `metis-testbed check matcher`. `queue` writes the
+The matcher is checked in three steps under `metis-testbed check matcher`. `queue` writes the
 pairings of saved runs as `similarity-pairs.queue.json`. `compare` scores the matching methods
-on its labels.
+on its labels. `select` saves the chosen method as the [matcher](#matcher) of later runs.
 
 ```bash
 uv run metis-testbed check matcher queue <run folders> --size 500 --seed 0
@@ -569,6 +569,51 @@ The command reuses an answer only when its `sent_hash` is the hash of the curren
 calls a model only for an item that has no such answer, so a second run with all the answers
 makes no call. The file is saved after each answered item, so an interrupted run keeps its
 answers.
+
+### Matcher
+
+The matcher is the matching method that decides the Profile match of a run. It is one method of
+the benchmark with one of its prompts. The file `annotations/matcher.json` keeps it. Git does not
+track the file, because it holds the agreement of a method on the labels. To swap the method,
+write a new file. `metis-testbed check matcher select` writes it from the labels of one
+annotator.
+
+```bash
+uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-id> --annotator <name>
+```
+
+| Field | Content |
+|---|---|
+| `method` | The id of a method of the benchmark. |
+| `prompt` | The id of a prompt of the method. |
+| `model` | The model that the method calls. The embedding threshold has none. |
+| `cutoff` | The cut-off of a fitted method, with the fewest errors on all the labels of the annotator. A judge has none. |
+| `embedding_model` | The embedding model of the labelled pairings. |
+| `queue` | The name of the queue file. |
+| `annotator` | The annotator whose labels selected the matcher. |
+| `labelled_pairings` | The number of labelled pairings. |
+| `agreement` | The held-out agreement of the method and the prompt in the benchmark. |
+| `selected_at` | The time of the selection, in UTC. |
+
+The agreement comes from the held-out runs, so the labels that set the cut-off do not measure it.
+
+`metis-testbed eval wizard` reads the file. Use `--matcher` for another file. For each scored Test
+Case and each Profile level, the matcher decides each pairing of the scorer.
+
+- The embedding threshold decides a match when the similarity is at or above the cut-off. It
+  makes no call. It applies only to a run with the embedding model of its labels.
+- A decision model reads the pairing as the annotation view shows it. A probability at or above
+  the cut-off is a match.
+- A judge decides by the majority of its calls. The majority of the judges decides by the
+  majority of their decisions.
+
+The answers of the models are saved in `matcher-answers.json` in the folder of the run. A call
+is made again only for a pairing whose request changed or that has no answer. The report names
+the method, the prompt, and the cut-off.
+
+The run reports no Profile recall and no Profile precision when the file does not exist. It
+also reports none when the matcher cannot decide every pairing, for example when a key is not
+set or a call fails. The report says why.
 
 ## Maintain reference cases
 

@@ -1,4 +1,4 @@
-"""Check the similarity threshold, its annotation queue, and the Profile match."""
+"""Check the queue of the pairings, the matcher, and the Profile match."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import io
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 import yaml
@@ -15,6 +16,8 @@ from typer.testing import CliRunner
 from metis.core.profile import Behaviour, Criterion, Feature, Target
 from metis.core.specification import Specification
 from metis.testbed.wizard.annotation import (
+    AnnotationItem,
+    AnnotationQueue,
     labels_path,
     read_labels,
     read_queue,
@@ -25,32 +28,48 @@ from metis.testbed.wizard.cli import app
 from metis.testbed.wizard.contracts import (
     EvaluationRecord,
     EvaluationRequest,
+    Matcher,
     ProfileMatch,
-    SimilarityThreshold,
     WizardInput,
     WizardState,
 )
 from metis.testbed.wizard.embeddings import text_hash
 from metis.testbed.wizard.evaluation import OneShotInteraction, run_evaluation
+from metis.testbed.wizard.matcher import (
+    MATCHER_ANSWERS,
+    decide_pairings,
+    read_matcher,
+    run_pairings,
+    select_matcher,
+    write_matcher,
+)
+from metis.testbed.wizard.matching_benchmark import (
+    annotator_labels,
+    render_item,
+    source_for,
+)
 from metis.testbed.wizard.profile_match import (
-    NO_THRESHOLD,
+    NO_MATCHER,
+    NOT_REPORTED,
+    at_cutoff,
     pooled_profile_match,
     print_profile_match,
     profile_match,
 )
 from metis.testbed.wizard.scoring import compare_specifications
 from metis.testbed.wizard.similarity_threshold import (
-    LabelledPairing,
-    MatchingErrors,
     Pairing,
     best_cutoff,
-    best_threshold,
     build_queue,
     labelled_pairings,
-    matching_errors,
-    read_threshold,
     sample_pairings,
+    shown_texts,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from metis.testbed.wizard.matching_benchmark import AnswerSource, Method, Prompt
 
 REFUND_SIMILARITY = {
     ("Refunds", "Refund status"): 0.9,
@@ -117,10 +136,10 @@ def test_a_pairing_is_a_match_only_at_or_above_the_threshold() -> None:
     features = compare_specifications(generated, reference, similarity).features
 
     assert len(features.matches) == 2
-    assert profile_match(features, 0.7) == ProfileMatch(
+    assert profile_match(features, at_cutoff(0.7)) == ProfileMatch(
         matched=1, reference_count=2, generated_count=2, recall=0.5, precision=0.5
     )
-    assert profile_match(features, 0.71).matched == 0
+    assert profile_match(features, at_cutoff(0.71)).matched == 0
 
 
 def test_expected_behaviours_pair_by_the_similarity_of_their_texts() -> None:
@@ -142,7 +161,7 @@ def test_expected_behaviours_pair_by_the_similarity_of_their_texts() -> None:
 
     (match,) = behaviours.matches
     assert (match.generated_id, match.similarity) == ("EB-Reports the status", 0.9)
-    assert profile_match(behaviours, 0.8) == ProfileMatch(
+    assert profile_match(behaviours, at_cutoff(0.8)) == ProfileMatch(
         matched=1, reference_count=1, generated_count=2, recall=1.0, precision=0.5
     )
 
@@ -162,7 +181,7 @@ def test_criteria_are_matched_inside_paired_expected_behaviours() -> None:
 
     criteria = compare_specifications(generated, reference, similarity).criteria
 
-    assert profile_match(criteria, 0.6) == ProfileMatch(
+    assert profile_match(criteria, at_cutoff(0.6)) == ProfileMatch(
         matched=1, reference_count=2, generated_count=1, recall=0.5, precision=1.0
     )
 
@@ -176,10 +195,10 @@ def test_a_reference_item_that_is_split_in_two_matches_one_generated_item() -> N
 
     features = compare_specifications(generated, reference, similarity).features
 
-    assert profile_match(features, 0.6) == ProfileMatch(
+    assert profile_match(features, at_cutoff(0.6)) == ProfileMatch(
         matched=1, reference_count=1, generated_count=2, recall=1.0, precision=0.5
     )
-    assert profile_match(features, 0.9).recall == 0.0
+    assert profile_match(features, at_cutoff(0.9)).recall == 0.0
 
 
 def test_the_profile_match_of_several_cases_pools_their_items() -> None:
@@ -200,7 +219,7 @@ def test_a_level_with_no_items_has_no_profile_match_value() -> None:
 
     features = compare_specifications(empty, empty, FixedSimilarity({})).features
 
-    assert profile_match(features, 0.5) == ProfileMatch(
+    assert profile_match(features, at_cutoff(0.5)) == ProfileMatch(
         matched=0, reference_count=0, generated_count=0, recall=None, precision=None
     )
 
@@ -258,19 +277,6 @@ def _pairing(level: str, case: str, number: int, similarity: float) -> Pairing:
         reference={"Feature": f"{level} {case} reference {number}"},
         generated={"Feature": f"{level} {case} generated {number}"},
     )
-
-
-def _labelled(*pairings: tuple[float, bool]) -> list[LabelledPairing]:
-    return [
-        LabelledPairing(
-            item_id=f"item-{number}",
-            run="v1.run",
-            level="features",
-            similarity=similarity,
-            same_item=same_item,
-        )
-        for number, (similarity, same_item) in enumerate(pairings)
-    ]
 
 
 def test_the_queue_shows_the_texts_of_each_pairing_and_hides_its_similarity(
@@ -410,22 +416,17 @@ def test_an_existing_queue_is_not_replaced(tmp_path: Path) -> None:
     assert queue_path.read_text() == first
 
 
-def test_the_best_threshold_has_the_fewest_matching_errors() -> None:
-    labelled = _labelled(
-        (0.2, False), (0.4, False), (0.5, True), (0.6, False), (0.7, True), (0.9, True)
-    )
+def test_the_best_cutoff_has_the_fewest_errors_on_the_labels() -> None:
+    scored = [
+        (0.2, False),
+        (0.4, False),
+        (0.5, True),
+        (0.6, False),
+        (0.7, True),
+        (0.9, True),
+    ]
 
-    threshold = best_threshold(labelled)
-
-    assert threshold == 0.7
-    assert matching_errors(labelled, threshold) == MatchingErrors(
-        labelled=6, false_matches=0, missed_matches=1
-    )
-    assert matching_errors(labelled, threshold).error_rate == pytest.approx(1 / 6)
-    assert matching_errors(labelled, threshold).agreement == pytest.approx(5 / 6)
-    assert matching_errors(labelled, 0.3) == MatchingErrors(
-        labelled=6, false_matches=2, missed_matches=0
-    )
+    assert best_cutoff(scored) == 0.7
 
 
 def test_the_best_cutoff_is_the_higher_one_when_two_have_the_same_errors() -> None:
@@ -471,53 +472,156 @@ def test_only_a_pairing_whose_annotators_agree_counts_as_labelled(
     assert disagreed == 1
 
 
-def test_a_threshold_is_saved_only_when_a_person_confirms_it(tmp_path: Path) -> None:
-    run = _save_run(tmp_path / "results", "20261201T000000Z")
-    queue_command = [
-        "check",
-        "matcher",
-        "queue",
-        str(run),
-        "--annotations",
-        str(tmp_path),
-    ]
-    assert CliRunner().invoke(app, queue_command).exit_code == 0
-    queue_path = tmp_path / "similarity-pairs.queue.json"
-    for item in read_queue(queue_path).items:
-        save_label(
-            queue_path,
-            item_id=item.id,
-            annotator="annotator-1",
-            answers={"same_item": item.metadata["similarity"] != 0.2},
+REFERENCE = {"Refunds": {"States the status": ["Correct"]}, "Opening hours": {}}
+GENERATED = {"Refund status": {"Reports the status": ["Accurate"]}, "Delivery": {}}
+RUNS = ("v1.run-1", "v1.run-2", "v1.run-3")
+SELECTED_AT = datetime(2026, 12, 1, tzinfo=UTC)
+
+
+def _labelled_queue(folder: Path) -> Path:
+    """Write a queue of six pairings over three runs, with the labels of two annotators.
+
+    Each pairing gets an invented similarity. The labels of `annotator-1` are the
+    answers below, and `annotator-2` says no to every pairing.
+    """
+    pairings = {
+        RUNS[0]: [(0.9, True), (0.3, False)],
+        RUNS[1]: [(0.8, True), (0.5, False)],
+        RUNS[2]: [(0.6, True), (0.7, False)],
+    }
+    items = [
+        AnnotationItem(
+            id=f"{run}.{number}",
+            content={
+                "reference": {"Feature": f"{run} reference {number}"},
+                "generated": {"Feature": f"{run} generated {number}"},
+            },
+            metadata={
+                "run": run,
+                "case": "invented-case",
+                "level": "features",
+                "reference_id": "R",
+                "generated_id": "G",
+                "similarity": similarity,
+                "embedding_model": "invented-embedding-model",
+            },
         )
-    threshold_path = tmp_path / "similarity-pairs.threshold.json"
-    command = ["check", "matcher", "threshold", "--annotations", str(tmp_path)]
+        for run, scored in pairings.items()
+        for number, (similarity, _) in enumerate(scored)
+    ]
+    folder.mkdir(parents=True, exist_ok=True)
+    queue_path = folder / "similarity-pairs.queue.json"
+    queue_path.write_text(
+        AnnotationQueue(check="similarity_pairs", items=items).model_dump_json()
+    )
+    for run, scored in pairings.items():
+        for number, (_, same_item) in enumerate(scored):
+            for annotator, answer in (
+                ("annotator-1", same_item),
+                ("annotator-2", False),
+            ):
+                save_label(
+                    queue_path,
+                    item_id=f"{run}.{number}",
+                    annotator=annotator,
+                    answers={"same_item": answer},
+                )
+    return queue_path
 
-    shown = CliRunner().invoke(app, command)
 
-    assert shown.exit_code == 0, shown.output
-    assert "Best threshold: 0.600" in shown.output
-    assert "Agreement" in shown.output
-    assert read_threshold(threshold_path) is None
+def test_the_selected_cutoff_is_fitted_on_all_labels_of_the_annotator(
+    tmp_path: Path,
+) -> None:
+    queue_path = _labelled_queue(tmp_path)
+    queue = read_queue(queue_path)
+    labels = annotator_labels(queue, read_labels(labels_path(queue_path)))
 
-    confirmed = CliRunner().invoke(app, [*command, "--value", "0.7", "--confirm"])
+    matcher = select_matcher(
+        "embedding-threshold",
+        "person",
+        queue,
+        "annotator-1",
+        labels["annotator-1"],
+        {},
+        queue_name=queue_path.name,
+        now=SELECTED_AT,
+    )
 
-    assert confirmed.exit_code == 0, confirmed.output
-    threshold = read_threshold(threshold_path)
-    assert threshold is not None
-    assert threshold.model_dump(exclude={"confirmed_at"}) == {
-        "value": 0.7,
+    # All six labels give the cut-off 0.8, with one error. Each held-out run is
+    # decided with the cut-off of the other two runs, with two errors in all.
+    assert matcher.cutoff == 0.8
+    assert matcher.agreement == pytest.approx(4 / 6)
+    assert matcher.model_dump(exclude={"cutoff", "agreement"}) == {
+        "method": "embedding-threshold",
+        "prompt": "person",
+        "model": None,
         "embedding_model": "invented-embedding-model",
         "queue": "similarity-pairs.queue.json",
-        "labelled_pairings": 4,
-        "false_matches": 0,
-        "missed_matches": 1,
-        "error_rate": 0.25,
+        "annotator": "annotator-1",
+        "labelled_pairings": 6,
+        "selected_at": SELECTED_AT,
     }
 
 
-REFERENCE = {"Refunds": {"States the status": ["Correct"]}, "Opening hours": {}}
-GENERATED = {"Refund status": {"Reports the status": ["Accurate"]}, "Delivery": {}}
+def test_selecting_the_matcher_saves_the_matcher_of_one_annotator(
+    tmp_path: Path,
+) -> None:
+    queue_path = _labelled_queue(tmp_path / "annotations")
+    output = tmp_path / "matcher.json"
+    result = CliRunner().invoke(
+        app,
+        [
+            "check",
+            "matcher",
+            "select",
+            "--method",
+            "embedding-threshold",
+            "--annotator",
+            "annotator-1",
+            "--annotations",
+            str(queue_path.parent),
+            "--cache",
+            str(tmp_path / "cache"),
+            "--output",
+            str(output),
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    matcher = read_matcher(output)
+    assert matcher is not None
+    assert (matcher.annotator, matcher.cutoff) == ("annotator-1", 0.8)
+
+
+def _matcher(
+    method: str = "embedding-threshold",
+    *,
+    prompt: str = "person",
+    model: str | None = None,
+    cutoff: float | None = 0.7,
+    embedding_model: str = "invented-embedding-model",
+) -> Matcher:
+    return Matcher(
+        method=method,
+        prompt=prompt,
+        model=model,
+        cutoff=cutoff,
+        embedding_model=embedding_model,
+        queue="similarity-pairs.queue.json",
+        annotator="annotator-1",
+        labelled_pairings=50,
+        agreement=0.92,
+        selected_at=SELECTED_AT,
+    )
+
+
+def test_the_saved_matcher_round_trips(tmp_path: Path) -> None:
+    path = tmp_path / "annotations" / "matcher.json"
+    assert read_matcher(path) is None
+
+    write_matcher(path, _matcher())
+
+    assert read_matcher(path) == _matcher()
 
 
 class InventedWizard:
@@ -551,24 +655,34 @@ class InventedEmbedder:
         return [float(len(text)), 1.0]
 
 
-def _threshold(
-    embedding_model: str = "invented-embedding-model",
-) -> SimilarityThreshold:
-    return SimilarityThreshold(
-        value=0.7,
-        embedding_model=embedding_model,
-        queue="similarity-pairs.queue.json",
-        labelled_pairings=50,
-        false_matches=1,
-        missed_matches=3,
-        error_rate=0.08,
-        confirmed_at=datetime(2026, 12, 1, tzinfo=UTC),
-    )
+class InventedSource:
+    """Answer from the name of the generated item, and keep each text it reads."""
+
+    instructions = "Same item?"
+
+    def __init__(
+        self, model: str, answers: dict[str, list[float] | list[bool]]
+    ) -> None:
+        self.model = model
+        self._answers = answers
+        self.calls = len(next(iter(answers.values())))
+        self.sent: list[str] = []
+        self._given: Counter[str] = Counter()
+
+    def answer(self, text: str) -> float | bool:
+        self.sent.append(text)
+        # The first line of the Generated block names the generated item.
+        name = text.split("Generated")[1].split("\n")[1].split(": ", 1)[1]
+        answer = self._answers[name][self._given[text]]
+        self._given[text] += 1
+        return answer
 
 
-def _run(
-    tmp_path: Path, *, threshold: SimilarityThreshold | None, embedded: bool = False
-) -> tuple[EvaluationRecord, Path]:
+def _no_call(method: Method, prompt: Prompt, env: Mapping[str, str]) -> InventedSource:
+    raise AssertionError("The matcher makes no call.")
+
+
+def _write_case(tmp_path: Path) -> Path:
     case = tmp_path / "cases" / "invented-case"
     (case / "inputs/full").mkdir(parents=True)
     (case / "outputs/reference").mkdir(parents=True)
@@ -587,15 +701,30 @@ def _run(
             }
         )
     )
+    return config
+
+
+def _run(
+    tmp_path: Path,
+    *,
+    matcher: Matcher | None,
+    embedded: bool = False,
+    sources: Callable[[Method, Prompt, Mapping[str, str]], AnswerSource] = _no_call,
+    env: Mapping[str, str] | None = None,
+) -> tuple[EvaluationRecord, Path]:
     return run_evaluation(
         EvaluationRequest(
-            config_path=config, results_root=tmp_path / "results", target_version="v1"
+            config_path=_write_case(tmp_path),
+            results_root=tmp_path / "results",
+            target_version="v1",
         ),
         target=InventedWizard(),
         interaction=OneShotInteraction(),
         similarity=None if embedded else FixedSimilarity(REFUND_SIMILARITY),
-        threshold=threshold,
-        clock=lambda: datetime(2026, 12, 1, tzinfo=UTC),
+        matcher=matcher,
+        env=env,
+        sources=sources,
+        clock=lambda: SELECTED_AT,
     )
 
 
@@ -608,10 +737,14 @@ def _printed(record: EvaluationRecord, monkeypatch: pytest.MonkeyPatch) -> str:
     return stream.getvalue()
 
 
-def test_a_run_reports_the_profile_match_at_the_confirmed_threshold(
+def _matched(record: EvaluationRecord) -> dict[str, int]:
+    return {level: match.matched for level, match in record.profile_match.items()}
+
+
+def test_an_embedding_threshold_counts_the_matches_at_its_cutoff_with_no_call(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    record, output = _run(tmp_path, threshold=_threshold())
+    record, output = _run(tmp_path, matcher=_matcher())
 
     half = ProfileMatch(
         matched=1, reference_count=2, generated_count=2, recall=0.5, precision=0.5
@@ -625,21 +758,23 @@ def test_a_run_reports_the_profile_match_at_the_confirmed_threshold(
             matched=1, reference_count=1, generated_count=1, recall=1.0, precision=1.0
         ),
     }
-    assert record.similarity_threshold == _threshold()
+    assert record.matcher == _matcher()
     assert record.cases[0].profile_match == expected
     assert record.profile_match == expected
+    assert not (output / MATCHER_ANSWERS).exists()
     saved = EvaluationRecord.model_validate_json((output / "run.json").read_text())
     assert saved == record
     report = (output / "report.md").read_text()
-    assert "similarity threshold 0.700" in report
-    assert "The error rate of the matching is 0.080." in report
+    assert "`embedding-threshold` with the prompt `person`" in report
+    assert "at or above the cut-off 0.700" in report
+    assert "held-out agreement with the person is 92.0%" in report
     assert "| invented-case | 0.500 | 0.500 | 0.000 | 0.000 | 1.000 | 1.000 |" in report
     assert (
         "| All cases, items pooled | 0.500 | 0.500 | 0.000 | 0.000 | 1.000 | 1.000 |"
         in report
     )
     printed = _printed(record, monkeypatch)
-    assert "at the similarity threshold 0.700" in printed
+    assert "at or above the cut-off 0.700" in printed
     row = next(line for line in printed.splitlines() if "Expected Behaviour" in line)
     assert [cell.strip() for cell in row.split("│")[1:-1]] == [
         "invented-case",
@@ -652,27 +787,11 @@ def test_a_run_reports_the_profile_match_at_the_confirmed_threshold(
     ]
 
 
-def test_a_run_without_a_confirmed_threshold_reports_no_profile_match(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    record, output = _run(tmp_path, threshold=None)
-
-    assert record.similarity_threshold is None
-    assert record.profile_match == {}
-    assert record.cases[0].profile_match == {}
-    report = (output / "report.md").read_text()
-    assert NO_THRESHOLD in report
-    assert "recall |" not in report
-    printed = _printed(record, monkeypatch)
-    assert "are not reported" in printed
-    assert "Recall" not in printed
-
-
 @pytest.mark.parametrize(
     ("embedding_model", "applied"),
     [("invented-embedding-model", True), ("another-model", False)],
 )
-def test_a_threshold_applies_only_to_a_run_with_its_embedding_model(
+def test_an_embedding_threshold_applies_only_to_a_run_with_its_embedding_model(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     embedding_model: str,
@@ -682,8 +801,122 @@ def test_a_threshold_applies_only_to_a_run_with_its_embedding_model(
         "metis.testbed.wizard.embeddings.GatewayEmbedder", InventedEmbedder
     )
 
-    record, _ = _run(tmp_path, threshold=_threshold(embedding_model), embedded=True)
+    record, _ = _run(
+        tmp_path, matcher=_matcher(embedding_model=embedding_model), embedded=True
+    )
 
     assert record.cases[0].error is None
-    assert (record.similarity_threshold is not None) is applied
+    assert (record.matcher is not None) is applied
     assert bool(record.profile_match) is applied
+    assert (record.no_profile_match is None) is applied
+
+
+def test_a_decision_model_is_called_once_per_pairing_and_the_run_keeps_its_answers(
+    tmp_path: Path,
+) -> None:
+    source = InventedSource(
+        "gemini-decision-2",
+        {
+            "Refund status": [0.2],
+            "Delivery": [0.8],
+            "Reports the status": [0.4],
+            "Accurate": [0.6],
+        },
+    )
+    matcher = _matcher(
+        "decision.gemini-decision-2",
+        prompt="core",
+        model="gemini-decision-2",
+        cutoff=0.5,
+    )
+
+    record, output = _run(tmp_path, matcher=matcher, sources=lambda *_: source)
+
+    assert _matched(record) == {"features": 1, "behaviours": 0, "criteria": 1}
+    assert len(source.sent) == 4
+    shown_reference = shown_texts(_specification(REFERENCE))
+    shown_generated = shown_texts(_specification(GENERATED))
+    queue_text = render_item(
+        {
+            "reference": dict(shown_reference["criteria"]["AC-Correct"]),
+            "generated": dict(shown_generated["criteria"]["AC-Accurate"]),
+        }
+    )
+    assert queue_text in source.sent
+
+    scores = record.cases[0].scores
+    assert scores is not None
+    pairings = run_pairings(
+        "invented-case",
+        scores,
+        _specification(REFERENCE),
+        _specification(GENERATED),
+    )
+    again = decide_pairings(
+        matcher,
+        pairings,
+        embedding_models=set(),
+        answers_path=output / MATCHER_ANSWERS,
+        env={},
+        sources=lambda *_: source,
+    )
+
+    assert len(source.sent) == 4
+    assert sum(again.values()) == 2
+
+
+def test_a_judge_decides_each_pairing_by_the_majority_of_its_calls(
+    tmp_path: Path,
+) -> None:
+    source = InventedSource(
+        "bedrock.claude-sonnet-5-5",
+        {
+            "Refund status": [True, False, True],
+            "Delivery": [False, False, True],
+            "Reports the status": [True, True, False],
+            "Accurate": [False, True, False],
+        },
+    )
+    matcher = _matcher(
+        "judge.claude-sonnet-5-5", model="bedrock.claude-sonnet-5-5", cutoff=None
+    )
+
+    record, output = _run(tmp_path, matcher=matcher, sources=lambda *_: source)
+
+    assert _matched(record) == {"features": 1, "behaviours": 1, "criteria": 0}
+    assert len(source.sent) == 12
+    assert "decides that it is" in (output / "report.md").read_text()
+
+
+def test_a_matcher_without_its_key_reports_no_profile_match_and_says_why(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    matcher = _matcher(
+        "decision.gemini-decision-2", model="gemini-decision-2", cutoff=0.5
+    )
+
+    record, output = _run(tmp_path, matcher=matcher, sources=source_for, env={})
+
+    assert record.matcher is None
+    assert record.profile_match == {}
+    assert record.cases[0].profile_match == {}
+    reason = "The matcher cannot call its model: GEMINI_API_KEY is not set."
+    assert record.no_profile_match == reason
+    assert f"{reason} {NOT_REPORTED}" in (output / "report.md").read_text()
+    assert reason in _printed(record, monkeypatch)
+
+
+def test_a_run_without_a_matcher_reports_no_profile_match(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record, output = _run(tmp_path, matcher=None)
+
+    assert record.matcher is None
+    assert record.profile_match == {}
+    assert record.cases[0].profile_match == {}
+    report = (output / "report.md").read_text()
+    assert f"{NO_MATCHER} {NOT_REPORTED}" in report
+    assert "recall |" not in report
+    printed = _printed(record, monkeypatch)
+    assert NOT_REPORTED in printed
+    assert "Recall" not in printed

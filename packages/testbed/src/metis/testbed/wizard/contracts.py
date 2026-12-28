@@ -133,23 +133,30 @@ class ItemMatch(BaseModel):
     details: dict[str, float | None] = Field(default_factory=dict)
 
 
-class SimilarityThreshold(BaseModel):
-    """The similarity threshold that a person confirmed from the labels of a queue."""
+class Matcher(BaseModel):
+    """The matching method that decides the Profile match, selected from human labels.
+
+    `method` and `prompt` are ids of the matching benchmark. A fitted method has
+    a `cutoff`, and a judge has none. `agreement` is the held-out agreement of
+    the method with the labels in the benchmark.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    value: float = Field(ge=0.0, le=1.0)
+    method: str
+    prompt: str
+    model: str | None = None
+    cutoff: float | None = Field(default=None, ge=0.0, le=1.0)
     embedding_model: str
     queue: str
+    annotator: str
     labelled_pairings: int = Field(ge=1)
-    false_matches: int = Field(ge=0)
-    missed_matches: int = Field(ge=0)
-    error_rate: float = Field(ge=0.0, le=1.0)
-    confirmed_at: datetime
+    agreement: float = Field(ge=0.0, le=1.0)
+    selected_at: datetime
 
 
 class ProfileMatch(BaseModel):
-    """Profile recall and Profile precision of one level at the similarity threshold."""
+    """Profile recall and Profile precision of one level, as the matcher decides."""
 
     matched: int = Field(ge=0)
     reference_count: int = Field(ge=0)
@@ -236,8 +243,10 @@ class EvaluationRecord(BaseModel):
     config_version: int
     cases: list[CaseResult]
     aggregate: AggregateScores
-    # The threshold that the run applied. Without it, the run has no Profile match.
-    similarity_threshold: SimilarityThreshold | None = None
+    # The matcher that the run applied. Without it, the run has no Profile match,
+    # and `no_profile_match` says why.
+    matcher: Matcher | None = None
+    no_profile_match: str | None = None
     profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
 
 
@@ -277,9 +286,9 @@ __all__ = [
     "InteractionMode",
     "ItemMatch",
     "LevelScore",
+    "Matcher",
     "ProfileMatch",
     "Similarity",
-    "SimilarityThreshold",
     "SpecificationScores",
     "VersionComparison",
     "WizardInput",

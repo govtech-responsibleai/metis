@@ -32,15 +32,21 @@ from metis.testbed.wizard.contracts import (
     InteractionMode,
     LevelScore,
     Similarity,
-    SimilarityThreshold,
     VersionComparison,
     WizardInput,
     WizardState,
     WizardTarget,
 )
+from metis.testbed.wizard.matcher import (
+    MATCHER_ANSWERS,
+    NoProfileMatch,
+    RunPairing,
+    decide_pairings,
+    run_pairings,
+)
 from metis.testbed.wizard.profile_match import (
-    applicable_threshold,
-    apply_threshold,
+    NO_MATCHER,
+    apply_decisions,
     render_profile_match,
 )
 from metis.testbed.wizard.scoring import compare_specifications
@@ -65,8 +71,10 @@ from metis.wizard.application.matching import GraderMatcher
 from metis.wizard.contracts.conversation import AnyRequest, options_of
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
+    from metis.testbed.wizard.contracts import Matcher
+    from metis.testbed.wizard.matching_benchmark import AnswerSource, Method, Prompt
     from metis.wizard.application.interviewer import Interviewer
     from metis.wizard.application.matching import GraderSelector
 
@@ -450,11 +458,18 @@ def run_evaluation(
     target: WizardTarget,
     interaction: InteractionDriver,
     similarity: Similarity | None = None,
-    threshold: SimilarityThreshold | None = None,
+    matcher: Matcher | None = None,
+    env: Mapping[str, str] | None = None,
+    sources: Callable[[Method, Prompt, Mapping[str, str]], AnswerSource] | None = None,
     clock: Callable[[], datetime] | None = None,
     on_progress: Callable[[EvaluationProgress], None] | None = None,
 ) -> tuple[EvaluationRecord, Path]:
-    """Run every configured Test Case and save one immutable result."""
+    """Run every configured Test Case and save one immutable result.
+
+    The matcher decides the Profile match of the scored Test Cases. Its model
+    reads the settings in `env`, and `sources` gives the model of a method.
+    The answers of the model are saved in the run folder.
+    """
     config = _load_config(request.config_path)
     now = (clock or (lambda: datetime.now(UTC)))()
     run_id = now.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -468,6 +483,7 @@ def run_evaluation(
     results: list[CaseResult] = []
     generated: dict[str, Specification] = {}
     embedding_models: set[str] = set()
+    pairings: list[RunPairing] = []
     total = len(config.cases)
 
     def report(case_id: str, completed: int, phase: str) -> None:
@@ -499,6 +515,7 @@ def run_evaluation(
                 )
             score_report = None
             behaviour_nn: dict[str, BehaviourNNSummary] = {}
+            reference = Specification.model_validate(_read_yaml(reference_path))
             if similarity is None:
                 case_root = output / "cases" / _safe_segment(case.id)
                 case_root.mkdir(parents=True, exist_ok=True)
@@ -530,9 +547,12 @@ def run_evaluation(
                     f"cases/{_safe_segment(case.id)}/generated-specification.scores.md"
                 )
             else:
-                reference = Specification.model_validate(_read_yaml(reference_path))
                 scores = compare_specifications(
                     candidate.specification, reference, similarity
+                )
+            if scores is not None:
+                pairings += run_pairings(
+                    case.id, scores, reference, candidate.specification
                 )
             result = CaseResult(
                 case_id=case.id,
@@ -590,7 +610,22 @@ def run_evaluation(
             )
         results.append(result)
         report(case_id, index + 1, result.status.value.replace("_", " "))
-    applied = applicable_threshold(threshold, embedding_models)
+    decisions: dict[str, bool] = {}
+    no_profile_match = None if matcher else NO_MATCHER
+    if matcher is not None and pairings:
+        report("Profile match", total, "deciding the pairings")
+        try:
+            decisions = decide_pairings(
+                matcher,
+                pairings,
+                embedding_models=embedding_models,
+                answers_path=output / MATCHER_ANSWERS,
+                env=env or {},
+                sources=sources,
+            )
+        except NoProfileMatch as exc:
+            no_profile_match = str(exc)
+    applied = matcher if no_profile_match is None else None
     record = EvaluationRecord(
         id=run_id,
         created_at=now,
@@ -601,8 +636,9 @@ def run_evaluation(
         config_version=config.version,
         cases=results,
         aggregate=_aggregate(results),
-        similarity_threshold=applied,
-        profile_match=apply_threshold(results, applied),
+        matcher=applied,
+        no_profile_match=no_profile_match,
+        profile_match={} if applied is None else apply_decisions(results, decisions),
     )
     return record, _save(request, record, generated)
 

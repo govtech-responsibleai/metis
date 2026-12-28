@@ -24,7 +24,7 @@ INTERVIEW_MODEL=gemini-4-neon uv run metis-testbed eval wizard --target-version 
 
 uv run metis-testbed check matcher queue <the three run folders> --size 500 --seed 0
 uv run metis-testbed check annotate
-uv run metis-testbed check matcher threshold
+uv run metis-testbed check matcher compare
 ```
 
 GPT-6 Sol needs the higher `INTERVIEW_CONTEXT_TOKENS` for `enterprise-ai-assistant`, because
@@ -59,7 +59,7 @@ best threshold with the other matching methods, on labels that the fit of each c
 use. Its results stay with the labels.
 
 To see the current numbers, put the two files of the queue into `annotations/` and run
-`uv run metis-testbed check matcher threshold`. The command saves nothing.
+`uv run metis-testbed check matcher compare`.
 
 ## Limits
 

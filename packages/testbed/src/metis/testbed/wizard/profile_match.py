@@ -1,8 +1,8 @@
-"""Profile recall and Profile precision of a run at the similarity threshold.
+"""Profile recall and Profile precision of a run, as the matcher decides.
 
-A pairing of the scorer is a match when the similarity of its two item texts is
-at or above the threshold that a person confirmed. A run without a confirmed
-threshold reports no Profile recall and no Profile precision.
+A pairing of the scorer is a match when the matcher decides that its two items
+are the same item. A run without a matcher reports no Profile recall and no
+Profile precision, and says why.
 """
 
 from __future__ import annotations
@@ -15,13 +15,14 @@ from metis.core.console import console
 from metis.testbed.wizard.contracts import ProfileMatch
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from metis.testbed.wizard.contracts import (
         CaseResult,
         EvaluationRecord,
+        ItemMatch,
         LevelScore,
-        SimilarityThreshold,
+        Matcher,
     )
 
 PROFILE_LEVELS = {
@@ -30,16 +31,27 @@ PROFILE_LEVELS = {
     "criteria": "Criterion",
 }
 
-NO_THRESHOLD = (
-    "No confirmed similarity threshold applies to this run, so Profile recall and "
-    "Profile precision are not reported. Confirm a threshold for the embedding "
-    "model of the run with `metis-testbed check matcher threshold`."
+NO_MATCHER = (
+    "The run has no matcher file. Save one with: metis-testbed check matcher select."
 )
+NOT_REPORTED = "Profile recall and Profile precision are not reported."
 
 
-def profile_match(level: LevelScore, threshold: float) -> ProfileMatch:
-    """Count the pairings of one level that are a match at the threshold."""
-    matched = sum(match.similarity >= threshold for match in level.matches)
+def pairing_key(case_id: str, level: str, match: ItemMatch) -> str:
+    """Return the key of one pairing of a run."""
+    return ".".join([case_id, level, match.reference_id, match.generated_id])
+
+
+def at_cutoff(cutoff: float) -> Callable[[ItemMatch], bool]:
+    """Return the decision of the embedding threshold: the similarity at the cut-off."""
+    return lambda match: match.similarity >= cutoff
+
+
+def profile_match(
+    level: LevelScore, is_match: Callable[[ItemMatch], bool]
+) -> ProfileMatch:
+    """Count the pairings of one level that are a match."""
+    matched = sum(is_match(match) for match in level.matches)
     return pooled_profile_match(
         [
             ProfileMatch(
@@ -65,28 +77,24 @@ def pooled_profile_match(parts: list[ProfileMatch]) -> ProfileMatch:
     )
 
 
-def applicable_threshold(
-    threshold: SimilarityThreshold | None, embedding_models: set[str]
-) -> SimilarityThreshold | None:
-    """Return the threshold when it is valid for the embedding models of a run.
-
-    A threshold is valid only for the embedding model of its labelled pairings.
-    """
-    if threshold is None or not embedding_models <= {threshold.embedding_model}:
-        return None
-    return threshold
-
-
-def apply_threshold(
-    results: list[CaseResult], threshold: SimilarityThreshold | None
+def apply_decisions(
+    results: list[CaseResult], decisions: Mapping[str, bool]
 ) -> dict[str, ProfileMatch]:
-    """Give each scored Test Case its Profile match, and return the pooled one."""
+    """Give each scored Test Case its Profile match, and return the pooled one.
+
+    `decisions` has the decision of the matcher for each pairing, by its key.
+    """
     scored = [result for result in results if result.scores is not None]
-    if threshold is None or not scored:
+    if not scored:
         return {}
     for result in scored:
         result.profile_match = {
-            level: profile_match(getattr(result.scores, level), threshold.value)
+            level: profile_match(
+                getattr(result.scores, level),
+                lambda match, case=result.case_id, level=level: decisions[
+                    pairing_key(case, level, match)
+                ],
+            )
             for level in PROFILE_LEVELS
         }
     return {
@@ -109,14 +117,37 @@ def profile_match_rows(
     return rows
 
 
+def _no_profile_match(record: EvaluationRecord) -> str:
+    return f"{record.no_profile_match or NO_MATCHER} {NOT_REPORTED}"
+
+
+def _decides(matcher: Matcher) -> str:
+    """Return how the matcher decides, in one sentence."""
+    named = f"the method `{matcher.method}` with the prompt `{matcher.prompt}`"
+    if matcher.cutoff is None:
+        return f"A pairing of the scorer is a match when {named} decides that it is."
+    return (
+        f"A pairing of the scorer is a match when the score of {named} is at or "
+        f"above the cut-off {matcher.cutoff:.3f}."
+    )
+
+
+def _selected(matcher: Matcher) -> str:
+    return (
+        f"The matcher was selected on {matcher.labelled_pairings} labelled pairings "
+        f"of `{matcher.queue}`. Its held-out agreement with the person is "
+        f"{matcher.agreement:.1%}."
+    )
+
+
 def render_profile_match(
     record: EvaluationRecord, value: Callable[[float | None], str]
 ) -> list[str]:
     """Return the section of the run report, as Markdown lines."""
     lines = ["## Profile recall and Profile precision", ""]
-    threshold = record.similarity_threshold
-    if threshold is None:
-        return [*lines, NO_THRESHOLD, ""]
+    matcher = record.matcher
+    if matcher is None:
+        return [*lines, _no_profile_match(record), ""]
     headings = [
         f"{title} {measure}"
         for title in PROFILE_LEVELS.values()
@@ -124,16 +155,9 @@ def render_profile_match(
     ]
     return [
         *lines,
-        "A generated item matches a reference item when the scorer pairs them and "
-        "the similarity of their texts is at or above the similarity threshold "
-        f"{threshold.value:.3f}.",
+        _decides(matcher),
         "",
-        f"A person confirmed the threshold for the embedding model "
-        f"`{threshold.embedding_model}` from {threshold.labelled_pairings} labelled "
-        f"pairings of `{threshold.queue}`. At the threshold, the count of false "
-        f"matches is {threshold.false_matches} and the count of missed matches is "
-        f"{threshold.missed_matches}. The error rate of the matching is "
-        f"{threshold.error_rate:.3f}.",
+        _selected(matcher),
         "",
         f"| Test Case | {' | '.join(headings)} |",
         f"|---|{'---:|' * len(headings)}",
@@ -155,14 +179,11 @@ def print_profile_match(
     record: EvaluationRecord, value: Callable[[float | None], str]
 ) -> None:
     """Print the Profile match of a run, or why the run has none."""
-    threshold = record.similarity_threshold
-    if threshold is None:
-        console.print(NO_THRESHOLD, markup=False)
+    matcher = record.matcher
+    if matcher is None:
+        console.print(_no_profile_match(record), markup=False)
         return
-    table = Table(
-        title="Profile recall and Profile precision at the similarity threshold "
-        f"{threshold.value:.3f}"
-    )
+    table = Table(title="Profile recall and Profile precision")
     table.add_column("Test Case", no_wrap=True)
     table.add_column("Level", no_wrap=True)
     for heading in ("Matched", "Reference", "Generated", "Recall", "Precision"):
@@ -181,17 +202,17 @@ def print_profile_match(
                 value(match.precision),
             )
     console.print(table)
-    console.print(
-        f"The threshold has an error rate of {threshold.error_rate:.3f} on "
-        f"{threshold.labelled_pairings} labelled pairings."
-    )
+    console.print(_decides(matcher), markup=False)
+    console.print(_selected(matcher), markup=False)
 
 
 __all__ = [
-    "NO_THRESHOLD",
+    "NO_MATCHER",
+    "NOT_REPORTED",
     "PROFILE_LEVELS",
-    "applicable_threshold",
-    "apply_threshold",
+    "apply_decisions",
+    "at_cutoff",
+    "pairing_key",
     "pooled_profile_match",
     "print_profile_match",
     "profile_match",
