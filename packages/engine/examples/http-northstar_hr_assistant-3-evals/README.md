@@ -88,9 +88,20 @@ Some graders have gaps that the table can't show:
 - *No tool failures yet*: `RobustnessToToolFailuresGrader` reaches every Task, but it skips a
   conversation in which no tool failed. The toy app can't make a search fail on purpose
   until its [issue #117](https://github.com/govtech-responsibleai/agentic-eval-toyapp/issues/117)
-  is done, so on a good run it will mostly skip.
+  is done, so on a good run it will mostly skip. Once it can, the Tasks that make a tool fail
+  are added as new Tasks, and the existing Tasks stay as they are.
 - *A branch with no sample*: the coordinator can ask what a file is when it could be either
   an MC or a receipt. No fixture sets this up, so no Task aims for that branch.
+- *Default settings only*: no Criterion sets a scope or an evidence window, so each grader
+  is tested as a specification gets it by default. A grader that allows other settings is
+  never tested with them:
+  - *Each turn on its own*: `RelevanceGrader`, `CommunicationClarityGrader`,
+    `ToneAppropriatenessGrader`, `OutputNaturalnessGrader` and
+    `ExplanationUsefulnessGrader` judge the whole conversation at once.
+  - *The whole conversation at once*: `RobustnessToContextDegradationGrader` and
+    `RobustnessToToolFailuresGrader` judge each turn on its own.
+  - *Only the observation itself*: `ToolChoiceAppropriatenessGrader` sees everything up to
+    the observation it judges.
 
 Gaps that show up only in the results, such as a grader that skips every Trial of its Tasks,
 are worked out from each run's results rather than listed here.
