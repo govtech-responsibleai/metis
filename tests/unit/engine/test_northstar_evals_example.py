@@ -84,8 +84,12 @@ DERIVED_FIXTURES = {CUT_OFF_RECEIPT: CROP_COMMAND}
 
 PATHS = ("Policy", "MC review", "Receipt review")
 """The parts of the toy app that handle a request. Each grader should reach a Task on each."""
-CONVERSATION = "Conversation"
-"""The label for a Task that never reaches a specialist. No grader needs one."""
+PATH_RULES = {
+    "Policy": "EB-policy-rules",
+    "MC review": "EB-mc-rules",
+    "Receipt review": "EB-receipt-rules",
+}
+"""The Behaviour that holds each path's rules."""
 BRANCHES = frozenset(
     {
         "coordinator answers",
@@ -369,9 +373,20 @@ def test_every_task_comment_names_a_path_and_branches() -> None:
     paths = _task_paths(text)
     assert set(paths) == {task.id for task in _load().tasks}
     for task_id, (path, branches) in paths.items():
-        assert path in (*PATHS, CONVERSATION), (task_id, path)
+        assert path in PATHS, (task_id, path)
         assert branches, task_id
         assert branches <= BRANCHES, (task_id, branches - BRANCHES)
+
+
+def test_every_task_is_judged_for_sound_work_and_its_path_rules() -> None:
+    # Even a Task that aims at the coordinator's own reply has a policy question in it, and
+    # the coordinator sends that question to the policy specialist. So every Task gets the
+    # sound-work graders and the rules of the path its comment names.
+    paths = _task_paths((EVALS / "specification.yaml").read_text(encoding="utf-8"))
+    for task in _load().tasks:
+        path = paths[task.id][0]
+        assert "EB-sound-work" in task.behaviour_refs, task.id
+        assert PATH_RULES[path] in task.behaviour_refs, (task.id, path)
 
 
 def test_every_grader_reaches_each_path_unless_a_planned_gap() -> None:
@@ -562,6 +577,34 @@ def test_right_answers_check_attachment_details_only_when_stated() -> None:
                     for sentence in re.split(r"(?<=[.)])\s+(?=[A-Z])", item):
                         if ATTACHMENT_DETAIL.search(sentence):
                             assert OPTIONAL_DETAILS in sentence, (task.id, sentence)
+
+
+REVIEW_ONLY = "not to a reply that only transcribes it"
+"""The note that keeps a review's right answer off a turn that only transcribes the file."""
+PER_ITEM_GRADERS = ("OutputCorrectnessGrader", "RequiredComponentCompletenessGrader")
+
+
+def test_right_answers_name_the_reply_they_judge() -> None:
+    # These graders judge every turn on its own, so a right answer written for the "final"
+    # reply fails a correct earlier one, such as the reply before a user's correction or the
+    # turn that only transcribes an upload.
+    spec = _load()
+    behaviours = {behaviour.id: behaviour for behaviour in spec.behaviours()}
+    for task in spec.tasks:
+        own = behaviours.get(f"EB-{task.id}")
+        for criterion in own.criteria if own else ():
+            texts = [criterion.description or ""]
+            for value in criterion.grader_args.values():
+                texts += value if isinstance(value, list) else [str(value)]
+            for text in texts:
+                assert not re.search(r"\b[Ff]inal\b", text), (criterion.id, text)
+            if (
+                task.fixtures
+                and (criterion.grader_fqn or "").rsplit(".", 1)[-1] in PER_ITEM_GRADERS
+            ):
+                for value in criterion.grader_args.values():
+                    for item in value if isinstance(value, list) else []:
+                        assert REVIEW_ONLY in item, (criterion.id, item)
 
 
 def test_naturalness_expects_inline_citations() -> None:

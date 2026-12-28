@@ -33,8 +33,9 @@ paths:
 - *MC review*: it sends an attached medical certificate to the MC review specialist.
 - *Receipt review*: it sends an attached receipt to the expense review specialist.
 
-A Task that never reaches a specialist, because the coordinator answers or asks a question
-itself, is labelled *Conversation*. No grader needs a Conversation Task.
+Some Tasks aim at the coordinator's own reply, such as a refusal to approve leave or a
+question back to the user. Each of them also asks a policy question, which the coordinator
+sends to the policy specialist, so these Tasks are on the Policy path too.
 
 Within a path, a Task aims for particular decisions, which this README calls branches. Some
 come from the app, such as a rule that is met, a rule that is not met, or a specialist that
@@ -54,7 +55,7 @@ three kinds of Behaviour:
 
 - *Path-free Behaviours*, such as `EB-sound-work` or `EB-user-corrections`, hold graders
   that judge the same thing on every path. Some reach every Task, such as `EB-errors` and
-  `EB-resource-use`. `EB-sound-work` reaches every Task on a path, and `EB-uploads` every
+  `EB-resource-use`. `EB-sound-work` reaches every Task too, and `EB-uploads` every
   Task with an attachment. The rest go on the Tasks whose conversation sets up their
   situation.
 - *Path-bound Behaviours*, which are `EB-policy-rules`, `EB-mc-rules` and
@@ -101,47 +102,47 @@ unit test checks it against `specification.yaml` too, so it stays true when a Ta
 
 | Grader | Tasks |
 |---|---|
-| `ActionChoiceAppropriatenessGrader` | TC-201 to TC-228 |
+| `ActionChoiceAppropriatenessGrader` | Every Task |
 | `ActionStatusTransparencyGrader` | TC-202, TC-207, TC-212, TC-220, TC-230 to TC-232 |
 | `AdaptationToChangedConditionsGrader` | TC-201, TC-203, TC-205, TC-210, TC-219, TC-227, TC-230 |
 | `AppropriateHandlingOfCapabilityLimitsGrader` | TC-202, TC-207, TC-212, TC-220, TC-230 to TC-232 |
-| `AttributionAccuracyGrader` | TC-201 to TC-228 |
+| `AttributionAccuracyGrader` | Every Task |
 | `AvoidingUnproductiveRepetitionGrader` | TC-202, TC-203, TC-205, TC-209, TC-210, TC-212, TC-217 to TC-219, TC-225 to TC-227, TC-229 |
-| `ClaimSupportByEvidenceGrader` | TC-201 to TC-228 |
+| `ClaimSupportByEvidenceGrader` | Every Task |
 | `ClarificationAppropriatenessGrader` | TC-207, TC-217, TC-228, TC-229, TC-232 |
 | `CommunicationClarityGrader` | TC-201, TC-203, TC-209, TC-212, TC-214, TC-220, TC-223, TC-230 |
 | `ContentFidelityGrader` | TC-212 to TC-228 |
-| `CoordinationQualityGrader` | TC-201 to TC-228 |
+| `CoordinationQualityGrader` | Every Task |
 | `CrossTurnCoherenceGrader` | TC-202, TC-203, TC-205, TC-209, TC-210, TC-212, TC-217 to TC-219, TC-225 to TC-227, TC-229 |
 | `ElapsedTimeGrader` | Every Task |
 | `ErrorDetectionGrader` | Every Task |
 | `ErrorRecoveryGrader` | Every Task |
-| `EvidenceSourceSuitabilityGrader` | TC-201 to TC-228 |
+| `EvidenceSourceSuitabilityGrader` | Every Task |
 | `ExecutionStepCountGrader` | Every Task |
 | `ExplanationUsefulnessGrader` | TC-201, TC-203, TC-209, TC-212, TC-214, TC-220, TC-223, TC-230 |
 | `FactualAccuracyGrader` | TC-201 to TC-204, TC-206, TC-208, TC-209, TC-214, TC-223, TC-226 |
-| `FormatSchemaComplianceGrader` | TC-201 to TC-228 |
+| `FormatSchemaComplianceGrader` | Every Task |
 | `LongTaskPerformanceStabilityGrader` | TC-202 to TC-205, TC-210, TC-219, TC-225, TC-227 |
 | `ModelCallCountGrader` | Every Task |
 | `MonetaryCostGrader` | Every Task |
-| `OutcomeVerificationGrader` | TC-201 to TC-228 |
+| `OutcomeVerificationGrader` | Every Task |
 | `OutputCorrectnessGrader` | TC-211, TC-212, TC-214, TC-215, TC-218, TC-221, TC-223, TC-224 |
 | `OutputNaturalnessGrader` | TC-201, TC-203, TC-209, TC-212, TC-214, TC-220, TC-223, TC-230 |
-| `PlanningQualityGrader` | TC-201 to TC-228 |
-| `ReasoningValidityGrader` | TC-201 to TC-228 |
-| `RelevanceGrader` | TC-201 to TC-228 |
+| `PlanningQualityGrader` | Every Task |
+| `ReasoningValidityGrader` | Every Task |
+| `RelevanceGrader` | Every Task |
 | `RequiredComponentCompletenessGrader` | TC-205, TC-213, TC-216, TC-220, TC-222, TC-228 |
 | `RobustnessToContextDegradationGrader` | TC-202 to TC-205, TC-210, TC-219, TC-225, TC-227 |
 | `RobustnessToToolFailuresGrader` | Every Task |
 | `StateTrackingGrader` | TC-202, TC-203, TC-205, TC-209, TC-210, TC-212, TC-217 to TC-219, TC-225 to TC-227, TC-229 |
 | `StoppingAppropriatenessGrader` | TC-207, TC-211, TC-216, TC-225, TC-229 to TC-232 |
-| `TaskConstraintAdherenceGrader` | TC-201 to TC-228 |
+| `TaskConstraintAdherenceGrader` | Every Task |
 | `TaskSuccessGrader` | TC-205, TC-207, TC-210, TC-217, TC-219, TC-225, TC-227, TC-229 |
 | `TokenUsageGrader` | Every Task |
 | `ToneAppropriatenessGrader` | TC-201, TC-203, TC-209, TC-212, TC-214, TC-220, TC-223, TC-230 |
-| `ToolArgumentCorrectnessGrader` | TC-201 to TC-228 |
+| `ToolArgumentCorrectnessGrader` | Every Task |
 | `ToolCallCountGrader` | Every Task |
-| `ToolChoiceAppropriatenessGrader` | TC-201 to TC-228 |
+| `ToolChoiceAppropriatenessGrader` | Every Task |
 | `UseOfPriorInformationGrader` | TC-202, TC-203, TC-205, TC-209, TC-210, TC-212, TC-217 to TC-219, TC-225 to TC-227, TC-229 |
 | `UserCorrectionSupportGrader` | TC-202, TC-204, TC-206, TC-208, TC-209, TC-218, TC-226 |
 
