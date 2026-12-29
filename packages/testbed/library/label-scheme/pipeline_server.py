@@ -19,6 +19,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -732,10 +733,39 @@ def _api_review_perturbation(body: dict) -> dict:
     return {"status": "ok", "index": idx, "action": action}
 
 
+def _latest_kits() -> dict[str, Any] | None:
+    """The newest version folder of kits, with its key, or None before a build.
+
+    Each build makes a new folder, such as ``tool_choice_appropriateness_v2``,
+    holding the kits and their ``key.json``.
+    """
+    from build_annotation_kit import KIT_VERSION_PREFIX
+
+    versions = [
+        (int(m.group(1)), d)
+        for d in KITS_DIR.glob(f"{KIT_VERSION_PREFIX}_v*")
+        if (m := re.fullmatch(rf"{KIT_VERSION_PREFIX}_v(\d+)", d.name))
+        and (d / "key.json").exists()
+    ]
+    if not versions:
+        return None
+    folder = max(versions)[1]
+    key = json.loads((folder / "key.json").read_text(encoding="utf-8"))
+    return {
+        "version": key["version"],
+        "git_commit": key["git_commit"],
+        "uncommitted_changes": key["uncommitted_changes"],
+        "built_at": key["built_at"],
+        # Every kit of a version holds the same samples as its key.
+        "kits": [
+            {"version": key["version"], "name": f.stem, "samples": len(key["samples"])}
+            for f in sorted(folder.glob("*.zip"))
+        ],
+    }
+
+
 def _api_get_kits_status() -> dict:
     """Return the status of annotation kits."""
-    kits_exist = KITS_DIR.exists()
-    kit_files = sorted(KITS_DIR.glob("*.zip")) if kits_exist else []
 
     mapping = _state.get("mapping")
     if not mapping:
@@ -755,7 +785,7 @@ def _api_get_kits_status() -> dict:
         "total_samples": len(samples),
         "perturbation_types": len(CORE_PERTURBATION_TYPES),
         "trials": _samples_by_trial(),
-        "kits": [{"name": f.stem, "samples": len(samples)} for f in kit_files],
+        "latest": _latest_kits(),
         "kits_dir": str(KITS_DIR),
     }
 
@@ -827,15 +857,7 @@ def _api_build_kits(body: dict) -> dict:
         if result.returncode != 0:
             return {"error": result.stderr or "Build failed", "output": result.stdout}
 
-        kit_files = sorted(KITS_DIR.glob("*.zip"))
-        # The key has one entry per sample, and every kit holds the same samples.
-        key = json.loads((KITS_DIR / "key.json").read_text(encoding="utf-8"))
-        total = len(key)
-        return {
-            "status": "ok",
-            "kits": [{"name": f.stem, "samples": total} for f in kit_files],
-            "output": result.stdout,
-        }
+        return {"status": "ok", "latest": _latest_kits(), "output": result.stdout}
     except Exception as exc:
         return {"error": str(exc)}
 
@@ -873,9 +895,10 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._json_response(_api_get_perturbation_coverage())
         elif path == "/api/kits/status":
             self._json_response(_api_get_kits_status())
-        elif path.startswith("/api/kits/") and path.endswith(".zip"):
-            kit_name = path[len("/api/kits/") :]
-            self._serve_file(str(KITS_DIR / kit_name), "application/zip", absolute=True)
+        elif m := re.fullmatch(r"/api/kits/([\w-]+)/([\w-]+\.zip)", path):
+            # Only a version folder and a kit name, so the path stays in KITS_DIR.
+            kit_path = KITS_DIR / m.group(1) / m.group(2)
+            self._serve_file(str(kit_path), "application/zip", absolute=True)
         elif path == "/api/session":
             sid = (params.get("id") or [""])[0]
             data = _state["sessions_cache"].get(sid)

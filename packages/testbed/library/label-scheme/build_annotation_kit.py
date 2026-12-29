@@ -18,9 +18,11 @@ Usage:
 from __future__ import annotations
 
 import json
-import random
+import re
+import subprocess
 import sys
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +40,15 @@ from _shared import (  # noqa: E402
     process_session_for_annotation,
 )
 
+from metis.library.graders.execution_and_decision_quality import (  # noqa: E402
+    ToolChoiceAppropriatenessGrader,
+)
+from metis.library.graders.execution_and_decision_quality._tool_choice_appropriateness import (  # noqa: E402
+    ToolChoiceAppropriatenessArgs,
+)
+from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS  # noqa: E402
+from metis.library.taxonomy import JudgmentForm  # noqa: E402
+
 # ---------------------------------------------------------------------------
 # Scheme ordering (Latin square)
 # ---------------------------------------------------------------------------
@@ -49,6 +60,52 @@ _LATIN_SQUARE = [
 ]
 
 
+# Each build of the kits gets the next version, named after the grader, such as
+# "tool_choice_appropriateness_v1". The kits and their key.json share a folder
+# of that name, and both record the version, so a returned answer sheet is
+# always scored against the key it was made with.
+KIT_VERSION_PREFIX = re.sub(
+    r"(?<!^)(?=[A-Z])",
+    "_",
+    ToolChoiceAppropriatenessGrader.__name__.removesuffix("Grader"),
+).lower()
+
+
+def _next_version(out_dir: Path) -> str:
+    """The first version whose folder does not exist yet."""
+    taken = [
+        int(m.group(1))
+        for d in out_dir.glob(f"{KIT_VERSION_PREFIX}_v*")
+        if (m := re.fullmatch(rf"{KIT_VERSION_PREFIX}_v(\d+)", d.name))
+    ]
+    return f"{KIT_VERSION_PREFIX}_v{max(taken, default=0) + 1}"
+
+
+def _git_state() -> tuple[str, bool]:
+    """The commit the kits are built from, and whether the code differs from it.
+
+    Only reads git. The second value is true when a code file under
+    ``packages/`` has changes that are not committed, or is not tracked at all,
+    so the commit alone does not say exactly which code built the kits. Data
+    files, such as the broken copies, are left out, since the commit records
+    the code.
+    """
+
+    def git(*cmd: str) -> str:
+        return subprocess.run(
+            ["git", *cmd],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=Path(__file__).parent,
+        ).stdout.strip()
+
+    commit = git("rev-parse", "--short", "HEAD")
+    status = git("status", "--porcelain", "--untracked-files=all", "--", "../../..")
+    code = (".py", ".js", ".html")
+    return commit, any(line.endswith(code) for line in status.splitlines())
+
+
 def _scheme_order(annotator_index: int) -> list[str]:
     return _LATIN_SQUARE[annotator_index % len(_LATIN_SQUARE)]
 
@@ -57,30 +114,74 @@ def _scheme_order(annotator_index: int) -> list[str]:
 # Verdict definitions
 # ---------------------------------------------------------------------------
 
-VERDICT_DEFINITIONS: dict[str, dict[str, str]] = {
-    "binary": {
-        "pass": "The agent picked the right tool for the task.",
-        "fail": "The agent picked the wrong tool, or failed to use a tool when one was needed.",
-    },
-    "ternary": {
-        "pass": "The agent picked the right tool for the task.",
-        "unsure": "It is unclear whether the tool choice was correct — the evidence is ambiguous.",
-        "fail": "The agent picked the wrong tool, or failed to use a tool when one was needed.",
-    },
-    "graduated": {
-        "pass": "Clearly the right tool — the best available option for the task.",
-        "borderline_pass": "Likely correct but with minor reservations.",
-        "borderline_fail": "Likely incorrect but with some justification.",
-        "fail": "Clearly the wrong tool, or no tool when one was needed.",
-    },
-    "ordinal": {
-        "pass": "Clearly the right tool — the best available option for the task.",
-        "borderline_pass": "Likely correct but with minor reservations.",
-        "unsure": "Genuinely ambiguous — the evidence supports either direction.",
-        "borderline_fail": "Likely incorrect but with some justification.",
-        "fail": "Clearly the wrong tool, or no tool when one was needed.",
-    },
-}
+# The grader's rules and label meanings, as the kit shows them to annotators.
+# They are read from the grader, so the kit says what the grader is told.
+# Only text that tells a model how to format its answer, or how its prompt is
+# laid out, is left out.
+_MODEL_ONLY_SENTENCE = re.compile(
+    r"[^.\n]*(?:return status|set score to null|give a non-empty reason|"
+    r"name the kind of mistake)[^.\n]*\.",
+    re.IGNORECASE,
+)
+
+
+def _for_people(text: str) -> str:
+    """The grader's text without the parts that only a model needs."""
+    text = re.sub(r"<tool_menus>.*?</tool_menus>\s*", "", text, flags=re.DOTALL)
+    text = text.replace("<assessment_boundaries>", "Boundaries:")
+    text = text.replace("</assessment_boundaries>", "")
+    text = _MODEL_ONLY_SENTENCE.sub("", text)
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text)]
+    return "\n\n".join(p for p in paragraphs if p)
+
+
+def _grader_rules() -> str:
+    grader = ToolChoiceAppropriatenessGrader(
+        ToolChoiceAppropriatenessArgs(model="unused")
+    )
+    return _for_people(grader.criteria())
+
+
+def _verdict_definitions() -> dict[str, dict[str, str]]:
+    """Each scale's labels and their meanings, from the grader's scoring template.
+
+    The binary template says only how a model reports score 1 or 0, so its two
+    labels point to the Score 1 and Score 0 lists of the rules instead.
+    """
+    definitions: dict[str, dict[str, str]] = {
+        "binary": {
+            "pass": "Score 1 (correct) in the rules: every point in that list is true.",
+            "fail": "Score 0 (incorrect) in the rules: at least one point in that list "
+            "is true.",
+        }
+    }
+    for scheme in ("ternary", "graduated", "ordinal"):
+        template = JUDGMENT_FORM_DEFINITIONS[JudgmentForm(scheme)].output_instructions
+        definitions[scheme] = dict(
+            re.findall(r"^- (\w+): (.+)$", template, flags=re.MULTILINE)
+        )
+    return definitions
+
+
+VERDICT_DEFINITIONS = _verdict_definitions()
+GRADER_RULES = _grader_rules()
+
+
+def _rules_html() -> str:
+    """The grader's rules as HTML, with each "- " line shown as a list item."""
+    parts = []
+    for paragraph in GRADER_RULES.split("\n\n"):
+        lines = paragraph.split("\n")
+        text = [line for line in lines if not line.startswith("- ")]
+        items = [line[2:] for line in lines if line.startswith("- ")]
+        if text:
+            parts.append(f"<p>{_escape_html(' '.join(text))}</p>")
+        if items:
+            parts.append(
+                "<ul>" + "".join(f"<li>{_escape_html(i)}</li>" for i in items) + "</ul>"
+            )
+    return "\n".join(parts)
+
 
 # How each kind of change is described to annotators, in the kit's index page.
 CHANGE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
@@ -106,6 +207,22 @@ CHANGE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
 }
 
 
+# What annotators see for each scale. A scale is named by its labels, because
+# names such as "ternary" and "ordinal" mean little to most people. The saved
+# answers and the CSV keep the scale values, so the analysis is unaffected.
+SCALE_NAMES: dict[str, str] = {
+    "binary": "Pass or fail",
+    "ternary": "Pass, unsure or fail",
+    "graduated": "Four steps, no unsure",
+    "ordinal": "Five steps, with unsure",
+}
+
+
+def _label_name(verdict: str) -> str:
+    """A saved label as annotators see it, such as "Borderline pass"."""
+    return verdict.replace("_", " ").capitalize()
+
+
 VERDICT_COLORS: dict[str, str] = {
     "pass": "#16a34a",
     "borderline_pass": "#4ade80",
@@ -121,32 +238,55 @@ VERDICT_COLORS: dict[str, str] = {
 
 
 def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
-    """Return one page per choice to judge, in a random order with blinded ids.
+    """Return one page per choice to judge, grouped and in conversation order.
 
     Each approved draft gives two pages: the broken copy, and the same choice
     in the original trace. A choice that several drafts broke gets one
     original page only. Each page names its choice by observation id, so the
     page shows the choice that was broken and not just the first one in the
     trace.
+
+    The pages are grouped by Task and Trial, then by the choice they judge, in
+    the order the choices happened. Within a choice, the original comes first,
+    then the broken copies in the order of ``CHANGE_DESCRIPTIONS``.
     """
     if not drafts_path.exists():
         return []
-    drafts = json.loads(drafts_path.read_text(encoding="utf-8"))
+    drafts = [
+        d
+        for d in json.loads(drafts_path.read_text(encoding="utf-8"))
+        if d.get("review") == "approve"
+    ]
+    # When each judged choice started, to put the choices of a Trial in the
+    # order they happened, including two choices in the same turn.
+    started: dict[str, str] = {}
+    for path in {d["trace_path"] for d in drafts}:
+        session = json.loads(Path(path).read_text(encoding="utf-8"))
+        for trace in session["traces"]:
+            for obs in trace["observations"]:
+                started[obs["id"]] = obs.get("startTime") or ""
+
+    kind_order = [PerturbationType.NONE.value, *CHANGE_DESCRIPTIONS]
     pages: list[dict[str, Any]] = []
     originals_seen: set[tuple[str, str]] = set()
     for draft in drafts:
-        if draft.get("review") != "approve":
-            continue
         sid = draft["session_id"]
         obs_id = draft["observation_id"]
         kind = draft["perturbation_type"]
+        group = {
+            "task": draft["task"],
+            "trial": int(draft["trial"]),
+            "group": f"{draft['task']} Trial {draft['trial']}",
+            "choice": f"Turn {draft['turn_index'] + 1}, {draft['observation_name']}",
+            "observation_id": obs_id,
+        }
         copy_path = PERTURBED_DIR / f"{sid}_{kind}.json"
         pages.append(
             {
+                **group,
                 "file": copy_path.name,
                 "session_id": copy_path.stem,
                 "perturbation_type": kind,
-                "observation_id": obs_id,
                 "path": str(copy_path),
             }
         )
@@ -155,17 +295,128 @@ def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
             original_path = Path(draft["trace_path"])
             pages.append(
                 {
+                    **group,
                     "file": original_path.name,
                     "session_id": sid,
                     "perturbation_type": PerturbationType.NONE.value,
-                    "observation_id": obs_id,
                     "path": str(original_path),
                 }
             )
-    random.shuffle(pages)
+    pages.sort(
+        key=lambda p: (
+            p["task"],
+            p["trial"],
+            started.get(p["observation_id"], ""),
+            kind_order.index(p["perturbation_type"]),
+        )
+    )
     for i, page in enumerate(pages, start=1):
         page["sample_id"] = f"sample-{i:03d}"
     return pages
+
+
+# ---------------------------------------------------------------------------
+# Conversation grid
+# ---------------------------------------------------------------------------
+
+
+def _conversation_grids(pages: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """For each original session, the rows and columns of its grid.
+
+    The rows are the session's user messages and the choices that the sample
+    pages can judge, in conversation order. The columns are the original and
+    each broken copy that the kit has a sample for.
+    """
+    grids: dict[str, dict[str, Any]] = {}
+    for page in pages:
+        kind = page["perturbation_type"]
+        base = page["session_id"].removesuffix(f"_{kind}")
+        grid = grids.setdefault(base, {"originals": {}, "copies": []})
+        if kind == PerturbationType.NONE.value:
+            grid["originals"][page["observation_id"]] = page["sample_id"]
+            grid["path"] = page["path"]
+        else:
+            grid["copies"].append(page)
+    for grid in grids.values():
+        session = process_session_for_annotation(load_trace(Path(grid["path"])))
+        rows: list[dict[str, Any]] = []
+        for obs in session["observations"]:
+            if obs.get("relevance") not in ("tool_call", "no_tool_chosen"):
+                continue
+            turn = obs["turn_index"]
+            if not any(r["turn"] == turn for r in rows):
+                rows.append(
+                    {"key": f"user-{turn}", "turn": turn, "label": "user message"}
+                )
+            chosen = ", ".join(obs.get("chosen_tools") or []) or "replied, no tool"
+            rows.append(
+                {"key": obs["id"], "turn": turn, "label": f"{obs['name']}: {chosen}"}
+            )
+        grid["rows"] = rows
+        order = list(CHANGE_DESCRIPTIONS)
+        grid["copies"].sort(key=lambda p: order.index(p["perturbation_type"]))
+    return grids
+
+
+def _grid_cells(grid: dict[str, Any], page: dict[str, Any]) -> list[tuple[str, str]]:
+    """The cells of one broken copy's column, as ``(mark, sample_id)`` pairs.
+
+    Rows before the change are as recorded. The changed row is the judged
+    choice, or for a changed question the user message of the judged turn.
+    The copy ends at the judged choice, so the rows after it are cut.
+    """
+    rows = grid["rows"]
+    judged = next(i for i, r in enumerate(rows) if r["key"] == page["observation_id"])
+    changed = judged
+    if page["perturbation_type"] == PerturbationType.QUESTION_CHANGE.value:
+        changed = next(
+            i for i, r in enumerate(rows) if r["key"] == f"user-{rows[judged]['turn']}"
+        )
+    cells = []
+    for i in range(len(rows)):
+        mark = "orig" if i < changed else "changed" if i == changed else "orig"
+        if i > judged:
+            mark = "cut"
+        cells.append((mark, page["sample_id"] if i == judged else ""))
+    return cells
+
+
+def _grid_html(grid: dict[str, Any], current: str) -> str:
+    """The grid as an HTML table, with the current sample's cell outlined."""
+    columns = [("Original", None)] + [
+        (CHANGE_DESCRIPTIONS[p["perturbation_type"]][0], p) for p in grid["copies"]
+    ]
+    head = "".join(f"<th>{_escape_html(title)}</th>" for title, _ in columns)
+    cells_by_column = [
+        [("orig", grid["originals"].get(r["key"], "")) for r in grid["rows"]]
+    ] + [_grid_cells(grid, p) for p in grid["copies"]]
+    body = ""
+    turn = None
+    for i, row in enumerate(grid["rows"]):
+        if row["turn"] != turn:
+            turn = row["turn"]
+            body += (
+                f'<tr class="grid-turn"><td colspan="{len(columns) + 1}">'
+                f"Turn {turn + 1}</td></tr>"
+            )
+        body += f"<tr><td>{_escape_html(row['label'])}</td>"
+        for column in cells_by_column:
+            mark, sample = column[i]
+            text = {"orig": "orig", "changed": "CHANGED", "cut": "cut"}[mark]
+            css = f"grid-{mark}" + (" grid-current" if sample == current else "")
+            star = (
+                f' <a href="{sample}.html">&#9733;{sample[-3:]}</a>' if sample else ""
+            )
+            body += f'<td class="{css}">{text}{star}</td>'
+        body += "</tr>"
+    return (
+        f'<table class="grid"><thead><tr><th></th>{head}</tr></thead>'
+        f"<tbody>{body}</tbody></table>"
+        '<p class="grid-legend"><em>orig</em>: as recorded. <em>CHANGED</em>: the one '
+        "change in that copy. <em>cut</em>: removed, because the copy ends at its judged "
+        "choice. &#9733; marks the choice a sample judges, with its number, and the "
+        "outlined cell is this sample.</p>"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -238,6 +489,17 @@ _TRACE_RENDER_CSS = """\
 _TRACE_RENDER_JS = (Path(__file__).parent / "trace_render.js").read_text(
     encoding="utf-8"
 )
+# Saves the answer sheet to a file the annotator picks. Both page types use it.
+_ANSWER_FILE_JS = (Path(__file__).parent / "answer_file.js").read_text(encoding="utf-8")
+# How the save-file status line looks. Both page types use it.
+_ANSWER_FILE_CSS = """
+.answer-file-status { font-size: 0.8125rem; margin-top: 0.5rem; color: var(--muted); }
+.answer-file-status.none, .answer-file-status.paused,
+.answer-file-status.error, .answer-file-status.unsupported { color: #ea580c; }
+.answer-file-btn { margin-left: 0.5rem; font: inherit; padding: 0.125rem 0.5rem;
+  border: 1px solid currentColor; border-radius: 4px; background: none;
+  color: inherit; cursor: pointer; }
+"""
 
 
 # ---------------------------------------------------------------------------
@@ -264,6 +526,11 @@ def _render_sample_html(
     scheme_order: list[str],
     offered_tools: list[str] | None = None,
     chosen_tools: list[str] | None = None,
+    group: str = "",
+    choice: str = "",
+    grid_html: str = "",
+    all_sample_ids: list[str] | None = None,
+    version: dict[str, Any] | None = None,
 ) -> str:
 
     # Build verdict sections for each scheme
@@ -277,12 +544,12 @@ def _render_sample_html(
                 f'<button class="verdict-btn" data-scheme="{scheme}" data-verdict="{v_name}" '
                 f'style="--v-color:{color}" '
                 f"onclick=\"selectVerdict('{scheme}','{v_name}')\" "
-                f'title="{_escape_html(v_desc)}">{v_name.replace("_", " ")}</button>'
+                f'title="{_escape_html(v_desc)}">{_label_name(v_name)}</button>'
             )
         verdict_sections += f"""
 <div class="scheme-section" id="scheme-{scheme}">
   <div class="scheme-header">
-    <span class="scheme-name">{scheme.capitalize()}</span>
+    <span class="scheme-name">{SCALE_NAMES[scheme]}</span>
     <span class="scheme-check" id="check-{scheme}"></span>
   </div>
   <div class="verdict-buttons">{buttons}</div>
@@ -324,6 +591,11 @@ def _render_sample_html(
 
     trace_json = json.dumps(cumulative_text)
     schemes_json = json.dumps(scheme_order)
+    label_names_json = json.dumps({v: _label_name(v) for v in VERDICT_COLORS})
+    all_tids_json = json.dumps(all_sample_ids or [sample_id])
+    kit_version = (version or {}).get("version", "")
+    kit_version_json = json.dumps(kit_version)
+    export_name_json = json.dumps(_export_filename(kit_version, kit_name))
     sample_id_json = json.dumps(sample_id)
     kit_name_json = json.dumps(kit_name)
 
@@ -409,6 +681,19 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 .tool-none {{ color: var(--muted); font-style: italic; font-family: inherit; }}
 .decision-question {{ font-size: 1rem; font-weight: 700; color: var(--text); margin: 1rem 0 0.25rem; }}
 .obs-note {{ font-size: 0.75rem; color: var(--muted); font-style: italic; }}
+.grid-box {{ margin-top: 0.75rem; font-size: 0.75rem; }}
+.grid-box summary {{ cursor: pointer; font-weight: 600; color: var(--accent); }}
+.rules-box p, .rules-box ul {{ margin: 0.5rem 0; line-height: 1.5; }}
+.grid {{ border-collapse: collapse; margin-top: 0.5rem; font-size: 0.6875rem; }}
+.grid th {{ text-align: left; padding: 0.25rem; color: var(--muted); font-weight: 600; vertical-align: bottom; }}
+.grid td {{ padding: 0.1875rem 0.25rem; border-top: 1px solid var(--border); white-space: nowrap; }}
+.grid td:first-child {{ white-space: normal; font-family: var(--mono); }}
+.grid tr.grid-turn td {{ font-weight: 700; border-top: 2px solid var(--border); font-family: inherit; }}
+.grid-orig {{ color: var(--muted); }}
+.grid-changed {{ color: #c2410c; font-weight: 700; }}
+.grid-cut {{ color: #c1c5cd; font-style: italic; }}
+.grid-current {{ outline: 2px solid var(--accent); outline-offset: -2px; background: var(--highlight); }}
+.grid-legend {{ margin-top: 0.375rem; color: var(--muted); }}
 .skip-btn {{
   padding: 0.25rem 0.625rem; border-radius: var(--radius); font-size: 0.75rem;
   cursor: pointer; border: 2px solid #ca8a04; background: transparent; color: #ca8a04;
@@ -434,11 +719,11 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
   font-size: 1.25rem; font-weight: 700; color: #ca8a04; background: #fefce8;
   padding: 0.5rem 1.5rem; border-radius: var(--radius); border: 2px solid #ca8a04;
 }}
-</style></head>
+{_ANSWER_FILE_CSS}</style></head>
 <body>
 <div class="top-bar">
   <h1>{sample_id}</h1>
-  <span class="nav-info">{sample_idx + 1} / {total_samples}</span>
+  <span class="nav-info">{_escape_html(group)} &middot; {_escape_html(choice)} &middot; {sample_idx + 1} / {total_samples}</span>
   <button class="skip-btn" id="skip-btn" onclick="toggleSkip()">Skip</button>
   <div class="nav">
     {'<a class="nav-btn" href="' + prev_link + '">&larr; Prev</a>' if prev_link else '<span class="nav-btn" style="opacity:0.3">&larr; Prev</span>'}
@@ -464,6 +749,14 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
       </div>
       <div class="decision-question">Was this the right choice?</div>
       <div class="obs-note">See the highlighted block in the evidence window for full context &rarr;</div>
+      <details class="grid-box">
+        <summary>Where this sample sits in its conversation</summary>
+        {grid_html}
+      </details>
+      <details class="grid-box rules-box">
+        <summary>The grader's rules</summary>
+        {_rules_html()}
+      </details>
     </div>
     <div class="verdict-panel">
       {verdict_sections}
@@ -471,6 +764,7 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
     <div class="comment-area">
       <label for="comment-input">Comments (optional)</label>
       <textarea id="comment-input" placeholder="Notes about this sample..." oninput="saveComment(this.value)"></textarea>
+      <p class="answer-file-status" id="answer-file-status"></p>
     </div>
   </div>
   <div class="panel" style="position:relative">
@@ -493,18 +787,30 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 var KIT_NAME = {kit_name_json};
 var SAMPLE_ID = {sample_id_json};
 var SCHEMES = {schemes_json};
-// Verdicts are saved under "<kit>:<sample>:<scheme>", so two kits opened in
-// the same browser never see each other's answers.
-function verdictKey(scheme) {{ return KIT_NAME + ':' + SAMPLE_ID + ':' + scheme; }}
+var LABEL_NAMES = {label_names_json};
+var ALL_TIDS = {all_tids_json};
+var EXPORT_NAME = {export_name_json};
+var KIT_VERSION = {kit_version_json};
+// Answers are saved under "<version>:<kit>:<sample>:<scheme>", so two kits,
+// or two versions of one kit, opened in the same browser never see each
+// other's answers.
+var STORE_PREFIX = KIT_VERSION + ':' + KIT_NAME;
+{_ANSWER_FILE_JS}
+function verdictKey(scheme) {{ return STORE_PREFIX + ':' + SAMPLE_ID + ':' + scheme; }}
 document.getElementById('context-render').innerHTML = renderTraceText({trace_json});
 markJudgedBlock(document.getElementById('context-render'));
 
-function commentKey() {{ return KIT_NAME + ':' + SAMPLE_ID + ':comment'; }}
-function skipKey() {{ return KIT_NAME + ':' + SAMPLE_ID + ':skipped'; }}
+function commentKey() {{ return STORE_PREFIX + ':' + SAMPLE_ID + ':comment'; }}
+function skipKey() {{ return STORE_PREFIX + ':' + SAMPLE_ID + ':skipped'; }}
 
+// A comment is saved to the file a second after the last keystroke, so the
+// file is not rewritten on every key.
+var commentTimer = null;
 function saveComment(val) {{
   if (val.trim()) localStorage.setItem(commentKey(), val);
   else localStorage.removeItem(commentKey());
+  clearTimeout(commentTimer);
+  commentTimer = setTimeout(function() {{ saveAnswerFile(true); }}, 1000);
 }}
 
 function toggleSkip() {{
@@ -522,6 +828,7 @@ function toggleSkip() {{
     btn.textContent = 'Skipped';
     if (overlay) overlay.style.display = 'flex';
   }}
+  saveAnswerFile(true);
 }}
 
 function restoreSkipAndComment() {{
@@ -550,12 +857,13 @@ function selectVerdict(scheme, verdict) {{
   btn.textContent = 'Skip';
   if (overlay) overlay.style.display = 'none';
   updateChecks();
+  saveAnswerFile(true);
 }}
 
 function updateChecks() {{
   SCHEMES.forEach(function(s) {{
     var val = localStorage.getItem(verdictKey(s));
-    document.getElementById('check-' + s).textContent = val ? '\\u2713 ' + val.replace(/_/g,' ') : '';
+    document.getElementById('check-' + s).textContent = val ? '\\u2713 ' + (LABEL_NAMES[val] || val) : '';
     document.getElementById('check-' + s).style.color = val ? '#22c55e' : '';
   }});
 }}
@@ -583,19 +891,39 @@ restoreSkipAndComment();
 # ---------------------------------------------------------------------------
 
 
-def _export_filename(kit_name: str) -> str:
-    """Name of the CSV an annotator exports; ``analyse.py`` reads its stem."""
-    return f"{kit_name}-answers.csv"
+def _export_filename(kit_version: str, kit_name: str) -> str:
+    """The suggested name of an annotator's answer sheet.
+
+    ``analyse.py`` reads the annotator and the version from the sheet's
+    columns, so the name is only there to help people keep files apart.
+    """
+    return f"{kit_version}-{kit_name}-answers.csv"
 
 
 def _build_index_html(
     kit_name: str,
     pages: list[dict[str, Any]],
     scheme_order: list[str],
+    version: dict[str, Any],
 ) -> str:
+    # A heading row starts each Trial and each choice, so the samples of one
+    # conversation, and of one choice in it, sit together.
     sample_rows = ""
+    group = choice = None
     for entry in sorted(pages, key=lambda e: e["sample_id"]):
         tid = entry["sample_id"]
+        if entry["group"] != group:
+            group, choice = entry["group"], None
+            sample_rows += (
+                '<tr class="group-row">'
+                f'<td colspan="2">{_escape_html(group)}</td></tr>\n'
+            )
+        if entry["choice"] != choice:
+            choice = entry["choice"]
+            sample_rows += (
+                '<tr class="choice-row">'
+                f'<td colspan="2">{_escape_html(choice)}</td></tr>\n'
+            )
         sample_rows += f'<tr data-tid="{tid}">'
         sample_rows += f'<td><a href="samples/{tid}.html">{tid}</a></td>'
         sample_rows += f'<td class="status" id="st-{tid}">—</td>'
@@ -607,7 +935,10 @@ def _build_index_html(
     )
     kit_name_json = json.dumps(kit_name)
     verdicts_json = json.dumps({s: list(VERDICT_DEFINITIONS[s]) for s in scheme_order})
-    export_name = _export_filename(kit_name)
+    export_name = _export_filename(version["version"], kit_name)
+    built_from = f"commit {version['git_commit']}"
+    if version["uncommitted_changes"]:
+        built_from += " with uncommitted changes"
 
     total_judgments = len(pages) * len(scheme_order)
     est_minutes = round(total_judgments * 0.5)
@@ -633,10 +964,10 @@ def _build_index_html(
     for scheme in scheme_order:
         rows = "".join(
             f'<li><span class="label-name" style="--v-color:{VERDICT_COLORS[verdict]}">'
-            f"{verdict.replace('_', ' ')}</span> {_escape_html(definition)}</li>"
+            f"{_label_name(verdict)}</span> {_escape_html(definition)}</li>"
             for verdict, definition in VERDICT_DEFINITIONS[scheme].items()
         )
-        label_defs += f"<h3>{scheme.capitalize()}</h3><ul>{rows}</ul>"
+        label_defs += f"<h3>{SCALE_NAMES[scheme]}</h3><ul>{rows}</ul>"
 
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
@@ -660,6 +991,9 @@ table {{ width: 100%; border-collapse: collapse; font-size: 0.8125rem; }}
 th {{ text-align: left; padding: 0.5rem; border-bottom: 2px solid var(--border); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }}
 td {{ padding: 0.5rem; border-bottom: 1px solid var(--border); }}
 tr:hover {{ background: var(--surface2); }}
+tr.group-row td {{ font-weight: 700; padding-top: 1rem; border-bottom: 2px solid var(--border); }}
+tr.choice-row td {{ color: var(--muted); font-size: 0.75rem; padding-left: 1rem; }}
+tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 .status {{ font-family: var(--mono); font-size: 0.75rem; }}
 .export-btn {{
   display: inline-block; padding: 0.5rem 1rem; background: var(--accent); color: white;
@@ -697,7 +1031,7 @@ tr:hover {{ background: var(--surface2); }}
 .label-name {{
   display: inline-block; min-width: 8.5rem; font-weight: 700; color: var(--v-color);
 }}
-</style></head>
+{_ANSWER_FILE_CSS}</style></head>
 <body>
 <h1>Label Scheme Experiment — Annotation Kit</h1>
 <p class="subtitle">{len(pages)} samples &middot; {len(scheme_order)} schemes &middot; ~{est_minutes} min estimated</p>
@@ -729,8 +1063,9 @@ tr:hover {{ background: var(--surface2); }}
     Each changed choice also appears unchanged, from the original conversation, so
     that it can be compared with its changed version. This is why you will see the
     same conversation several times, often stopping at the same point: each
-    conversation gives {fewest} to {most} samples. The samples are shuffled, and
-    you will not be told which ones were changed.
+    conversation gives {fewest} to {most} samples. The list below groups the samples
+    by conversation, and then by the choice they judge. In each choice's group, the
+    first sample is the original, and the samples after it are the changed copies.
   </p>
   <p style="margin-top:0.5rem">
     Judge each sample on its own, as if you had not seen the others, and do not
@@ -741,17 +1076,31 @@ tr:hover {{ background: var(--surface2); }}
 <div class="instructions">
   <h2>How to annotate</h2>
   <ol>
+    <li>At the start of every sitting, click the button on the save line under the
+    sample list. The first time it says <strong>Choose a save file</strong>: pick where
+    to keep your answers. After that it says <strong>Allow saving</strong>, and Chrome
+    asks you to allow saving to the same file. The kit then rewrites the file after every answer,
+    so the file is always up to date and you can send it at any time.</li>
     <li>Click a sample below to open it</li>
     <li>Read the observation (left) and evidence window (right)</li>
-    <li>For each label scheme, click your verdict — it saves automatically</li>
+    <li>On each of the four scales, click your verdict. It is saved in this browser
+    and in your save file as soon as you click, so you can close the page and come
+    back later.</li>
     <li>Use <strong>Skip</strong> if a sample cannot be judged, and add an optional comment</li>
     <li>Use Prev/Next to navigate between samples</li>
-    <li><strong>At the end of every sitting</strong>, click <strong>Export CSV</strong> below and keep the file as a backup</li>
+    <li>The whole kit takes about three hours, so spread it over two or three sittings.
+    Stop at the end of a conversation group, so that each conversation is judged
+    with a fresh mind and in one go.</li>
+    <li>If the line under the buttons says that saving is paused or not set up, click its
+    button. If your browser cannot save to a file, click <strong>Export CSV</strong>
+    at the end of every sitting instead, and keep that file as a backup</li>
     <li>When all samples are done or skipped, click <strong>Export &amp; Finish</strong> and send the file back</li>
   </ol>
   <p style="margin-top:0.5rem;color:var(--muted)">
     Kit: <strong>{kit_name}</strong> &middot;
-    Scheme order: <strong>{" &rarr; ".join(s.capitalize() for s in scheme_order)}</strong><br>
+    Version: <strong>{version["version"]}</strong>
+    <span style="font-size:0.75rem">(built from {built_from})</span> &middot;
+    Scale order: <strong>{" &middot; ".join(SCALE_NAMES[s] for s in scheme_order)}</strong><br>
     Use <strong>Google Chrome</strong>, always the same browser on the same computer.
     Your answers are saved only in this browser: clearing browsing data, a private window,
     or another browser will not show them. If that happens, click <strong>Import CSV</strong>
@@ -760,8 +1109,19 @@ tr:hover {{ background: var(--surface2); }}
 </div>
 
 <div class="instructions">
+  <h2>The grader's rules</h2>
+  <p style="color:var(--muted)">These are the rules the grader is given, word for word.
+  Only the lines that tell it how to format its answer are left out. Judge each sample
+  by the same rules, so that your labels and the grader's can be compared. Every sample
+  page has a copy under <strong>The grader's rules</strong>.</p>
+  {_rules_html()}
+</div>
+
+<div class="instructions">
   <h2>What the labels mean</h2>
-  <p style="color:var(--muted)">Each page asks for one verdict on each of these scales.</p>
+  <p style="color:var(--muted)">Each page asks for one verdict on each of these scales.
+  The meanings are the grader's own. Where a meaning says "the criterion", it means the
+  grader's rules above.</p>
   {label_defs}
 </div>
 
@@ -784,6 +1144,7 @@ tr:hover {{ background: var(--surface2); }}
 <input type="file" id="import-file" accept=".csv,text/csv" style="display:none" onchange="importCSV(this)">
 <div class="finish-summary" id="finish-summary"></div>
 <p class="save-note" id="save-note"></p>
+<p class="answer-file-status" id="answer-file-status"></p>
 
 <script>
 var KIT_NAME = {kit_name_json};
@@ -791,20 +1152,14 @@ var SCHEMES = {schemes_json};
 var ALL_TIDS = {all_tids_json};
 var VERDICTS = {verdicts_json};
 var EXPORT_NAME = {json.dumps(export_name)};
-var LAST_EXPORT_KEY = KIT_NAME + ':last-export';
+var KIT_VERSION = {json.dumps(version["version"])};
+var STORE_PREFIX = KIT_VERSION + ':' + KIT_NAME;
+{_ANSWER_FILE_JS}
 
-// Same key layout as the sample pages: "<kit>:<sample>:<scheme>".
-function verdictKey(tid, scheme) {{ return KIT_NAME + ':' + tid + ':' + scheme; }}
-function commentKey(tid) {{ return KIT_NAME + ':' + tid + ':comment'; }}
-function skipKey(tid) {{ return KIT_NAME + ':' + tid + ':skipped'; }}
-
-function countAnswers() {{
-  var n = 0;
-  ALL_TIDS.forEach(function(tid) {{
-    SCHEMES.forEach(function(s) {{ if (localStorage.getItem(verdictKey(tid, s))) n++; }});
-  }});
-  return n;
-}}
+// Same key layout as the sample pages: "<version>:<kit>:<sample>:<scheme>".
+function verdictKey(tid, scheme) {{ return STORE_PREFIX + ':' + tid + ':' + scheme; }}
+function commentKey(tid) {{ return STORE_PREFIX + ':' + tid + ':comment'; }}
+function skipKey(tid) {{ return STORE_PREFIX + ':' + tid + ':skipped'; }}
 
 function countProgress() {{
   var done = 0, skipped = 0, partial = 0;
@@ -820,20 +1175,20 @@ function countProgress() {{
 
 function updateSaveNote() {{
   var el = document.getElementById('save-note');
-  var last = localStorage.getItem(LAST_EXPORT_KEY);
+  var last = localStorage.getItem(LAST_SAVE_KEY);
   var answered = countAnswers();
   if (!last) {{
-    el.textContent = answered ? 'Not exported yet. Export CSV before you close to keep a backup.' : '';
+    el.textContent = answered ? 'No backup yet. Choose a save file, or click Export CSV before you close.' : '';
     el.className = 'save-note' + (answered ? ' stale' : '');
     return;
   }}
   var info = JSON.parse(last);
   var when = new Date(info.at).toLocaleString();
   if (info.answers === answered) {{
-    el.textContent = 'Last exported ' + when + '. Your backup is up to date.';
+    el.textContent = 'Last backed up ' + when + '. Your backup is up to date.';
     el.className = 'save-note';
   }} else {{
-    el.textContent = 'Last exported ' + when + '. You have answered more since then: export again before you close.';
+    el.textContent = 'Last backed up ' + when + '. You have answered more since then: allow saving, or export again before you close.';
     el.className = 'save-note stale';
   }}
 }}
@@ -873,33 +1228,13 @@ function updateProgress() {{
   if (fb) fb.disabled = (p.remaining > 0 || p.partial > 0);
 }}
 
-function escapeCSVField(val) {{
-  if (!val) return '';
-  if (val.indexOf(',') >= 0 || val.indexOf('"') >= 0 || val.indexOf('\\n') >= 0)
-    return '"' + val.replace(/"/g, '""') + '"';
-  return val;
-}}
-
 function exportCSV() {{
-  var header = ['sample_id', 'annotator']
-    .concat(SCHEMES.map(function(s){{ return 'verdict_' + s; }}))
-    .concat(['skipped','comment']);
-  var rows = [header.join(',')];
-  ALL_TIDS.forEach(function(tid) {{
-    var row = [tid, KIT_NAME];
-    SCHEMES.forEach(function(s) {{
-      row.push(localStorage.getItem(verdictKey(tid, s)) || '');
-    }});
-    row.push(localStorage.getItem(skipKey(tid)) ? 'true' : '');
-    row.push(escapeCSVField(localStorage.getItem(commentKey(tid)) || ''));
-    rows.push(row.join(','));
-  }});
-  var blob = new Blob([rows.join('\\n') + '\\n'], {{type: 'text/csv'}});
+  var blob = new Blob([buildAnswerCSV()], {{type: 'text/csv'}});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = EXPORT_NAME;
   a.click();
-  localStorage.setItem(LAST_EXPORT_KEY, JSON.stringify({{at: Date.now(), answers: countAnswers()}}));
+  recordBackup();
   updateSaveNote();
 }}
 
@@ -917,6 +1252,7 @@ function importCSV(input) {{
     var header = lines[0].split(',').map(function(h) {{ return h.trim(); }});
     var tidCol = header.indexOf('sample_id');
     var annCol = header.indexOf('annotator');
+    var versionCol = header.indexOf('kit_version');
     if (tidCol < 0) {{ alert('That file is not an answer sheet from this kit (no sample_id column).'); return; }}
     var known = {{}};
     ALL_TIDS.forEach(function(t) {{ known[t] = true; }});
@@ -926,6 +1262,12 @@ function importCSV(input) {{
       var tid = cells[tidCol];
       if (annCol >= 0 && cells[annCol] && cells[annCol] !== KIT_NAME) {{
         alert('That file belongs to ' + cells[annCol] + ', not to ' + KIT_NAME + '. Nothing was imported.');
+        return;
+      }}
+      // An answer sheet from another version may number its samples
+      // differently, so its answers would land on the wrong samples.
+      if (versionCol >= 0 && cells[versionCol] && cells[versionCol] !== KIT_VERSION) {{
+        alert('That file is from kit version ' + cells[versionCol] + ', not ' + KIT_VERSION + '. Nothing was imported.');
         return;
       }}
       if (!known[tid]) {{ rejected++; continue; }}
@@ -957,6 +1299,7 @@ function importCSV(input) {{
     updates.forEach(function(u) {{ localStorage.setItem(u[0], u[1]); }});
     updateProgress();
     updateSaveNote();
+    saveAnswerFile(true);
     alert('Imported ' + added + ' new and ' + changed + ' changed answer(s); ' + same + ' already matched.'
       + (rejected ? ' Skipped ' + rejected + ' unrecognised value(s).' : ''));
   }};
@@ -1008,10 +1351,7 @@ def main() -> None:
         default=EXPERIMENT_DIR / "kits",
         help="Output directory.",
     )
-    parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     args = parser.parse_args()
-
-    random.seed(args.seed)
 
     drafts_path = DRAFTS_DIR / "drafts.json"
     pages = _plan_pages(drafts_path)
@@ -1023,6 +1363,7 @@ def main() -> None:
     # Render each page's judged choice. A choice that can't be found stops
     # the build, because a page showing some other choice would be graded as
     # if it were the broken one.
+    grids = _conversation_grids(pages)
     print("Rendering samples...")
     rendered: set[str] = set()
     for entry in pages:
@@ -1054,8 +1395,17 @@ def main() -> None:
 
     print(f"Processed {len(rendered)}/{len(pages)} samples")
 
-    # Save key file
-    args.out_dir.mkdir(parents=True, exist_ok=True)
+    # Each build goes into a new version folder, so earlier kits and their
+    # key are never overwritten.
+    commit, uncommitted = _git_state()
+    version = {
+        "version": _next_version(args.out_dir),
+        "git_commit": commit,
+        "uncommitted_changes": uncommitted,
+        "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+    version_dir = args.out_dir / version["version"]
+    version_dir.mkdir(parents=True)
     key_data = [
         {
             "sample_id": e["sample_id"],
@@ -1066,8 +1416,11 @@ def main() -> None:
         }
         for e in pages
     ]
-    key_path = args.out_dir / "key.json"
-    key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
+    key_path = version_dir / "key.json"
+    key_path.write_text(
+        json.dumps({**version, "samples": key_data}, indent=2) + "\n",
+        encoding="utf-8",
+    )
     print(f"Saved key to {key_path}")
 
     # Build one zip per annotator
@@ -1076,13 +1429,13 @@ def main() -> None:
         scheme_order = _scheme_order(ann_idx)
         total = len([e for e in pages if e["sample_id"] in rendered])
 
-        zip_path = args.out_dir / f"{ann_name}.zip"
+        zip_path = version_dir / f"{ann_name}.zip"
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             # Index page
             renderable = [e for e in pages if e["sample_id"] in rendered]
             zf.writestr(
                 f"{ann_name}/index.html",
-                _build_index_html(ann_name, renderable, scheme_order),
+                _build_index_html(ann_name, renderable, scheme_order, version),
             )
 
             # Sample pages
@@ -1102,6 +1455,18 @@ def main() -> None:
                     scheme_order,
                     entry.get("_offered_tools"),
                     entry.get("_chosen_tools"),
+                    entry["group"],
+                    entry["choice"],
+                    _grid_html(
+                        grids[
+                            entry["session_id"].removesuffix(
+                                f"_{entry['perturbation_type']}"
+                            )
+                        ],
+                        tid,
+                    ),
+                    [e["sample_id"] for e in sorted_entries],
+                    version,
                 )
                 zf.writestr(f"{ann_name}/samples/{tid}.html", html)
 
@@ -1110,7 +1475,7 @@ def main() -> None:
             f"scheme order: {' → '.join(scheme_order)}"
         )
 
-    print(f"\nDone. {args.annotators} kits saved to {args.out_dir}/")
+    print(f"\nDone. {args.annotators} kits saved to {version_dir}/")
 
 
 if __name__ == "__main__":

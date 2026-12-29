@@ -392,8 +392,11 @@ a:hover { text-decoration: underline; }
         the second search was a judgement call.
       </p>
       <p>
-        Everything after the change is the original recording, which no longer fits the change.
-        It is never shown, because a sample's evidence stops at the judged choice.
+        Each copy ends at the changed choice. What the app recorded after it, such as the tool
+        run, the answer and the later turns, followed from the original choice and would
+        contradict the change, so it is removed. The observations around the choice, such as
+        the turn and the agent that made the choice, are kept with their outputs cleared, because
+        those outputs were also written after the choice.
       </p>
     </details>
     <div id="draft-all-status" style="display:none; margin-bottom:0.75rem"></div>
@@ -427,9 +430,17 @@ a:hover { text-decoration: underline; }
       <p>
         So each Trial gives four broken samples, plus one clean sample for each distinct choice
         that was broken. The four kinds land on one to four choices, so a Trial gives 5 to 8
-        samples. The table below shows each Trial. The kit shuffles the samples of all Trials and
-        names them <code>sample-001</code> onwards, and <code>kits/key.json</code> records which
-        sample is which.
+        samples. The table below shows each Trial. The kit lists the samples grouped by Trial and
+        then by the choice they judge, in conversation order, with the clean sample first in
+        each choice's group, and names them <code>sample-001</code> onwards.
+      </p>
+      <p>
+        Each build is a new version, such as <code>tool_choice_appropriateness_v1</code>, in its
+        own folder under <code>kits/</code>. Earlier versions are never overwritten. The folder
+        holds the kits and their <code>key.json</code>, which records which sample is which. The
+        version is written in the key, on each kit's index page and on every row of an answer
+        sheet, so a returned sheet can only be scored against its own key. The key also records
+        the commit the kits were built from, and whether the code had uncommitted changes.
       </p>
     </details>
     <div id="kit-summary" class="summary-grid"></div>
@@ -989,10 +1000,8 @@ function loadKitStatus() {
       '<div class="summary-card"><div class="value">' + (data.perturbation_types || 0) + '</div><div class="label">Kinds of break</div></div>';
     renderTrialTable(data.trials || []);
 
-    // Show existing kits if any
-    if (data.kits && data.kits.length) {
-      renderKitList(data.kits);
-    }
+    // Show the newest version of the kits, if any were built.
+    if (data.latest) renderKitList(data.latest);
   });
 }
 
@@ -1028,8 +1037,9 @@ function buildKits() {
   api('POST', '/api/kits/build', { annotators: count }).then(function(data) {
     btn.disabled = false; btn.textContent = 'Build Kits';
     if (data.status === 'ok') {
-      document.getElementById('kit-status').innerHTML = '<div class="alert alert-success">Built ' + (data.kits || []).length + ' kits.</div>';
-      renderKitList(data.kits || []);
+      var latest = data.latest || {kits: []};
+      document.getElementById('kit-status').innerHTML = '<div class="alert alert-success">Built ' + latest.kits.length + ' kits as ' + esc(latest.version || '') + '.</div>';
+      renderKitList(latest);
     } else {
       document.getElementById('kit-status').innerHTML = '<div class="alert alert-warning">' + esc(data.error || 'Build failed') + '</div>';
     }
@@ -1039,12 +1049,20 @@ function buildKits() {
   });
 }
 
-function renderKitList(kits) {
+// Lists the kits of the newest version, with the commit they were built from.
+function renderKitList(latest) {
   var el = document.getElementById('kit-downloads');
   el.innerHTML = '';
-  kits.forEach(function(k) {
+  if (!latest || !latest.kits) return;
+  var head = document.createElement('li');
+  head.innerHTML = '<strong>' + esc(latest.version) + '</strong>' +
+    '<span style="font-size:0.75rem; color:var(--muted)">built ' + esc(latest.built_at) +
+    ' from commit ' + esc(latest.git_commit) +
+    (latest.uncommitted_changes ? ' with uncommitted changes' : '') + '</span>';
+  el.appendChild(head);
+  latest.kits.forEach(function(k) {
     var li = document.createElement('li');
-    li.innerHTML = '<a href="/api/kits/' + encodeURIComponent(k.name) + '.zip" download>' + esc(k.name) + '.zip</a>' +
+    li.innerHTML = '<a href="/api/kits/' + encodeURIComponent(k.version) + '/' + encodeURIComponent(k.name) + '.zip" download>' + esc(k.name) + '.zip</a>' +
       '<span style="font-size:0.75rem; color:var(--muted)">' + (k.samples || '?') + ' samples</span>';
     el.appendChild(li);
   });

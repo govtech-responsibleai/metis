@@ -118,8 +118,13 @@ def _mean_score(result_data: dict) -> float | None:
 
 def _load_human_annotations(
     human_dir: Path,
+    kit_version: str | None = None,
 ) -> dict[str, list[dict]]:
     """Load returned CSVs from annotators.
+
+    The annotator is read from each row, because annotators name their own
+    save files. When ``kit_version`` is given, a sheet from any other version
+    stops the analysis: its sample ids may mean other samples.
 
     Returns ``{sample_id: [{"annotator": str, "verdict_binary": str, ...}, ...]}``.
     """
@@ -135,19 +140,25 @@ def _load_human_annotations(
                 sample_id = row.get("sample_id", "").strip()
                 if not sample_id:
                     continue
-                entry = {"annotator": annotator}
+                row_version = (row.get("kit_version") or "").strip()
+                if kit_version and row_version != kit_version:
+                    sys.exit(
+                        f"{csv_path.name} is from kit version "
+                        f"{row_version or '(none)'}, but the key is {kit_version}."
+                    )
+                entry = {"annotator": (row.get("annotator") or "").strip() or annotator}
                 for key, value in row.items():
-                    if key != "sample_id":
+                    if key not in ("sample_id", "annotator"):
                         entry[key.strip()] = value.strip() if value else ""
                 annotations[sample_id].append(entry)
 
     return dict(annotations)
 
 
-def _load_key(key_path: Path) -> dict[str, dict]:
-    """Load the answer key, one entry per sample."""
+def _load_key(key_path: Path) -> tuple[str, dict[str, dict]]:
+    """Load the answer key: its kit version, and one entry per sample."""
     data = json.loads(key_path.read_text(encoding="utf-8"))
-    return {entry["sample_id"]: entry for entry in data}
+    return data["version"], {entry["sample_id"]: entry for entry in data["samples"]}
 
 
 # ---------------------------------------------------------------------------
@@ -702,11 +713,12 @@ def main() -> None:
     human_annotations = None
     key_map = None
     if args.human_dir:
-        human_annotations = _load_human_annotations(args.human_dir)
-        print(f"Loaded human annotations for {len(human_annotations)} traces")
+        kit_version = None
         if args.key:
-            key_map = _load_key(args.key)
-            print(f"Loaded key with {len(key_map)} entries")
+            kit_version, key_map = _load_key(args.key)
+            print(f"Loaded key {kit_version} with {len(key_map)} entries")
+        human_annotations = _load_human_annotations(args.human_dir, kit_version)
+        print(f"Loaded human annotations for {len(human_annotations)} samples")
 
     all_metrics = []
     for scheme in ALL_SCHEMES:

@@ -564,9 +564,10 @@ def _apply_perturbation(
 
     The model call keeps its input, with the conversation and the menu, and
     only its output, the choice, changes. QUESTION_CHANGE is the exception: it
-    rewrites the user's message and keeps the choice. The rest of the session
-    stays as it was recorded, because the grader's evidence ends at the choice.
-    The saved copy is read back to check that the choice really changed.
+    rewrites the user's message and keeps the choice. The copy then ends at the
+    choice, as ``_cut_after`` describes, because what was recorded after it
+    belongs to the original choice. The saved copy is read back to check that
+    the choice really changed.
     """
     raw = json.loads(source_path.read_text(encoding="utf-8"))
     data = copy.deepcopy(raw)
@@ -668,6 +669,8 @@ def _apply_perturbation(
             json.dumps(call_input, ensure_ascii=False) if input_was_text else call_input
         )
 
+    _cut_after(data, obs_id)
+
     out_path = PERTURBED_DIR / f"{original_session_id}_{perturbation_type.value}.json"
     PERTURBED_DIR.mkdir(parents=True, exist_ok=True)
     save_json(out_path, data)
@@ -678,6 +681,43 @@ def _apply_perturbation(
         out_path.unlink(missing_ok=True)
         raise
     return out_path
+
+
+def _cut_after(data: dict, obs_id: str) -> None:
+    """End the copy at the changed choice, in place.
+
+    What the app recorded after the choice, such as the tool run, the answer
+    and the later turns, follows from the original choice and contradicts the
+    new one. No sample shows it, because the evidence stops at the judged
+    choice, but a grader run on the whole copy would grade it. So the copy
+    keeps the observations that ended before the choice, the choice itself, and
+    the observations around it. Those still ran when the choice was made, so
+    their outputs and end times, which were recorded later, are cleared and
+    the end time set to the choice's.
+    """
+    found = {
+        o["id"]: (index, o)
+        for index, trace in enumerate(data["traces"])
+        for o in trace["observations"]
+    }
+    trace_index, target = found[obs_id]
+    around: set[str] = set()
+    parent = target.get("parentObservationId")
+    while parent in found:
+        around.add(parent)
+        parent = found[parent][1].get("parentObservationId")
+
+    start = target.get("startTime") or ""
+    kept = []
+    for o in data["traces"][trace_index]["observations"]:
+        if o["id"] == obs_id or (o.get("endTime") or "") <= start:
+            kept.append(o)
+        elif o["id"] in around:
+            o["output"] = None
+            o["endTime"] = target.get("endTime")
+            kept.append(o)
+    data["traces"][trace_index]["observations"] = kept
+    del data["traces"][trace_index + 1 :]
 
 
 def _check_copy(
