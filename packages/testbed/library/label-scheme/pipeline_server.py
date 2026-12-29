@@ -36,7 +36,6 @@ from _shared import (  # noqa: E402
     EXPERIMENT_DIR,
     MAPPING_JSON_PATH,
     NORTHSTAR_FIXTURES_DIR,
-    PERTURBED_DIR,
     RECOMMENDED_TASKS_PATH,
     SANITY_CHECK_FILE,
     PerturbationType,
@@ -742,28 +741,71 @@ def _api_get_kits_status() -> dict:
     if not mapping:
         return {"ready": False, "reason": "No mapping loaded"}
 
-    sessions = get_recommended_sessions(mapping)
-    originals = len(sessions)
-    perturbed = len(list(PERTURBED_DIR.glob("*.json"))) if PERTURBED_DIR.exists() else 0
+    from build_annotation_kit import _plan_pages
+
+    # Count samples the way the builder makes them: one per approved broken
+    # copy, and one per broken choice in the original sessions.
+    samples = _plan_pages(DRAFTS_DIR / "drafts.json")
+    broken = sum(1 for p in samples if p["perturbation_type"] != "NONE")
 
     return {
-        "ready": perturbed > 0,
-        "original_traces": originals,
-        "perturbed_traces": perturbed,
-        "total_traces": originals + perturbed,
+        "ready": broken > 0,
+        "clean_samples": len(samples) - broken,
+        "broken_samples": broken,
+        "total_samples": len(samples),
         "perturbation_types": len(CORE_PERTURBATION_TYPES),
-        "kits": [{"name": f.stem, "traces": originals + perturbed} for f in kit_files],
+        "trials": _samples_by_trial(),
+        "kits": [{"name": f.stem, "samples": len(samples)} for f in kit_files],
         "kits_dir": str(KITS_DIR),
     }
+
+
+def _samples_by_trial() -> list[dict[str, Any]]:
+    """For each Trial, the choices its approved drafts broke and the samples they give.
+
+    Each broken choice gives one broken sample per kind that broke it, and one
+    clean sample from the original session, so a Trial gives 5 to 8 samples.
+    """
+    drafts_file = DRAFTS_DIR / "drafts.json"
+    if not drafts_file.exists():
+        return []
+    trials: dict[tuple[str, int], dict[str, Any]] = {}
+    for draft in json.loads(drafts_file.read_text(encoding="utf-8")):
+        if draft.get("review") != "approve":
+            continue
+        trial = trials.setdefault(
+            (draft["task"], int(draft["trial"])),
+            {"label": f"{draft['task']} Trial {draft['trial']}", "choices": {}},
+        )
+        choice = trial["choices"].setdefault(
+            draft["observation_id"],
+            {
+                "choice": _target_label(
+                    {
+                        "name": draft["observation_name"],
+                        "turn_index": draft["turn_index"],
+                    }
+                ),
+                "kinds": [],
+            },
+        )
+        choice["kinds"].append(draft["perturbation_type"])
+    result = []
+    for _, trial in sorted(trials.items()):
+        choices = list(trial["choices"].values())
+        result.append(
+            {
+                "label": trial["label"],
+                "choices": choices,
+                "samples": sum(len(c["kinds"]) + 1 for c in choices),
+            }
+        )
+    return result
 
 
 def _api_build_kits(body: dict) -> dict:
     """Build annotation kits by running build_annotation_kit.py."""
     annotators = body.get("annotators", 5)
-    originals_dir = EXPERIMENT_DIR / "traces" / "originals"
-
-    if not originals_dir.is_dir():
-        return {"error": f"Originals directory not found: {originals_dir}"}
 
     try:
         script = EXPERIMENT_DIR / "build_annotation_kit.py"
@@ -771,8 +813,6 @@ def _api_build_kits(body: dict) -> dict:
             [
                 sys.executable,
                 str(script),
-                "--traces-dir",
-                str(originals_dir),
                 "--annotators",
                 str(annotators),
                 "--out-dir",
@@ -788,16 +828,12 @@ def _api_build_kits(body: dict) -> dict:
             return {"error": result.stderr or "Build failed", "output": result.stdout}
 
         kit_files = sorted(KITS_DIR.glob("*.zip"))
-        originals_count = len(
-            list((EXPERIMENT_DIR / "traces" / "originals").glob("*.json"))
-        )
-        perturbed_count = (
-            len(list(PERTURBED_DIR.glob("*.json"))) if PERTURBED_DIR.exists() else 0
-        )
-        total = originals_count + perturbed_count
+        # The key has one entry per sample, and every kit holds the same samples.
+        key = json.loads((KITS_DIR / "key.json").read_text(encoding="utf-8"))
+        total = len(key)
         return {
             "status": "ok",
-            "kits": [{"name": f.stem, "traces": total} for f in kit_files],
+            "kits": [{"name": f.stem, "samples": total} for f in kit_files],
             "output": result.stdout,
         }
     except Exception as exc:

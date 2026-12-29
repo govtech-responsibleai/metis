@@ -121,7 +121,7 @@ def _load_human_annotations(
 ) -> dict[str, list[dict]]:
     """Load returned CSVs from annotators.
 
-    Returns ``{trace_id: [{"annotator": str, "verdict_binary": str, ...}, ...]}``.
+    Returns ``{sample_id: [{"annotator": str, "verdict_binary": str, ...}, ...]}``.
     """
     annotations: dict[str, list[dict]] = defaultdict(list)
     if not human_dir.exists():
@@ -132,22 +132,22 @@ def _load_human_annotations(
         with csv_path.open(encoding="utf-8") as f:
             reader = csv.DictReader(f)
             for row in reader:
-                trace_id = row.get("trace_id", "").strip()
-                if not trace_id:
+                sample_id = row.get("sample_id", "").strip()
+                if not sample_id:
                     continue
                 entry = {"annotator": annotator}
                 for key, value in row.items():
-                    if key != "trace_id":
+                    if key != "sample_id":
                         entry[key.strip()] = value.strip() if value else ""
-                annotations[trace_id].append(entry)
+                annotations[sample_id].append(entry)
 
     return dict(annotations)
 
 
 def _load_key(key_path: Path) -> dict[str, dict]:
-    """Load the trace ID key mapping."""
+    """Load the answer key, one entry per sample."""
     data = json.loads(key_path.read_text(encoding="utf-8"))
-    return {entry["trace_id"]: entry for entry in data}
+    return {entry["sample_id"]: entry for entry in data}
 
 
 # ---------------------------------------------------------------------------
@@ -233,7 +233,7 @@ def _cohen_kappa(ratings_a: list[str], ratings_b: list[str]) -> float | None:
 def _cohen_kappa_pairwise(
     human_annotations: dict[str, list[dict]],
     scheme_col: str,
-    trace_ids: list[str],
+    sample_ids: list[str],
 ) -> dict | None:
     """Compute Cohen's kappa for every pair of annotators.
 
@@ -249,7 +249,7 @@ def _cohen_kappa_pairwise(
         return None
 
     ann_ratings: dict[str, dict[str, str]] = {}
-    for tid in trace_ids:
+    for tid in sample_ids:
         for ann in human_annotations.get(tid, []):
             name = ann["annotator"]
             verdict = ann.get(scheme_col, "")
@@ -262,7 +262,7 @@ def _cohen_kappa_pairwise(
             a_name, b_name = annotator_list[i], annotator_list[j]
             a_map = ann_ratings.get(a_name, {})
             b_map = ann_ratings.get(b_name, {})
-            common = [tid for tid in trace_ids if tid in a_map and tid in b_map]
+            common = [tid for tid in sample_ids if tid in a_map and tid in b_map]
             if len(common) < 2:
                 continue
             k = _cohen_kappa(
@@ -421,10 +421,10 @@ def _compute_metrics(
         annotator_idx = {a: i for i, a in enumerate(annotator_list)}
 
         items: list[list[str | None]] = []
-        trace_ids_ordered = sorted(human_annotations.keys())
-        for trace_id in trace_ids_ordered:
+        sample_ids_ordered = sorted(human_annotations.keys())
+        for sample_id in sample_ids_ordered:
             row: list[str | None] = [None] * len(annotator_list)
-            for ann in human_annotations[trace_id]:
+            for ann in human_annotations[sample_id]:
                 idx = annotator_idx[ann["annotator"]]
                 verdict = ann.get(scheme_col, "")
                 if verdict:
@@ -436,8 +436,8 @@ def _compute_metrics(
         # Human-grader agreement (majority vote)
         agree = 0
         compared = 0
-        for trace_id in trace_ids_ordered:
-            key_entry = key_map.get(trace_id)
+        for sample_id in sample_ids_ordered:
+            key_entry = key_map.get(sample_id)
             if not key_entry:
                 continue
             sid = key_entry["session_id"]
@@ -451,7 +451,7 @@ def _compute_metrics(
 
             human_verdicts = [
                 ann.get(scheme_col, "")
-                for ann in human_annotations[trace_id]
+                for ann in human_annotations[sample_id]
                 if ann.get(scheme_col)
             ]
             if not human_verdicts:
@@ -464,7 +464,7 @@ def _compute_metrics(
         human_grader_agreement = agree / compared if compared > 0 else None
 
         human_kappa_pairwise = _cohen_kappa_pairwise(
-            human_annotations, scheme_col, trace_ids_ordered
+            human_annotations, scheme_col, sample_ids_ordered
         )
 
     return {

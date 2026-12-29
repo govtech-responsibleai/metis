@@ -22,6 +22,7 @@ TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
 MAPPING_JSON_PATH = EXPERIMENT_DIR / "mapping.json"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 PERTURBED_DIR = EXPERIMENT_DIR / "traces" / "perturbed"
+DRAFTS_DIR = EXPERIMENT_DIR / "drafts"
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 

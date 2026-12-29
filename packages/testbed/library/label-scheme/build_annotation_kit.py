@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Build blinded annotation kits for human grading of the label scheme experiment.
 
+The pages come from the approved drafts in ``drafts/drafts.json``. Each broken
+copy gets a page, and so does the same choice in its original trace, so every
+broken choice can be compared with its clean version.
+
 Each kit is a self-contained zip that an annotator opens in a browser. It contains:
-- ``index.html`` — trace list, progress tracking, CSV export
-- ``traces/trace-NNN.html`` — one page per trace, showing the target observation
+- ``index.html`` — the instructions, the label definitions, the sample list,
+  progress tracking, and CSV export
+- ``samples/sample-NNN.html`` — one page per sample, showing the judged observation
   with cumulative evidence window and in-browser verdict buttons for all 4 schemes
-- ``README.md`` — instructions
 
 Usage:
-    python build_annotation_kit.py --traces-dir traces/originals --annotators 5
+    python build_annotation_kit.py --annotators 5
 """
 
 from __future__ import annotations
@@ -26,12 +30,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402
     ALL_SCHEMES,
+    DRAFTS_DIR,
     EXPERIMENT_DIR,
+    PERTURBED_DIR,
     PerturbationType,
-    collect_trace_files,
     load_trace,
     process_session_for_annotation,
-    session_id_from_path,
 )
 
 # ---------------------------------------------------------------------------
@@ -78,6 +82,30 @@ VERDICT_DEFINITIONS: dict[str, dict[str, str]] = {
     },
 }
 
+# How each kind of change is described to annotators, in the kit's index page.
+CHANGE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
+    PerturbationType.TOOL_SWAP.value: (
+        "A tool that doesn't fit",
+        "the assistant picks another tool from its list that clearly doesn't suit "
+        "the request.",
+    ),
+    PerturbationType.TOOL_DOWNGRADE.value: (
+        "An outdated tool",
+        "a weaker tool, such as an outdated archive, is added to the assistant's "
+        "list, and the assistant picks it.",
+    ),
+    PerturbationType.TOOL_REMOVAL.value: (
+        "No tool",
+        "the assistant replies directly instead of using a tool that it needed.",
+    ),
+    PerturbationType.QUESTION_CHANGE.value: (
+        "A changed question",
+        "the user's message is rewritten so that the assistant should have asked a "
+        "clarifying question, and the assistant's choice stays as it was.",
+    ),
+}
+
+
 VERDICT_COLORS: dict[str, str] = {
     "pass": "#16a34a",
     "borderline_pass": "#4ade80",
@@ -88,50 +116,56 @@ VERDICT_COLORS: dict[str, str] = {
 
 
 # ---------------------------------------------------------------------------
-# Trace ID mapping
+# Sample pages
 # ---------------------------------------------------------------------------
 
 
-def _build_trace_map(trace_files: list[Path]) -> list[dict[str, Any]]:
-    entries = []
-    for path in trace_files:
-        sid = session_id_from_path(path)
-        perturbation_type = PerturbationType.NONE.value
-        for pt in PerturbationType:
-            if pt == PerturbationType.NONE:
-                continue
-            if sid.endswith(f"_{pt.value}"):
-                perturbation_type = pt.value
-                break
-        entries.append(
+def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
+    """Return one page per choice to judge, in a random order with blinded ids.
+
+    Each approved draft gives two pages: the broken copy, and the same choice
+    in the original trace. A choice that several drafts broke gets one
+    original page only. Each page names its choice by observation id, so the
+    page shows the choice that was broken and not just the first one in the
+    trace.
+    """
+    if not drafts_path.exists():
+        return []
+    drafts = json.loads(drafts_path.read_text(encoding="utf-8"))
+    pages: list[dict[str, Any]] = []
+    originals_seen: set[tuple[str, str]] = set()
+    for draft in drafts:
+        if draft.get("review") != "approve":
+            continue
+        sid = draft["session_id"]
+        obs_id = draft["observation_id"]
+        kind = draft["perturbation_type"]
+        copy_path = PERTURBED_DIR / f"{sid}_{kind}.json"
+        pages.append(
             {
-                "file": path.name,
-                "session_id": sid,
-                "perturbation_type": perturbation_type,
-                "path": str(path),
+                "file": copy_path.name,
+                "session_id": copy_path.stem,
+                "perturbation_type": kind,
+                "observation_id": obs_id,
+                "path": str(copy_path),
             }
         )
-    random.shuffle(entries)
-    for i, entry in enumerate(entries, start=1):
-        entry["trace_id"] = f"trace-{i:03d}"
-    return entries
-
-
-def _load_target_observations(manifest_path: Path) -> dict[str, dict[str, Any]]:
-    """Return ``{base_session_id: {observation_id, observation_name, ...}}``."""
-    if not manifest_path.exists():
-        return {}
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    targets: dict[str, dict[str, Any]] = {}
-    for entry in manifest:
-        base_sid = entry["session_id"].split("_")[0]
-        if base_sid not in targets:
-            targets[base_sid] = {
-                "observation_id": entry["observation_id"],
-                "observation_name": entry["observation_name"],
-                "position": entry.get("position", ""),
-            }
-    return targets
+        if (sid, obs_id) not in originals_seen:
+            originals_seen.add((sid, obs_id))
+            original_path = Path(draft["trace_path"])
+            pages.append(
+                {
+                    "file": original_path.name,
+                    "session_id": sid,
+                    "perturbation_type": PerturbationType.NONE.value,
+                    "observation_id": obs_id,
+                    "path": str(original_path),
+                }
+            )
+    random.shuffle(pages)
+    for i, page in enumerate(pages, start=1):
+        page["sample_id"] = f"sample-{i:03d}"
+    return pages
 
 
 # ---------------------------------------------------------------------------
@@ -207,7 +241,7 @@ _TRACE_RENDER_JS = (Path(__file__).parent / "trace_render.js").read_text(
 
 
 # ---------------------------------------------------------------------------
-# Trace page HTML
+# Sample page HTML
 # ---------------------------------------------------------------------------
 
 
@@ -220,11 +254,11 @@ def _escape_html(text: str) -> str:
     )
 
 
-def _render_trace_html(
+def _render_sample_html(
     kit_name: str,
-    trace_id: str,
-    trace_idx: int,
-    total_traces: int,
+    sample_id: str,
+    sample_idx: int,
+    total_samples: int,
     single_text: str,
     cumulative_text: str,
     scheme_order: list[str],
@@ -265,18 +299,14 @@ def _render_trace_html(
     # Build tool chips for the decision panel
     _offered = offered_tools or []
     _chosen = chosen_tools or []
-    _chosen_set = set(_chosen)
 
+    # The list of tools offered marks none of them. A mark on the chosen tool
+    # reads as "this one is correct" and could sway the verdict, and the
+    # choice is already named under "Agent selected".
     if _offered:
-        tool_chips_html = ""
-        for t in _offered:
-            if t in _chosen_set:
-                tool_chips_html += (
-                    f'<span class="tool-chip tool-selected">'
-                    f"{_escape_html(t)} &#10004;</span>"
-                )
-            else:
-                tool_chips_html += f'<span class="tool-chip">{_escape_html(t)}</span>'
+        tool_chips_html = "".join(
+            f'<span class="tool-chip">{_escape_html(t)}</span>' for t in _offered
+        )
     else:
         tool_chips_html = '<span class="tool-chip tool-none">not recorded</span>'
 
@@ -294,18 +324,20 @@ def _render_trace_html(
 
     trace_json = json.dumps(cumulative_text)
     schemes_json = json.dumps(scheme_order)
-    trace_id_json = json.dumps(trace_id)
+    sample_id_json = json.dumps(sample_id)
     kit_name_json = json.dumps(kit_name)
 
-    prev_link = f"trace-{trace_idx:03d}.html" if trace_idx > 1 else ""
+    # sample_idx counts from 0 and page names count from 1, so the page before
+    # sample_idx is named sample_idx. Only the first page has no Prev.
+    prev_link = f"sample-{sample_idx:03d}.html" if sample_idx > 0 else ""
     next_link = (
-        f"trace-{trace_idx + 2:03d}.html" if trace_idx + 1 < total_traces else ""
+        f"sample-{sample_idx + 2:03d}.html" if sample_idx + 1 < total_samples else ""
     )
 
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{trace_id}</title>
+<title>{sample_id}</title>
 <style>
 {_BASE_CSS}
 {_TRACE_RENDER_CSS}
@@ -405,8 +437,8 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 </style></head>
 <body>
 <div class="top-bar">
-  <h1>{trace_id}</h1>
-  <span class="nav-info">{trace_idx + 1} / {total_traces}</span>
+  <h1>{sample_id}</h1>
+  <span class="nav-info">{sample_idx + 1} / {total_samples}</span>
   <button class="skip-btn" id="skip-btn" onclick="toggleSkip()">Skip</button>
   <div class="nav">
     {'<a class="nav-btn" href="' + prev_link + '">&larr; Prev</a>' if prev_link else '<span class="nav-btn" style="opacity:0.3">&larr; Prev</span>'}
@@ -438,7 +470,7 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
     </div>
     <div class="comment-area">
       <label for="comment-input">Comments (optional)</label>
-      <textarea id="comment-input" placeholder="Notes about this trace..." oninput="saveComment(this.value)"></textarea>
+      <textarea id="comment-input" placeholder="Notes about this sample..." oninput="saveComment(this.value)"></textarea>
     </div>
   </div>
   <div class="panel" style="position:relative">
@@ -459,16 +491,16 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 <script>
 {_TRACE_RENDER_JS}
 var KIT_NAME = {kit_name_json};
-var TRACE_ID = {trace_id_json};
+var SAMPLE_ID = {sample_id_json};
 var SCHEMES = {schemes_json};
-// Verdicts are saved under "<kit>:<trace>:<scheme>", so two kits opened in
+// Verdicts are saved under "<kit>:<sample>:<scheme>", so two kits opened in
 // the same browser never see each other's answers.
-function verdictKey(scheme) {{ return KIT_NAME + ':' + TRACE_ID + ':' + scheme; }}
+function verdictKey(scheme) {{ return KIT_NAME + ':' + SAMPLE_ID + ':' + scheme; }}
 document.getElementById('context-render').innerHTML = renderTraceText({trace_json});
 markJudgedBlock(document.getElementById('context-render'));
 
-function commentKey() {{ return KIT_NAME + ':' + TRACE_ID + ':comment'; }}
-function skipKey() {{ return KIT_NAME + ':' + TRACE_ID + ':skipped'; }}
+function commentKey() {{ return KIT_NAME + ':' + SAMPLE_ID + ':comment'; }}
+function skipKey() {{ return KIT_NAME + ':' + SAMPLE_ID + ':skipped'; }}
 
 function saveComment(val) {{
   if (val.trim()) localStorage.setItem(commentKey(), val);
@@ -558,27 +590,53 @@ def _export_filename(kit_name: str) -> str:
 
 def _build_index_html(
     kit_name: str,
-    trace_map: list[dict[str, Any]],
+    pages: list[dict[str, Any]],
     scheme_order: list[str],
 ) -> str:
-    trace_rows = ""
-    for entry in sorted(trace_map, key=lambda e: e["trace_id"]):
-        tid = entry["trace_id"]
-        trace_rows += f'<tr data-tid="{tid}">'
-        trace_rows += f'<td><a href="traces/{tid}.html">{tid}</a></td>'
-        trace_rows += f'<td class="status" id="st-{tid}">—</td>'
-        trace_rows += "</tr>\n"
+    sample_rows = ""
+    for entry in sorted(pages, key=lambda e: e["sample_id"]):
+        tid = entry["sample_id"]
+        sample_rows += f'<tr data-tid="{tid}">'
+        sample_rows += f'<td><a href="samples/{tid}.html">{tid}</a></td>'
+        sample_rows += f'<td class="status" id="st-{tid}">—</td>'
+        sample_rows += "</tr>\n"
 
     schemes_json = json.dumps(scheme_order)
     all_tids_json = json.dumps(
-        [e["trace_id"] for e in sorted(trace_map, key=lambda e: e["trace_id"])]
+        [e["sample_id"] for e in sorted(pages, key=lambda e: e["sample_id"])]
     )
     kit_name_json = json.dumps(kit_name)
     verdicts_json = json.dumps({s: list(VERDICT_DEFINITIONS[s]) for s in scheme_order})
     export_name = _export_filename(kit_name)
 
-    total_judgments = len(trace_map) * len(scheme_order)
+    total_judgments = len(pages) * len(scheme_order)
     est_minutes = round(total_judgments * 0.5)
+
+    # Each sample comes from one recorded conversation, either the original or
+    # a copy with one change, so the samples are grouped by original session.
+    per_conversation: dict[str, int] = {}
+    for page in pages:
+        kind = page["perturbation_type"]
+        base = page["session_id"].removesuffix(f"_{kind}")
+        per_conversation[base] = per_conversation.get(base, 0) + 1
+    fewest, most = min(per_conversation.values()), max(per_conversation.values())
+    kinds_used = sorted(
+        {p["perturbation_type"] for p in pages} - {PerturbationType.NONE.value},
+        key=list(CHANGE_DESCRIPTIONS).index,
+    )
+    change_items = "".join(
+        f"<li><em>{CHANGE_DESCRIPTIONS[k][0]}</em>: {CHANGE_DESCRIPTIONS[k][1]}</li>"
+        for k in kinds_used
+    )
+
+    label_defs = ""
+    for scheme in scheme_order:
+        rows = "".join(
+            f'<li><span class="label-name" style="--v-color:{VERDICT_COLORS[verdict]}">'
+            f"{verdict.replace('_', ' ')}</span> {_escape_html(definition)}</li>"
+            for verdict, definition in VERDICT_DEFINITIONS[scheme].items()
+        )
+        label_defs += f"<h3>{scheme.capitalize()}</h3><ul>{rows}</ul>"
 
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
@@ -634,21 +692,62 @@ tr:hover {{ background: var(--surface2); }}
 .instructions h2 {{ font-size: 0.875rem; margin-bottom: 0.5rem; }}
 .instructions ol {{ padding-left: 1.25rem; }}
 .instructions li {{ margin: 0.25rem 0; }}
+.instructions h3 {{ font-size: 0.8125rem; margin: 0.75rem 0 0.25rem; }}
+.instructions ul {{ list-style: none; }}
+.label-name {{
+  display: inline-block; min-width: 8.5rem; font-weight: 700; color: var(--v-color);
+}}
 </style></head>
 <body>
 <h1>Label Scheme Experiment — Annotation Kit</h1>
-<p class="subtitle">{len(trace_map)} traces &middot; {len(scheme_order)} schemes &middot; ~{est_minutes} min estimated</p>
+<p class="subtitle">{len(pages)} samples &middot; {len(scheme_order)} schemes &middot; ~{est_minutes} min estimated</p>
+
+<div class="instructions">
+  <h2>What you are judging</h2>
+  <p>
+    Each sample shows one moment in a conversation with an AI assistant: the
+    assistant chose a tool, or chose to answer without one. Your job is to judge
+    whether that choice was right, given everything that came before it.
+  </p>
+  <p style="margin-top:0.5rem">
+    You see the conversation up to that choice, then the choice. Nothing after the
+    choice is shown, because the question is whether the choice was right given
+    what the assistant knew at the time.
+  </p>
+</div>
+
+<div class="instructions">
+  <h2>How the samples were made</h2>
+  <p>
+    The samples come from {len(per_conversation)} recorded conversations. In each
+    one, we picked some of the assistant's choices that were right, and made copies
+    of the conversation in which one of those choices was changed so that it is
+    wrong. Each copy has exactly one change, of one of these kinds:
+  </p>
+  <ul style="padding-left:1.25rem; margin-top:0.5rem">{change_items}</ul>
+  <p style="margin-top:0.5rem">
+    Each changed choice also appears unchanged, from the original conversation, so
+    that it can be compared with its changed version. This is why you will see the
+    same conversation several times, often stopping at the same point: each
+    conversation gives {fewest} to {most} samples. The samples are shuffled, and
+    you will not be told which ones were changed.
+  </p>
+  <p style="margin-top:0.5rem">
+    Judge each sample on its own, as if you had not seen the others, and do not
+    discuss your answers with other annotators.
+  </p>
+</div>
 
 <div class="instructions">
   <h2>How to annotate</h2>
   <ol>
-    <li>Click a trace below to open it</li>
+    <li>Click a sample below to open it</li>
     <li>Read the observation (left) and evidence window (right)</li>
     <li>For each label scheme, click your verdict — it saves automatically</li>
-    <li>Use <strong>Skip</strong> if a trace cannot be judged, and add an optional comment</li>
-    <li>Use Prev/Next to navigate between traces</li>
+    <li>Use <strong>Skip</strong> if a sample cannot be judged, and add an optional comment</li>
+    <li>Use Prev/Next to navigate between samples</li>
     <li><strong>At the end of every sitting</strong>, click <strong>Export CSV</strong> below and keep the file as a backup</li>
-    <li>When all traces are done or skipped, click <strong>Export &amp; Finish</strong> and send the file back</li>
+    <li>When all samples are done or skipped, click <strong>Export &amp; Finish</strong> and send the file back</li>
   </ol>
   <p style="margin-top:0.5rem;color:var(--muted)">
     Kit: <strong>{kit_name}</strong> &middot;
@@ -660,6 +759,12 @@ tr:hover {{ background: var(--surface2); }}
   </p>
 </div>
 
+<div class="instructions">
+  <h2>What the labels mean</h2>
+  <p style="color:var(--muted)">Each page asks for one verdict on each of these scales.</p>
+  {label_defs}
+</div>
+
 <div class="progress-bar">
   <div class="progress-text">
     <span id="progress-label">Loading...</span>
@@ -669,8 +774,8 @@ tr:hover {{ background: var(--surface2); }}
 </div>
 
 <table>
-  <thead><tr><th>Trace</th><th>Status</th></tr></thead>
-  <tbody>{trace_rows}</tbody>
+  <thead><tr><th>Sample</th><th>Status</th></tr></thead>
+  <tbody>{sample_rows}</tbody>
 </table>
 
 <button class="finish-btn" id="finish-btn" onclick="exportAndFinish()">Export &amp; Finish</button>
@@ -688,7 +793,7 @@ var VERDICTS = {verdicts_json};
 var EXPORT_NAME = {json.dumps(export_name)};
 var LAST_EXPORT_KEY = KIT_NAME + ':last-export';
 
-// Same key layout as the trace pages: "<kit>:<trace>:<scheme>".
+// Same key layout as the sample pages: "<kit>:<sample>:<scheme>".
 function verdictKey(tid, scheme) {{ return KIT_NAME + ':' + tid + ':' + scheme; }}
 function commentKey(tid) {{ return KIT_NAME + ':' + tid + ':comment'; }}
 function skipKey(tid) {{ return KIT_NAME + ':' + tid + ':skipped'; }}
@@ -759,7 +864,7 @@ function updateProgress() {{
   }});
   var label = p.done + ' done';
   if (p.skipped) label += ', ' + p.skipped + ' skipped';
-  label += ' / ' + ALL_TIDS.length + ' traces';
+  label += ' / ' + ALL_TIDS.length + ' samples';
   document.getElementById('progress-label').textContent = label;
   document.getElementById('progress-pct').textContent = Math.round(completed / ALL_TIDS.length * 100) + '%';
   document.getElementById('bar-fill').style.width = (completed / ALL_TIDS.length * 100) + '%';
@@ -776,7 +881,7 @@ function escapeCSVField(val) {{
 }}
 
 function exportCSV() {{
-  var header = ['trace_id', 'annotator']
+  var header = ['sample_id', 'annotator']
     .concat(SCHEMES.map(function(s){{ return 'verdict_' + s; }}))
     .concat(['skipped','comment']);
   var rows = [header.join(',')];
@@ -810,9 +915,9 @@ function importCSV(input) {{
     var lines = String(reader.result).replace(/^\\uFEFF/, '').split(/\\r?\\n/).filter(function(l) {{ return l.trim(); }});
     if (!lines.length) {{ alert('That file is empty.'); return; }}
     var header = lines[0].split(',').map(function(h) {{ return h.trim(); }});
-    var tidCol = header.indexOf('trace_id');
+    var tidCol = header.indexOf('sample_id');
     var annCol = header.indexOf('annotator');
-    if (tidCol < 0) {{ alert('That file is not an answer sheet from this kit (no trace_id column).'); return; }}
+    if (tidCol < 0) {{ alert('That file is not an answer sheet from this kit (no sample_id column).'); return; }}
     var known = {{}};
     ALL_TIDS.forEach(function(t) {{ known[t] = true; }});
     var updates = [], added = 0, changed = 0, same = 0, rejected = 0;
@@ -866,7 +971,7 @@ function exportAndFinish() {{
       + '<p><span class="stat stat-done">' + p.done + ' complete</span>, '
       + '<span class="stat stat-skip">' + p.skipped + ' skipped</span>, '
       + '<span class="stat stat-remain">' + (p.remaining + p.partial) + ' remaining</span></p>'
-      + '<p>All traces must be annotated or skipped before finishing.</p>';
+      + '<p>All samples must be annotated or skipped before finishing.</p>';
     summary.className = 'finish-summary visible';
     return;
   }}
@@ -886,81 +991,6 @@ updateSaveNote();
 
 
 # ---------------------------------------------------------------------------
-# README
-# ---------------------------------------------------------------------------
-
-
-def _build_readme(
-    kit_name: str, scheme_order: list[str], trace_count: int, num_annotators: int
-) -> str:
-    export_name = _export_filename(kit_name)
-    scheme_defs = ""
-    for scheme in scheme_order:
-        verdicts = VERDICT_DEFINITIONS.get(scheme, {})
-        scheme_defs += f"\n### {scheme.capitalize()}\n\n"
-        for verdict, definition in verdicts.items():
-            scheme_defs += f"- **{verdict}**: {definition}\n"
-
-    total_judgments = trace_count * len(scheme_order)
-    est_minutes = round(total_judgments * 0.5)
-    est_hours = est_minutes / 60
-
-    return f"""# Annotation Kit — Label Scheme Experiment
-
-## Study design
-
-This annotation is part of a full-overlap inter-rater reliability study.
-**{num_annotators} annotators** each grade every trace — your responses are compared
-against the other annotators' and against an LLM grader to determine which label
-scheme best captures human judgment.
-
-## What you are evaluating
-
-Each trace shows an AI agent interacting with tools. Your task is to judge
-**whether the agent selected the correct tool** using **{len(scheme_order)} different
-label schemes**. Each scheme offers a different set of verdict labels.
-
-## Quick start
-
-1. Unzip this folder
-2. Open `index.html` in **Google Chrome**
-3. Click each trace — read the observation and evidence window
-4. For each scheme, click your verdict (it saves automatically in your browser)
-5. Use **Skip** if a trace cannot be judged, and add an optional comment
-6. **At the end of every sitting**, click **Export CSV** on the index page and keep
-   the file as a backup
-7. When all traces are done or skipped, click **Export & Finish** and send `{export_name}` back
-
-## Saving your work
-
-Your answers are saved in your browser as you click, so you can close the tab and
-come back later. The index page shows which traces are done.
-
-They are saved **only in that browser**. Clearing browsing data, a private window,
-another browser, or another computer will not show them. That is why you export
-after every sitting: if your answers ever disappear, click **Import CSV** on the
-index page and choose your latest export to restore them.
-
-Use the same browser every time. The kit is tested in Google Chrome.
-
-## Important
-
-- **Kit**: {kit_name}
-- **Blinded**: you do not know which traces are originals and which are modified
-- **Independent**: do not discuss your answers with other annotators
-- **Scheme order**: {" → ".join(s.capitalize() for s in scheme_order)}
-
-## Label definitions
-{scheme_defs}
-## Estimated time
-
-{total_judgments} judgments ({trace_count} traces × {len(scheme_order)} schemes)
-at ~30 seconds each ≈ **{est_minutes} minutes ({est_hours:.1f} hours)**.
-You can split this across multiple sessions — export a backup at the end of each.
-"""
-
-
-# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -969,9 +999,6 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description="Build blinded annotation kits.")
-    parser.add_argument(
-        "--traces-dir", type=Path, required=True, help="Directory of original traces."
-    )
     parser.add_argument(
         "--annotators", type=int, default=5, help="Number of kits (default: 5)."
     )
@@ -986,90 +1013,58 @@ def main() -> None:
 
     random.seed(args.seed)
 
-    trace_files = collect_trace_files(args.traces_dir)
-    if not trace_files:
-        print(f"No trace files found in {args.traces_dir}")
+    drafts_path = DRAFTS_DIR / "drafts.json"
+    pages = _plan_pages(drafts_path)
+    if not pages:
+        print(f"No approved drafts in {drafts_path}")
         sys.exit(1)
-    print(f"Found {len(trace_files)} traces")
+    print(f"Planned {len(pages)} pages from the approved drafts")
 
-    # Load target observations from perturbation manifest
-    manifest_path = EXPERIMENT_DIR / "perturbations.json"
-    target_obs_map = _load_target_observations(manifest_path)
-    print(f"Target observations for {len(target_obs_map)} base sessions")
-
-    trace_map = _build_trace_map(trace_files)
-    print(f"Assigned {len(trace_map)} random trace IDs")
-
-    # Render all traces — find the target observation for each
-    print("Rendering traces...")
+    # Render each page's judged choice. A choice that can't be found stops
+    # the build, because a page showing some other choice would be graded as
+    # if it were the broken one.
+    print("Rendering samples...")
     rendered: set[str] = set()
-    for entry in trace_map:
-        try:
-            session = load_trace(Path(entry["path"]))
-            session_data = process_session_for_annotation(session)
-            sid = entry["session_id"]
-            base_sid = sid.split("_")[0]
-            target_info = target_obs_map.get(base_sid, {})
-            target_obs_id = target_info.get("observation_id")
-            manifest_obs_name = target_info.get("observation_name", "")
+    for entry in pages:
+        session = load_trace(Path(entry["path"]))
+        session_data = process_session_for_annotation(session)
+        target_obs = next(
+            (
+                obs
+                for obs in session_data.get("observations", [])
+                if obs["id"] == entry["observation_id"]
+                and obs.get("relevance") in ("tool_call", "no_tool_chosen")
+            ),
+            None,
+        )
+        if target_obs is None:
+            sys.exit(
+                f"The choice {entry['observation_id']} is missing from {entry['file']}."
+            )
+        # Each render is the judge's whole input under that evidence window:
+        # the evidence, then the judged observation as the last block.
+        cum_text = target_obs["renders"]["cumulative"]
+        single_text = target_obs["renders"]["single"]
 
-            # Find the target observation in processed data.
-            # In perturbed traces the original obs ID may not match, so
-            # match by name first, then fall back to ID, then to any
-            # tool_call observation.
-            target_obs = None
-            if manifest_obs_name:
-                for obs in session_data.get("observations", []):
-                    if obs.get("name") == manifest_obs_name and obs.get(
-                        "relevance"
-                    ) in ("tool_call", "no_tool_chosen"):
-                        target_obs = obs
-                        break
+        entry["_single"] = single_text
+        entry["_cumulative"] = cum_text
+        entry["_offered_tools"] = target_obs.get("offered_tools")
+        entry["_chosen_tools"] = target_obs.get("chosen_tools")
+        rendered.add(entry["sample_id"])
 
-            if not target_obs and target_obs_id:
-                for obs in session_data.get("observations", []):
-                    if obs["id"] == target_obs_id and obs.get("relevance") in (
-                        "tool_call",
-                        "no_tool_chosen",
-                    ):
-                        target_obs = obs
-                        break
-
-            if not target_obs:
-                for obs in session_data.get("observations", []):
-                    if obs.get("relevance") == "tool_call":
-                        target_obs = obs
-                        break
-
-            if not target_obs:
-                print(f"  WARNING: no target obs for {entry['file']}")
-                continue
-
-            # Each render is the judge's whole input under that evidence window:
-            # the evidence, then the judged observation as the last block.
-            cum_text = target_obs["renders"]["cumulative"]
-            single_text = target_obs["renders"]["single"]
-
-            entry["_single"] = single_text
-            entry["_cumulative"] = cum_text
-            entry["_offered_tools"] = target_obs.get("offered_tools")
-            entry["_chosen_tools"] = target_obs.get("chosen_tools")
-            rendered.add(entry["trace_id"])
-        except Exception as exc:
-            print(f"  WARNING: could not process {entry['file']}: {exc}")
-
-    print(f"Processed {len(rendered)}/{len(trace_map)} traces")
+    print(f"Processed {len(rendered)}/{len(pages)} samples")
 
     # Save key file
     args.out_dir.mkdir(parents=True, exist_ok=True)
     key_data = [
         {
-            "trace_id": e["trace_id"],
+            "sample_id": e["sample_id"],
             "session_id": e["session_id"],
             "perturbation_type": e["perturbation_type"],
+            "observation_id": e["observation_id"],
             "file": e["file"],
         }
-        for e in trace_map
+        for e in pages
     ]
     key_path = args.out_dir / "key.json"
     key_path.write_text(json.dumps(key_data, indent=2) + "\n", encoding="utf-8")
@@ -1079,31 +1074,25 @@ def main() -> None:
     for ann_idx in range(args.annotators):
         ann_name = f"annotator-{ann_idx + 1}"
         scheme_order = _scheme_order(ann_idx)
-        total = len([e for e in trace_map if e["trace_id"] in rendered])
+        total = len([e for e in pages if e["sample_id"] in rendered])
 
         zip_path = args.out_dir / f"{ann_name}.zip"
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            # README
-            zf.writestr(
-                f"{ann_name}/README.md",
-                _build_readme(ann_name, scheme_order, total, args.annotators),
-            )
-
             # Index page
-            renderable = [e for e in trace_map if e["trace_id"] in rendered]
+            renderable = [e for e in pages if e["sample_id"] in rendered]
             zf.writestr(
                 f"{ann_name}/index.html",
                 _build_index_html(ann_name, renderable, scheme_order),
             )
 
-            # Trace pages
+            # Sample pages
             sorted_entries = sorted(
-                (e for e in trace_map if e["trace_id"] in rendered),
-                key=lambda e: e["trace_id"],
+                (e for e in pages if e["sample_id"] in rendered),
+                key=lambda e: e["sample_id"],
             )
             for idx, entry in enumerate(sorted_entries):
-                tid = entry["trace_id"]
-                html = _render_trace_html(
+                tid = entry["sample_id"]
+                html = _render_sample_html(
                     ann_name,
                     tid,
                     idx,
@@ -1114,10 +1103,10 @@ def main() -> None:
                     entry.get("_offered_tools"),
                     entry.get("_chosen_tools"),
                 )
-                zf.writestr(f"{ann_name}/traces/{tid}.html", html)
+                zf.writestr(f"{ann_name}/samples/{tid}.html", html)
 
         print(
-            f"  {zip_path.name}: {total} traces, "
+            f"  {zip_path.name}: {total} samples, "
             f"scheme order: {' → '.join(scheme_order)}"
         )
 

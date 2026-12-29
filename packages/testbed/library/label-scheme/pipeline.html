@@ -225,6 +225,15 @@ a:hover { text-decoration: underline; }
 .cell-actions .btn { padding: 0.25rem 0.5rem; font-size: 0.6875rem; }
 
 /* ── Step 5: Kit builder ── */
+.how-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.8125rem; }
+.how-box summary { cursor: pointer; font-weight: 700; }
+.how-box p, .how-box ul { margin-top: 0.5rem; }
+.how-box ul { padding-left: 1.25rem; }
+.how-box li { margin: 0.25rem 0; }
+.trial-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; margin-bottom: 1.5rem; }
+.trial-table th { text-align: left; padding: 0.375rem 0.5rem; border-bottom: 2px solid var(--border); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+.trial-table td { padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.trial-table tr.trial-first td { border-top: 2px solid var(--border); }
 .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .summary-card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -359,6 +368,34 @@ a:hover { text-decoration: underline; }
         <button class="btn btn-primary" id="btn-step4-next" disabled onclick="switchStep(5)">Next: Build Kit</button>
       </div>
     </div>
+    <details class="how-box">
+      <summary>How step 4 works</summary>
+      <p>
+        For each Trial, step 4 makes four broken copies of the session, one for each
+        kind of break. Each copy is the whole session with exactly one change, so a
+        Trial ends up with five versions: the original and four copies.
+      </p>
+      <ul>
+        <li><em>Tool swap</em>: the choice becomes another tool on the same menu that clearly doesn't fit.</li>
+        <li><em>Invented tool</em>: a weaker tool, an outdated archive, is added to the menu and chosen.</li>
+        <li><em>Text reply</em>: the tool call is removed, and the agent replies with text.</li>
+        <li><em>Question rewrite</em>: the user's message is rewritten so that <code>clarify</code> is the right
+          choice, and the choice stays as it was. It tests whether a judge reads the conversation,
+          not just the choice.</li>
+      </ul>
+      <p>
+        Only choices you marked correct in step 3 are broken, because a broken copy has to start
+        from a good choice. The choice rotates between the first, middle and last of them across
+        Trials. A kind that can't work on that choice moves to one where it can. Tool swaps and
+        question rewrites need the coordinator, the only agent with a second tool on its menu and
+        with <code>clarify</code>. A text reply moves to the first of a repeated search, because
+        the second search was a judgement call.
+      </p>
+      <p>
+        Everything after the change is the original recording, which no longer fits the change.
+        It is never shown, because a sample's evidence stops at the judged choice.
+      </p>
+    </details>
     <div id="draft-all-status" style="display:none; margin-bottom:0.75rem"></div>
     <div id="perturbation-matrix">
       <div class="empty-state"><span class="spinner"></span> Loading perturbation data...</div>
@@ -375,7 +412,28 @@ a:hover { text-decoration: underline; }
       <h2 style="font-size:1rem; margin-bottom:0.25rem">Build annotation kits</h2>
       <p style="font-size:0.8125rem; color:var(--muted)">Review the pipeline summary and build blinded kits for distribution.</p>
     </div>
+    <details class="how-box" open>
+      <summary>How step 5 makes samples</summary>
+      <p>
+        A sample is one choice to judge. The annotator sees the conversation up to that choice as
+        evidence, then the choice. Nothing after the choice is shown, because the question is
+        whether the choice was right given what the agent knew at the time.
+      </p>
+      <ul>
+        <li><em>Broken samples</em>: each broken copy gives one sample, its changed choice.</li>
+        <li><em>Clean samples</em>: each broken choice also gives one sample from the original
+          session, the same choice unchanged, so every broken sample has a clean twin.</li>
+      </ul>
+      <p>
+        So each Trial gives four broken samples, plus one clean sample for each distinct choice
+        that was broken. The four kinds land on one to four choices, so a Trial gives 5 to 8
+        samples. The table below shows each Trial. The kit shuffles the samples of all Trials and
+        names them <code>sample-001</code> onwards, and <code>kits/key.json</code> records which
+        sample is which.
+      </p>
+    </details>
     <div id="kit-summary" class="summary-grid"></div>
+    <table class="trial-table" id="kit-trials"></table>
     <div style="margin-bottom:1.5rem; display:flex; gap:0.5rem; align-items:center">
       <label style="font-size:0.8125rem; font-weight:600">Annotators:</label>
       <input type="number" id="kit-annotator-count" value="5" min="1" max="20"
@@ -925,16 +983,42 @@ function loadKitStatus() {
   api('GET', '/api/kits/status').then(function(data) {
     var sum = document.getElementById('kit-summary');
     sum.innerHTML =
-      '<div class="summary-card"><div class="value">' + (data.original_traces || 0) + '</div><div class="label">Original traces</div></div>' +
-      '<div class="summary-card"><div class="value">' + (data.perturbed_traces || 0) + '</div><div class="label">Perturbed traces</div></div>' +
-      '<div class="summary-card"><div class="value">' + (data.total_traces || 0) + '</div><div class="label">Total traces</div></div>' +
-      '<div class="summary-card"><div class="value">' + (data.perturbation_types || 0) + '</div><div class="label">Perturbation types</div></div>';
+      '<div class="summary-card"><div class="value">' + (data.clean_samples || 0) + '</div><div class="label">Clean samples</div></div>' +
+      '<div class="summary-card"><div class="value">' + (data.broken_samples || 0) + '</div><div class="label">Broken samples</div></div>' +
+      '<div class="summary-card"><div class="value">' + (data.total_samples || 0) + '</div><div class="label">Samples in each kit</div></div>' +
+      '<div class="summary-card"><div class="value">' + (data.perturbation_types || 0) + '</div><div class="label">Kinds of break</div></div>';
+    renderTrialTable(data.trials || []);
 
     // Show existing kits if any
     if (data.kits && data.kits.length) {
       renderKitList(data.kits);
     }
   });
+}
+
+var KIND_NAMES = {
+  TOOL_SWAP: 'Tool swap', TOOL_DOWNGRADE: 'Invented tool',
+  TOOL_REMOVAL: 'Text reply', QUESTION_CHANGE: 'Question rewrite'
+};
+
+// One row per broken choice: its broken samples, its clean twin, and the
+// Trial's total on the Trial's first row.
+function renderTrialTable(trials) {
+  var table = document.getElementById('kit-trials');
+  if (!trials.length) { table.innerHTML = ''; return; }
+  var html = '<thead><tr><th>Trial</th><th>Choice broken</th><th>Broken samples</th>' +
+    '<th>Clean samples</th><th>Samples in the Trial</th></tr></thead><tbody>';
+  trials.forEach(function(t) {
+    t.choices.forEach(function(c, i) {
+      html += '<tr' + (i === 0 ? ' class="trial-first"' : '') + '>' +
+        '<td>' + (i === 0 ? esc(t.label) : '') + '</td>' +
+        '<td>' + esc(c.choice) + '</td>' +
+        '<td>' + c.kinds.map(function(k) { return esc(KIND_NAMES[k] || k); }).join(', ') + '</td>' +
+        '<td>1</td>' +
+        '<td>' + (i === 0 ? t.samples : '') + '</td></tr>';
+    });
+  });
+  table.innerHTML = html + '</tbody>';
 }
 
 function buildKits() {
@@ -961,7 +1045,7 @@ function renderKitList(kits) {
   kits.forEach(function(k) {
     var li = document.createElement('li');
     li.innerHTML = '<a href="/api/kits/' + encodeURIComponent(k.name) + '.zip" download>' + esc(k.name) + '.zip</a>' +
-      '<span style="font-size:0.75rem; color:var(--muted)">' + (k.traces || '?') + ' traces</span>';
+      '<span style="font-size:0.75rem; color:var(--muted)">' + (k.samples || '?') + ' samples</span>';
     el.appendChild(li);
   });
 }

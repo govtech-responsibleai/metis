@@ -624,9 +624,13 @@ def _apply_perturbation(
                 else json.dumps(reply, ensure_ascii=False)
             )
         else:
+            # The new call keeps the id of the call it replaces. Annotators
+            # must not be able to tell a changed trace from an original, so
+            # nothing in the copy may name the change.
+            old_calls = output.get("tool_calls") or [{}]
             output["tool_calls"] = [
                 {
-                    "id": "call_perturbed",
+                    "id": old_calls[0].get("id", ""),
                     "type": "function",
                     "index": 0,
                     "function": {
