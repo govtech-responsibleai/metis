@@ -35,6 +35,7 @@ from _shared import (  # noqa: E402
     CORE_PERTURBATION_TYPES,
     EXPERIMENT_DIR,
     MAPPING_JSON_PATH,
+    NORTHSTAR_FIXTURES_DIR,
     PERTURBED_DIR,
     RECOMMENDED_TASKS_PATH,
     SANITY_CHECK_FILE,
@@ -45,7 +46,6 @@ from _shared import (  # noqa: E402
     load_sanity_suggestions,
     parse_all_graders,
     parse_grader_mapping,
-    perturbation_skip_reason,
     save_json,
     save_mapping,
     save_sanity_check,
@@ -339,6 +339,7 @@ def _api_get_sanity_observations() -> dict:
                         "session_id": sid,
                         "annotation": None,
                         "suggestion": suggestions.get(key),
+                        "attachments": data.get("attachments", []),
                     }
                 )
 
@@ -376,6 +377,41 @@ def _api_sanity_label(body: dict) -> dict:
         save_sanity_check(_state["sanity_check"])
 
     return {"status": "saved", "key": key}
+
+
+def _api_accept_suggestions() -> dict:
+    """Save the agent's suggestion as the label of every choice not yet labelled.
+
+    The person presses the button that calls this, after a prompt that says
+    what it will do. Choices whose suggestion is marked for review are left for
+    the person to label one by one. Each saved label records that it came from
+    an accepted suggestion, so the label file shows where it came from.
+    """
+    suggestions = load_sanity_suggestions()
+    accepted = 0
+    to_review = 0
+    with _lock:
+        for sid, data in _state.get("sessions_cache", {}).items():
+            for obs in data.get("observations", []):
+                key = f"{sid}/{obs['id']}"
+                suggestion = suggestions.get(key)
+                if key in _state["sanity_check"] or not suggestion:
+                    continue
+                if suggestion.get("review"):
+                    to_review += 1
+                    continue
+                _state["sanity_check"][key] = {
+                    "session_id": sid,
+                    "observation_id": obs["id"],
+                    "label": suggestion["suggestion"],
+                    "rationale": "Accepted the agent's suggestion. "
+                    + suggestion["reason"],
+                    "accepted_suggestion": True,
+                }
+                accepted += 1
+        if accepted:
+            save_sanity_check(_state["sanity_check"])
+    return {"status": "saved", "accepted": accepted, "to_review": to_review}
 
 
 def _api_sanity_progress() -> dict:
@@ -416,8 +452,8 @@ def _api_sanity_progress() -> dict:
     }
 
 
-def _ui_target(session_id: str) -> dict[str, Any] | str:
-    """The choice the UI breaks for this session, or the reason there is none.
+def _ui_target(session_id: str, ptype: PerturbationType) -> dict[str, Any] | str:
+    """The choice the UI breaks for this session and kind, or why there is none.
 
     This is the same plan the command-line script uses, built from the choices
     marked correct in the sanity check, so the two always break the same one.
@@ -429,17 +465,14 @@ def _ui_target(session_id: str) -> dict[str, Any] | str:
     plan = plan_targets(
         EXPERIMENT_DIR / "traces" / "originals", session_ids, correct_obs
     )
-    return plan.get(session_id, "This session is not one of the recommended Trials.")
+    if session_id not in plan:
+        return "This session is not one of the recommended Trials."
+    return plan[session_id][ptype]
 
 
-def _ui_skip_reason(session_id: str, ptype: PerturbationType) -> str | None:
-    """Why the UI can't make this kind of broken copy for this session, if it can't."""
-    target = _ui_target(session_id)
-    if isinstance(target, str):
-        return target
-    return perturbation_skip_reason(
-        ptype, target.get("offered_tools"), target.get("chosen_tools", [])
-    )
+def _target_label(target: dict[str, Any]) -> str:
+    """A short name for a choice, such as "coordinator-action in turn 2"."""
+    return f"{target.get('name', '')} in turn {target.get('turn_index', 0) + 1}"
 
 
 def _api_get_perturbation_coverage() -> dict:
@@ -481,10 +514,12 @@ def _api_get_perturbation_coverage() -> dict:
         drafts_by_key[key] = draft
 
     session_ids = []
+    labels: dict[str, str] = {}
     coverage: dict[str, dict[str, dict]] = {}
     for s in sessions:
         sid = s["session_id"]
         session_ids.append(sid)
+        labels[sid] = f"{s.get('task', '')} Trial {s.get('trial', '')}"
         coverage[sid] = {}
         types_done = existing.get(sid, set())
         for pt in CORE_PERTURBATION_TYPES:
@@ -501,6 +536,9 @@ def _api_get_perturbation_coverage() -> dict:
                     else ("rejected" if review == "reject" else "pending"),
                     "draft": {
                         "observation_name": draft.get("observation_name", ""),
+                        "turn": draft["turn_index"] + 1
+                        if "turn_index" in draft
+                        else None,
                         "replacement_tool": perturbation.get(
                             "replacement_tool_name", ""
                         ),
@@ -512,17 +550,21 @@ def _api_get_perturbation_coverage() -> dict:
                     },
                 }
             else:
-                reason = _ui_skip_reason(sid, pt)
-                if reason:
+                target = _ui_target(sid, pt)
+                if isinstance(target, str):
                     coverage[sid][pt.value] = {
                         "status": "not_applicable",
-                        "reason": reason,
+                        "reason": target,
                     }
                 else:
-                    coverage[sid][pt.value] = {"status": "missing"}
+                    coverage[sid][pt.value] = {
+                        "status": "missing",
+                        "target": _target_label(target),
+                    }
 
     return {
         "sessions": session_ids,
+        "labels": labels,
         "perturbation_types": [pt.value for pt in CORE_PERTURBATION_TYPES],
         "coverage": coverage,
     }
@@ -560,11 +602,9 @@ def _api_generate_perturbation(body: dict) -> dict:
 
         session = load_trace(trace_path)
 
-        reason = _ui_skip_reason(session_id, ptype)
-        if reason:
-            return {"error": f"{ptype.value} is not applicable here. {reason}"}
-        target_obs = _ui_target(session_id)
-        assert not isinstance(target_obs, str)
+        target_obs = _ui_target(session_id, ptype)
+        if isinstance(target_obs, str):
+            return {"error": f"{ptype.value} is not applicable here. {target_obs}"}
 
         from _shared import render_trace
 
@@ -588,6 +628,7 @@ def _api_generate_perturbation(body: dict) -> dict:
             "perturbation_type": ptype.value,
             "observation_id": target_obs["id"],
             "observation_name": target_obs.get("name", ""),
+            "turn_index": target_obs.get("turn_index", 0),
             "position": target_obs.get("position", ""),
             "trace_path": str(trace_path),
             "perturbation": perturbation,
@@ -742,6 +783,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._serve_file("pipeline.html", "text/html")
         elif path == "/trace_render.js":
             self._serve_file("trace_render.js", "text/javascript")
+        elif path.startswith("/attachment/"):
+            self._serve_attachment(path[len("/attachment/") :])
         elif path == "/api/graders":
             self._json_response(_api_get_graders())
         elif path == "/api/scenarios":
@@ -798,6 +841,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._json_response(_api_alignment_fix(body))
         elif path == "/api/sanity-check/label":
             self._json_response(_api_sanity_label(body))
+        elif path == "/api/sanity-check/accept-suggestions":
+            self._json_response(_api_accept_suggestions())
         elif path == "/api/perturbations/generate":
             self._json_response(_api_generate_perturbation(body))
         elif path == "/api/perturbations/review":
@@ -852,6 +897,33 @@ class PipelineHandler(BaseHTTPRequestHandler):
         content = path.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", f"{content_type}; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def _serve_attachment(self, filename: str) -> None:
+        """Serve a file that a loaded session attached, from the fixtures folder.
+
+        Only names listed in a session's attachments are served, so the route
+        can't be used to read any other file.
+        """
+        import mimetypes
+        from urllib.parse import unquote
+
+        filename = unquote(filename)
+        attached = {
+            a["filename"]
+            for data in _state.get("sessions_cache", {}).values()
+            for a in data.get("attachments", [])
+        }
+        path = NORTHSTAR_FIXTURES_DIR / filename
+        if filename not in attached or not path.is_file():
+            self.send_error(404, f"{filename} is not an attached file")
+            return
+        content = path.read_bytes()
+        content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)

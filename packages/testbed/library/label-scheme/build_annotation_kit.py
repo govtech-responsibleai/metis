@@ -448,6 +448,7 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
       <span style="margin-left:auto;display:flex;gap:0.25rem">
         <button class="collapse-btn" onclick="toggleAllBlocks(true)">Expand all</button>
         <button class="collapse-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
+        <button class="collapse-btn" onclick="toggleAllTurns(true)">Fold turns</button>
       </span>
     </div>
     <div class="panel-body">

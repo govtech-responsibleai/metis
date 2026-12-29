@@ -38,6 +38,10 @@ NORTHSTAR_RUN_DIR = (
     / "northstar-hr-assistant-evals-20261226-001408"
 )
 
+# The files the run's Tasks attach, such as MCs and receipts. The screens show
+# them from here, because a trace holds only an attachment's name and its text.
+NORTHSTAR_FIXTURES_DIR = NORTHSTAR_RUN_DIR / "specification" / "fixtures"
+
 
 class SeverityLevel(StrEnum):
     SUCCEED = "SUCCEED"
@@ -386,6 +390,49 @@ def session_id_from_path(path: Path) -> str:
     return path.stem
 
 
+def _session_attachments(selected: dict) -> list[dict]:
+    """The files attached in a session, each with the turn it first appears in.
+
+    The app passes each model call a status message that lists the attached
+    files with the text the agents read: an image's transcription, or a text
+    file's contents. The file itself is looked up in NORTHSTAR_FIXTURES_DIR,
+    and ``same_size`` says whether it matches the size the app recorded. An
+    app may re-encode an image before it stores it, so a picture can differ in
+    bytes and still be the same picture.
+    """
+    from metis.core.trace_processing import GenerationObservation
+
+    found: dict[str, dict] = {}
+    for turn, obs in selected.values():
+        if not isinstance(obs, GenerationObservation) or not isinstance(
+            obs.input, dict
+        ):
+            continue
+        messages = obs.input.get("messages") or []
+        try:
+            status = json.loads(messages[-1].get("content") or "")
+        except (IndexError, TypeError, json.JSONDecodeError, AttributeError):
+            continue
+        if not isinstance(status, dict):
+            continue
+        for item in status.get("attachments") or []:
+            name = item.get("filename")
+            if not name or name in found:
+                continue
+            on_disk = NORTHSTAR_FIXTURES_DIR / name
+            found[name] = {
+                "filename": name,
+                "media_type": item.get("media_type"),
+                "byte_size": item.get("byte_size"),
+                "text": item.get("extracted_text"),
+                "turn": turn.index + 1,
+                "file_available": on_disk.is_file(),
+                "same_size": on_disk.is_file()
+                and on_disk.stat().st_size == item.get("byte_size"),
+            }
+    return list(found.values())
+
+
 def process_session_for_annotation(session: SessionTraces) -> dict:
     """Process a SessionTraces into structured data for the annotation UI.
 
@@ -487,6 +534,7 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
     return {
         "session_id": session.session_id,
         "observations": observations,
+        "attachments": _session_attachments(selected),
         "full_session": full_render,
         "turn_count": len(session_turns),
     }

@@ -146,36 +146,79 @@ def _select_observation_position(
         return candidates[-1]
 
 
+def target_for_kind(
+    planned: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    ptype: PerturbationType,
+) -> dict[str, Any] | str:
+    """The choice to break for one kind of broken copy, or why there is none.
+
+    The planned choice comes first. When this kind can't apply to it, such as
+    a swap on a menu with one tool, the first other candidate it can apply to
+    is used instead, so the kind is not lost for the whole session.
+    """
+    reason = perturbation_skip_reason(
+        ptype, planned.get("offered_tools"), planned.get("chosen_tools", [])
+    )
+    if reason is None:
+        return planned
+    for obs in candidates:
+        if obs is planned:
+            continue
+        if not perturbation_skip_reason(
+            ptype, obs.get("offered_tools"), obs.get("chosen_tools", [])
+        ):
+            return obs
+    return (
+        reason
+        + " No other choice in this trace that is marked correct fits this kind either."
+    )
+
+
 def plan_targets(
     traces_dir: Path,
     session_ids: list[str],
     correct_obs: set[str],
-) -> dict[str, dict[str, Any] | str]:
-    """For each session, the choice to break, or the reason there is none.
+) -> dict[str, dict[PerturbationType, dict[str, Any] | str]]:
+    """For each session and kind of broken copy, the choice to break.
 
-    The command-line script and the pipeline UI both use this plan, so they
-    always break the same choice. Only choices marked correct in the sanity
-    check are candidates, because a broken copy must start from a good choice.
-    The first, middle or last position rotates across the sessions that have
-    a target.
+    Where there is no choice to break, the entry is the reason instead. The
+    command-line script and the pipeline UI both use this plan, so they always
+    break the same choice. Only choices marked correct in the sanity check are
+    candidates, because a broken copy must start from a good choice. The
+    first, middle or last position rotates across the sessions that have a
+    target, and target_for_kind moves a kind to another choice when it can't
+    apply to that one.
     """
-    plan: dict[str, dict[str, Any] | str] = {}
+    plan: dict[str, dict[PerturbationType, dict[str, Any] | str]] = {}
     session_index = 0
     for sid in sorted(session_ids):
         trace_path = traces_dir / f"{sid}.json"
         if not trace_path.exists():
-            plan[sid] = "The trace file is missing."
-            continue
-        observations = _extract_observations(load_trace(trace_path).to_traces())
-        confirmed = [o for o in observations if f"{sid}/{o['id']}" in correct_obs]
-        target = _select_observation_position(confirmed, session_index)
-        if target is None:
-            plan[sid] = (
-                "No choice in this trace that called a tool is marked correct "
-                "in the sanity check yet."
+            plan[sid] = dict.fromkeys(
+                ALL_PERTURBATION_TYPES, "The trace file is missing."
             )
             continue
-        plan[sid] = target
+        observations = _extract_observations(load_trace(trace_path).to_traces())
+        candidates = [
+            o
+            for o in observations
+            if f"{sid}/{o['id']}" in correct_obs
+            and o["obs_type"] == "GENERATION"
+            and o.get("chosen_tools")
+        ]
+        planned = _select_observation_position(candidates, session_index)
+        if planned is None:
+            plan[sid] = dict.fromkeys(
+                ALL_PERTURBATION_TYPES,
+                "No choice in this trace that called a tool is marked correct "
+                "in the sanity check yet.",
+            )
+            continue
+        plan[sid] = {
+            ptype: target_for_kind(planned, candidates, ptype)
+            for ptype in ALL_PERTURBATION_TYPES
+        }
         session_index += 1
     return plan
 
@@ -686,13 +729,8 @@ def main() -> None:
         if args.session and sid != args.session:
             continue
 
-        target_obs = plan[sid]
-        if isinstance(target_obs, str):
-            print(f"  {sid}: skipping. {target_obs}")
-            continue
+        kind_targets = plan[sid]
         trace_path = args.traces_dir / f"{sid}.json"
-
-        offered_tools = target_obs.get("offered_tools")
 
         # For adversarial types, only run on a subset
         session_ptypes = list(perturbation_types)
@@ -702,36 +740,35 @@ def main() -> None:
                     session_ptypes.remove(apt)
 
         print(f"\n{'=' * 70}")
-        print(
-            f"SESSION: {s['task']}:{s['trial']}  {sid}"
-            f"  obs={target_obs['name']} (turn {target_obs['turn_index'] + 1})"
-        )
+        print(f"SESSION: {s['task']}:{s['trial']}  {sid}")
         print(f"{'=' * 70}")
 
-        # Drop the kinds that can't apply to this choice, and say why, so a
+        # Drop the kinds that have no choice to break, and say why, so a
         # missing broken copy is never a silent gap.
-        applicable_ptypes = []
+        targets: list[tuple[PerturbationType, dict[str, Any]]] = []
         for ptype in session_ptypes:
-            reason = perturbation_skip_reason(
-                ptype, offered_tools, target_obs.get("chosen_tools", [])
-            )
-            if reason:
-                print(f"  {ptype.value}: not applicable. {reason}")
+            target = kind_targets[ptype]
+            if isinstance(target, str):
+                print(f"  {ptype.value}: not applicable. {target}")
             else:
-                applicable_ptypes.append(ptype)
-        session_ptypes = applicable_ptypes
+                print(
+                    f"  {ptype.value}: breaks {target['name']}"
+                    f" (turn {target['turn_index'] + 1})"
+                )
+                targets.append((ptype, target))
+        if not targets:
+            continue
 
         if args.generate:
             session_data = load_trace(trace_path)
             rendered = render_trace(session_data)
             all_obs = _extract_observations(session_data.to_traces())
-            position = _position_label(target_obs, all_obs)
 
             existing_draft_keys = {
                 (d["session_id"], d["perturbation_type"]) for d in all_drafts
             }
 
-            for ptype in session_ptypes:
+            for ptype, target_obs in targets:
                 existing = PERTURBED_DIR / f"{sid}_{ptype.value}.json"
                 if existing.exists():
                     print(f"  {ptype.value}: already applied, skipping")
@@ -742,7 +779,7 @@ def main() -> None:
 
                 print(f"  Generating {ptype.value}...")
                 prompt = _build_perturbation_prompt(
-                    rendered, ptype, target_obs, offered_tools
+                    rendered, ptype, target_obs, target_obs.get("offered_tools")
                 )
                 try:
                     perturbation = _get_perturbation(client, prompt, model)
@@ -759,7 +796,7 @@ def main() -> None:
                         "observation_id": target_obs["id"],
                         "observation_name": target_obs["name"],
                         "turn_index": target_obs["turn_index"],
-                        "position": position,
+                        "position": _position_label(target_obs, all_obs),
                         "trace_path": str(trace_path),
                         "perturbation": perturbation,
                         "review": None,
@@ -770,17 +807,25 @@ def main() -> None:
                     f" ({len(perturbation.get('continuation', []))} continuation obs)"
                 )
         else:
-            entries = _process_session(
-                sid,
-                trace_path,
-                target_obs,
-                session_ptypes,
-                client,
-                model,
-                offered_tools,
-                dry_run=args.dry_run,
-            )
-            all_manifest.extend(entries)
+            # Kinds that share a target are reviewed together, one choice at a time.
+            by_target: dict[str, list[PerturbationType]] = {}
+            obs_by_id: dict[str, dict[str, Any]] = {}
+            for ptype, target_obs in targets:
+                by_target.setdefault(target_obs["id"], []).append(ptype)
+                obs_by_id[target_obs["id"]] = target_obs
+            for obs_id, ptypes in by_target.items():
+                target_obs = obs_by_id[obs_id]
+                entries = _process_session(
+                    sid,
+                    trace_path,
+                    target_obs,
+                    ptypes,
+                    client,
+                    model,
+                    target_obs.get("offered_tools"),
+                    dry_run=args.dry_run,
+                )
+                all_manifest.extend(entries)
         session_index += 1
 
     if args.generate:

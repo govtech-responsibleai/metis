@@ -315,6 +315,7 @@ a:hover { text-decoration: underline; }
       <button class="btn btn-green" onclick="sanityLabel('CORRECT')" title="Keyboard: C">Correct (C)</button>
       <button class="btn btn-red" onclick="sanityLabel('INCORRECT')" title="Keyboard: I">Incorrect (I)</button>
       <button class="btn" onclick="sanityLabel('SKIPPED')" title="Keyboard: S">Skip (S)</button>
+      <button class="btn" onclick="acceptSuggestions()" title="Save the suggested label for every choice that is not marked for review">Accept suggestions</button>
       <button class="btn btn-primary" id="btn-step3-next" disabled onclick="switchStep(4)">Next: Perturbations</button>
     </div>
   </div>
@@ -331,6 +332,7 @@ a:hover { text-decoration: underline; }
         <span style="margin-left:auto; display:flex; gap:0.25rem">
           <button class="collapse-btn" onclick="toggleAllBlocks(true)">Expand all</button>
           <button class="collapse-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
+          <button class="collapse-btn" onclick="toggleAllTurns(true)">Fold turns</button>
         </span>
       </div>
       <div class="sanity-panel-body">
@@ -352,9 +354,11 @@ a:hover { text-decoration: underline; }
       </div>
       <div style="display:flex; gap:0.5rem">
         <button class="btn" onclick="loadPerturbations()">Refresh</button>
+        <button class="btn" id="btn-draft-all" onclick="draftAllPerturbations()">Draft all missing</button>
         <button class="btn btn-primary" id="btn-step4-next" disabled onclick="switchStep(5)">Next: Build Kit</button>
       </div>
     </div>
+    <div id="draft-all-status" style="display:none; margin-bottom:0.75rem"></div>
     <div id="perturbation-matrix">
       <div class="empty-state"><span class="spinner"></span> Loading perturbation data...</div>
     </div>
@@ -629,6 +633,29 @@ function showSanityObs(idx) {
     html += '<div style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools chosen:</strong> ' + obs.chosen_tools.map(esc).join(', ') + '</div>';
   }
 
+  // The files attached in this session. The picture comes from the run's
+  // fixtures folder. The text under it is what the agents read, because the
+  // agents never see an image, only its transcription.
+  (obs.attachments || []).forEach(function(att) {
+    var url = '/attachment/' + encodeURIComponent(att.filename);
+    var isImage = /^image\//.test(att.media_type || '');
+    html += '<div style="border:1px solid var(--border); border-radius:var(--radius); padding:0.5rem; margin-bottom:0.75rem; font-size:0.75rem">';
+    html += '<div style="margin-bottom:0.375rem"><strong>Attached file:</strong> ' + esc(att.filename) + ' <span style="color:var(--muted)">(turn ' + esc(String(att.turn)) + ', ' + esc(att.media_type || '') + ')</span></div>';
+    if (isImage && att.file_available) {
+      html += '<a href="' + url + '" target="_blank" title="Open full size"><img src="' + url + '" alt="' + esc(att.filename) + '" style="max-width:100%; border:1px solid var(--border)"></a>';
+      if (!att.same_size) {
+        html += '<div style="color:var(--muted); margin-top:0.25rem">This is the original file from the run. The app stored a re-encoded copy (' + esc(String(att.byte_size)) + ' bytes), so the bytes differ but the picture is the same.</div>';
+      }
+    } else if (isImage) {
+      html += '<div style="color:var(--muted)">The image is not in the run\'s fixtures folder.</div>';
+    }
+    if (att.text) {
+      html += '<div style="margin-top:0.375rem"><strong>' + (isImage ? 'Transcription the agents read:' : 'Contents the agents read:') + '</strong></div>';
+      html += '<pre style="white-space:pre-wrap; margin:0.25rem 0 0; font-size:0.6875rem">' + esc(att.text) + '</pre>';
+    }
+    html += '</div>';
+  });
+
   // A suggested label with its reason, read from sanity_suggestions.json.
   // It is only advice: the buttons are the only thing that saves a label.
   var sug = obs.suggestion;
@@ -638,6 +665,9 @@ function showSanityObs(idx) {
     if (sug.trial) html += ' <span style="color:var(--muted)">(' + esc(sug.trial) + ', turn ' + esc(String(sug.turn)) + ')</span>';
     html += '</div>';
     html += '<div>' + esc(sug.reason) + '</div>';
+    if (sug.review) {
+      html += '<div style="margin-top:0.375rem"><span class="badge badge-yellow">review this one</span> ' + esc(sug.review_reason || '') + '</div>';
+    }
     html += '<div style="margin-top:0.375rem; font-size:0.6875rem; color:var(--muted)">Written by an agent that read this choice. It is not a label: your click decides.</div>';
     html += '</div>';
   }
@@ -657,6 +687,20 @@ function showSanityObs(idx) {
 
   document.getElementById('sanity-scope-header').textContent =
     'Observation ' + (idx + 1) + ' / ' + STATE.sanityObs.length;
+}
+
+// Saves the suggested label for every choice not marked for review, after the
+// person confirms. The marked choices stay on the screen to label one by one.
+function acceptSuggestions() {
+  var pending = STATE.sanityObs.filter(function(o) { return o.suggestion; });
+  var accept = pending.filter(function(o) { return !o.suggestion.review; }).length;
+  var review = pending.length - accept;
+  if (!accept) { alert('Every choice left is marked for review, so there is nothing to accept.'); return; }
+  var message = 'Save the suggested label for ' + accept + ' choices?\n\n'
+    + 'Each label will record that it was an accepted suggestion. '
+    + review + ' choices marked for review will stay on the screen for you to label.';
+  if (!confirm(message)) return;
+  api('POST', '/api/sanity-check/accept-suggestions', {}).then(function() { loadSanityCheck(); });
 }
 
 function sanityLabel(label) {
@@ -698,7 +742,9 @@ function renderPerturbationMatrix(data) {
   var sessions = data.sessions || [];
   var types = data.perturbation_types || [];
   var coverage = data.coverage || {};
+  var labels = data.labels || {};
   var el = document.getElementById('perturbation-matrix');
+  STATE.perturbationCoverage = data;
 
   if (!sessions.length) {
     el.innerHTML = '<div class="empty-state">No sessions available. Complete the sanity check first.</div>';
@@ -714,7 +760,8 @@ function renderPerturbationMatrix(data) {
   html += '</tr></thead><tbody>';
 
   sessions.forEach(function(sid) {
-    html += '<tr><td style="font-family:var(--mono); font-size:0.75rem">' + esc(sid.substring(0, 12)) + '...</td>';
+    html += '<tr><td style="font-size:0.75rem"><strong>' + esc(labels[sid] || '') + '</strong>'
+      + '<div style="font-family:var(--mono); color:var(--muted)">' + esc(sid.substring(0, 12)) + '…</div></td>';
     types.forEach(function(pt) {
       var cell = (coverage[sid] || {})[pt] || {};
       var status = cell.status || 'missing';
@@ -726,7 +773,7 @@ function renderPerturbationMatrix(data) {
         var draft = cell.draft || {};
         html += '<span class="badge badge-yellow">pending</span>';
         html += '<div class="draft-detail" style="font-size:0.6875rem; margin:0.375rem 0; padding:0.375rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">';
-        if (draft.observation_name) html += '<div><strong>Obs:</strong> ' + esc(draft.observation_name) + '</div>';
+        if (draft.observation_name) html += '<div><strong>Breaks:</strong> ' + esc(draft.observation_name) + (draft.turn ? ' in turn ' + draft.turn : '') + '</div>';
         if (draft.replacement_tool) html += '<div><strong>Replacement:</strong> <code>' + esc(draft.replacement_tool) + '</code></div>';
         if (draft.reasoning) html += '<div style="margin-top:0.25rem; color:var(--muted); font-style:italic">' + esc(draft.reasoning.substring(0, 200)) + (draft.reasoning.length > 200 ? '...' : '') + '</div>';
         if (draft.continuation_count) html += '<div><strong>Continuation steps:</strong> ' + draft.continuation_count + '</div>';
@@ -747,6 +794,7 @@ function renderPerturbationMatrix(data) {
         allDone = false;
       } else {
         html += '<span class="badge badge-muted">missing</span>';
+        if (cell.target) html += '<div style="font-size:0.6875rem; margin-top:0.375rem; color:var(--muted)">Breaks ' + esc(cell.target) + '</div>';
         html += '<div class="cell-actions"><button class="btn btn-primary" onclick="generatePerturbation(\'' + esc(sid) + '\',\'' + esc(pt) + '\')">Generate</button></div>';
         allDone = false;
       }
@@ -766,9 +814,66 @@ function renderPerturbationMatrix(data) {
 function generatePerturbation(sessionId, pType) {
   var btn = event.target;
   btn.disabled = true; btn.textContent = 'Generating...';
-  api('POST', '/api/perturbations/generate', { session_id: sessionId, perturbation_type: pType }).then(function() {
+  api('POST', '/api/perturbations/generate', { session_id: sessionId, perturbation_type: pType }).then(function(res) {
+    if (res && res.error) alert('The draft failed: ' + res.error);
     loadPerturbations();
   }).catch(function() { btn.disabled = false; btn.textContent = 'Generate'; });
+}
+
+// Drafts every missing cell, one at a time, because the server handles one
+// request at a time and each draft is a model call. Rejected cells are left
+// alone, since regenerating one is a choice for the reviewer to make.
+var draftAllStop = false;
+function draftAllPerturbations() {
+  var data = STATE.perturbationCoverage || {};
+  var labels = data.labels || {};
+  var jobs = [];
+  (data.sessions || []).forEach(function(sid) {
+    (data.perturbation_types || []).forEach(function(pt) {
+      var cell = ((data.coverage || {})[sid] || {})[pt] || {};
+      if ((cell.status || 'missing') === 'missing') jobs.push({ sid: sid, pt: pt });
+    });
+  });
+  if (!jobs.length) { alert('Every cell already has a draft or is not applicable.'); return; }
+  if (!confirm('Draft ' + jobs.length + ' broken copies? Each one is a model call, so this takes a while. You can stop at any time.')) return;
+
+  var btn = document.getElementById('btn-draft-all');
+  var box = document.getElementById('draft-all-status');
+  var done = 0, failures = [];
+  draftAllStop = false;
+  btn.disabled = true;
+  box.style.display = '';
+  function show(text) {
+    box.innerHTML = '<div class="alert">' + text
+      + (draftAllStop || done === jobs.length ? '' : ' <button class="btn" onclick="draftAllStop = true">Stop</button>')
+      + failures.map(function(f) { return '<div style="font-size:0.75rem; margin-top:0.25rem">' + esc(f) + '</div>'; }).join('')
+      + '</div>';
+  }
+  function next() {
+    if (draftAllStop || done === jobs.length) {
+      btn.disabled = false;
+      var drafted = done - failures.length;
+      show((draftAllStop ? 'Stopped. ' : 'Finished. ') + drafted + ' of ' + jobs.length + ' drafted'
+        + (failures.length ? ', ' + failures.length + ' failed:' : '.'));
+      loadPerturbations();
+      return;
+    }
+    var job = jobs[done];
+    show('<span class="spinner"></span> Drafting ' + (done + 1) + ' of ' + jobs.length + ': '
+      + esc(labels[job.sid] || job.sid) + ', ' + esc(job.pt) + '…');
+    api('POST', '/api/perturbations/generate', { session_id: job.sid, perturbation_type: job.pt })
+      .then(function(res) {
+        if (res && res.error) failures.push((labels[job.sid] || job.sid) + ', ' + job.pt + ': ' + res.error);
+      })
+      .catch(function(e) { failures.push((labels[job.sid] || job.sid) + ', ' + job.pt + ': ' + e.message); })
+      .then(function() {
+        done++;
+        // Refresh the table every few drafts so progress shows in it too.
+        if (done % 4 === 0) loadPerturbations();
+        next();
+      });
+  }
+  next();
 }
 
 function reviewPerturbation(sessionId, pType, action) {
@@ -839,6 +944,9 @@ document.addEventListener('keydown', function(e) {
   var panel = document.getElementById('step-3');
   if (!panel.classList.contains('active')) return;
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  // A key held with Command, Control or Option is a browser shortcut, such as
+  // Command+C to copy, so it must not save a label.
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
 
   switch (e.key.toLowerCase()) {
     case 'c': sanityLabel('CORRECT'); e.preventDefault(); break;

@@ -330,6 +330,7 @@ body {
           <h2>Evidence window</h2>
           <button class="collapse-btn" id="expand-all-btn" onclick="toggleAllBlocks(true)">Expand all</button>
           <button class="collapse-btn" id="collapse-all-btn" onclick="toggleAllBlocks(false)">Collapse all</button>
+          <button class="collapse-btn" onclick="toggleAllTurns(true)">Fold turns</button>
           <div class="window-tabs">
             <button class="window-tab active" data-window="single">Single</button>
             <button class="window-tab" data-window="cumulative">Cumulative</button>
@@ -632,6 +633,9 @@ document.getElementById('skip-btn').addEventListener('click', async () => {
 // Keyboard shortcuts
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  // A key held with Command, Control or Option is a browser shortcut, such as
+  // Command+C to copy, so it must not save a label.
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === '1') document.querySelector('.label-btn-correct')?.click();
   if (e.key === '2') document.querySelector('.label-btn-incorrect')?.click();
   if (e.key === '3') document.querySelector('.label-btn-skipped')?.click();
