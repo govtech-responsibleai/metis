@@ -693,6 +693,9 @@ function renderPerturbationMatrix(data) {
   }
 
   var allDone = true;
+  // Not-applicable cells don't hold the step open, but at least one broken
+  // copy must be approved before the step counts as done.
+  var anyApproved = false;
   var html = '<table class="matrix-table"><thead><tr><th>Session</th>';
   types.forEach(function(pt) { html += '<th>' + esc(pt) + '</th>'; });
   html += '</tr></thead><tbody>';
@@ -705,6 +708,7 @@ function renderPerturbationMatrix(data) {
       html += '<td><div class="cell-status">';
       if (status === 'approved') {
         html += '<span class="badge badge-green">approved</span>';
+        anyApproved = true;
       } else if (status === 'pending') {
         var draft = cell.draft || {};
         html += '<span class="badge badge-yellow">pending</span>';
@@ -740,7 +744,7 @@ function renderPerturbationMatrix(data) {
   html += '</tbody></table>';
   el.innerHTML = html;
 
-  if (allDone) {
+  if (allDone && anyApproved) {
     enableTab(5); markTabDone(4);
     document.getElementById('btn-step4-next').disabled = false;
   }

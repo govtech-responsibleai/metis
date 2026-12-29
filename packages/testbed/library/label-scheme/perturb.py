@@ -28,6 +28,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(_REPO_ROOT))
@@ -119,14 +120,17 @@ def _select_observation_position(
     observations: list[dict],
     session_index: int,
 ) -> dict | None:
-    """Pick an observation at front/middle/end based on session_index rotation."""
-    tool_obs = [o for o in observations if o["obs_type"] == "TOOL"]
-    gen_obs = [
+    """Pick the choice to break: the first, middle or last, rotating by session.
+
+    Only GENERATION observations that chose a tool count. The TOOL observation
+    that follows is the app running the tool, which is not a choice and which
+    the grader never judges.
+    """
+    candidates = [
         o
         for o in observations
         if o["obs_type"] == "GENERATION" and o.get("chosen_tools")
     ]
-    candidates = tool_obs or gen_obs
     if not candidates:
         return None
 
@@ -140,6 +144,40 @@ def _select_observation_position(
         return candidates[len(candidates) // 2]
     else:
         return candidates[-1]
+
+
+def plan_targets(
+    traces_dir: Path,
+    session_ids: list[str],
+    correct_obs: set[str],
+) -> dict[str, dict[str, Any] | str]:
+    """For each session, the choice to break, or the reason there is none.
+
+    The command-line script and the pipeline UI both use this plan, so they
+    always break the same choice. Only choices marked correct in the sanity
+    check are candidates, because a broken copy must start from a good choice.
+    The first, middle or last position rotates across the sessions that have
+    a target.
+    """
+    plan: dict[str, dict[str, Any] | str] = {}
+    session_index = 0
+    for sid in sorted(session_ids):
+        trace_path = traces_dir / f"{sid}.json"
+        if not trace_path.exists():
+            plan[sid] = "The trace file is missing."
+            continue
+        observations = _extract_observations(load_trace(trace_path).to_traces())
+        confirmed = [o for o in observations if f"{sid}/{o['id']}" in correct_obs]
+        target = _select_observation_position(confirmed, session_index)
+        if target is None:
+            plan[sid] = (
+                "No choice in this trace that called a tool is marked correct "
+                "in the sanity check yet."
+            )
+            continue
+        plan[sid] = target
+        session_index += 1
+    return plan
 
 
 def _position_label(obs: dict, all_obs: list[dict]) -> str:
@@ -641,32 +679,18 @@ def main() -> None:
         if drafts_file.exists():
             all_drafts = json.loads(drafts_file.read_text(encoding="utf-8"))
             print(f"Loaded {len(all_drafts)} existing drafts")
+    plan = plan_targets(args.traces_dir, list(recommended_sessions), correct_obs)
     session_index = 0
 
     for sid, s in sorted(recommended_sessions.items()):
         if args.session and sid != args.session:
             continue
 
+        target_obs = plan[sid]
+        if isinstance(target_obs, str):
+            print(f"  {sid}: skipping. {target_obs}")
+            continue
         trace_path = args.traces_dir / f"{sid}.json"
-        if not trace_path.exists():
-            print(f"  Trace not found for {sid}, skipping")
-            continue
-
-        session = load_trace(trace_path)
-        observations = _extract_observations(session.to_traces())
-
-        session_correct_obs = [
-            o for o in observations if f"{sid}/{o['id']}" in correct_obs
-        ]
-
-        if not session_correct_obs:
-            print(f"  No correct observations for {sid}, skipping")
-            continue
-
-        target_obs = _select_observation_position(session_correct_obs, session_index)
-        if not target_obs:
-            print(f"  No suitable observation for {sid}, skipping")
-            continue
 
         offered_tools = target_obs.get("offered_tools")
 

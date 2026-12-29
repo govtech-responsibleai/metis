@@ -40,6 +40,7 @@ from _shared import (  # noqa: E402
     SANITY_CHECK_FILE,
     PerturbationType,
     SanityLabel,
+    get_confirmed_correct_observations,
     get_recommended_sessions,
     parse_all_graders,
     parse_grader_mapping,
@@ -406,43 +407,27 @@ def _api_sanity_progress() -> dict:
     }
 
 
-def _ui_target_observation(
-    obs_list: list[dict[str, Any]], ptype: PerturbationType
-) -> dict[str, Any] | None:
-    """The observation the UI makes a broken copy of, for one kind of copy.
+def _ui_target(session_id: str) -> dict[str, Any] | str:
+    """The choice the UI breaks for this session, or the reason there is none.
 
-    The coverage table and the generate route both call this, so a cell's
-    "not applicable" reason is about the same observation a draft would use.
+    This is the same plan the command-line script uses, built from the choices
+    marked correct in the sanity check, so the two always break the same one.
     """
-    from perturb import _select_observation_position
+    from perturb import plan_targets
 
-    if ptype == PerturbationType.QUESTION_CHANGE:
-        return next(
-            (
-                o
-                for o in obs_list
-                if o.get("obs_type") == "GENERATION"
-                and "clarify" in (o.get("offered_tools") or [])
-            ),
-            None,
-        )
-    return _select_observation_position(obs_list, 0)
+    session_ids = [s["session_id"] for s in get_recommended_sessions(_state["mapping"])]
+    correct_obs = get_confirmed_correct_observations(_state.get("sanity_check", {}))
+    plan = plan_targets(
+        EXPERIMENT_DIR / "traces" / "originals", session_ids, correct_obs
+    )
+    return plan.get(session_id, "This session is not one of the recommended Trials.")
 
 
-def _ui_skip_reason(trace_path: Path, ptype: PerturbationType) -> str | None:
-    """Why the UI can't make this kind of broken copy for this trace, if it can't."""
-    from _shared import load_trace
-    from perturb import _extract_observations
-
-    obs_list = _extract_observations(load_trace(trace_path).to_traces())
-    target = _ui_target_observation(obs_list, ptype)
-    if target is None:
-        if ptype == PerturbationType.QUESTION_CHANGE:
-            return (
-                "This kind rewrites the question so that `clarify` is the right "
-                "choice, but no choice in this trace has `clarify` on its menu."
-            )
-        return "This trace has no choice that called a tool."
+def _ui_skip_reason(session_id: str, ptype: PerturbationType) -> str | None:
+    """Why the UI can't make this kind of broken copy for this session, if it can't."""
+    target = _ui_target(session_id)
+    if isinstance(target, str):
+        return target
     return perturbation_skip_reason(
         ptype, target.get("offered_tools"), target.get("chosen_tools", [])
     )
@@ -518,10 +503,7 @@ def _api_get_perturbation_coverage() -> dict:
                     },
                 }
             else:
-                trace_path = EXPERIMENT_DIR / "traces" / "originals" / f"{sid}.json"
-                reason = (
-                    _ui_skip_reason(trace_path, pt) if trace_path.exists() else None
-                )
+                reason = _ui_skip_reason(sid, pt)
                 if reason:
                     coverage[sid][pt.value] = {
                         "status": "not_applicable",
@@ -565,23 +547,15 @@ def _api_generate_perturbation(body: dict) -> dict:
 
     try:
         from _shared import get_judge_model, load_trace
-        from perturb import (
-            _build_perturbation_prompt,
-            _extract_observations,
-            _get_perturbation,
-        )
+        from perturb import _build_perturbation_prompt, _get_perturbation
 
         session = load_trace(trace_path)
-        obs_list = _extract_observations(session.to_traces())
 
-        if not obs_list:
-            return {"error": "No observations found in trace"}
-
-        target_obs = _ui_target_observation(obs_list, ptype)
-        reason = _ui_skip_reason(trace_path, ptype)
+        reason = _ui_skip_reason(session_id, ptype)
         if reason:
             return {"error": f"{ptype.value} is not applicable here. {reason}"}
-        assert target_obs is not None
+        target_obs = _ui_target(session_id)
+        assert not isinstance(target_obs, str)
 
         from _shared import render_trace
 
