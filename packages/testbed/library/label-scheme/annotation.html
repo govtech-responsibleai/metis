@@ -333,7 +333,6 @@ body {
           <div class="window-tabs">
             <button class="window-tab active" data-window="single">Single</button>
             <button class="window-tab" data-window="cumulative">Cumulative</button>
-            <button class="window-tab" data-window="full">Full</button>
           </div>
         </div>
         <div class="panel-body">
@@ -359,13 +358,14 @@ body {
   </div>
 </div>
 
+<script src="/trace_render.js"></script>
 <script>
 let sessions = [];
 let currentSession = null;
 let currentObsIndex = 0;
 let selectedLabel = null;
 let activeWindow = 'cumulative';
-let allowedWindows = ['single', 'cumulative', 'full'];
+let allowedWindows = ['cumulative', 'single'];
 
 async function api(path) {
   const r = await fetch(path);
@@ -387,164 +387,6 @@ function escapeHtml(text) {
   return d.innerHTML;
 }
 
-const BLOCK_STARTERS = [
-  { re: /^User: /,                type: 'user',        label: 'User' },
-  { re: /^Assistant: /,           type: 'assistant',   label: 'Assistant' },
-  { re: /^System prompt /,        type: 'system',      label: 'System prompt' },
-  { re: /^Tools offered to /,     type: 'menu',        label: 'Tools offered' },
-  { re: /^Model .* called /,      type: 'tool-call',   label: 'Tool call' },
-  { re: /^Tool \S.* \(/,          type: 'tool-call',   label: 'Tool call' },
-  { re: /^Tool result/,           type: 'tool-result', label: 'Tool result' },
-  { re: /^Model /,                type: 'model',       label: 'Model' },
-  { re: /^Handoff to /,           type: 'handoff',     label: 'Handoff' },
-  { re: /^\S+ returned \(/,       type: 'handoff',     label: 'Return' },
-  { re: /^\[error[ :]/,           type: 'error',       label: 'Error' },
-  { re: /^\[target error/,        type: 'error',       label: 'Error' },
-  { re: /^\[warning[ :]/,         type: 'error',       label: 'Warning' },
-];
-
-function classifyStart(line) {
-  for (const s of BLOCK_STARTERS) {
-    if (s.re.test(line)) return s;
-  }
-  return null;
-}
-
-function isMenuItemLine(line) {
-  return /^  - \S+/.test(line);
-}
-
-function collapseLong(escaped, maxLen) {
-  if (escaped.length <= maxLen) return escaped;
-  const cut = escaped.lastIndexOf(' ', maxLen);
-  const breakAt = cut > maxLen * 0.5 ? cut : maxLen;
-  const visible = escaped.substring(0, breakAt);
-  const rest = escaped.substring(breakAt);
-  return visible + '<details><summary> &#9656; expand</summary>'
-    + '<span class="collapsed-content">' + rest + '</span></details>';
-}
-
-function parseBlocks(lines) {
-  const blocks = [];
-  let current = null;
-
-  function flush() {
-    if (current) blocks.push(current);
-    current = null;
-  }
-
-  for (const line of lines) {
-    if (/^## Turn \d+/.test(line)) {
-      flush();
-      blocks.push({ type: 'turn-heading', lines: [line] });
-      continue;
-    }
-
-    if (current && current.type === 'menu' && isMenuItemLine(line)) {
-      current.lines.push(line);
-      continue;
-    }
-
-    const starter = classifyStart(line);
-    if (starter) {
-      flush();
-      current = { type: starter.type, label: starter.label, lines: [line] };
-    } else if (current) {
-      current.lines.push(line);
-    } else if (line.trim()) {
-      blocks.push({ type: 'default', lines: [line] });
-    }
-  }
-  flush();
-  return blocks;
-}
-
-const COLLAPSED_BY_DEFAULT = new Set(['system', 'handoff', 'menu', 'model']);
-
-function renderBlock(block, highlightObsName) {
-  if (block.type === 'turn-heading') {
-    return `<span class="turn-heading">${escapeHtml(block.lines[0])}</span>`;
-  }
-
-  const text = block.lines.map(l => escapeHtml(l)).join('\n');
-  const label = block.label || '';
-
-  const isToolCall = block.type === 'tool-call';
-  const isToolResult = block.type === 'tool-result';
-  const shouldTruncate = (isToolCall || isToolResult) && text.length > 200;
-  const content = shouldTruncate ? collapseLong(text, 200) : text;
-
-  const shouldHighlight = highlightObsName && isToolCall
-    && block.lines[0].includes(` called ${highlightObsName}:`);
-  const hlCls = shouldHighlight ? ' highlight-obs' : '';
-  const collapsedCls = COLLAPSED_BY_DEFAULT.has(block.type) && !shouldHighlight ? ' collapsed' : '';
-
-  return `<div class="obs-block obs-block-${block.type}${hlCls}${collapsedCls}">`
-    + `<span class="obs-block-label" onclick="this.parentElement.classList.toggle('collapsed')">${escapeHtml(label)}</span>`
-    + `<div class="obs-block-content">${content}</div>`
-    + '</div>';
-}
-
-function toggleAllBlocks(expand) {
-  document.querySelectorAll('#context-render .obs-block').forEach(el => {
-    if (expand) {
-      el.classList.remove('collapsed');
-    } else {
-      el.classList.add('collapsed');
-    }
-  });
-}
-
-function renderTraceText(text, highlightObsName) {
-  const lines = text.split('\n');
-
-  // Split into turns first
-  const turnGroups = [];
-  let currentTurn = [];
-  for (const line of lines) {
-    if (/^## Turn \d+/.test(line)) {
-      if (currentTurn.length) turnGroups.push(currentTurn);
-      currentTurn = [line];
-    } else {
-      currentTurn.push(line);
-    }
-  }
-  if (currentTurn.length) turnGroups.push(currentTurn);
-
-  let html = '';
-  for (const turnLines of turnGroups) {
-    const isHeaded = /^## Turn \d+/.test(turnLines[0]);
-    const blocks = parseBlocks(turnLines);
-
-    if (!isHeaded) {
-      html += blocks.map(b => renderBlock(b, highlightObsName)).join('');
-      continue;
-    }
-
-    let cardHtml = blocks.map(b => renderBlock(b, highlightObsName)).join('');
-
-    // If a tool-call is highlighted, also highlight the next tool-result
-    if (highlightObsName) {
-      for (let i = 0; i < blocks.length - 1; i++) {
-        if (blocks[i].type === 'tool-call'
-            && blocks[i].lines[0].includes(` called ${highlightObsName}:`)
-            && blocks[i + 1].type === 'tool-result') {
-          const resultBlock = blocks[i + 1];
-          const resultText = resultBlock.lines.map(l => escapeHtml(l)).join('\n');
-          const resultContent = resultText.length > 200 ? collapseLong(resultText, 200) : resultText;
-          cardHtml = cardHtml.replace(
-            `<div class="obs-block obs-block-tool-result">`,
-            `<div class="obs-block obs-block-tool-result highlight-obs">`
-          );
-          break;
-        }
-      }
-    }
-
-    html += `<div class="turn-card">${cardHtml}</div>`;
-  }
-  return html;
-}
 
 function badge(label) {
   if (!label) return '<span class="badge badge-pending">pending</span>';
@@ -556,7 +398,7 @@ function badge(label) {
 
 async function loadSessions() {
   const graderInfo = await api('/api/grader-info');
-  allowedWindows = graderInfo.evidence_windows || ['single', 'cumulative', 'full'];
+  allowedWindows = graderInfo.evidence_windows || ['cumulative', 'single'];
   activeWindow = allowedWindows[0];
   updateWindowTabs();
 
@@ -685,7 +527,9 @@ function updateContext() {
   if (!currentSession) return;
   const obs = currentSession.observations[currentObsIndex];
   const render = obs.renders[activeWindow] || obs.renders.single;
-  document.getElementById('context-render').innerHTML = renderTraceText(render, obs.name);
+  const contextEl = document.getElementById('context-render');
+  contextEl.innerHTML = renderTraceText(render);
+  markJudgedBlock(contextEl);
 }
 
 function isRelevant(obs) {

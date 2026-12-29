@@ -385,6 +385,7 @@ a:hover { text-decoration: underline; }
 <!-- ══════════════════════════════════════════════════════════════════════ -->
 <!-- JavaScript                                                           -->
 <!-- ══════════════════════════════════════════════════════════════════════ -->
+<script src="/trace_render.js"></script>
 <script>
 /* ── Global state ── */
 var STATE = {
@@ -637,8 +638,9 @@ function showSanityObs(idx) {
   scopeBody.innerHTML = html;
 
   var renders = obs.renders || {};
-  var evidenceText = renders.cumulative || renders.full || renders.single || '';
-  document.getElementById('sanity-evidence').innerHTML = renderTraceText(evidenceText, obs.name || '');
+  var evidenceEl = document.getElementById('sanity-evidence');
+  evidenceEl.innerHTML = renderTraceText(renders.cumulative || renders.single || '');
+  markJudgedBlock(evidenceEl);
 
   document.getElementById('sanity-scope-header').textContent =
     'Observation ' + (idx + 1) + ' / ' + STATE.sanityObs.length;
@@ -802,101 +804,12 @@ function renderKitList(kits) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════ */
-/* Trace rendering (block-aware parser from annotation kit)             */
+/* Trace rendering: renderTraceText is in trace_render.js               */
 /* ══════════════════════════════════════════════════════════════════════ */
 function esc(text) {
   var d = document.createElement('div'); d.textContent = text; return d.innerHTML;
 }
 
-var BLOCK_STARTERS = [
-  { re: /^User: /, type: 'user', label: 'User' },
-  { re: /^Assistant: /, type: 'assistant', label: 'Assistant' },
-  { re: /^System prompt /, type: 'system', label: 'System prompt' },
-  { re: /^Tools offered to /, type: 'menu', label: 'Tools offered' },
-  { re: /^Model .* called /, type: 'tool-call', label: 'Tool call' },
-  { re: /^Tool \S.* \(/, type: 'tool-call', label: 'Tool call' },
-  { re: /^Tool result/, type: 'tool-result', label: 'Tool result' },
-  { re: /^Model /, type: 'model', label: 'Model' },
-  { re: /^Handoff to /, type: 'handoff', label: 'Handoff' },
-  { re: /^\S+ returned \(/, type: 'handoff', label: 'Return' },
-  { re: /^\[error[ :]/, type: 'error', label: 'Error' },
-  { re: /^\[target error/, type: 'error', label: 'Error' },
-  { re: /^\[warning[ :]/, type: 'error', label: 'Warning' }
-];
-
-function classifyStart(line) {
-  for (var i = 0; i < BLOCK_STARTERS.length; i++) if (BLOCK_STARTERS[i].re.test(line)) return BLOCK_STARTERS[i];
-  return null;
-}
-function isMenuItemLine(line) { return /^  - \S+/.test(line); }
-
-function collapseLong(escaped, maxLen) {
-  if (escaped.length <= maxLen) return escaped;
-  var cut = escaped.lastIndexOf(' ', maxLen);
-  var breakAt = cut > maxLen * 0.5 ? cut : maxLen;
-  return escaped.substring(0, breakAt) + '<details><summary> &#9656; expand</summary><span class="collapsed-content">' + escaped.substring(breakAt) + '</span></details>';
-}
-
-var COLLAPSED_DEFAULT = { system: 1, handoff: 1, menu: 1, model: 1 };
-
-function parseBlocks(lines) {
-  var blocks = [], current = null;
-  function flush() { if (current) blocks.push(current); current = null; }
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i];
-    if (/^## Turn \d+/.test(line)) { flush(); blocks.push({ type: 'turn-heading', lines: [line] }); continue; }
-    if (current && current.type === 'menu' && isMenuItemLine(line)) { current.lines.push(line); continue; }
-    var starter = classifyStart(line);
-    if (starter) { flush(); current = { type: starter.type, label: starter.label, lines: [line] }; }
-    else if (current) { current.lines.push(line); }
-    else if (line.trim()) { blocks.push({ type: 'default', lines: [line] }); }
-  }
-  flush(); return blocks;
-}
-
-function renderBlock(block, hlName) {
-  if (block.type === 'turn-heading') return '<span class="turn-heading">' + esc(block.lines[0]) + '</span>';
-  var text = block.lines.map(function(l) { return esc(l); }).join('\n');
-  var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
-  var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
-  var hl = hlName && isTC && block.lines[0].indexOf(' called ' + hlName + ':') >= 0;
-  var coll = COLLAPSED_DEFAULT[block.type] && !hl ? ' collapsed' : '';
-  return '<div class="obs-block obs-block-' + block.type + (hl ? ' highlight-obs' : '') + coll + '">'
-    + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\'collapsed\')">' + esc(block.label || '') + '</span>'
-    + '<div class="obs-block-content">' + content + '</div></div>';
-}
-
-function renderTraceText(text, hlName) {
-  if (!text) return '';
-  var lines = text.split('\n'), turnGroups = [], cur = [];
-  for (var i = 0; i < lines.length; i++) {
-    if (/^## Turn \d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
-    else { cur.push(lines[i]); }
-  }
-  if (cur.length) turnGroups.push(cur);
-  var html = '';
-  for (var g = 0; g < turnGroups.length; g++) {
-    var tl = turnGroups[g], isHeaded = /^## Turn \d+/.test(tl[0]);
-    var blocks = parseBlocks(tl);
-    var cardHtml = blocks.map(function(b) { return renderBlock(b, hlName); }).join('');
-    if (hlName) {
-      for (var j = 0; j < blocks.length - 1; j++) {
-        if (blocks[j].type === 'tool-call' && blocks[j].lines[0].indexOf(' called ' + hlName + ':') >= 0 && blocks[j + 1].type === 'tool-result') {
-          cardHtml = cardHtml.replace('obs-block obs-block-tool-result">', 'obs-block obs-block-tool-result highlight-obs">');
-          break;
-        }
-      }
-    }
-    html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
-  }
-  return html;
-}
-
-function toggleAllBlocks(expand) {
-  document.querySelectorAll('.trace-render .obs-block').forEach(function(el) {
-    if (expand) el.classList.remove('collapsed'); else el.classList.add('collapsed');
-  });
-}
 
 /* ── Keyboard navigation for sanity check ── */
 document.addEventListener('keydown', function(e) {

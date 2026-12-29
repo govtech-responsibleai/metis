@@ -33,9 +33,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _shared import (  # noqa: E402
     CORE_PERTURBATION_TYPES,
     EXPERIMENT_DIR,
-    MAPPING_HTML_PATH,
     MAPPING_JSON_PATH,
     PERTURBED_DIR,
+    RECOMMENDED_TASKS_PATH,
     SANITY_CHECK_FILE,
     PerturbationType,
     SanityLabel,
@@ -69,9 +69,7 @@ KITS_DIR = EXPERIMENT_DIR / "kits"
 def _load_state(traces_dir: Path | None = None) -> None:
     """Load persisted state from JSON files."""
     if MAPPING_JSON_PATH.exists():
-        _state["mapping"] = json.loads(
-            MAPPING_JSON_PATH.read_text(encoding="utf-8")
-        )
+        _state["mapping"] = json.loads(MAPPING_JSON_PATH.read_text(encoding="utf-8"))
         _state["grader"] = _state["mapping"].get("grader")
 
     if SANITY_CHECK_FILE.exists():
@@ -134,10 +132,10 @@ def _auto_skip_irrelevant() -> None:
 
 def _api_get_graders() -> list[dict]:
     """Return all graders from the northstar mapping with taxonomy info."""
-    if not MAPPING_HTML_PATH.exists():
+    if not RECOMMENDED_TASKS_PATH.exists():
         return []
 
-    grader_names = parse_all_graders(MAPPING_HTML_PATH)
+    grader_names = parse_all_graders()
     result = []
 
     for name in grader_names:
@@ -159,16 +157,10 @@ def _api_get_graders() -> list[dict]:
                 tax = cls.taxonomy
                 info["measure"] = tax.measure.value if tax.measure else None
                 info["scopes"] = [s.value for s in tax.scopes]
-                info["evidence_windows"] = [
-                    ew.value for ew in tax.evidence_windows
-                ]
-                info["judgment_forms"] = [
-                    jf.value for jf in tax.judgment_forms
-                ]
+                info["evidence_windows"] = [ew.value for ew in tax.evidence_windows]
+                info["judgment_forms"] = [jf.value for jf in tax.judgment_forms]
                 info["grader_types"] = [gt.value for gt in tax.grader_types]
-                info["reference_types"] = [
-                    rt.value for rt in tax.reference_types
-                ]
+                info["reference_types"] = [rt.value for rt in tax.reference_types]
                 info["aggregations"] = [a.value for a in tax.aggregations]
         except Exception:
             pass
@@ -179,11 +171,11 @@ def _api_get_graders() -> list[dict]:
 
 def _api_get_scenarios(grader_name: str) -> dict:
     """Return tasks and recommendations for a grader."""
-    if not MAPPING_HTML_PATH.exists():
-        return {"error": "Mapping HTML not found"}
+    if not RECOMMENDED_TASKS_PATH.exists():
+        return {"error": "recommended-tasks.json not found"}
 
     try:
-        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+        mapping = parse_grader_mapping(grader_name)
     except ValueError as exc:
         return {"error": str(exc)}
 
@@ -202,15 +194,12 @@ def _api_get_scenarios(grader_name: str) -> dict:
 
     return {
         "grader": mapping["grader"],
-        "category": mapping.get("category", ""),
         "task_count": mapping.get("task_count", 0),
         "tasks": mapping["tasks"],
         "recommended_tasks": mapping["recommended_tasks"],
         "all_sessions": mapping["all_sessions"],
         "current_selection": (
-            current_mapping.get("recommended_tasks")
-            if current_mapping
-            else None
+            current_mapping.get("recommended_tasks") if current_mapping else None
         ),
         "alignment": alignment,
     }
@@ -225,7 +214,7 @@ def _api_select_scenarios(body: dict) -> dict:
         return {"error": "grader and tasks are required"}
 
     try:
-        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+        mapping = parse_grader_mapping(grader_name)
     except ValueError as exc:
         return {"error": str(exc)}
 
@@ -236,9 +225,11 @@ def _api_select_scenarios(body: dict) -> dict:
         _state["mapping"] = mapping
         _state["grader"] = grader_name
 
-    return {"status": "saved", "tasks": tasks, "session_count": len(
-        get_recommended_sessions(mapping)
-    )}
+    return {
+        "status": "saved",
+        "tasks": tasks,
+        "session_count": len(get_recommended_sessions(mapping)),
+    }
 
 
 def _api_alignment_check(grader_name: str) -> dict:
@@ -247,7 +238,7 @@ def _api_alignment_check(grader_name: str) -> dict:
         return {"mismatches": []}
 
     try:
-        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+        mapping = parse_grader_mapping(grader_name)
     except ValueError:
         return {"mismatches": []}
 
@@ -276,7 +267,7 @@ def _api_alignment_fix(body: dict) -> dict:
         return {"error": "grader is required"}
 
     try:
-        mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+        mapping = parse_grader_mapping(grader_name)
     except ValueError as exc:
         return {"error": str(exc)}
 
@@ -357,7 +348,9 @@ def _api_sanity_label(body: dict) -> dict:
     if not session_id or not obs_id or not label:
         return {"error": "session_id, observation_id, and label required"}
     if label not in {lv.value for lv in SanityLabel}:
-        return {"error": f"label must be one of {', '.join(lv.value for lv in SanityLabel)}"}
+        return {
+            "error": f"label must be one of {', '.join(lv.value for lv in SanityLabel)}"
+        }
 
     key = f"{session_id}/{obs_id}"
 
@@ -465,15 +458,19 @@ def _api_get_perturbation_coverage() -> dict:
                 review = draft.get("review", "pending") or "pending"
                 perturbation = draft.get("perturbation", {})
                 coverage[sid][pt.value] = {
-                    "status": "approved" if review == "approve" else (
-                        "rejected" if review == "reject" else "pending"
-                    ),
+                    "status": "approved"
+                    if review == "approve"
+                    else ("rejected" if review == "reject" else "pending"),
                     "draft": {
                         "observation_name": draft.get("observation_name", ""),
-                        "replacement_tool": perturbation.get("replacement_tool_name", ""),
+                        "replacement_tool": perturbation.get(
+                            "replacement_tool_name", ""
+                        ),
                         "reasoning": perturbation.get("reasoning", ""),
                         "continuation_count": len(perturbation.get("continuation", [])),
-                        "replacement_output": perturbation.get("replacement_output", ""),
+                        "replacement_output": perturbation.get(
+                            "replacement_output", ""
+                        ),
                     },
                 }
             else:
@@ -529,9 +526,12 @@ def _api_generate_perturbation(body: dict) -> dict:
 
         if ptype == PerturbationType.QUESTION_CHANGE:
             target_obs = next(
-                (o for o in obs_list
-                 if o.get("obs_type") == "GENERATION"
-                 and "clarify" in (o.get("offered_tools") or [])),
+                (
+                    o
+                    for o in obs_list
+                    if o.get("obs_type") == "GENERATION"
+                    and "clarify" in (o.get("offered_tools") or [])
+                ),
                 None,
             )
             if not target_obs:
@@ -546,20 +546,14 @@ def _api_generate_perturbation(body: dict) -> dict:
         rendered = render_trace(session)
 
         offered_tools = target_obs.get("offered_tools", [])
-        prompt = _build_perturbation_prompt(
-            rendered, ptype, target_obs, offered_tools
-        )
+        prompt = _build_perturbation_prompt(rendered, ptype, target_obs, offered_tools)
 
         import os
 
         from openai import OpenAI
 
-        api_key = os.environ.get("JUDGE_API_KEY") or os.environ.get(
-            "OPENAI_API_KEY"
-        )
-        base_url = os.environ.get("JUDGE_BASE_URL") or os.environ.get(
-            "OPENAI_BASE_URL"
-        )
+        api_key = os.environ.get("JUDGE_API_KEY") or os.environ.get("OPENAI_API_KEY")
+        base_url = os.environ.get("JUDGE_BASE_URL") or os.environ.get("OPENAI_BASE_URL")
         client = OpenAI(api_key=api_key, base_url=base_url)
         model = get_judge_model()
         perturbation = _get_perturbation(client, prompt, model)
@@ -579,7 +573,11 @@ def _api_generate_perturbation(body: dict) -> dict:
             _state["drafts"].append(draft)
             save_json(DRAFTS_DIR / "drafts.json", _state["drafts"])
 
-        return {"status": "generated", "draft_index": len(_state["drafts"]) - 1, "draft": draft}
+        return {
+            "status": "generated",
+            "draft_index": len(_state["drafts"]) - 1,
+            "draft": draft,
+        }
 
     except Exception as exc:
         return {"error": str(exc)}
@@ -620,7 +618,10 @@ def _api_review_perturbation(body: dict) -> dict:
                 source_path = Path(draft["trace_path"])
                 ptype_enum = PerturbationType(draft["perturbation_type"])
                 _apply_perturbation(
-                    source_path, ptype_enum, draft["observation_id"], draft["perturbation"]
+                    source_path,
+                    ptype_enum,
+                    draft["observation_id"],
+                    draft["perturbation"],
                 )
             except Exception as exc:
                 draft["error"] = str(exc)
@@ -649,10 +650,7 @@ def _api_get_kits_status() -> dict:
         "perturbed_traces": perturbed,
         "total_traces": originals + perturbed,
         "perturbation_types": len(CORE_PERTURBATION_TYPES),
-        "kits": [
-            {"name": f.stem, "traces": originals + perturbed}
-            for f in kit_files
-        ],
+        "kits": [{"name": f.stem, "traces": originals + perturbed} for f in kit_files],
         "kits_dir": str(KITS_DIR),
     }
 
@@ -688,15 +686,16 @@ def _api_build_kits(body: dict) -> dict:
             return {"error": result.stderr or "Build failed", "output": result.stdout}
 
         kit_files = sorted(KITS_DIR.glob("*.zip"))
-        originals_count = len(list((EXPERIMENT_DIR / "traces" / "originals").glob("*.json")))
-        perturbed_count = len(list(PERTURBED_DIR.glob("*.json"))) if PERTURBED_DIR.exists() else 0
+        originals_count = len(
+            list((EXPERIMENT_DIR / "traces" / "originals").glob("*.json"))
+        )
+        perturbed_count = (
+            len(list(PERTURBED_DIR.glob("*.json"))) if PERTURBED_DIR.exists() else 0
+        )
         total = originals_count + perturbed_count
         return {
             "status": "ok",
-            "kits": [
-                {"name": f.stem, "traces": total}
-                for f in kit_files
-            ],
+            "kits": [{"name": f.stem, "traces": total} for f in kit_files],
             "output": result.stdout,
         }
     except Exception as exc:
@@ -716,6 +715,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
 
         if path == "" or path == "/":
             self._serve_file("pipeline.html", "text/html")
+        elif path == "/trace_render.js":
+            self._serve_file("trace_render.js", "text/javascript")
         elif path == "/api/graders":
             self._json_response(_api_get_graders())
         elif path == "/api/scenarios":
@@ -733,10 +734,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
         elif path == "/api/kits/status":
             self._json_response(_api_get_kits_status())
         elif path.startswith("/api/kits/") and path.endswith(".zip"):
-            kit_name = path[len("/api/kits/"):]
-            self._serve_file(
-                str(KITS_DIR / kit_name), "application/zip", absolute=True
-            )
+            kit_name = path[len("/api/kits/") :]
+            self._serve_file(str(KITS_DIR / kit_name), "application/zip", absolute=True)
         elif path == "/api/session":
             sid = (params.get("id") or [""])[0]
             data = _state["sessions_cache"].get(sid)
@@ -749,14 +748,16 @@ class PipelineHandler(BaseHTTPRequestHandler):
                 self._json_response({"error": f"Session {sid} not found"})
         elif path == "/api/state":
             sanity = _api_get_sanity_observations()
-            self._json_response({
-                "grader": _state.get("grader"),
-                "has_mapping": _state.get("mapping") is not None,
-                "sessions_loaded": len(_state.get("sessions_cache", {})),
-                "sanity_annotations": len(_state.get("sanity_check", {})),
-                "sanity_remaining": len(sanity.get("observations", [])),
-                "drafts_count": len(_state.get("drafts", [])),
-            })
+            self._json_response(
+                {
+                    "grader": _state.get("grader"),
+                    "has_mapping": _state.get("mapping") is not None,
+                    "sessions_loaded": len(_state.get("sessions_cache", {})),
+                    "sanity_annotations": len(_state.get("sanity_check", {})),
+                    "sanity_remaining": len(sanity.get("observations", [])),
+                    "drafts_count": len(_state.get("drafts", [])),
+                }
+            )
         else:
             self.send_error(404, "Not found")
 
@@ -865,9 +866,7 @@ def main() -> None:
         default=EXPERIMENT_DIR / "traces" / "originals",
         help="Directory with original trace files.",
     )
-    parser.add_argument(
-        "--port", type=int, default=8080, help="Port (default 8080)."
-    )
+    parser.add_argument("--port", type=int, default=8080, help="Port (default 8080).")
     args = parser.parse_args()
 
     print("Loading pipeline state...")

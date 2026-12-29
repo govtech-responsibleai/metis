@@ -200,84 +200,10 @@ _TRACE_RENDER_CSS = """\
 .collapse-btn:hover { color: var(--text); background: var(--surface2); }
 """
 
-# The block-aware JS renderer — same as annotation.html
-_TRACE_RENDER_JS = """\
-function escapeHtml(text) {
-  var d = document.createElement('div'); d.textContent = text; return d.innerHTML;
-}
-var BLOCK_STARTERS = [
-  { re: /^User: /, type: 'user', label: 'User' },
-  { re: /^Assistant: /, type: 'assistant', label: 'Assistant' },
-  { re: /^System prompt /, type: 'system', label: 'System prompt' },
-  { re: /^Tools offered to /, type: 'menu', label: 'Tools offered' },
-  { re: /^Model .* called /, type: 'tool-call', label: 'Tool call' },
-  { re: /^Tool \\S.* \\(/, type: 'tool-call', label: 'Tool call' },
-  { re: /^Tool result/, type: 'tool-result', label: 'Tool result' },
-  { re: /^Model /, type: 'model', label: 'Model' },
-  { re: /^Handoff to /, type: 'handoff', label: 'Handoff' },
-  { re: /^\\S+ returned \\(/, type: 'handoff', label: 'Return' },
-  { re: /^\\[error[ :]/, type: 'error', label: 'Error' },
-  { re: /^\\[target error/, type: 'error', label: 'Error' },
-  { re: /^\\[warning[ :]/, type: 'error', label: 'Warning' }
-];
-function classifyStart(line) {
-  for (var i = 0; i < BLOCK_STARTERS.length; i++) if (BLOCK_STARTERS[i].re.test(line)) return BLOCK_STARTERS[i];
-  return null;
-}
-function isMenuItemLine(line) { return /^  - \\S+/.test(line); }
-function collapseLong(escaped, maxLen) {
-  if (escaped.length <= maxLen) return escaped;
-  var cut = escaped.lastIndexOf(' ', maxLen);
-  var breakAt = cut > maxLen * 0.5 ? cut : maxLen;
-  return escaped.substring(0, breakAt) + '<details><summary> &#9656; expand</summary><span class="collapsed-content">' + escaped.substring(breakAt) + '</span></details>';
-}
-var COLLAPSED_DEFAULT = {system:1, handoff:1, menu:1, model:1};
-function parseBlocks(lines) {
-  var blocks = [], current = null;
-  function flush() { if (current) blocks.push(current); current = null; }
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i];
-    if (/^## Turn \\d+/.test(line)) { flush(); blocks.push({type:'turn-heading',lines:[line]}); continue; }
-    if (current && current.type === 'menu' && isMenuItemLine(line)) { current.lines.push(line); continue; }
-    var starter = classifyStart(line);
-    if (starter) { flush(); current = {type:starter.type, label:starter.label, lines:[line]}; }
-    else if (current) { current.lines.push(line); }
-    else if (line.trim()) { blocks.push({type:'default',lines:[line]}); }
-  }
-  flush(); return blocks;
-}
-function renderBlock(block) {
-  if (block.type === 'turn-heading') return '<span class="turn-heading">' + escapeHtml(block.lines[0]) + '</span>';
-  var text = block.lines.map(function(l){return escapeHtml(l);}).join('\\n');
-  var isTC = block.type === 'tool-call', isTR = block.type === 'tool-result';
-  var content = (isTC || isTR) && text.length > 200 ? collapseLong(text, 200) : text;
-  var coll = COLLAPSED_DEFAULT[block.type] ? ' collapsed' : '';
-  return '<div class="obs-block obs-block-' + block.type + coll + '">'
-    + '<span class="obs-block-label" onclick="this.parentElement.classList.toggle(\\\'collapsed\\\')">' + escapeHtml(block.label||'') + '</span>'
-    + '<div class="obs-block-content">' + content + '</div></div>';
-}
-function renderTraceText(text) {
-  var lines = text.split('\\n'), turnGroups = [], cur = [];
-  for (var i = 0; i < lines.length; i++) {
-    if (/^## Turn \\d+/.test(lines[i])) { if (cur.length) turnGroups.push(cur); cur = [lines[i]]; }
-    else { cur.push(lines[i]); }
-  }
-  if (cur.length) turnGroups.push(cur);
-  var html = '';
-  for (var g = 0; g < turnGroups.length; g++) {
-    var tl = turnGroups[g], isHeaded = /^## Turn \\d+/.test(tl[0]);
-    var blocks = parseBlocks(tl);
-    var cardHtml = blocks.map(function(b){return renderBlock(b);}).join('');
-    html += isHeaded ? '<div class="turn-card">' + cardHtml + '</div>' : cardHtml;
-  }
-  return html;
-}
-function toggleAllBlocks(expand) {
-  document.querySelectorAll('.trace-render .obs-block').forEach(function(el) {
-    if (expand) el.classList.remove('collapsed'); else el.classList.add('collapsed');
-  });
-}
-"""
+# The shared display script. Each kit page holds its own copy, so a kit works offline.
+_TRACE_RENDER_JS = (Path(__file__).parent / "trace_render.js").read_text(
+    encoding="utf-8"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -301,7 +227,6 @@ def _render_trace_html(
     total_traces: int,
     single_text: str,
     cumulative_text: str,
-    obs_name: str,
     scheme_order: list[str],
     offered_tools: list[str] | None = None,
     chosen_tools: list[str] | None = None,
@@ -329,12 +254,11 @@ def _render_trace_html(
   <div class="verdict-buttons">{buttons}</div>
 </div>"""
 
-    # Extract user question from cumulative text (last User: line)
-
+    # The question is the last user message in the evidence, a "- User: " line.
     user_question = ""
     for line in cumulative_text.split("\n"):
-        if line.startswith("User: "):
-            user_question = line[6:]
+        if line.startswith("- User: "):
+            user_question = line[len("- User: ") :]
     if len(user_question) > 300:
         user_question = user_question[:300] + "..."
 
@@ -540,33 +464,7 @@ var SCHEMES = {schemes_json};
 // the same browser never see each other's answers.
 function verdictKey(scheme) {{ return KIT_NAME + ':' + TRACE_ID + ':' + scheme; }}
 document.getElementById('context-render').innerHTML = renderTraceText({trace_json});
-setTimeout(function() {{
-  // The cumulative evidence window ends at the judged observation,
-  // so the last block is always the one being judged.
-  var allBlocks = document.querySelectorAll('#context-render .obs-block');
-  if (!allBlocks.length) return;
-  var targetBlock = allBlocks[allBlocks.length - 1];
-
-  // Uncollapse the target and its parent turn
-  targetBlock.classList.remove('collapsed');
-  var parentCard = targetBlock.closest('.turn-card');
-  if (parentCard) {{
-    parentCard.querySelectorAll('.obs-block.collapsed').forEach(function(el) {{
-      el.classList.remove('collapsed');
-    }});
-  }}
-
-  targetBlock.style.borderLeft = '4px solid #ea580c';
-  targetBlock.style.background = '#fff7ed';
-  targetBlock.style.boxShadow = 'inset 0 0 0 1px rgba(234, 88, 12, 0.3)';
-  targetBlock.style.borderRadius = '8px';
-  var tag = document.createElement('span');
-  tag.textContent = '\u2b50 YOU ARE JUDGING THIS OBSERVATION \u2b50';
-  tag.style.cssText = 'font-size:0.75rem;font-weight:700;color:#ea580c;background:#ffedd5;padding:0.25rem 0.5rem;border-radius:4px;margin-left:0.5rem;border:1px solid #ea580c';
-  var label = targetBlock.querySelector('.obs-block-label');
-  if (label) label.appendChild(tag);
-  targetBlock.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
-}}, 100);
+markJudgedBlock(document.getElementById('context-render'));
 
 function commentKey() {{ return KIT_NAME + ':' + TRACE_ID + ':comment'; }}
 function skipKey() {{ return KIT_NAME + ':' + TRACE_ID + ':skipped'; }}
@@ -1121,10 +1019,9 @@ def main() -> None:
             target_obs = None
             if manifest_obs_name:
                 for obs in session_data.get("observations", []):
-                    if (
-                        obs.get("name") == manifest_obs_name
-                        and obs.get("relevance") in ("tool_call", "no_tool_chosen")
-                    ):
+                    if obs.get("name") == manifest_obs_name and obs.get(
+                        "relevance"
+                    ) in ("tool_call", "no_tool_chosen"):
                         target_obs = obs
                         break
 
@@ -1147,28 +1044,13 @@ def main() -> None:
                 print(f"  WARNING: no target obs for {entry['file']}")
                 continue
 
-            # Use the full session render as cumulative fallback — the target
-            # obs cumulative may be incomplete for perturbed traces
-            cum_text = target_obs.get("renders", {}).get("cumulative", "")
-            if not cum_text:
-                cum_text = session_data.get("full_session", "")
-
-            # The single render is what render_observation produces — the
-            # grader's actual input for this observation
-            single_text = target_obs.get("renders", {}).get("single", "")
-
-            # For highlighting in the evidence window, use the chosen tool
-            # name (e.g. "route_rag") — the renderTraceText highlight
-            # looks for "called <name>:" which matches tool call lines.
-            # Fall back to the observation name for non-tool observations.
-            _chosen = target_obs.get("chosen_tools") or []
-            obs_name = _chosen[0] if _chosen else (
-                manifest_obs_name or target_obs.get("name", "")
-            )
+            # Each render is the judge's whole input under that evidence window:
+            # the evidence, then the judged observation as the last block.
+            cum_text = target_obs["renders"]["cumulative"]
+            single_text = target_obs["renders"]["single"]
 
             entry["_single"] = single_text
             entry["_cumulative"] = cum_text
-            entry["_obs_name"] = obs_name
             entry["_offered_tools"] = target_obs.get("offered_tools")
             entry["_chosen_tools"] = target_obs.get("chosen_tools")
             rendered.add(entry["trace_id"])
@@ -1227,7 +1109,6 @@ def main() -> None:
                     total,
                     entry["_single"],
                     entry["_cumulative"],
-                    entry["_obs_name"],
                     scheme_order,
                     entry.get("_offered_tools"),
                     entry.get("_chosen_tools"),

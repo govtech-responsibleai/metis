@@ -22,7 +22,6 @@ sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402  # type: ignore[import-not-found]
-    MAPPING_HTML_PATH,
     SeverityLevel,
     get_langfuse_api_client,
     get_langfuse_base_url,
@@ -35,7 +34,7 @@ DEFAULT_GRADER = "ToolChoiceAppropriatenessGrader"
 
 
 def setup(grader_name: str, *, dry_run: bool = False) -> None:
-    mapping = parse_grader_mapping(MAPPING_HTML_PATH, grader_name)
+    mapping = parse_grader_mapping(grader_name)
     sessions = get_recommended_sessions(mapping)
 
     print(f"Grader:    {grader_name}")

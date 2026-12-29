@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import json
 import os
-import re
 from enum import StrEnum
 from pathlib import Path
 
 from dotenv import load_dotenv
 
-from metis.core.trace_processing import render_session, turns
+from metis.core.trace_processing import render_turns_brief, turns
 from metis.core.traces import SessionTraces
 
 load_dotenv(override=False)
@@ -18,12 +17,26 @@ from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
 EXPERIMENT_DIR = Path(__file__).parent
 TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
-MAPPING_HTML_PATH = TESTBED_LIBRARY_DIR / "northstar-evals-grader-mapping.html"
 MAPPING_JSON_PATH = EXPERIMENT_DIR / "mapping.json"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 PERTURBED_DIR = EXPERIMENT_DIR / "traces" / "perturbed"
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
+
+# The Northstar grader mapping locks each grader's five recommended Tasks in
+# recommended-tasks.json. Its folder and the experiment run are local to this
+# machine and not in git, as their README explains.
+NORTHSTAR_MAPPING_DIR = _REPO_ROOT / "mq-investigations" / "northstar-grader-mapping"
+RECOMMENDED_TASKS_PATH = NORTHSTAR_MAPPING_DIR / "recommended-tasks.json"
+
+# The Northstar run whose Trials are validated. Each Trial's record.json gives its
+# Task, Trial number, Langfuse session id and the Criteria it was graded on.
+NORTHSTAR_RUN_DIR = (
+    _REPO_ROOT
+    / "evaluations"
+    / "experiments"
+    / "northstar-hr-assistant-evals-20261226-001408"
+)
 
 
 class SeverityLevel(StrEnum):
@@ -89,109 +102,100 @@ ALL_SCHEMES = [
 # ---------------------------------------------------------------------------
 
 
-def parse_grader_mapping(
-    html_path: Path,
-    grader_name: str,
-) -> dict:
-    """Parse the grader mapping HTML and return structured data.
+def _load_trial_records(run_dir: Path) -> list[dict]:
+    """Return the ``record.json`` of every Trial in the run, sorted by Task and Trial."""
+    records = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for path in (run_dir / "outputs" / "trials").glob("*/record.json")
+    ]
+    return sorted(
+        records, key=lambda r: (r["config"]["task_id"], r["config"]["trial_index"])
+    )
 
-    Returns::
+
+def parse_grader_mapping(
+    grader_name: str,
+    *,
+    recommended_path: Path = RECOMMENDED_TASKS_PATH,
+    run_dir: Path = NORTHSTAR_RUN_DIR,
+) -> dict:
+    """Return the Tasks a grader was graded on in the Northstar run, and its recommended ones.
+
+    The recommended Tasks come from ``recommended-tasks.json``. The other Tasks are those
+    whose Trial records list a Criterion for the grader. Returns::
 
         {
             "grader": "ToolChoiceAppropriatenessGrader",
-            "category": "Policy",
-            "task_count": 8,
+            "criterion_ids": ["AC-sound-work-4"],
+            "task_count": 32,
             "tasks": {
-                "TC-101": {
-                    "sessions": {"1": "2bd9b7aa-...", "2": "25220057-...", "3": "29a101f1-..."},
+                "TC-203": {
+                    "sessions": {"1": "aa42ca03-...", "2": "fab7a01b-...", "3": "e60ea1d0-..."},
                     "recommended": true
                 },
                 ...
             },
-            "recommended_tasks": ["TC-101", "TC-102", ...],
-            "all_sessions": [{"task": "TC-101", "trial": "1", "session_id": "...", "recommended": true}, ...]
+            "recommended_tasks": ["TC-203", "TC-206", ...],
+            "all_sessions": [{"task": "TC-203", "trial": "1", "session_id": "...", "recommended": true}, ...]
         }
     """
-    text = html_path.read_text(encoding="utf-8")
-
-    idx = text.find(f"<code>{grader_name}</code>")
-    if idx < 0:
-        raise ValueError(f"Grader {grader_name!r} not found in {html_path}")
-
-    row_start = text.rfind("<tr", 0, idx)
-    row_end = text.find("</tr>", idx)
-    row = text[row_start : row_end + 5]
-
-    cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL)
-    category = re.sub(r"<[^>]+>", "", cells[1]).strip() if len(cells) > 1 else ""
-    task_count = int(re.sub(r"<[^>]+>", "", cells[2]).strip()) if len(cells) > 2 else 0
-
-    last_cell = cells[-1] if cells else ""
-    all_links = re.findall(
-        r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", last_cell
-    )
-
-    # The updated HTML has a "Recommended" heading with a task count,
-    # followed by task-pick divs. The first N task-pick divs (where N is
-    # the count) hold the recommended tasks; the rest are not recommended.
-    # Fall back to the old "not recommended" text split for older HTML.
-    rec_count_match = re.search(
-        r"Recommended.*?(\d+)\s+Tasks", last_cell, re.DOTALL
-    )
-    if rec_count_match:
-        rec_count = int(rec_count_match.group(1))
-        task_pick_divs = re.findall(
-            r"<div class=['\"]task-pick['\"]>(.*?)</div>", last_cell, re.DOTALL
+    picks = json.loads(recommended_path.read_text(encoding="utf-8"))["graders"]
+    if grader_name not in picks:
+        raise ValueError(
+            f"Grader {grader_name!r} has no recommended Tasks in {recommended_path}"
         )
-        rec_task_ids: list[str] = []
-        for div_content in task_pick_divs[:rec_count]:
-            task_match = re.search(r"task-chip[^>]*>([A-Z]+-\d+)", div_content)
-            if task_match:
-                tid = task_match.group(1)
-                if tid not in rec_task_ids:
-                    rec_task_ids.append(tid)
-        recommended_task_ids = rec_task_ids
-    else:
-        rec_split = last_cell.find("not recommended")
-        rec_section = last_cell[:rec_split] if rec_split > 0 else last_cell
-        rec_links = re.findall(
-            r"sessions/([a-f0-9-]{36})[^>]*>.*?([A-Z]+-\d+):(\d+)", rec_section
-        )
-        recommended_task_ids = list(
-            dict.fromkeys(label for _, label, _ in rec_links)
-        )
+    recommended_task_ids: list[str] = list(picks[grader_name])
 
+    fqn_suffix = f".{grader_name}"
+    criterion_ids: list[str] = []
     tasks: dict[str, dict] = {}
     all_sessions: list[dict] = []
 
-    for session_id, task_id, trial in all_links:
+    for record in _load_trial_records(run_dir):
+        config = record["config"]
+        refs = [ref for ref in config["grader_refs"] if ref["fqn"].endswith(fqn_suffix)]
+        if not refs:
+            continue
+        for ref in refs:
+            if ref["criterion_id"] not in criterion_ids:
+                criterion_ids.append(ref["criterion_id"])
+
+        task_id = config["task_id"]
+        trial = str(config["trial_index"])
         is_recommended = task_id in recommended_task_ids
-        if task_id not in tasks:
-            tasks[task_id] = {"sessions": {}, "recommended": is_recommended}
-        tasks[task_id]["sessions"][trial] = session_id
+        task = tasks.setdefault(
+            task_id, {"sessions": {}, "recommended": is_recommended}
+        )
+        task["sessions"][trial] = record["target_session_id"]
         all_sessions.append(
             {
                 "task": task_id,
                 "trial": trial,
-                "session_id": session_id,
+                "session_id": record["target_session_id"],
                 "recommended": is_recommended,
             }
         )
 
+    missing = [t for t in recommended_task_ids if t not in tasks]
+    if missing:
+        raise ValueError(
+            f"Recommended Tasks {missing} for {grader_name} have no Trial in {run_dir} "
+            "that lists the grader"
+        )
+
     return {
         "grader": grader_name,
-        "category": category,
-        "task_count": task_count,
+        "criterion_ids": criterion_ids,
+        "task_count": len(tasks),
         "tasks": tasks,
         "recommended_tasks": recommended_task_ids,
         "all_sessions": all_sessions,
     }
 
 
-def parse_all_graders(html_path: Path) -> list[str]:
-    """Return all grader names found in the mapping HTML."""
-    text = html_path.read_text(encoding="utf-8")
-    return list(dict.fromkeys(re.findall(r"<code>(\w+Grader)</code>", text)))
+def parse_all_graders(recommended_path: Path = RECOMMENDED_TASKS_PATH) -> list[str]:
+    """Return every grader that has recommended Tasks."""
+    return list(json.loads(recommended_path.read_text(encoding="utf-8"))["graders"])
 
 
 def get_recommended_sessions(mapping: dict) -> list[dict]:
@@ -299,7 +303,7 @@ def load_trace(path: Path) -> SessionTraces:
 
 def render_trace(session: SessionTraces) -> str:
     traces = session.to_traces()
-    result = render_session(turns(traces), tool_results=True)
+    result = render_turns_brief(turns(traces), tool_results=True)
     if isinstance(result, str):
         return result
     return f"[Problem rendering trace: {result.detail}]"
@@ -323,7 +327,7 @@ def validate_trace(path: Path) -> None:
     session_turns = turns(traces)
     if isinstance(session_turns, tuple) and len(session_turns) == 0:
         raise ValueError(f"Trace at {path} produced zero turns")
-    rendered = render_session(session_turns, tool_results=True)
+    rendered = render_turns_brief(session_turns, tool_results=True)
     if not isinstance(rendered, str):
         raise ValueError(f"Trace at {path} could not be rendered: {rendered}")
 
@@ -338,99 +342,29 @@ def session_id_from_path(path: Path) -> str:
     return path.stem
 
 
-_ACTION_LINE = re.compile(
-    r"^(Tool \S|Model \(|Model\b.*\bcalled |Handoff to |\S+ returned \()"
-)
-
-
-def _truncate_turn_at_observation(
-    turn_render: str,
-    obs_name: str,
-    obs_type: str,
-    chosen_tool_names: list[str] | None = None,
-    obs_in_turn: int = 1,
-) -> str:
-    """Truncate a rendered turn at the line matching the given observation.
-
-    Keeps everything up to and including the observation's line (and its tool
-    result line if present). Drops the ``Assistant:`` line and anything after
-    the observation.
-
-    For GENERATION observations that chose tools, the observation name (e.g.
-    ``model-action``) does not appear in ``render_session`` output — the
-    rendered lines use the chosen tool name instead (e.g.
-    ``Tool search_knowledge_base (agent): args``). Pass ``chosen_tool_names``
-    so the function can find the last chosen tool's execution line.
-
-    For observations that produce no recognisable line (such as SPAN
-    observations), uses ``obs_in_turn`` to find the Nth action boundary in
-    the rendered text as the cutoff. Observation 1 gets the preamble only
-    (User + system prompt, before any actions).
-    """
-    lines = turn_render.split("\n")
-    esc_name = re.escape(obs_name or "")
-
-    patterns: list[re.Pattern[str]] = []
-    if obs_type == "TOOL":
-        patterns.append(re.compile(rf"^Tool {esc_name}\b"))
-    elif obs_type == "GENERATION":
-        if chosen_tool_names:
-            for tool_name in chosen_tool_names:
-                esc_tool = re.escape(tool_name)
-                patterns.append(re.compile(rf"^Tool {esc_tool}\b"))
-                patterns.append(re.compile(rf"^Model\b.*\bcalled {esc_tool}:"))
-        patterns.append(re.compile(rf"^Model\b.*\bcalled {esc_name}:"))
-        patterns.append(re.compile(rf"^Model\b.*{esc_name}:"))
-    else:
-        patterns.append(re.compile(rf"^Tool {esc_name}\b"))
-        patterns.append(re.compile(rf"^Model\b.*\bcalled {esc_name}:"))
-        patterns.append(re.compile(rf"\({esc_name}\).*:"))
-
-    obs_line_idx = None
-    for i, line in enumerate(lines):
-        for pat in patterns:
-            if pat.search(line):
-                obs_line_idx = i
-                break
-
-    if obs_line_idx is None:
-        action_positions = [
-            i for i, line in enumerate(lines) if _ACTION_LINE.match(line)
-        ]
-        if obs_in_turn <= 1 and action_positions:
-            return "\n".join(lines[: action_positions[0]])
-        elif obs_in_turn - 1 < len(action_positions):
-            cut = action_positions[obs_in_turn - 1]
-            end = cut + 1
-            if end < len(lines) and lines[end].startswith("Tool result"):
-                end += 1
-            return "\n".join(lines[:end])
-        return turn_render
-
-    end_idx = obs_line_idx + 1
-    if end_idx < len(lines) and lines[end_idx].startswith("Tool result"):
-        end_idx += 1
-
-    return "\n".join(lines[:end_idx])
-
-
 def process_session_for_annotation(session: SessionTraces) -> dict:
     """Process a SessionTraces into structured data for the annotation UI.
 
-    Returns a dict with session metadata, list of observations (each with its
-    three evidence window renderings), and the full session rendering.
+    Returns the session id, its observations and the whole session rendered. Each
+    observation has one render for every evidence window that the observation scope
+    allows. A render is what the judge receives: the evidence that
+    ``render_evidence_brief`` builds for that window, then the observation as the scope
+    prints it in ``<scope_item>``. The observation comes last, so the screens can mark
+    the last block as the one being judged.
     """
     from metis.core.trace_processing import (
         GenerationObservation,
         ToolObservation,
-        render_observation,
         select_by_observation,
     )
+    from metis.core.traces import GradingInput
+    from metis.library.scope import SCOPE_DEFINITIONS, render_evidence_brief
+    from metis.library.taxonomy import Scope
 
     traces = session.to_traces()
     session_turns = turns(traces)
 
-    full_render = render_session(session_turns, tool_results=True)
+    full_render = render_turns_brief(session_turns, tool_results=True)
     if not isinstance(full_render, str):
         full_render = f"[Problem: {full_render.detail}]"
 
@@ -443,11 +377,8 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
             "turn_count": len(session_turns),
         }
 
-    turn_renders: dict[int, str] = {}
-    for t in session_turns:
-        rendered = render_session((t,), tool_results=True)
-        if isinstance(rendered, str):
-            turn_renders[t.index] = rendered
+    grading_input = GradingInput(traces=traces)
+    scope = SCOPE_DEFINITIONS[Scope.OBSERVATION]
 
     observations = []
     obs_counter_per_turn: dict[int, int] = {}
@@ -463,25 +394,17 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
         obs_counter_per_turn[turn.index] = obs_counter_per_turn.get(turn.index, 0) + 1
         obs_in_turn = obs_counter_per_turn[turn.index]
 
-        single_render = render_observation((turn, obs))
-
-        prior_turns = tuple(t for t in session_turns if t.index < turn.index)
-        prior_render = render_session(prior_turns, tool_results=True)
-        if not isinstance(prior_render, str):
-            prior_render = ""
-
-        current_turn_render = turn_renders.get(turn.index, "")
-        gen_chosen_tools = None
-        if isinstance(obs, GenerationObservation) and obs.chosen_tools:
-            gen_chosen_tools = [t.name for t in obs.chosen_tools]
-        truncated_turn = _truncate_turn_at_observation(
-            current_turn_render, obs.name, obs_type, gen_chosen_tools, obs_in_turn
-        )
-
-        if prior_render:
-            cumulative_render = prior_render + "\n\n" + truncated_turn
-        else:
-            cumulative_render = truncated_turn
+        # The same two calls the grader makes before it asks the judge, so the
+        # screens can never show more or less than the judge saw.
+        scope_item = scope.render((turn, obs))
+        renders = {
+            window.value: render_evidence_brief(
+                grading_input, Scope.OBSERVATION, (turn, obs), window
+            )
+            + "\n\n"
+            + scope_item
+            for window in scope.windows
+        }
 
         offered_tools = None
         chosen_tools = None
@@ -510,11 +433,7 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
                 "relevance": relevance,
                 "offered_tools": offered_tools,
                 "chosen_tools": chosen_tools,
-                "renders": {
-                    "single": single_render,
-                    "cumulative": cumulative_render,
-                    "full": full_render,
-                },
+                "renders": renders,
             }
         )
 

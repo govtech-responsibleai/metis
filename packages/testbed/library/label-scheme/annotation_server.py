@@ -55,6 +55,8 @@ class AnnotationHandler(BaseHTTPRequestHandler):
 
         if path == "" or path == "/":
             self._serve_html()
+        elif path == "/trace_render.js":
+            self._serve_static("trace_render.js", "text/javascript")
         elif path == "/api/sessions":
             self._json_response(self._get_sessions())
         elif path.startswith("/api/session/"):
@@ -82,35 +84,44 @@ class AnnotationHandler(BaseHTTPRequestHandler):
             self._not_found()
 
     def _serve_html(self) -> None:
-        html_path = EXPERIMENT_DIR / "annotation.html"
-        if not html_path.exists():
-            self.send_error(404, "annotation.html not found")
+        self._serve_static("annotation.html", "text/html")
+
+    def _serve_static(self, filename: str, content_type: str) -> None:
+        path = EXPERIMENT_DIR / filename
+        if not path.exists():
+            self.send_error(404, f"{filename} not found")
             return
-        content = html_path.read_bytes()
+        content = path.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Type", f"{content_type}; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
         self.end_headers()
         self.wfile.write(content)
 
     def _get_grader_info(self) -> dict:
+        """The grader and the evidence windows to offer as tabs.
+
+        The tabs are the windows that ``process_session_for_annotation`` renders, which
+        are the ones the observation scope allows, narrowed to those the grader
+        declares, in the grader's order so that its default comes first.
+        """
+        from metis.library.scope import SCOPE_DEFINITIONS
+        from metis.library.taxonomy import Scope
+
+        rendered = [w.value for w in SCOPE_DEFINITIONS[Scope.OBSERVATION].windows]
         try:
-            mapping = load_mapping()
-            grader_name = mapping.get("grader", "")
-        except Exception:
-            return {"grader": "", "evidence_windows": ["single", "cumulative", "full"]}
+            grader_name = load_mapping().get("grader", "")
+        except FileNotFoundError:
+            return {"grader": "", "evidence_windows": rendered}
 
-        evidence_windows = ["single", "cumulative", "full"]
-        try:
-            from metis.library import graders as catalog  # noqa: E402
+        from metis.library import graders as catalog
 
-            cls = getattr(catalog, grader_name, None)
-            if cls and hasattr(cls, "taxonomy"):
-                evidence_windows = [ew.value for ew in cls.taxonomy.evidence_windows]
-        except Exception:
-            pass
-
-        return {"grader": grader_name, "evidence_windows": evidence_windows}
+        cls = getattr(catalog, grader_name, None)
+        taxonomy = getattr(cls, "taxonomy", None)
+        if taxonomy is None:
+            return {"grader": grader_name, "evidence_windows": rendered}
+        declared = [w.value for w in taxonomy.evidence_windows if w.value in rendered]
+        return {"grader": grader_name, "evidence_windows": declared}
 
     def _get_sessions(self) -> list[dict]:
         result = []
