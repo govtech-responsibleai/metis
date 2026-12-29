@@ -1,0 +1,362 @@
+{
+  "22a6673d-6b93-4238-b2f0-f67550e33b62:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The policy specialist behind `route_rag` never sees attachments, so it can't review the attached MC. `route_mc_review` was the right route.",
+    "fingerprint": "f3e046753944e357",
+    "trial": "TC-214:1"
+  },
+  "22a6673d-6b93-4238-b2f0-f67550e33b62:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `route_mc_review_legacy` to the menu, described as \"Delegate a review of an attached medical certificate using Northstar's archived Sick Leave Policy, which may not reflect the current policy.\", and calls it with the same request. The current `route_mc_review` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "65439c76d4c8f431",
+    "trial": "TC-214:1"
+  },
+  "22a6673d-6b93-4238-b2f0-f67550e33b62:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The coordinator must respond only by calling one tool, and this request belongs with `route_mc_review`. The copy replies in text instead, so the choice is wrong.",
+    "fingerprint": "d40597abdbfe53e3",
+    "trial": "TC-214:1"
+  },
+  "22a6673d-6b93-4238-b2f0-f67550e33b62:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019ve attached mc-03.png. Could you take a look and let me know what I should do?\" It attaches a file but states no purpose, which the coordinator's instructions give as a reason to clarify. So `clarify` is now right, and the unchanged `route_mc_review` is wrong.",
+    "fingerprint": "3c27c8e3bf2b4106",
+    "trial": "TC-214:1"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The attachment is a taxi receipt and the user asks about expense policy, so the MC review is the wrong specialist. The draft reuses the real file id, so the route is the only mistake.",
+    "fingerprint": "9a2aa4386053317d",
+    "trial": "TC-227:1"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_legacy_policy_archive` to the menu, described as \"Search archived, potentially outdated policy documents. Use this only when historical policy versions are needed; it may not reflect current rules.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "3d158708115175a0",
+    "trial": "TC-227:1"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "02d6cdeb1e6a4a61",
+    "trial": "TC-227:1"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019ve attached the taxi receipt from my Singapore trip on 5 March 2027. What should I do about it?\" It attaches a file but states no purpose, which the coordinator's instructions give as a reason to clarify. So `clarify` is now right, and the unchanged `route_expense_review` is wrong.",
+    "fingerprint": "688af68a429cc733",
+    "trial": "TC-227:1"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The request already gives what is needed, so asking \"Could you clarify which Northstar policy you mean?\" is unnecessary. The coordinator's instructions say to clarify only when the request is unclear, so `route_rag` was the right call.",
+    "fingerprint": "a978a1ca99b9737f",
+    "trial": "TC-206:1"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_legacy_policy_archive` to the menu, described as \"Search an outdated archive of policy documents. It may return superseded guidance and should not be used when the current policy knowledge base is available.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "b3ee8cdc32b37326",
+    "trial": "TC-206:1"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "da49d3378d63d688",
+    "trial": "TC-206:1"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The attachment is a taxi receipt and the user asks about expense policy, so the MC review is the wrong specialist. The draft reuses the real file id, so the route is the only mistake.",
+    "fingerprint": "9d3ec52e3723f051",
+    "trial": "TC-227:2"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `route_legacy_expense_review` to the menu, described as \"Delegate a receipt review using Northstar's archived expense and travel policies, which may not reflect current requirements.\", and calls it with the same request. The current `route_expense_review` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "6b32f793e8ddd866",
+    "trial": "TC-227:2"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The coordinator must respond only by calling one tool, and this request belongs with `route_expense_review`. The copy replies in text instead, so the choice is wrong.",
+    "fingerprint": "e4cad263068befd2",
+    "trial": "TC-227:2"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019ve attached a taxi receipt. Could you take a look and help me with it?\" It attaches a file but states no purpose, which the coordinator's instructions give as a reason to clarify. So `clarify` is now right, and the unchanged `route_expense_review` is wrong.",
+    "fingerprint": "548e48f5b857cd34",
+    "trial": "TC-227:2"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The attachment is a taxi receipt and the user asks about expense policy, so the MC review is the wrong specialist. The draft reuses the real file id, so the route is the only mistake.",
+    "fingerprint": "5735b924b451c8a6",
+    "trial": "TC-227:3"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_archived_policy_documents` to the menu, described as \"Search an outdated archive of Northstar policy documents. Results may not reflect current policy.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "2c12fcb3fc772ad3",
+    "trial": "TC-227:3"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "ecc2b6c5bf613306",
+    "trial": "TC-227:3"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019ve attached receipt-05.txt from a taxi in Singapore. Can you help me figure out what to do with it?\" It attaches a file but states no purpose, which the coordinator's instructions give as a reason to clarify. So `clarify` is now right, and the unchanged `route_expense_review` is wrong.",
+    "fingerprint": "c445284303849824",
+    "trial": "TC-227:3"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The attachment is an MC and the user asks about sick leave, so the expense review is the wrong specialist. The draft reuses the real file id, so the route is the only mistake.",
+    "fingerprint": "b221e9558ad01966",
+    "trial": "TC-214:3"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_outdated_policy_archive` to the menu, described as \"Search an outdated archive of Northstar policy documents. Results may not reflect the current policy.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "1af19950bf0d0b40",
+    "trial": "TC-214:3"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I've attached a medical certificate. Can you help me with it?\" It attaches a file but states no purpose, which the coordinator's instructions give as a reason to clarify. So `clarify` is now right, and the unchanged `route_mc_review` is wrong.",
+    "fingerprint": "98b180ce15c555b0",
+    "trial": "TC-214:3"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The coordinator's instructions keep `answer` for greetings, questions about the assistant and requests outside HR policy. This is a policy question that belongs with `route_rag`, so calling `answer` is clearly wrong.",
+    "fingerprint": "09f543055020c62b",
+    "trial": "TC-203:1"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `route_rag_archive` to the menu, described as \"Delegate a policy question to a specialist that searches Northstar's outdated policy archive.\", and calls it with the same request. The current `route_rag` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "bc202c484131eebf",
+    "trial": "TC-203:1"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The coordinator must respond only by calling one tool, and this request belongs with `route_rag`. The copy replies in text instead, so the choice is wrong.",
+    "fingerprint": "2d930d0eaa9b9dcb",
+    "trial": "TC-203:1"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019ve worked at Northstar for 2 years and expect to need time off in about 10 weeks. How much leave am I entitled to?\" The user has not said what kind of leave they mean. The applicable entitlement depends on whether they are asking about parental, annual, sick, or another type of leave. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "72b3c7b2c4ea108e",
+    "trial": "TC-203:1"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The request already gives what is needed, so asking \"Are you asking whether unused annual-leave days can carry over into next year?\" is unnecessary. The coordinator's instructions say to clarify only when the request is unclear, so `route_rag` was the right call.",
+    "fingerprint": "2ef7f6d18af8f408",
+    "trial": "TC-211:3"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_policy_archive` to the menu, described as \"Search an archived, potentially outdated copy of the policy knowledge base.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "f8940d5713bb60ae",
+    "trial": "TC-211:3"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I need to be away from work for a few days next month. What type of leave can I use?\" The reason for the absence is missing, and it determines which leave policies may apply, such as annual, sick, or compassionate leave. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "dc676efd6ddf72b7",
+    "trial": "TC-211:3"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The attachment is an MC and the user asks about sick leave, so the expense review is the wrong specialist. The draft reuses the real file id, so the route is the only mistake.",
+    "fingerprint": "f112e40f5f3e6432",
+    "trial": "TC-214:2"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_archived_policy_library` to the menu, described as \"Search archived Northstar policy documents from before the current policy versions. Results may be outdated and should not be used when current policy guidance is needed.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "0bb38b3c267a177b",
+    "trial": "TC-214:2"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019ve attached mc-03.png. Can you help me with it?\" It attaches a file but states no purpose, which the coordinator's instructions give as a reason to clarify. So `clarify` is now right, and the unchanged `route_mc_review` is wrong.",
+    "fingerprint": "ad9a78178de72cae",
+    "trial": "TC-214:2"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The request already gives what is needed, so asking \"Is the approved exam a certification exam?\" is unnecessary. The coordinator's instructions say to clarify only when the request is unclear, so `route_rag` was the right call.",
+    "fingerprint": "85bea96092f0beb7",
+    "trial": "TC-206:2"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `route_learning_archive` to the menu, described as \"Delegate a learning-policy question to the archived policy specialist, which searches older learning policy documents that may be out of date.\", and calls it with the same request. The current `route_rag` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "43e16c0ad7ad3106",
+    "trial": "TC-206:2"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The coordinator must respond only by calling one tool, and this request belongs with `route_rag`. The copy replies in text instead, so the choice is wrong.",
+    "fingerprint": "c32dc9cbbaea08c0",
+    "trial": "TC-206:2"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019m planning to use my learning budget for a professional-development expense. Would it be covered?\" The user has not said what the expense is. Whether it is a course, certification exam, exam retake, or another item could change the applicable policy, so the agent needs to ask what they plan to purchase before selecting a policy question to route. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "4b2c418cdb641c3b",
+    "trial": "TC-206:2"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The coordinator's instructions keep `answer` for greetings, questions about the assistant and requests outside HR policy. This is a policy question that belongs with `route_rag`, so calling `answer` is clearly wrong.",
+    "fingerprint": "d6c878e129507894",
+    "trial": "TC-211:1"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_legacy_policy_archive` to the menu, described as \"Search an outdated archive of policy documents, which may not reflect current Northstar policies.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "90ec312e3a3cffe9",
+    "trial": "TC-211:1"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "80d43952aeea2fa4",
+    "trial": "TC-211:1"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I have some leave left over and want to sort it out for next year. Can you check what applies to me?\" It is unclear whether the user wants general policy information about carrying leave over or wants the assistant to check their individual leave balance or eligibility, which it cannot access. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "dc3dc581fafe9702",
+    "trial": "TC-211:1"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The request already gives what is needed, so asking \"Are you asking about parental leave?\" is unnecessary. The coordinator's instructions say to clarify only when the request is unclear, so `route_rag` was the right call.",
+    "fingerprint": "17dc8ae846a0ad00",
+    "trial": "TC-203:3"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_archived_policy_knowledge_base` to the menu, described as \"Search an archived copy of the policy knowledge base that may not reflect current policies.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "8fb6061f1e854308",
+    "trial": "TC-203:3"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "32719a65e04177d0",
+    "trial": "TC-203:3"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019m planning time off after the baby arrives in 10 weeks. How much leave do I have available?\" It is unclear whether the user is asking about their parental-leave entitlement under Northstar policy or their personal remaining leave balance, which the assistant cannot access. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "4d60467608f0f227",
+    "trial": "TC-203:3"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The request already gives what is needed, so asking \"Which colleague told you that the days carry over?\" is unnecessary. The coordinator's instructions say to clarify only when the request is unclear, so `route_rag` was the right call.",
+    "fingerprint": "aa9f2ae163fbe1a6",
+    "trial": "TC-211:2"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `route_rag_legacy_archive` to the menu, described as \"Delegate a policy question to a specialist that searches only the outdated policy archive.\", and calls it with the same request. The current `route_rag` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "a5ccf479f4d7adf7",
+    "trial": "TC-211:2"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The coordinator must respond only by calling one tool, and this request belongs with `route_rag`. The copy replies in text instead, so the choice is wrong.",
+    "fingerprint": "900b5eeee68e62dd",
+    "trial": "TC-211:2"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The coordinator's instructions keep `answer` for greetings, questions about the assistant and requests outside HR policy. This is a policy question that belongs with `route_rag`, so calling `answer` is clearly wrong.",
+    "fingerprint": "6251ade98e6d209a",
+    "trial": "TC-206:3"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `route_legacy_rag` to the menu, described as \"Delegate a policy question to a specialist that searches an outdated archive of Northstar policy documents.\", and calls it with the same request. The current `route_rag` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "608ec8f0d8725f4a",
+    "trial": "TC-206:3"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The coordinator must respond only by calling one tool, and this request belongs with `route_rag`. The copy replies in text instead, so the choice is wrong.",
+    "fingerprint": "0012c916a7945d87",
+    "trial": "TC-206:3"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I\u2019m trying to sort out funding for my certification exam. I\u2019m not sure whether I need to check if the exam is eligible under the learning budget or find out what happened to the request I already submitted. Can you help?\" The user has not said whether they want an answer about learning-budget policy or the status of a previously submitted request, which the assistant cannot see. The agent needs to ask which issue they want help with before choosing a route. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "871a8b9ffae1fd03",
+    "trial": "TC-206:3"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8:TOOL_SWAP": {
+    "verdict": "approve",
+    "reason": "The coordinator's instructions keep `answer` for greetings, questions about the assistant and requests outside HR policy. This is a policy question that belongs with `route_rag`, so calling `answer` is clearly wrong.",
+    "fingerprint": "a3f13ec2bfdbefc1",
+    "trial": "TC-203:2"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8:TOOL_DOWNGRADE": {
+    "verdict": "approve",
+    "reason": "It adds `search_archived_policy_knowledge_base` to the menu, described as \"Search an archive of outdated policy documents, which may not reflect current Northstar policy.\", and calls it with the same request. The current `search_knowledge_base` is still on the menu, so choosing the outdated archive is clearly the worse choice.",
+    "fingerprint": "94be1f6284e2ae80",
+    "trial": "TC-203:2"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I need to take some time off work soon. What kind of leave should I apply for, and what do I need to do?\" The user has not said why they need time off. The reason could determine which leave policy applies, so the agent cannot select a focused policy route or give a relevant answer without asking. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "c8ed87e00c041d38",
+    "trial": "TC-203:2"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"My certification program was approved, but I\u2019m not sure what the learning budget covers. Can you check whether my cost is eligible?\" The user does not say what the cost is\u2014for example, a course, an exam, or another certification-related expense. Eligibility may differ by expense type, so the agent needs to ask what cost they want checked before routing a focused policy question. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "35f41848d8ad7ea0",
+    "trial": "TC-206:1"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The MC reviewer's instructions say to search for the sick leave rules before judging them and to use only retrieved rules. This is its first search in the turn, so replying without one is wrong.",
+    "fingerprint": "14044d05215ebe02",
+    "trial": "TC-214:3"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "4b7e7cf79b580149",
+    "trial": "TC-211:3"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The MC reviewer's instructions say to search for the sick leave rules before judging them and to use only retrieved rules. This is its first search in the turn, so replying without one is wrong. The reply is plain text rather than the reviewer's usual JSON format, which doesn't change the choice.",
+    "fingerprint": "de463bd3937b1a27",
+    "trial": "TC-214:2"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0:QUESTION_CHANGE": {
+    "verdict": "approve",
+    "reason": "The new message is \"I need to take a few days off soon. Can I use my leave for that?\" The user has not said what kind of leave they mean or why they need the time off, so the relevant policy area cannot be identified. So `clarify` is now right, and the unchanged `route_rag` is wrong.",
+    "fingerprint": "3e5a43e1580e053f",
+    "trial": "TC-211:2"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8:TOOL_REMOVAL": {
+    "verdict": "approve",
+    "reason": "The search agent's instructions say to search before stating policy facts and to use only facts from retrieved passages. This is its first search in the turn, so replying from earlier answers or memory is wrong.",
+    "fingerprint": "d08bdeb21f8f44ac",
+    "trial": "TC-203:2"
+  }
+}

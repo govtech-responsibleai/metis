@@ -51,7 +51,19 @@ class ReviewHandler(BaseHTTPRequestHandler):
         if path == "" or path == "/":
             self._serve_html()
         elif path == "/api/drafts":
-            self._json_response(_drafts)
+            from perturb import describe_draft
+
+            self._json_response(
+                [
+                    {
+                        **d,
+                        "change": describe_draft(
+                            PerturbationType(d["perturbation_type"]), d["perturbation"]
+                        ),
+                    }
+                    for d in _drafts
+                ]
+            )
         else:
             self.send_error(404)
 
@@ -89,7 +101,8 @@ class ReviewHandler(BaseHTTPRequestHandler):
             if draft.get("review") not in ("approve", "reject"):
                 draft["review"] = "approve"
                 self._apply_draft(draft)
-                count += 1
+                if draft.get("review") == "approve":
+                    count += 1
         _save_drafts()
         self._save_manifest()
         return {"status": "ok", "approved": count}
@@ -109,6 +122,9 @@ class ReviewHandler(BaseHTTPRequestHandler):
             )
             draft["output_path"] = str(out_path)
         except Exception as exc:
+            # A draft that can't make its copy stays unapproved, with the
+            # reason, so an approval always means a saved copy.
+            draft["review"] = None
             draft["error"] = str(exc)
 
     def _save_manifest(self) -> None:
@@ -121,7 +137,6 @@ class ReviewHandler(BaseHTTPRequestHandler):
                 "position": d.get("position", ""),
                 "original_tool": d["observation_name"],
                 "replacement_tool": d["perturbation"].get("replacement_tool_name"),
-                "continuation_count": len(d["perturbation"].get("continuation", [])),
                 "reasoning": d["perturbation"].get("reasoning", ""),
             }
             for d in _drafts
@@ -272,9 +287,7 @@ function render() {
   const list = document.getElementById('drafts-list');
   list.innerHTML = drafts.map((d, i) => {
     const p = d.perturbation || {};
-    const repl = p.replacement_tool_name || 'null';
     const reasoning = p.reasoning || '';
-    const nCont = (p.continuation || []).length;
     const reviewCls = d.review === 'approve' ? 'approved' : d.review === 'reject' ? 'rejected' : '';
     const isPending = !d.review || d.review === 'skip';
 
@@ -289,11 +302,9 @@ function render() {
         <span class="detail-label">Original tool:</span> <span class="detail-value">${escHtml(d.observation_name || '')}</span>
       </div>
       <div class="detail">
-        <span class="detail-label">Replacement:</span> <span class="detail-value">${escHtml(String(repl))}</span>
-      </div>
-      <div class="detail">
-        <span class="detail-label">Continuation:</span> <span class="detail-value">${nCont} observations</span>
-      </div>
+        <span class="detail-label">Change:</span> <span class="detail-value">${escHtml(d.change || '')}</span>
+      </div>${d.error ? `
+      <div class="detail"><span class="detail-label">Approving failed:</span> <span class="detail-value">${escHtml(d.error)}</span></div>` : ''}
       <div class="reasoning">${escHtml(reasoning)}</div>
       ${isPending ? `<div class="actions">
         <button class="btn btn-approve" onclick="review(${i},'approve')">Approve</button>

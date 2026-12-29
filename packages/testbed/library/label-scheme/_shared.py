@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 
@@ -135,6 +137,11 @@ SANITY_CHECK_FILE = EXPERIMENT_DIR / "sanity_check.json"
 # read the choice. The screen shows them next to the buttons. They are kept
 # apart from SANITY_CHECK_FILE because only a person's click makes a label.
 SANITY_SUGGESTIONS_FILE = EXPERIMENT_DIR / "sanity_suggestions.json"
+
+# Suggested verdicts on the broken-copy drafts, each with a reason, written by
+# an agent that read the draft. Only a person's approval makes a copy, so they
+# are kept apart from the drafts.
+PERTURBATION_SUGGESTIONS_FILE = EXPERIMENT_DIR / "perturbation_suggestions.json"
 
 
 ALL_SCHEMES = [
@@ -719,6 +726,25 @@ def load_sanity_suggestions(path: Path | None = None) -> dict[str, dict]:
     Returns an empty dict when there are no suggestions.
     """
     p = path or SANITY_SUGGESTIONS_FILE
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def draft_fingerprint(perturbation: dict[str, Any]) -> str:
+    """A short hash of a draft's content, so a verdict is only shown for the draft it was written for."""
+    text = json.dumps(perturbation, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def load_perturbation_suggestions(
+    path: Path | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Load the suggested verdicts on drafts, keyed by ``session_id:PERTURBATION_TYPE``.
+
+    Returns an empty dict when there are no suggestions.
+    """
+    p = path or PERTURBATION_SUGGESTIONS_FILE
     if not p.exists():
         return {}
     return json.loads(p.read_text(encoding="utf-8"))

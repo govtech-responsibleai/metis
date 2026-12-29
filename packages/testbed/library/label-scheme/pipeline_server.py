@@ -41,8 +41,10 @@ from _shared import (  # noqa: E402
     SANITY_CHECK_FILE,
     PerturbationType,
     SanityLabel,
+    draft_fingerprint,
     get_confirmed_correct_observations,
     get_recommended_sessions,
+    load_perturbation_suggestions,
     load_sanity_suggestions,
     parse_all_graders,
     parse_grader_mapping,
@@ -414,6 +416,43 @@ def _api_accept_suggestions() -> dict:
     return {"status": "saved", "accepted": accepted, "to_review": to_review}
 
 
+def _api_accept_perturbation_suggestions() -> dict:
+    """Approve every pending draft that the agent's verdict passes.
+
+    The person presses the button that calls this, after a prompt that says
+    what it will do. Each approval goes through the same path as the Approve
+    button, so the copy is made and checked the same way. A verdict only counts
+    for the draft it was written for, which the draft's fingerprint confirms.
+    """
+    suggestions = load_perturbation_suggestions()
+    approved, failed, left = 0, [], 0
+    for index, draft in enumerate(list(_state["drafts"])):
+        if draft.get("review"):
+            continue
+        suggestion = _draft_suggestion(draft, suggestions)
+        if not suggestion or suggestion.get("verdict") != "approve":
+            left += 1
+            continue
+        result = _api_review_perturbation({"index": index, "action": "approve"})
+        if result.get("error"):
+            failed.append(
+                f"{draft['session_id'][:8]} {draft['perturbation_type']}: {result['error']}"
+            )
+        else:
+            approved += 1
+    return {"status": "ok", "approved": approved, "failed": failed, "left": left}
+
+
+def _draft_suggestion(draft: dict, suggestions: dict[str, dict]) -> dict | None:
+    """The agent's verdict on this draft, or None when there is none for this exact draft."""
+    suggestion = suggestions.get(f"{draft['session_id']}:{draft['perturbation_type']}")
+    if suggestion and suggestion.get("fingerprint") == draft_fingerprint(
+        draft.get("perturbation", {})
+    ):
+        return suggestion
+    return None
+
+
 def _api_sanity_progress() -> dict:
     """Return sanity check completion state."""
     annotations = _state.get("sanity_check", {})
@@ -508,6 +547,9 @@ def _api_get_perturbation_coverage() -> dict:
         pt = entry.get("perturbation_type", "")
         existing.setdefault(sid, set()).add(pt)
 
+    from perturb import describe_draft
+
+    suggestions = load_perturbation_suggestions()
     drafts_by_key: dict[str, dict] = {}
     for draft in _state.get("drafts", []):
         key = f"{draft.get('session_id', '')}:{draft.get('perturbation_type', '')}"
@@ -539,14 +581,10 @@ def _api_get_perturbation_coverage() -> dict:
                         "turn": draft["turn_index"] + 1
                         if "turn_index" in draft
                         else None,
-                        "replacement_tool": perturbation.get(
-                            "replacement_tool_name", ""
-                        ),
+                        "change": describe_draft(pt, perturbation),
+                        "error": draft.get("error", ""),
+                        "suggestion": _draft_suggestion(draft, suggestions),
                         "reasoning": perturbation.get("reasoning", ""),
-                        "continuation_count": len(perturbation.get("continuation", [])),
-                        "replacement_output": perturbation.get(
-                            "replacement_output", ""
-                        ),
                     },
                 }
             else:
@@ -597,21 +635,13 @@ def _api_generate_perturbation(body: dict) -> dict:
             return {"error": f"Trace not on disk and Langfuse fetch failed: {exc}"}
 
     try:
-        from _shared import get_judge_model, load_trace
-        from perturb import _build_perturbation_prompt, _get_perturbation
-
-        session = load_trace(trace_path)
+        from _shared import get_judge_model
+        from perturb import _get_perturbation, draft_prompt
 
         target_obs = _ui_target(session_id, ptype)
         if isinstance(target_obs, str):
             return {"error": f"{ptype.value} is not applicable here. {target_obs}"}
-
-        from _shared import render_trace
-
-        rendered = render_trace(session)
-
-        offered_tools = target_obs.get("offered_tools", [])
-        prompt = _build_perturbation_prompt(rendered, ptype, target_obs, offered_tools)
+        prompt = draft_prompt(trace_path, ptype, target_obs)
 
         import os
 
@@ -690,7 +720,13 @@ def _api_review_perturbation(body: dict) -> dict:
                     draft["perturbation"],
                 )
             except Exception as exc:
+                # A draft that can't make its copy stays unapproved, with the
+                # reason, so an approval always means a saved copy.
+                draft["review"] = None
                 draft["error"] = str(exc)
+                save_json(DRAFTS_DIR / "drafts.json", _state["drafts"])
+                return {"error": f"The copy could not be made: {exc}"}
+            draft.pop("error", None)
 
         save_json(DRAFTS_DIR / "drafts.json", _state["drafts"])
 
@@ -847,6 +883,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._json_response(_api_generate_perturbation(body))
         elif path == "/api/perturbations/review":
             self._json_response(_api_review_perturbation(body))
+        elif path == "/api/perturbations/accept-suggestions":
+            self._json_response(_api_accept_perturbation_suggestions())
         elif path == "/api/kits/build":
             self._json_response(_api_build_kits(body))
         elif path == "/api/sessions/load":

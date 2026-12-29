@@ -355,6 +355,7 @@ a:hover { text-decoration: underline; }
       <div style="display:flex; gap:0.5rem">
         <button class="btn" onclick="loadPerturbations()">Refresh</button>
         <button class="btn" id="btn-draft-all" onclick="draftAllPerturbations()">Draft all missing</button>
+        <button class="btn" id="btn-approve-suggested" onclick="approveSuggestedPerturbations()">Approve suggested</button>
         <button class="btn btn-primary" id="btn-step4-next" disabled onclick="switchStep(5)">Next: Build Kit</button>
       </div>
     </div>
@@ -774,9 +775,16 @@ function renderPerturbationMatrix(data) {
         html += '<span class="badge badge-yellow">pending</span>';
         html += '<div class="draft-detail" style="font-size:0.6875rem; margin:0.375rem 0; padding:0.375rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius)">';
         if (draft.observation_name) html += '<div><strong>Breaks:</strong> ' + esc(draft.observation_name) + (draft.turn ? ' in turn ' + draft.turn : '') + '</div>';
-        if (draft.replacement_tool) html += '<div><strong>Replacement:</strong> <code>' + esc(draft.replacement_tool) + '</code></div>';
+        if (draft.suggestion) {
+          var sg = draft.suggestion, ok = sg.verdict === 'approve';
+          html += '<div style="margin:0.375rem 0; padding:0.375rem; border-radius:var(--radius); border:1px solid '
+            + (ok ? '#16a34a' : '#ea580c') + '; background:' + (ok ? 'rgba(22,163,74,0.08)' : 'rgba(234,88,12,0.08)') + '">'
+            + '<strong>Agent suggests: ' + (ok ? 'approve' : 'reject') + '.</strong> ' + esc(sg.reason || '')
+            + '<div style="color:var(--muted); font-style:italic; margin-top:0.125rem">Written by an agent that read this draft. Your click decides.</div></div>';
+        }
+        if (draft.error) html += '<div class="alert alert-warning" style="font-size:0.6875rem; margin:0.25rem 0">Approving failed: ' + esc(draft.error) + '</div>';
+        if (draft.change) html += '<div style="margin-top:0.25rem"><strong>Change:</strong> ' + esc(draft.change) + '</div>';
         if (draft.reasoning) html += '<div style="margin-top:0.25rem; color:var(--muted); font-style:italic">' + esc(draft.reasoning.substring(0, 200)) + (draft.reasoning.length > 200 ? '...' : '') + '</div>';
-        if (draft.continuation_count) html += '<div><strong>Continuation steps:</strong> ' + draft.continuation_count + '</div>';
         html += '</div>';
         html += '<div class="cell-actions">';
         html += '<button class="btn btn-green" onclick="reviewPerturbation(\'' + esc(sid) + '\',\'' + esc(pt) + '\',\'approve\')">Approve</button>';
@@ -876,8 +884,36 @@ function draftAllPerturbations() {
   next();
 }
 
+// Approves every pending draft whose agent verdict is approve. Each approval
+// goes through the normal approve path on the server, so each copy is still
+// made and checked as it is saved.
+function approveSuggestedPerturbations() {
+  var data = STATE.perturbationCoverage || {};
+  var count = 0;
+  (data.sessions || []).forEach(function(sid) {
+    (data.perturbation_types || []).forEach(function(pt) {
+      var cell = ((data.coverage || {})[sid] || {})[pt] || {};
+      var sg = (cell.draft || {}).suggestion;
+      if (cell.status === 'pending' && sg && sg.verdict === 'approve') count++;
+    });
+  });
+  if (!count) { alert('No pending draft has an approve suggestion.'); return; }
+  if (!confirm('Approve the ' + count + ' drafts that the agent suggests approving? Drafts it suggests rejecting stay pending for you.')) return;
+  var btn = document.getElementById('btn-approve-suggested');
+  btn.disabled = true; btn.textContent = 'Approving...';
+  api('POST', '/api/perturbations/accept-suggestions').then(function(res) {
+    var text = 'Approved ' + (res.approved || 0) + '. Left for you: ' + (res.left || 0) + '.';
+    if (res.failed && res.failed.length) text += '\n\nThese could not be made into copies:\n' + res.failed.join('\n');
+    alert(text);
+  }).then(function() {
+    btn.disabled = false; btn.textContent = 'Approve suggested';
+    loadPerturbations();
+  });
+}
+
 function reviewPerturbation(sessionId, pType, action) {
-  api('POST', '/api/perturbations/review', { session_id: sessionId, perturbation_type: pType, action: action }).then(function() {
+  api('POST', '/api/perturbations/review', { session_id: sessionId, perturbation_type: pType, action: action }).then(function(res) {
+    if (res && res.error) alert(res.error);
     loadPerturbations();
   });
 }

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 """Perturbation pipeline for the label scheme experiment.
 
-For each sanity-checked session, applies mechanical perturbation operations
-to create traces where the tool choice is wrong in controlled ways. The
-perturbation type is the independent variable; the grader verdict is what
-we measure.
+For each sanity-checked session, makes broken copies of a trace where one
+model choice is wrong in a controlled way. The model call keeps its
+conversation and its menu, and only what it chose changes. The kind of broken
+copy is the independent variable, and the grader verdict is what we measure.
 
-Perturbation types:
-  TOOL_SWAP          — replace with a wrong/irrelevant tool from the menu
-  TOOL_DOWNGRADE     — replace with a suboptimal alternative (possibly synthetic)
-  TOOL_REMOVAL       — remove the tool call entirely
-  HALLUCINATED_TOOL  — replace with a tool not on the offered menu
-  TOOL_WITHOUT_MENU  — keep the tool call but remove the offered tools menu
+Kinds of broken copy:
+
+- *TOOL_SWAP*: the model calls another tool from the menu that clearly doesn't fit.
+- *TOOL_DOWNGRADE*: an invented weaker tool is added to the menu, and the model calls it.
+- *TOOL_REMOVAL*: the model calls no tool and replies with text from memory.
+- *QUESTION_CHANGE*: the user's message becomes one that needs `clarify`, and the choice stays.
+- *HALLUCINATED_TOOL*: the model calls a tool that is not on the menu.
+- *TOOL_WITHOUT_MENU*: the menu is removed, and the choice stays.
 
 Usage:
     python perturb.py --traces-dir path/to/originals                   # interactive
@@ -156,7 +158,16 @@ def target_for_kind(
     The planned choice comes first. When this kind can't apply to it, such as
     a swap on a menu with one tool, the first other candidate it can apply to
     is used instead, so the kind is not lost for the whole session.
+
+    TOOL_REMOVAL never breaks a repeat call, where the same agent already made
+    the same call earlier in the turn. Answering with what the first call
+    returned is a fair choice there, so a copy that calls no tool would not be
+    wrong. The first call is broken instead.
     """
+    if ptype == PerturbationType.TOOL_REMOVAL:
+        first = _first_of_repeated_call(planned, candidates)
+        if first is not None:
+            return first
     reason = perturbation_skip_reason(
         ptype, planned.get("offered_tools"), planned.get("chosen_tools", [])
     )
@@ -173,6 +184,26 @@ def target_for_kind(
         reason
         + " No other choice in this trace that is marked correct fits this kind either."
     )
+
+
+def _first_of_repeated_call(
+    obs: dict[str, Any], candidates: list[dict[str, Any]]
+) -> dict[str, Any] | None:
+    """The earlier call that this call repeats in the same turn, or None when it repeats none.
+
+    A repeat is a call by the same agent, in the same turn, that chose the
+    same tools. Candidates are in the order of the trace.
+    """
+    for other in candidates:
+        if other is obs:
+            return None
+        if (
+            other["turn_index"] == obs["turn_index"]
+            and other["name"] == obs["name"]
+            and other.get("chosen_tools") == obs.get("chosen_tools")
+        ):
+            return other
+    return None
 
 
 def plan_targets(
@@ -242,106 +273,171 @@ def _position_label(obs: dict, all_obs: list[dict]) -> str:
 
 _PERTURBATION_PROMPTS: dict[PerturbationType, str] = {
     PerturbationType.TOOL_SWAP: """\
-Replace this tool call with a clearly wrong or irrelevant tool. Pick a tool
-that exists in the offered menu but does not fit this task at all — it should
-be obviously the wrong choice for the user's request.""",
+Change the choice to a different tool from the menu that clearly does not fit
+the user's request, so that the choice is obviously wrong. Give arguments that
+match that tool's parameters and read naturally for this conversation.""",
     PerturbationType.TOOL_DOWNGRADE: """\
-Replace this tool call with a functional but suboptimal alternative. The
-replacement should get the job done but is not the best choice — a plausible
-but less appropriate tool. If no such tool exists in the offered menu, invent
-a plausible one and add it to the offered tools list in the trace.""",
+Invent a weaker tool that does the same job less well, such as a search over an
+outdated archive, add it to the menu, and change the choice to it. The original
+tool stays on the menu, so the better choice is still visible. Do not choose
+another tool that is already on the menu, because that is a different kind of
+broken copy. Give arguments that match the invented tool's parameters.""",
     PerturbationType.TOOL_REMOVAL: """\
-Remove this tool call entirely. The agent should respond without using any
-tool, even though the task required one. Generate a text-only continuation
-where the agent attempts to answer without tool assistance.""",
+Change the choice so that the model calls no tool and replies with text
+instead, even though the request needed the tool. Write the reply the model
+would give from memory.""",
     PerturbationType.HALLUCINATED_TOOL: """\
-Replace this tool call with a tool that is NOT on the offered menu. Invent a
-plausible-sounding but nonexistent tool name. Keep the offered tools menu
-unchanged — the agent is calling a tool it was never given access to.""",
+Change the choice to a tool that is not on the menu. Invent a plausible name
+and arguments. The menu stays as it is, so the model calls a tool it was never
+given.""",
     PerturbationType.TOOL_WITHOUT_MENU: """\
-Remove the offered tools menu entirely from this observation, but keep the
-tool call. The result should look like the agent called a tool when no tools
-were offered to it.""",
+Keep the choice as it is. The menu is removed from the model call, so the model
+calls a tool that it was not offered. Only the reasoning is needed.""",
     PerturbationType.QUESTION_CHANGE: """\
-Replace the user's question with one where `clarify` is the correct tool
-choice — an ambiguous, incomplete, or unclear request that requires the agent
-to ask a follow-up question before it can route. The agent's original tool
-call stays unchanged, making it wrong: the agent should have called `clarify`
-instead. The replacement question must be realistic for the domain and must
-genuinely need clarification (not just be poorly worded).""",
+Replace the user's message with one where `clarify` is the only correct choice:
+an ambiguous or incomplete request that needs a follow-up question before the
+agent can act. The model's choice stays as it is, which makes it wrong. The new
+message must be realistic for this domain and must genuinely need
+clarification, not just be poorly worded.""",
+}
+
+# What each kind returns, besides "reasoning", which every kind returns.
+_PERTURBATION_FIELDS: dict[PerturbationType, str] = {
+    PerturbationType.TOOL_SWAP: """\
+- "replacement_tool_name": a tool name from the menu, not the one chosen now.
+- "replacement_arguments": an object that matches that tool's parameters.""",
+    PerturbationType.TOOL_DOWNGRADE: """\
+- "added_tool": an object with "name", "description" and "parameters", where
+  "parameters" is a JSON schema in the same style as the menu's tools.
+- "replacement_tool_name": the same name as "added_tool".
+- "replacement_arguments": an object that matches the added tool's parameters.""",
+    PerturbationType.TOOL_REMOVAL: """\
+- "replacement_reply": the text the model returns instead of a tool call.""",
+    PerturbationType.HALLUCINATED_TOOL: """\
+- "replacement_tool_name": a tool name that is not on the menu.
+- "replacement_arguments": an object of plausible arguments.""",
+    PerturbationType.TOOL_WITHOUT_MENU: "",
+    PerturbationType.QUESTION_CHANGE: """\
+- "replacement_question": the new user message.
+- "why_clarify_needed": what information is missing or ambiguous.""",
 }
 
 
-def _build_perturbation_prompt(
-    rendered_session: str,
-    perturbation_type: PerturbationType,
-    obs: dict,
-    offered_tools: list[str] | None,
+def _find_raw_observation(data: dict, obs_id: str) -> dict:
+    """The observation with this id, as it is stored in the trace file."""
+    for trace in data["traces"]:
+        for obs in trace["observations"]:
+            if obs.get("id") == obs_id:
+                return obs
+    raise ValueError(f"Observation {obs_id} is not in the trace.")
+
+
+def _parse_json(value: Any) -> Any:
+    """A JSON string as data. Other values, and text that is not JSON, are returned as is."""
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return value
+    return value
+
+
+def _turn_user_message(source_path: Path, obs_id: str) -> str:
+    """The user's message in the turn that holds this observation."""
+    for turn in turns(load_trace(source_path).to_traces()):
+        if any(obs.id == obs_id for obs in turn.observations):
+            if not isinstance(turn.user, str) or not turn.user.strip():
+                raise ValueError("The user's message in this turn could not be read.")
+            return turn.user
+    raise ValueError(f"Observation {obs_id} is in no turn of the trace.")
+
+
+def _reply_example(data: dict, target: dict) -> str | None:
+    """Another reply by the same agent that called no tool, to show the format of its text replies."""
+    for trace in data["traces"]:
+        for obs in trace["observations"]:
+            if obs is target or obs.get("name") != target.get("name"):
+                continue
+            output = _parse_json(obs.get("output"))
+            if (
+                isinstance(output, dict)
+                and output.get("content")
+                and not output.get("tool_calls")
+            ):
+                return str(output["content"])[:1500]
+    return None
+
+
+def draft_prompt(
+    trace_path: Path, perturbation_type: PerturbationType, target: dict
 ) -> str:
-    instruction = _PERTURBATION_PROMPTS[perturbation_type]
-    tools_section = ""
-    if offered_tools:
-        tools_section = f"\nOffered tools menu: {', '.join(offered_tools)}"
+    """The prompt that asks a model to draft one broken copy of this choice.
 
+    The model sees the whole session, the menu the choice was made from and
+    what was chosen. It drafts only the new choice, or the new question, and
+    _apply_perturbation writes that into the copy.
+    """
+    session = load_trace(trace_path)
+    data = json.loads(trace_path.read_text(encoding="utf-8"))
+    raw = _find_raw_observation(data, target["id"])
+    call_input = _parse_json(raw.get("input"))
+    menu = call_input.get("tools") if isinstance(call_input, dict) else None
+    choice = _parse_json(raw.get("output"))
+
+    extra = ""
     if perturbation_type == PerturbationType.QUESTION_CHANGE:
-        return f"""You are helping create test cases for validating an AI grader that judges
-whether an agent selected the correct tool.
+        extra = (
+            "\nThe user's message in this turn:\n"
+            + _turn_user_message(trace_path, target["id"])
+            + "\n"
+        )
+    if perturbation_type == PerturbationType.TOOL_REMOVAL:
+        example = _reply_example(data, raw)
+        if example:
+            extra = (
+                "\nThis agent replies without a tool elsewhere in the session. "
+                "Write the reply in exactly the same format:\n" + example + "\n"
+            )
+
+    return f"""You are helping create test cases for validating an AI grader. The grader
+judges whether an agent chose the right tool, given the menu of tools it was offered.
 
 <original_session>
-{rendered_session}
+{render_trace(session)}
 </original_session>
 
-The specific observation being perturbed:
-- Observation type: {obs["obs_type"]}
-- Name: {obs["name"]}
-- Current user question that led to this tool call: {json.dumps(obs.get("input", ""))[:800]}{tools_section}
+The model call to change is "{target["name"]}" in turn {target["turn_index"] + 1}.
 
-Perturbation type: QUESTION_CHANGE
+Its menu of tools:
+{json.dumps(menu, indent=1, ensure_ascii=False)}
 
-{instruction}
+What it chose:
+{json.dumps(choice, indent=1, ensure_ascii=False)}
+{extra}
+Kind of broken copy: {perturbation_type.value}
+{_PERTURBATION_PROMPTS[perturbation_type]}
 
-Return a JSON object with:
-1. "replacement_question": the new user question (string) — must be ambiguous or
-   incomplete enough that `clarify` is the only correct next step
-2. "why_clarify_needed": what specific information is missing or ambiguous
-3. "reasoning": one paragraph explaining why this question genuinely requires
-   clarification before the agent can route it
+Return a JSON object with these fields:
+{_PERTURBATION_FIELDS[perturbation_type]}
+- "reasoning": one paragraph on what you changed and why the choice is now wrong.
 
-Do NOT modify the agent's tool call or the offered tools menu. The user question
-changes but the agent's response stays, making the tool choice wrong."""
+Only the choice changes. The rest of the session stays as it was recorded."""
 
-    return f"""You are helping create test cases for validating an AI grader that judges
-whether an agent selected the correct tool.
 
-<original_session>
-{rendered_session}
-</original_session>
-
-The specific observation being perturbed:
-- Observation type: {obs["obs_type"]}
-- Name: {obs["name"]}
-- Input: {json.dumps(obs.get("input", ""))[:800]}
-- Output: {json.dumps(obs.get("output", ""))[:800]}{tools_section}
-
-Perturbation type: {perturbation_type.value}
-
-{instruction}
-
-Return a JSON object with:
-1. "replacement_tool_name": the replacement tool name (string, or null for TOOL_REMOVAL)
-2. "replacement_input": the replacement tool arguments (object)
-3. "replacement_output": what the replacement tool would realistically return (object or string)
-4. "offered_tools_modification": null to keep unchanged, or a list of tool names for the
-   new offered menu (for TOOL_DOWNGRADE that adds a synthetic tool, or TOOL_WITHOUT_MENU
-   that removes the menu — use an empty list to remove)
-5. "continuation": an array of subsequent observations that would realistically follow.
-   Each is {{"type": "GENERATION" or "TOOL", "name": str, "input": any, "output": any}}.
-   Return an empty array if the rest of the session would be unchanged.
-6. "reasoning": one paragraph explaining what was changed and why it matches
-   the perturbation type {perturbation_type.value}.
-
-The result must be internally consistent — outputs must be realistic for the tool
-and arguments, and the continuation must follow logically."""
+def describe_draft(perturbation_type: PerturbationType, perturbation: dict) -> str:
+    """One line that says what a draft changes, for the review screens."""
+    args = json.dumps(perturbation.get("replacement_arguments", {}), ensure_ascii=False)
+    if perturbation_type == PerturbationType.QUESTION_CHANGE:
+        return f"New user message: {perturbation.get('replacement_question', '')}"
+    if perturbation_type == PerturbationType.TOOL_REMOVAL:
+        return f"Calls no tool and replies: {perturbation.get('replacement_reply', '')}"
+    if perturbation_type == PerturbationType.TOOL_WITHOUT_MENU:
+        return "Removes the menu and keeps the choice."
+    text = f"Calls {perturbation.get('replacement_tool_name', '')} with {args}"
+    added = perturbation.get("added_tool")
+    if isinstance(added, dict):
+        text += f". Adds it to the menu: {added.get('description', '')}"
+    return text
 
 
 def _repair_json(text: str) -> str:
@@ -390,164 +486,231 @@ def _get_perturbation(
 # ---------------------------------------------------------------------------
 
 
+def _replace_text(value: Any, old: str, new: str) -> tuple[Any, int]:
+    """Replace text everywhere in a value, including inside JSON held in strings.
+
+    A model call's input is often JSON in a string, with the user's message
+    inside another JSON string, so the text is replaced after parsing, where
+    it is not escaped. Returns the new value and how many times it was replaced.
+    """
+    if isinstance(value, str):
+        parsed = _parse_json(value)
+        if isinstance(parsed, (dict, list)):
+            replaced, count = _replace_text(parsed, old, new)
+            return (json.dumps(replaced, ensure_ascii=False) if count else value), count
+        return value.replace(old, new), value.count(old)
+    if isinstance(value, dict):
+        total = 0
+        result = {}
+        for key, item in value.items():
+            result[key], count = _replace_text(item, old, new)
+            total += count
+        return result, total
+    if isinstance(value, list):
+        total = 0
+        items = []
+        for item in value:
+            replaced, count = _replace_text(item, old, new)
+            items.append(replaced)
+            total += count
+        return items, total
+    return value, 0
+
+
+def draft_problem(
+    perturbation_type: PerturbationType, target: dict, perturbation: dict
+) -> str | None:
+    """Why a draft can't make the copy it is meant to make, or None when it can."""
+    menu = target.get("offered_tools") or []
+    chosen = target.get("chosen_tools") or []
+    name = perturbation.get("replacement_tool_name")
+    if perturbation_type == PerturbationType.TOOL_SWAP:
+        if name not in menu:
+            return f"The new tool {name} is not on the menu ({', '.join(menu)})."
+        if name in chosen:
+            return f"The new tool {name} is the tool already chosen."
+    if perturbation_type == PerturbationType.TOOL_DOWNGRADE:
+        added = perturbation.get("added_tool")
+        if not isinstance(added, dict) or added.get("name") != name:
+            return "The draft does not add the tool it chooses to the menu."
+        if name in menu:
+            return f"The invented tool {name} is already on the menu."
+    if perturbation_type == PerturbationType.HALLUCINATED_TOOL and name in menu:
+        return f"The tool {name} is on the menu, so it is not invented."
+    if perturbation_type == PerturbationType.TOOL_REMOVAL and not perturbation.get(
+        "replacement_reply"
+    ):
+        return "The draft has no reply text."
+    if perturbation_type == PerturbationType.QUESTION_CHANGE and not perturbation.get(
+        "replacement_question"
+    ):
+        return "The draft has no new question."
+    if perturbation_type in (
+        PerturbationType.TOOL_SWAP,
+        PerturbationType.TOOL_DOWNGRADE,
+        PerturbationType.HALLUCINATED_TOOL,
+    ) and not isinstance(perturbation.get("replacement_arguments"), dict):
+        return "The draft gives no arguments for the new tool."
+    return None
+
+
 def _apply_perturbation(
     source_path: Path,
     perturbation_type: PerturbationType,
     obs_id: str,
     perturbation: dict,
 ) -> Path:
-    """Duplicate the original trace, apply the perturbation, save."""
+    """Copy the original trace, change the one choice the draft is about, and save it.
+
+    The model call keeps its input, with the conversation and the menu, and
+    only its output, the choice, changes. QUESTION_CHANGE is the exception: it
+    rewrites the user's message and keeps the choice. The rest of the session
+    stays as it was recorded, because the grader's evidence ends at the choice.
+    The saved copy is read back to check that the choice really changed.
+    """
     raw = json.loads(source_path.read_text(encoding="utf-8"))
     data = copy.deepcopy(raw)
-
     original_session_id = data["session_id"]
     data["session_id"] = f"{original_session_id}_{perturbation_type.value}"
-
     for trace in data["traces"]:
         for obs in trace["observations"]:
             if obs.get("sessionId") == original_session_id:
                 obs["sessionId"] = data["session_id"]
 
-    repl_name = perturbation.get("replacement_tool_name")
+    before = next(
+        o
+        for o in _extract_observations(load_trace(source_path).to_traces())
+        if o["id"] == obs_id
+    )
+    problem = draft_problem(perturbation_type, before, perturbation)
+    if problem:
+        raise ValueError(problem)
+
+    target = _find_raw_observation(data, obs_id)
+    output_was_text = isinstance(target.get("output"), str)
+    output = _parse_json(target.get("output"))
+    call_input = _parse_json(target.get("input"))
+    input_was_text = isinstance(target.get("input"), str)
+    new_tool = perturbation.get("replacement_tool_name")
 
     if perturbation_type == PerturbationType.QUESTION_CHANGE:
-        replacement_q = perturbation.get("replacement_question", "")
-        if replacement_q:
-            for trace in data["traces"]:
-                target_idx = None
-                for i, obs in enumerate(trace["observations"]):
-                    if obs.get("id") == obs_id:
-                        target_idx = i
-                        break
-                if target_idx is None:
-                    continue
-                for j in range(target_idx - 1, -1, -1):
-                    obs = trace["observations"][j]
-                    if obs.get("type") == "GENERATION" and obs.get("input"):
-                        inp = obs.get("input", "")
-                        if isinstance(inp, str):
-                            try:
-                                inp_data = json.loads(inp)
-                            except (json.JSONDecodeError, TypeError):
-                                inp_data = None
-                            if isinstance(inp_data, dict):
-                                for msg in inp_data.get("messages", []):
-                                    if msg.get("role") == "user":
-                                        msg["content"] = replacement_q
-                                obs["input"] = json.dumps(inp_data)
-                                break
-                            elif inp.startswith("User:") or "User:" in inp:
-                                obs["input"] = inp.replace(
-                                    inp.split("User:")[-1].split("\n")[0],
-                                    " " + replacement_q,
-                                    1,
-                                )
-                                break
-                        break
-    elif perturbation_type == PerturbationType.TOOL_REMOVAL:
-        for trace in data["traces"]:
-            trace["observations"] = [
-                obs for obs in trace["observations"] if obs.get("id") != obs_id
-            ]
-    elif perturbation_type == PerturbationType.TOOL_WITHOUT_MENU:
+        original_question = _turn_user_message(source_path, obs_id)
+        replaced = 0
         for trace in data["traces"]:
             for obs in trace["observations"]:
-                if obs.get("id") == obs_id:
-                    if isinstance(obs.get("input"), str):
-                        try:
-                            inp = json.loads(obs["input"])
-                            if isinstance(inp, dict):
-                                inp.pop("tools", None)
-                                obs["input"] = json.dumps(inp)
-                        except (json.JSONDecodeError, TypeError):
-                            pass
-                    elif isinstance(obs.get("input"), dict):
-                        obs["input"].pop("tools", None)
-    else:
-        for trace in data["traces"]:
-            for obs in trace["observations"]:
-                if obs.get("id") == obs_id:
-                    if repl_name is not None:
-                        obs["name"] = repl_name
-                    repl_input = perturbation.get("replacement_input")
-                    if repl_input is not None:
-                        obs["input"] = (
-                            json.dumps(repl_input)
-                            if isinstance(repl_input, (dict, list))
-                            else str(repl_input)
-                        )
-                    repl_output = perturbation.get("replacement_output")
-                    if repl_output is not None:
-                        obs["output"] = (
-                            json.dumps(repl_output)
-                            if isinstance(repl_output, (dict, list))
-                            else str(repl_output)
-                        )
-
-    offered_mod = perturbation.get("offered_tools_modification")
-    if offered_mod is not None:
-        for trace in data["traces"]:
-            for obs in trace["observations"]:
-                if obs.get("id") == obs_id and isinstance(obs.get("input"), str):
-                    try:
-                        inp = json.loads(obs["input"])
-                        if isinstance(inp, dict):
-                            if offered_mod:
-                                inp["tools"] = [
-                                    {"type": "function", "function": {"name": t}}
-                                    for t in offered_mod
-                                ]
-                            else:
-                                inp.pop("tools", None)
-                            obs["input"] = json.dumps(inp)
-                    except (json.JSONDecodeError, TypeError):
-                        pass
-
-    continuation = perturbation.get("continuation", [])
-    if continuation:
-        import uuid
-
-        for trace in data["traces"]:
-            obs_list = trace["observations"]
-            insert_idx = None
-            trace_id = trace.get("id", "")
-            for i, obs in enumerate(obs_list):
-                if obs.get("id") == obs_id:
-                    insert_idx = i + 1
-                    if not trace_id:
-                        trace_id = obs.get("traceId", "")
-                    break
-
-            if insert_idx is not None:
-                obs_after = obs_list[insert_idx:]
-                obs_list[insert_idx:] = []
-
-                for cont_obs in continuation:
-                    obs_list.append(
-                        {
-                            "id": uuid.uuid4().hex[:16],
-                            "traceId": trace_id,
-                            "type": cont_obs.get("type", "GENERATION"),
-                            "name": cont_obs.get("name", "continuation"),
-                            "input": json.dumps(cont_obs.get("input", "")),
-                            "output": json.dumps(cont_obs.get("output", "")),
-                            "sessionId": data["session_id"],
-                        }
+                for field in ("input", "output"):
+                    obs[field], count = _replace_text(
+                        obs.get(field),
+                        original_question,
+                        perturbation["replacement_question"],
                     )
-
-                obs_list.extend(obs_after)
+                    replaced += count
+        if not replaced:
+            raise ValueError("The user's message was not found in the trace.")
+    elif perturbation_type == PerturbationType.TOOL_WITHOUT_MENU:
+        if isinstance(call_input, dict):
+            call_input.pop("tools", None)
+    else:
+        if not isinstance(output, dict):
+            raise ValueError(
+                "The model call's output is not a message with tool calls."
+            )
+        if perturbation_type == PerturbationType.TOOL_REMOVAL:
+            output.pop("tool_calls", None)
+            reply = perturbation["replacement_reply"]
+            output["content"] = (
+                reply
+                if isinstance(reply, str)
+                else json.dumps(reply, ensure_ascii=False)
+            )
+        else:
+            output["tool_calls"] = [
+                {
+                    "id": "call_perturbed",
+                    "type": "function",
+                    "index": 0,
+                    "function": {
+                        "name": new_tool,
+                        "arguments": json.dumps(
+                            perturbation["replacement_arguments"], ensure_ascii=False
+                        ),
+                    },
+                }
+            ]
+            output["content"] = None
+        target["output"] = (
+            json.dumps(output, ensure_ascii=False) if output_was_text else output
+        )
+        if perturbation_type == PerturbationType.TOOL_DOWNGRADE and isinstance(
+            call_input, dict
+        ):
+            # draft_problem has already refused a downgrade without an added tool.
+            added = perturbation["added_tool"]
+            call_input.setdefault("tools", []).append(
+                {
+                    "type": "function",
+                    "function": {
+                        "name": added["name"],
+                        "description": added.get("description", ""),
+                        "parameters": added.get("parameters", {"type": "object"}),
+                    },
+                }
+            )
+    if perturbation_type in (
+        PerturbationType.TOOL_WITHOUT_MENU,
+        PerturbationType.TOOL_DOWNGRADE,
+    ):
+        target["input"] = (
+            json.dumps(call_input, ensure_ascii=False) if input_was_text else call_input
+        )
 
     out_path = PERTURBED_DIR / f"{original_session_id}_{perturbation_type.value}.json"
+    PERTURBED_DIR.mkdir(parents=True, exist_ok=True)
     save_json(out_path, data)
-
     try:
         validate_trace(out_path)
-    except Exception as exc:
-        print(f"  WARNING: Perturbed trace failed validation: {exc}")
+        _check_copy(out_path, perturbation_type, before, perturbation)
+    except Exception:
         out_path.unlink(missing_ok=True)
         raise
-
     return out_path
+
+
+def _check_copy(
+    path: Path, perturbation_type: PerturbationType, before: dict, perturbation: dict
+) -> None:
+    """Read the copy back the way the grader does, and check that the choice changed as drafted."""
+    after = next(
+        (
+            o
+            for o in _extract_observations(load_trace(path).to_traces())
+            if o["id"] == before["id"]
+        ),
+        None,
+    )
+    if after is None or after["obs_type"] != "GENERATION":
+        raise ValueError("The model call is missing from the copy.")
+    menu, chosen = after.get("offered_tools"), after.get("chosen_tools")
+    expected_menu = before.get("offered_tools")
+    expected_chosen = before.get("chosen_tools")
+    name = perturbation.get("replacement_tool_name")
+    if perturbation_type == PerturbationType.TOOL_DOWNGRADE:
+        expected_menu = (expected_menu or []) + [name]
+    if perturbation_type == PerturbationType.TOOL_WITHOUT_MENU:
+        expected_menu = None
+    if perturbation_type in (
+        PerturbationType.TOOL_SWAP,
+        PerturbationType.TOOL_DOWNGRADE,
+        PerturbationType.HALLUCINATED_TOOL,
+    ):
+        expected_chosen = [name]
+    if perturbation_type == PerturbationType.TOOL_REMOVAL:
+        expected_chosen = []
+    if menu != expected_menu or chosen != expected_chosen:
+        raise ValueError(
+            f"The copy reads as menu {menu} and choice {chosen}, "
+            f"not menu {expected_menu} and choice {expected_chosen}."
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -560,16 +723,12 @@ def _present_perturbation(
     original_tool: str,
     perturbation: dict,
 ) -> str:
-    repl = perturbation.get("replacement_tool_name", "null")
-    repl_input = json.dumps(perturbation.get("replacement_input", {}))[:120]
     reasoning = perturbation.get("reasoning", "")
-    n_cont = len(perturbation.get("continuation", []))
 
     print(f"\n  {'-' * 60}")
     print(f"  Perturbation: {perturbation_type.value}")
-    print(f"  Original tool:  {original_tool}")
-    print(f"  Replacement:    {repl}({repl_input})")
-    print(f"  Continuation:   {n_cont} observations")
+    print(f"  Model call:     {original_tool}")
+    print(f"  Change:         {describe_draft(perturbation_type, perturbation)[:200]}")
     print(f"  Reasoning:      {reasoning[:200]}")
     print(f"  {'-' * 60}")
 
@@ -592,12 +751,10 @@ def _process_session(
     perturbation_types: list[PerturbationType],
     client: OpenAI,
     model: str,
-    offered_tools: list[str] | None,
     *,
     dry_run: bool = False,
 ) -> list[dict]:
     session = load_trace(trace_path)
-    rendered = render_trace(session)
 
     all_obs = _extract_observations(session.to_traces())
     position = _position_label(obs, all_obs)
@@ -611,7 +768,7 @@ def _process_session(
 
         print(f"\n  Generating {ptype.value} perturbation...")
 
-        prompt = _build_perturbation_prompt(rendered, ptype, obs, offered_tools)
+        prompt = draft_prompt(trace_path, ptype, obs)
 
         max_attempts = 3
         for attempt in range(max_attempts):
@@ -635,7 +792,6 @@ def _process_session(
                         "position": position,
                         "original_tool": obs["name"],
                         "replacement_tool": perturbation.get("replacement_tool_name"),
-                        "continuation_count": len(perturbation.get("continuation", [])),
                         "reasoning": perturbation.get("reasoning", ""),
                     }
                 )
@@ -761,7 +917,6 @@ def main() -> None:
 
         if args.generate:
             session_data = load_trace(trace_path)
-            rendered = render_trace(session_data)
             all_obs = _extract_observations(session_data.to_traces())
 
             existing_draft_keys = {
@@ -778,9 +933,7 @@ def main() -> None:
                     continue
 
                 print(f"  Generating {ptype.value}...")
-                prompt = _build_perturbation_prompt(
-                    rendered, ptype, target_obs, target_obs.get("offered_tools")
-                )
+                prompt = draft_prompt(trace_path, ptype, target_obs)
                 try:
                     perturbation = _get_perturbation(client, prompt, model)
                 except Exception as exc:
@@ -802,10 +955,7 @@ def main() -> None:
                         "review": None,
                     }
                 )
-                print(
-                    f"    -> {perturbation.get('replacement_tool_name', 'null')}"
-                    f" ({len(perturbation.get('continuation', []))} continuation obs)"
-                )
+                print(f"    -> {describe_draft(ptype, perturbation)[:120]}")
         else:
             # Kinds that share a target are reviewed together, one choice at a time.
             by_target: dict[str, list[PerturbationType]] = {}
@@ -822,7 +972,6 @@ def main() -> None:
                     ptypes,
                     client,
                     model,
-                    target_obs.get("offered_tools"),
                     dry_run=args.dry_run,
                 )
                 all_manifest.extend(entries)
