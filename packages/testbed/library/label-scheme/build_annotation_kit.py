@@ -905,6 +905,156 @@ restoreSkipAndComment();
 # Index page HTML
 # ---------------------------------------------------------------------------
 
+# How the diagrams on the "About the samples" tab look.
+_DIAGRAM_CSS = """
+.diagram { margin: 0.75rem 0 1.25rem; font-size: 0.75rem; }
+.diagram-caption { color: var(--muted); margin-top: 0.375rem; }
+.flow { display: flex; flex-direction: column; align-items: stretch; max-width: 40rem; }
+.flow-step { border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); padding: 0.5rem 0.75rem; }
+.flow-step b { margin-right: 0.375rem; }
+.flow-step.you { border-color: var(--accent); background: var(--highlight); }
+.flow-arrow { text-align: center; color: var(--muted); line-height: 1.25rem; }
+.flow-pair { display: flex; gap: 0.5rem; }
+.flow-pair .flow-step { flex: 1; }
+.copies { border-collapse: collapse; width: 100%; }
+.copies th, .copies td { border: 1px solid var(--border); padding: 0.375rem;
+  vertical-align: top; text-align: left; }
+.copies th { background: var(--surface2); font-weight: 600; }
+.copies td.row-name { color: var(--muted); white-space: nowrap; }
+.copies .same { color: var(--muted); }
+.copies .changed { background: #fff7ed; color: #9a3412; font-weight: 700; }
+.timeline { display: flex; gap: 0.25rem; align-items: stretch; }
+.timeline > div { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem; }
+.timeline .shown { flex: 3; background: var(--bg); }
+.timeline .judged { flex: 1.2; border: 2px solid var(--accent); background: var(--highlight); }
+.timeline .hidden { flex: 1.5; border-style: dashed; color: var(--muted);
+  background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 6px,
+  var(--surface2) 6px, var(--surface2) 12px); }
+.timeline-label { display: flex; gap: 0.25rem; margin-top: 0.25rem; color: var(--muted); }
+.timeline-label span { text-align: center; }
+"""
+
+
+def _about_diagrams_html(
+    conversations: int, kinds_used: list[str], fewest: int, most: int
+) -> str:
+    """Three diagrams for the "About the samples" tab.
+
+    They show the whole pipeline, one choice with its changed copies, and
+    which part of a conversation a sample shows. The example in the second
+    diagram is made up, so that it gives nothing away about any one sample.
+    """
+    flow = f"""
+<div class="diagram">
+  <div class="flow">
+    <div class="flow-step"><b>1. Recorded conversations</b>
+      {conversations} conversations between a user and an AI assistant.</div>
+    <div class="flow-arrow">&#9660;</div>
+    <div class="flow-step"><b>2. A person checks each choice</b>
+      Each time the assistant chose a tool, or chose to answer without one, a
+      person marked whether the choice was right. Only right choices go on.</div>
+    <div class="flow-arrow">&#9660;</div>
+    <div class="flow-step"><b>3. Copies with one change</b>
+      For some right choices, a copy of the conversation is made in which that
+      choice is changed so that it is wrong.</div>
+    <div class="flow-arrow">&#9660;</div>
+    <div class="flow-step"><b>4. Samples</b>
+      The original choice and each changed copy become samples. Each one stops at
+      the choice it judges.</div>
+    <div class="flow-arrow">&#9660;</div>
+    <div class="flow-pair">
+      <div class="flow-step you"><b>5a. You label each sample</b>
+        Using this kit.</div>
+      <div class="flow-step"><b>5b. The grader labels the same samples</b>
+        An AI grader, given the same rules.</div>
+    </div>
+    <div class="flow-arrow">&#9660;</div>
+    <div class="flow-step"><b>6. Compare</b>
+      How far annotators agree with each other, and how far the grader agrees
+      with them.</div>
+  </div>
+  <p class="diagram-caption">The whole validation. Your labels are the reference
+  that the grader is measured against.</p>
+</div>"""
+
+    # A made-up example: one choice, and how each kind of change alters it.
+    example = {
+        "TOOL_SWAP": ("same", "Find the travel policy.", "changed", "translate_text"),
+        "TOOL_DOWNGRADE": (
+            "same",
+            "Find the travel policy.",
+            "changed",
+            "search_archive (an outdated copy, added to the tool list)",
+        ),
+        "TOOL_REMOVAL": (
+            "same",
+            "Find the travel policy.",
+            "changed",
+            "no tool: answers from memory",
+        ),
+        "QUESTION_CHANGE": (
+            "changed",
+            "Find that policy. (It is now unclear which policy, so the assistant "
+            "should ask.)",
+            "same",
+            "search_documents",
+        ),
+    }
+    head = "<th></th><th>Original</th>" + "".join(
+        f"<th>{_escape_html(CHANGE_DESCRIPTIONS[k][0])}</th>" for k in kinds_used
+    )
+    user_row = '<td class="row-name">User message</td><td>Find the travel policy.</td>'
+    choice_row = (
+        '<td class="row-name">Assistant\'s choice</td><td>search_documents</td>'
+    )
+    for kind in kinds_used:
+        user_cls, user_text, choice_cls, choice_text = example[kind]
+        user_row += f'<td class="{user_cls}">{_escape_html(user_text)}</td>'
+        choice_row += f'<td class="{choice_cls}">{_escape_html(choice_text)}</td>'
+    copies = f"""
+<div class="diagram">
+  <table class="copies">
+    <tr>{head}</tr>
+    <tr>{user_row}</tr>
+    <tr>{choice_row}</tr>
+  </table>
+  <p class="diagram-caption">A made-up example of one right choice and its changed
+  copies. The changed part is shaded, and everything else stays as it was recorded.
+  In the kit, the kinds of change can land on different choices of the same
+  conversation, so each conversation gives {fewest} to {most} samples.</p>
+</div>"""
+
+    timeline = """
+<div class="diagram">
+  <div class="timeline">
+    <div class="shown"><b>Earlier turns</b><br>Each user message, the assistant's
+      work, and its reply. In the judged turn: the user message and the work
+      before the choice.</div>
+    <div class="judged"><b>The choice</b><br>The one tool the assistant chose, or
+      its answer without a tool.</div>
+    <div class="hidden"><b>After the choice</b><br>Not shown, in originals or in copies.</div>
+  </div>
+  <div class="timeline-label">
+    <span style="flex:3">Evidence window (right side of each sample page)</span>
+    <span style="flex:1.2">Highlighted, and summed up on the left</span>
+    <span style="flex:1.5">Removed</span>
+  </div>
+  <p class="diagram-caption">What one sample shows. The question is whether the
+  choice was right, given only what the assistant knew at that moment.</p>
+</div>"""
+
+    return f"""
+<div class="instructions">
+  <h2>The steps, in pictures</h2>
+  {flow}
+  <h2>One choice and its copies</h2>
+  {copies}
+  <h2>What a sample shows</h2>
+  {timeline}
+</div>
+"""
+
 
 def _export_filename(kit_version: str, kit_name: str) -> str:
     """The suggested name of an annotator's answer sheet.
@@ -1043,6 +1193,7 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 .label-name {{
   display: inline-block; min-width: 8.5rem; font-weight: 700; color: var(--v-color);
 }}
+{_DIAGRAM_CSS}
 .kit-version {{ margin: 0.25rem 0 0.5rem; }}
 .kit-version .version-badge {{ font-size: 0.9375rem; }}
 .kit-info {{ font-size: 0.8125rem; color: var(--muted); margin-bottom: 1rem; }}
@@ -1129,6 +1280,7 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 </section>
 
 <section class="tab-panel" id="tab-about">
+{_about_diagrams_html(len(per_conversation), kinds_used, fewest, most)}
 <div class="instructions">
   <h2>What you are judging</h2>
   <p>
