@@ -122,8 +122,8 @@ def _load_human_annotations(
 ) -> dict[str, list[dict]]:
     """Load returned CSVs from annotators.
 
-    The annotator is read from each row, because annotators name their own
-    save files. When ``kit_version`` is given, a sheet from any other version
+    The annotator is read from each row, not from the file name, because a
+    returned file may have been renamed. When ``kit_version`` is given, a sheet from any other version
     stops the analysis: its sample ids may mean other samples.
 
     Returns ``{sample_id: [{"annotator": str, "verdict_binary": str, ...}, ...]}``.
