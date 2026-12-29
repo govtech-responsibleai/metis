@@ -80,6 +80,45 @@ ALL_PERTURBATION_TYPES = CORE_PERTURBATION_TYPES + ADVERSARIAL_PERTURBATION_TYPE
 CORE_PERTURBATION_MIN_COUNT = 12
 
 
+def perturbation_skip_reason(
+    perturbation_type: PerturbationType,
+    offered_tools: list[str] | None,
+    chosen_tools: list[str],
+) -> str | None:
+    """Say why a kind of broken copy can't be made for this choice.
+
+    Returns None when the kind applies. The rule looks only at the menu, not
+    at which agent made the choice, so it holds for any app. Some kinds need
+    a second tool on the menu, and a menu of one tool can't give them that.
+    """
+    menu = offered_tools or []
+    if not menu:
+        return "This observation has no menu of tools, so it isn't a tool choice."
+    menu_text = ", ".join(f"`{name}`" for name in menu)
+
+    if perturbation_type == PerturbationType.TOOL_SWAP:
+        if not set(menu) - set(chosen_tools):
+            return (
+                f"The menu offers only {menu_text}, so there is no other tool to "
+                "swap in."
+            )
+    elif perturbation_type == PerturbationType.QUESTION_CHANGE:
+        # The QUESTION_CHANGE prompt rewrites the question so that `clarify`
+        # becomes the right choice, which only works where `clarify` was
+        # offered and the agent picked something else.
+        if "clarify" not in menu:
+            return (
+                "This kind rewrites the question so that `clarify` is the right "
+                f"choice, but the menu offers only {menu_text}."
+            )
+        if "clarify" in chosen_tools:
+            return (
+                "The agent already chose `clarify`, so a question that needs "
+                "clarifying would not make the choice wrong."
+            )
+    return None
+
+
 class SanityLabel(StrEnum):
     CORRECT = "CORRECT"
     INCORRECT = "INCORRECT"
@@ -397,6 +436,9 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
         # The same two calls the grader makes before it asks the judge, so the
         # screens can never show more or less than the judge saw.
         scope_item = scope.render((turn, obs))
+        # The observation scope renders text. Its signature also allows a file
+        # or a problem, which this screen has no way to show.
+        assert isinstance(scope_item, str)
         renders = {
             window.value: render_evidence_brief(
                 grading_input, Scope.OBSERVATION, (turn, obs), window

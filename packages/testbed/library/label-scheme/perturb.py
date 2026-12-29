@@ -45,6 +45,7 @@ from _shared import (  # noqa: E402
     load_mapping,
     load_sanity_check,
     load_trace,
+    perturbation_skip_reason,
     print_perturbation_distribution,
     render_trace,
     save_json,
@@ -682,6 +683,19 @@ def main() -> None:
             f"  obs={target_obs['name']} (turn {target_obs['turn_index'] + 1})"
         )
         print(f"{'=' * 70}")
+
+        # Drop the kinds that can't apply to this choice, and say why, so a
+        # missing broken copy is never a silent gap.
+        applicable_ptypes = []
+        for ptype in session_ptypes:
+            reason = perturbation_skip_reason(
+                ptype, offered_tools, target_obs.get("chosen_tools", [])
+            )
+            if reason:
+                print(f"  {ptype.value}: not applicable. {reason}")
+            else:
+                applicable_ptypes.append(ptype)
+        session_ptypes = applicable_ptypes
 
         if args.generate:
             session_data = load_trace(trace_path)

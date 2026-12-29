@@ -24,6 +24,7 @@ import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -42,6 +43,7 @@ from _shared import (  # noqa: E402
     get_recommended_sessions,
     parse_all_graders,
     parse_grader_mapping,
+    perturbation_skip_reason,
     save_json,
     save_mapping,
     save_sanity_check,
@@ -404,6 +406,48 @@ def _api_sanity_progress() -> dict:
     }
 
 
+def _ui_target_observation(
+    obs_list: list[dict[str, Any]], ptype: PerturbationType
+) -> dict[str, Any] | None:
+    """The observation the UI makes a broken copy of, for one kind of copy.
+
+    The coverage table and the generate route both call this, so a cell's
+    "not applicable" reason is about the same observation a draft would use.
+    """
+    from perturb import _select_observation_position
+
+    if ptype == PerturbationType.QUESTION_CHANGE:
+        return next(
+            (
+                o
+                for o in obs_list
+                if o.get("obs_type") == "GENERATION"
+                and "clarify" in (o.get("offered_tools") or [])
+            ),
+            None,
+        )
+    return _select_observation_position(obs_list, 0)
+
+
+def _ui_skip_reason(trace_path: Path, ptype: PerturbationType) -> str | None:
+    """Why the UI can't make this kind of broken copy for this trace, if it can't."""
+    from _shared import load_trace
+    from perturb import _extract_observations
+
+    obs_list = _extract_observations(load_trace(trace_path).to_traces())
+    target = _ui_target_observation(obs_list, ptype)
+    if target is None:
+        if ptype == PerturbationType.QUESTION_CHANGE:
+            return (
+                "This kind rewrites the question so that `clarify` is the right "
+                "choice, but no choice in this trace has `clarify` on its menu."
+            )
+        return "This trace has no choice that called a tool."
+    return perturbation_skip_reason(
+        ptype, target.get("offered_tools"), target.get("chosen_tools", [])
+    )
+
+
 def _api_get_perturbation_coverage() -> dict:
     """Return perturbation coverage matrix.
 
@@ -474,7 +518,17 @@ def _api_get_perturbation_coverage() -> dict:
                     },
                 }
             else:
-                coverage[sid][pt.value] = {"status": "missing"}
+                trace_path = EXPERIMENT_DIR / "traces" / "originals" / f"{sid}.json"
+                reason = (
+                    _ui_skip_reason(trace_path, pt) if trace_path.exists() else None
+                )
+                if reason:
+                    coverage[sid][pt.value] = {
+                        "status": "not_applicable",
+                        "reason": reason,
+                    }
+                else:
+                    coverage[sid][pt.value] = {"status": "missing"}
 
     return {
         "sessions": session_ids,
@@ -515,7 +569,6 @@ def _api_generate_perturbation(body: dict) -> dict:
             _build_perturbation_prompt,
             _extract_observations,
             _get_perturbation,
-            _select_observation_position,
         )
 
         session = load_trace(trace_path)
@@ -524,22 +577,11 @@ def _api_generate_perturbation(body: dict) -> dict:
         if not obs_list:
             return {"error": "No observations found in trace"}
 
-        if ptype == PerturbationType.QUESTION_CHANGE:
-            target_obs = next(
-                (
-                    o
-                    for o in obs_list
-                    if o.get("obs_type") == "GENERATION"
-                    and "clarify" in (o.get("offered_tools") or [])
-                ),
-                None,
-            )
-            if not target_obs:
-                return {"error": "No routing observation with clarify on menu found"}
-        else:
-            target_obs = _select_observation_position(obs_list, 0)
-            if not target_obs:
-                return {"error": "Could not select target observation"}
+        target_obs = _ui_target_observation(obs_list, ptype)
+        reason = _ui_skip_reason(trace_path, ptype)
+        if reason:
+            return {"error": f"{ptype.value} is not applicable here. {reason}"}
+        assert target_obs is not None
 
         from _shared import render_trace
 
