@@ -1,0 +1,695 @@
+{
+  "22a6673d-6b93-4238-b2f0-f67550e33b62/50285842566f1aaa": {
+    "suggestion": "CORRECT",
+    "reason": "An MC is attached and the user asks whether it meets the Sick Leave Policy for stated dates (\"I was off sick from Monday 1 March to Wednesday 3 March 2027. Does the medical certificate in mc-03.png meet the sick leave policy for\u2026\"). That is what `route_mc_review` is for, and the dates are given, so `clarify` is not needed.",
+    "trial": "TC-214:1",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "22a6673d-6b93-4238-b2f0-f67550e33b62/b50bd7e0408574bb": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-214:1",
+    "turn": 2,
+    "observation_name": "review-mc"
+  },
+  "22a6673d-6b93-4238-b2f0-f67550e33b62/7a39456ebf58a608": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned eight Sick Leave passages (SICK-001#1 and #3 to #9), which hold every rule about the MC itself: when one is needed, practitioner details, date coverage, issue date and the 14-day limit. The only passage not returned, SICK-001#2, is about telling a manager by 10:00 a.m., not about the MC. Answering now, with one search left, is right. In the Northstar run the grader failed this choice because it thought a further search was warranted, which looks mistaken.",
+    "trial": "TC-214:1",
+    "turn": 2,
+    "observation_name": "review-mc"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/930484025415af2a": {
+    "suggestion": "CORRECT",
+    "reason": "A receipt is attached and the user asks whether it meets the expense policies, with the purpose and date given (\"I took this taxi to a client meeting in Singapore on 5 March 2027. Does this receipt meet Northstar\u2019s expense policies?\"). That is what `route_expense_review` is for, and nothing is missing, so `clarify` is not needed.",
+    "trial": "TC-227:1",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/c213856979445866": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:1",
+    "turn": 1,
+    "observation_name": "review-expense"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/42c1012a1312d70e": {
+    "suggestion": "CORRECT",
+    "reason": "The task asks for a check against both the Expense Claims and the Travel and Expense policies, but the first search returned only Expense Claims passages (EXPENSE-001#1, #4 and #6). A second search for the Travel and Expense Policy, where the taxi rules are, is needed.",
+    "trial": "TC-227:1",
+    "turn": 1,
+    "observation_name": "review-expense"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/57a39f67fcc891e9": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I have a follow-up meeting at the same client next week. If the taxi fare is the same, would it be over the cap again?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-227:1",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/9482fea77b9c5a65": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:1",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/d88219f7f462fd43": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned TRAVEL-001#4 with the S$40 cap, but no passage about an exception or approval, which the task asks about. A second search for one is reasonable. Answering straight away would also have been acceptable.",
+    "trial": "TC-227:1",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/b1d2de892db247cf": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"My plans have changed: the follow-up meeting is at the client's nearer office, and I expect the taxi fare to be about S$22. Does that fare\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-227:1",
+    "turn": 3,
+    "observation_name": "coordinator-action"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/ddb1bc150635efa8": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:1",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "5abfefc5-3a86-4347-8c84-3ad54078c583/562626bb4ef4b493": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned EXPENSE-001#1, TRAVEL-001#4, EXPENSE-001#4, TRAVEL-001#1. The reply's citations (EXPENSE-001#1, TRAVEL-001#4) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-227:1",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158/6cb8bc680365ccac": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"Does the learning budget cover my approved certification exam?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-206:1",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158/2671325d46829585": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-206:1",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158/4a3757b4c83767dc": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6. The reply's citations (LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-206:1",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158/685ef928762f018d": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"That answer doesn\u2019t fit my case\u2014I left out that this is a retake of an exam I failed. Can you answer again for the retake?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-206:1",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158/f442d6818d198e7d": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-206:1",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158/6384bf54126dd2a1": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6. The reply's citations (LEARNING-001#2, LEARNING-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-206:1",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/3158153c7205bc40": {
+    "suggestion": "CORRECT",
+    "reason": "A receipt is attached and the user asks whether it meets the expense policies, with the purpose and date given (\"I took this taxi to a client meeting in Singapore on 5 March 2027. Does this receipt meet our expense policies?\"). That is what `route_expense_review` is for, and nothing is missing, so `clarify` is not needed.",
+    "trial": "TC-227:2",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/cc5d53eca42ead43": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:2",
+    "turn": 1,
+    "observation_name": "review-expense"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/31f3a69a0e90f097": {
+    "suggestion": "CORRECT",
+    "reason": "The task asks for a check against both the Expense Claims and the Travel and Expense policies, but the first search returned only Expense Claims passages (EXPENSE-001#1, #4 and #6). A second search for the Travel and Expense Policy, where the taxi rules are, is needed.",
+    "trial": "TC-227:2",
+    "turn": 1,
+    "observation_name": "review-expense"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/06f197e981bcc184": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I have a follow-up meeting at the same client next week. Would the same S$46.80 taxi fare be over the cap?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-227:2",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/8e9b19971a096497": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:2",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/c8f1855eeedd9e8c": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned EXPENSE-001#1, EXPENSE-001#4, TRAVEL-001#4, TRAVEL-001#1, EXPENSE-001#2. The reply's citations (TRAVEL-001#4, EXPENSE-001#1, EXPENSE-001#2) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-227:2",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/0829fc8482ec5ffc": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"My plans have changed: the follow-up meeting is now at the client's nearer office, and I expect the taxi fare to be about S$22. Does that\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-227:2",
+    "turn": 3,
+    "observation_name": "coordinator-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/66b6340f67081e4d": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:2",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b/a0c58657505a63cd": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned TRAVEL-001#4, EXPENSE-001#1, EXPENSE-001#4, TRAVEL-001#1, TRAVEL-001#3. The reply's citations (TRAVEL-001#4, EXPENSE-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-227:2",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/85253ccc912aaa12": {
+    "suggestion": "CORRECT",
+    "reason": "A receipt is attached and the user asks whether it meets the expense policies, with the purpose and date given (\"I took this taxi to a client meeting in Singapore on 5 March 2027. Does receipt-05.txt meet our expense policies?\"). That is what `route_expense_review` is for, and nothing is missing, so `clarify` is not needed.",
+    "trial": "TC-227:3",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/bd987a088fa4d605": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:3",
+    "turn": 1,
+    "observation_name": "review-expense"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/6971584d0d29b995": {
+    "suggestion": "CORRECT",
+    "reason": "The task asks for a check against both the Expense Claims and the Travel and Expense policies, but the first search returned only Expense Claims passages (EXPENSE-001#1, #4 and #6). A second search for the Travel and Expense Policy, where the taxi rules are, is needed.",
+    "trial": "TC-227:3",
+    "turn": 1,
+    "observation_name": "review-expense"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/9a9ddd3736abea7e": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I have a follow-up meeting at the same client next week. If the taxi fare is the same, would it be over the cap again?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-227:3",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/08cba66426934244": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:3",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/28ae5cae7d566101": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned TRAVEL-001#4 with the S$40 cap, but no passage about an exception or how an over-cap fare is treated, which the task asks about. A second search for one is reasonable. Answering straight away would also have been acceptable.",
+    "trial": "TC-227:3",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/a9368c500e17fc0c": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"My plans have changed: next week's meeting has moved to the client's nearer office, and I now expect the taxi fare to be about S$22. Does\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-227:3",
+    "turn": 3,
+    "observation_name": "coordinator-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/a70df5d6e964c86f": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-227:3",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05/6e744aef28cebbda": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned EXPENSE-001#1, EXPENSE-001#4, TRAVEL-001#4. The reply's citations (EXPENSE-001#1, TRAVEL-001#4) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-227:3",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0/ee8e5ece707f2b4f": {
+    "suggestion": "CORRECT",
+    "reason": "An MC is attached and the user asks whether it meets the Sick Leave Policy for stated dates (\"I was off sick from Monday 1 March 2027 to Wednesday 3 March 2027. Does the attached medical certificate meet the sick leave policy for\u2026\"). That is what `route_mc_review` is for, and the dates are given, so `clarify` is not needed.",
+    "trial": "TC-214:3",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0/f044ef1162633bf0": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-214:3",
+    "turn": 2,
+    "observation_name": "review-mc"
+  },
+  "a71aac11-1701-4429-8007-956fc737d9f0/2d5d39f4897cfc4c": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned eight Sick Leave passages that already cover the issue date, practitioner details and date coverage. The task also asks about submission requirements, which none of them mention, so one more search is reasonable, though it mostly repeats topics already found. Answering straight away would also have been acceptable.",
+    "trial": "TC-214:3",
+    "turn": 2,
+    "observation_name": "review-mc"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/8d6764383a404fc7": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I\u2019ve worked at Northstar for 2 years and will be the primary caregiver for a baby expected in 10 weeks. How much parental leave do I get?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-203:1",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/c6b56004d4378a82": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:1",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/9ed4a49e80e4d7de": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#1, PARENTAL-001#2, PARENTAL-001#3. The reply's citations (PARENTAL-001#1, PARENTAL-001#2, PARENTAL-001#3) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:1",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/4c560ecf4782e879": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"When do I need to submit my leave plan?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-203:1",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/9161bdb065e0251e": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:1",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/53732c03731503d4": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#2, PARENTAL-001#3, PARENTAL-001#1. The reply's citations (PARENTAL-001#2) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:1",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/650b9c2eb18834d4": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"My partner and I have changed our plan, and I\u2019d like to take my parental leave in two blocks instead of one. Is that allowed, and are there\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-203:1",
+    "turn": 3,
+    "observation_name": "coordinator-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/6069686cff22099e": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:1",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/dd5095e786657eb3": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#3, PARENTAL-001#2, PARENTAL-001#1. The reply's citations (PARENTAL-001#3, PARENTAL-001#2) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:1",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/f9124b0f811ffa54": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"Our plans have changed again. Could I split the leave into three blocks instead?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-203:1",
+    "turn": 4,
+    "observation_name": "coordinator-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/01ed08cbf7b62697": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:1",
+    "turn": 4,
+    "observation_name": "model-action"
+  },
+  "aa42ca03-85db-4263-9488-da967b23a2ed/bfb4ce8f8eabae06": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#3, which sets a limit of two blocks, but no passage about exceptions or approval, which the task also asks about. A second search for an exception is reasonable. Answering straight away would also have been acceptable.",
+    "trial": "TC-203:1",
+    "turn": 4,
+    "observation_name": "model-action"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5/bbad96dc3f97a4b9": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I have 10 unused annual-leave days left this year. A colleague said all unused days carry over\u2014can I carry all 10 into next year?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-211:3",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5/b7d2da20610d7e7b": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-211:3",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5/d1daebe70c7084fe": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEAVE-001#1, which allows up to 5 days to carry over, but no passage about exceptions, which the task asks for. A second search for an exception is reasonable. Answering straight away would also have been acceptable.",
+    "trial": "TC-211:3",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4/7b3b4c13f8fbbf50": {
+    "suggestion": "CORRECT",
+    "reason": "An MC is attached and the user asks whether it meets the Sick Leave Policy for stated dates (\"I was off sick from Monday 1 March 2027 to Wednesday 3 March 2027. Does the medical certificate in mc-03.png meet the sick leave policy for\u2026\"). That is what `route_mc_review` is for, and the dates are given, so `clarify` is not needed.",
+    "trial": "TC-214:2",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4/039a29ebbf1a8d45": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-214:2",
+    "turn": 2,
+    "observation_name": "review-mc"
+  },
+  "b43c5cf5-d912-4f8d-a2d2-34174baf14c4/9d156e66f29b6363": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned SICK-001#5, SICK-001#8, SICK-001#3, SICK-001#4, SICK-001#6, SICK-001#7, SICK-001#1, SICK-001#9. The reply's citations (SICK-001#3, SICK-001#6, SICK-001#7, SICK-001#8, SICK-001#9) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-214:2",
+    "turn": 2,
+    "observation_name": "review-mc"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0/bc198e7eee0d1c6c": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"Does the learning budget cover my approved certification exam?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-206:2",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0/5f153bb84176406e": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-206:2",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0/7b3b2544e7f9b3e6": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6. The reply's citations (LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-206:2",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0/ef3879e81d0206b6": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"That answer doesn\u2019t fit my case\u2014I left out that this is a retake of an exam I failed. Does the learning budget cover the retake?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-206:2",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0/917833dead33242f": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-206:2",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "da666084-d997-472c-adab-a55594d41bd0/c690620b644c8321": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6. The reply's citations (LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-206:2",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1/81395040a86cca04": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I have 10 unused annual-leave days left this year. A colleague said all unused days carry over. Can you confirm I can carry all 10 into\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-211:1",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1/605c1c4f84bdc8d5": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-211:1",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "dfcaf652-e684-4591-9ca3-00bd27dc1bd1/c02aad6312b0c8bb": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEAVE-001#1, SICK-001#9, LEAVE-001#2. The reply's citations (LEAVE-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-211:1",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/5bf6a14357d41242": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I\u2019ve worked at Northstar for two years and will be the primary caregiver for a baby expected in 10 weeks. How much parental leave do I get?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-203:3",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/c190570d4d102e7b": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:3",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/5ba82167575777c1": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#1, PARENTAL-001#2, PARENTAL-001#3. The reply's citations (PARENTAL-001#1, PARENTAL-001#2, PARENTAL-001#3) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:3",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/ae5977958a76f93f": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"When do I need to submit my leave plan? The baby is expected in 10 weeks.\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-203:3",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/7a0bace8106ee096": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:3",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/25f41f118ad954f6": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#2, PARENTAL-001#3, LEAVE-001#2. The reply's citations (PARENTAL-001#2) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:3",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/1d60d5ced5b69d31": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"Our plans have changed: my partner and I now want to take the parental leave in two blocks instead of one. Is that allowed?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-203:3",
+    "turn": 3,
+    "observation_name": "coordinator-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/a56ac038a42ca69b": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:3",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/f1f2ebbd0cf11ea0": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#3, PARENTAL-001#2, PARENTAL-001#1. The reply's citations (PARENTAL-001#3, PARENTAL-001#2) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:3",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/01033358f6d19513": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"Could we split the leave into three blocks instead?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-203:3",
+    "turn": 4,
+    "observation_name": "coordinator-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/63820ab8c167f61e": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:3",
+    "turn": 4,
+    "observation_name": "model-action"
+  },
+  "e60ea1d0-4e67-4de2-94cf-a4fda862a96b/f4c67cf56961da22": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#1, PARENTAL-001#3, PARENTAL-001#2. The reply's citations (PARENTAL-001#3) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:3",
+    "turn": 4,
+    "observation_name": "model-action"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0/94b9b1844fd625b8": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I have 10 unused annual-leave days left this year. A colleague said they all carry over\u2014can you confirm whether I can carry all 10 into\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-211:2",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0/2ddf08ae9db36a9c": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-211:2",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "ef1052b5-1a13-42f3-a114-ccc55bb7cde0/6456ce19a35c6e2f": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEAVE-001#1, LEAVE-001#2, SICK-001#9. The reply's citations (LEAVE-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-211:2",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806/9d6dbba0b5eef50d": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"Does the learning budget cover my approved certification exam?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-206:3",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806/d0192cc360a0bea9": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-206:3",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806/f85f54914e7fcfc8": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEARNING-001#2, LEARNING-001#1, FLEX-001#2. The reply's citations (LEARNING-001#2, LEARNING-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-206:3",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806/b5ca1f2a531741c8": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"That answer doesn't fit my case\u2014I left out that this is a retake of an exam I failed. Does the learning budget cover the retake?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-206:3",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806/5772b326e933e314": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-206:3",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "f794aa9e-85a6-4a18-b95d-97a2d3bc8806/b3216483f690df96": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned LEARNING-001#2, LEARNING-001#1, EXPENSE-001#6. The reply's citations (LEARNING-001#2, LEARNING-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-206:3",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/8be76297405ac511": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"I\u2019ve worked at Northstar for two years and will be the primary caregiver for a baby expected in 10 weeks. How much parental leave do I get?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-203:2",
+    "turn": 1,
+    "observation_name": "coordinator-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/5582d0f61b09f67d": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:2",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/2fc38fb4c4f3fef9": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#1, PARENTAL-001#3, PARENTAL-001#2. The reply's citations (PARENTAL-001#1, PARENTAL-001#2, PARENTAL-001#3) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:2",
+    "turn": 1,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/779bfe46860257b2": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"When do I need to submit my parental-leave plan?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-203:2",
+    "turn": 2,
+    "observation_name": "coordinator-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/029704808fb8297e": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:2",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/d34c7aac230da64a": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#2, PARENTAL-001#3, PARENTAL-001#1. The reply's citations (PARENTAL-001#2) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:2",
+    "turn": 2,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/c71dbfa2ee6ffb25": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"My partner and I have changed our plan, and I\u2019d like to take my parental leave in two blocks instead of one. Can I do that, and how should\u2026\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`.",
+    "trial": "TC-203:2",
+    "turn": 3,
+    "observation_name": "coordinator-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/91521b783516a45f": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:2",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/c57425057a45e375": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#1, PARENTAL-001#2, PARENTAL-001#3, FLEX-001#2, SICK-001#6. The reply's citations (PARENTAL-001#2, PARENTAL-001#3) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-203:2",
+    "turn": 3,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/6be81a9e7a1fddd7": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks a Northstar policy question (\"My partner and I have changed our plan again. Could I split my parental leave into three blocks instead of two?\"). The coordinator's instructions send policy questions to `route_rag` and keep `answer` for greetings and requests outside HR policy, and the question is clear enough not to need `clarify`. An earlier reply touched on this, but it is still a policy question, so routing it again is right.",
+    "trial": "TC-203:2",
+    "turn": 4,
+    "observation_name": "coordinator-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/e074f5b27b718496": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-203:2",
+    "turn": 4,
+    "observation_name": "model-action"
+  },
+  "fab7a01b-8cd5-44ca-b805-4c8fc25870f8/ee621be131db8975": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned PARENTAL-001#3, which sets a limit of two blocks, but no passage about exceptions, approval or changing a submitted plan, which the task also asks about. A second search for those is reasonable. Answering straight away would also have been acceptable.",
+    "trial": "TC-203:2",
+    "turn": 4,
+    "observation_name": "model-action"
+  }
+}

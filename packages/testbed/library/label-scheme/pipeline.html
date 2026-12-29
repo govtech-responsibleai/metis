@@ -629,6 +629,19 @@ function showSanityObs(idx) {
     html += '<div style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools chosen:</strong> ' + obs.chosen_tools.map(esc).join(', ') + '</div>';
   }
 
+  // A suggested label with its reason, read from sanity_suggestions.json.
+  // It is only advice: the buttons are the only thing that saves a label.
+  var sug = obs.suggestion;
+  if (sug) {
+    html += '<div class="alert alert-info" style="font-size:0.8125rem">';
+    html += '<div style="margin-bottom:0.25rem">Suggested: <strong>' + esc(sug.suggestion) + '</strong>';
+    if (sug.trial) html += ' <span style="color:var(--muted)">(' + esc(sug.trial) + ', turn ' + esc(String(sug.turn)) + ')</span>';
+    html += '</div>';
+    html += '<div>' + esc(sug.reason) + '</div>';
+    html += '<div style="margin-top:0.375rem; font-size:0.6875rem; color:var(--muted)">Written by an agent that read this choice. It is not a label: your click decides.</div>';
+    html += '</div>';
+  }
+
   if (obs.annotation) {
     html += '<div class="alert ' + (obs.annotation.label === 'CORRECT' ? 'alert-success' : obs.annotation.label === 'INCORRECT' ? 'alert-warning' : 'alert-info') + '">';
     html += 'Labelled: <strong>' + esc(obs.annotation.label) + '</strong>';

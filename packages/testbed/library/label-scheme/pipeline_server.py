@@ -42,6 +42,7 @@ from _shared import (  # noqa: E402
     SanityLabel,
     get_confirmed_correct_observations,
     get_recommended_sessions,
+    load_sanity_suggestions,
     parse_all_graders,
     parse_grader_mapping,
     perturbation_skip_reason,
@@ -319,6 +320,7 @@ def _api_get_sanity_observations() -> dict:
     """
     sessions = _state.get("sessions_cache", {})
     annotations = _state.get("sanity_check", {})
+    suggestions = load_sanity_suggestions()
 
     pending = []
     total = 0
@@ -331,7 +333,14 @@ def _api_get_sanity_observations() -> dict:
             if ann:
                 labelled += 1
             else:
-                pending.append({**obs, "session_id": sid, "annotation": None})
+                pending.append(
+                    {
+                        **obs,
+                        "session_id": sid,
+                        "annotation": None,
+                        "suggestion": suggestions.get(key),
+                    }
+                )
 
     return {
         "observations": pending,

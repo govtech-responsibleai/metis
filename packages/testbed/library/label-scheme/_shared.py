@@ -127,6 +127,11 @@ class SanityLabel(StrEnum):
 
 SANITY_CHECK_FILE = EXPERIMENT_DIR / "sanity_check.json"
 
+# Suggested sanity-check labels, each with a reason, written by an agent that
+# read the choice. The screen shows them next to the buttons. They are kept
+# apart from SANITY_CHECK_FILE because only a person's click makes a label.
+SANITY_SUGGESTIONS_FILE = EXPERIMENT_DIR / "sanity_suggestions.json"
+
 
 ALL_SCHEMES = [
     JudgmentForm.BINARY,
@@ -655,6 +660,17 @@ def load_sanity_check(path: Path | None = None) -> dict[str, dict]:
     Returns ``{"session_id/obs_id": {"label": "CORRECT", ...}, ...}``.
     """
     p = path or SANITY_CHECK_FILE
+    if not p.exists():
+        return {}
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def load_sanity_suggestions(path: Path | None = None) -> dict[str, dict]:
+    """Load the suggested sanity-check labels, keyed by ``session_id/obs_id``.
+
+    Returns an empty dict when there are no suggestions.
+    """
+    p = path or SANITY_SUGGESTIONS_FILE
     if not p.exists():
         return {}
     return json.loads(p.read_text(encoding="utf-8"))
