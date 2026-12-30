@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
@@ -16,11 +17,18 @@ from metis.core.console import console
 from metis.core.model_settings import ModelSettingsError, load_env
 from metis.testbed.wizard.annotation import labels_path, read_labels, read_queue
 from metis.testbed.wizard.embeddings import read_specification, resolve_specification
+from metis.testbed.wizard.matching_benchmark import Unavailable
 from metis.testbed.wizard.test_case_judge.agreement import Agreement, compare
 from metis.testbed.wizard.test_case_judge.benchmark import (
     CACHE,
+    RUBRIC,
+    annotator_labels,
+    benchmark_items,
+    collect_answers,
     print_benchmark,
+    requests_for,
     run_benchmark,
+    source_for,
 )
 from metis.testbed.wizard.test_case_judge.judge import (
     QUESTIONS,
@@ -35,6 +43,12 @@ from metis.testbed.wizard.test_case_judge.pairs import (
     read_bad_pair_marks,
     save_queue,
 )
+from metis.testbed.wizard.test_case_judge.selection import (
+    JUDGE_PATH,
+    judge_method,
+    select_judge,
+    write_selected_judge,
+)
 
 if TYPE_CHECKING:
     from metis.testbed.wizard.test_case_judge.judge import JudgeAnswer
@@ -47,7 +61,7 @@ JUDGE_SET_MARKS = JUDGE_SET / "bad-pairs.yaml"
 
 app = typer.Typer(
     help="Build the queue of the Test Case judge, compare the judge with the labels, "
-    "and benchmark the methods that can be the judge."
+    "benchmark the methods that can be the judge, and select the judge."
 )
 
 QueuePath = Annotated[
@@ -239,3 +253,69 @@ def benchmark_command(
         for result in results
     ):
         raise typer.Exit(code=1)
+
+
+@app.command("select")
+def select_command(
+    method: Annotated[
+        str, typer.Option(help="Id of an LLM judge of the Test Case judge benchmark.")
+    ],
+    annotator: Annotated[
+        str, typer.Option(help="Name of the annotator whose labels select the judge.")
+    ],
+    prompt: Annotated[str, typer.Option(help="Id of a prompt of the judge.")] = RUBRIC,
+    queue: QueuePath = DEFAULT_QUEUE,
+    cache: Annotated[
+        Path,
+        typer.Option(file_okay=False, help="Folder of the saved model answers."),
+    ] = CACHE,
+    output: Annotated[
+        Path, typer.Option(dir_okay=False, help="File of the Test Case judge.")
+    ] = JUDGE_PATH,
+) -> None:
+    """Select the Test Case judge that decides Groundedness, and save it for later runs.
+
+    The judge answers only the pairs that have no saved answer in the benchmark.
+    """
+    try:
+        load_env()
+        chosen = judge_method(method, prompt)
+        read = read_queue(queue)
+        labels = annotator_labels(read, read_labels(labels_path(queue))).get(
+            annotator, {}
+        )
+        answers = collect_answers(
+            chosen,
+            requests_for(
+                chosen, prompt, benchmark_items(read, {annotator: labels}), labels
+            ),
+            cache,
+            source_for(chosen, os.environ),
+        )
+        if answers.failures:
+            raise ValueError(
+                f"The judge has no answer for {len(answers.failures)} pairs. "
+                f"The first failure: {answers.failures[0][:240]}"
+            )
+        judge = select_judge(
+            method,
+            prompt,
+            read,
+            annotator,
+            labels,
+            answers,
+            queue_name=queue.name,
+            now=datetime.now(UTC),
+        )
+    except (OSError, ValueError, Unavailable, ModelSettingsError) as exc:
+        raise _stop("select the Test Case judge", exc) from exc
+    write_selected_judge(output, judge)
+    kappa = "not defined" if judge.kappa is None else f"{judge.kappa:.3f}"
+    console.print(
+        f"Test Case judge {judge.method} with the prompt {judge.prompt}, at the "
+        f"effort {judge.effort or 'of its vendor'}. Held-out agreement to accept a "
+        f"pair on {judge.labelled_pairs} labelled pairs: {judge.agreement:.1%}. "
+        f"Cohen's kappa: {kappa}.",
+        markup=False,
+    )
+    console.print(f"Saved: {output}")

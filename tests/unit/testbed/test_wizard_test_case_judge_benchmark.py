@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,7 @@ from metis.testbed.wizard.test_case_judge.benchmark import (
     decision_request,
     few_shot_examples,
     held_out_decisions,
+    judge_instructions,
     question_examples,
     requests_for,
     run_benchmark,
@@ -40,6 +42,11 @@ from metis.testbed.wizard.test_case_judge.benchmark import (
     source_for,
 )
 from metis.testbed.wizard.test_case_judge.judge import QUESTIONS
+from metis.testbed.wizard.test_case_judge.selection import (
+    judge_method,
+    read_selected_judge,
+    select_judge,
+)
 
 BR, OI, IS = (question.id for question in QUESTIONS)
 CASES = ("case-a", "case-b", "case-c")
@@ -561,3 +568,89 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
         "3",
     ] in rows
     assert "Cohen's kappa" in result.output
+
+
+def test_the_selected_judge_keeps_its_held_out_kappa_and_examples_from_all_labels() -> (
+    None
+):
+    items = _benchmark_items()
+    method = METHOD["judge.gemini-4-neon"]
+    wrong = JudgeCall(answers={BR: True, OI: True, IS: True}, reasons={})
+    answers = _judge_answers(
+        method, FEW_SHOT, items, {"case-a.1": [wrong] * JUDGE_CALLS}
+    )
+
+    judge = select_judge(
+        method.id,
+        FEW_SHOT,
+        AnnotationQueue(check="test_case_judge", items=QUEUE_ITEMS),
+        "annotator-1",
+        TRUTH,
+        answers,
+        queue_name="test-case-judge.queue.json",
+        now=datetime(2026, 12, 31, tzinfo=UTC),
+    )
+
+    held_out = score_method(method, FEW_SHOT, items, TRUTH, answers, {})
+    assert held_out.acceptance is not None
+    assert (judge.method, judge.prompt) == ("judge.gemini-4-neon", FEW_SHOT)
+    assert (judge.model, judge.effort) == ("gemini-4-neon", "medium")
+    assert (judge.labelled_pairs, judge.annotator) == (12, "annotator-1")
+    assert judge.agreement == held_out.acceptance.agreement == 11 / 12
+    assert judge.kappa == held_out.acceptance.kappa
+    assert judge.instructions == judge_instructions(FEW_SHOT, items, TRUTH)
+    assert "Test Case 0 of case-a" in judge.instructions
+
+
+@pytest.mark.parametrize("method_id", ["judges.majority", "decision.gpt-6-luna"])
+def test_only_one_llm_judge_can_be_the_test_case_judge(method_id: str) -> None:
+    with pytest.raises(ValueError, match="one LLM judge"):
+        judge_method(method_id, RUBRIC)
+
+
+def test_the_select_command_saves_the_judge_and_reuses_the_saved_answers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    queue = _queue_path(tmp_path, {"annotator-1": TRUTH})
+    asked: list[Request] = []
+    monkeypatch.setattr(
+        "metis.testbed.wizard.test_case_judge.cli.source_for", _sources(asked)
+    )
+    monkeypatch.setattr(
+        "metis.testbed.wizard.test_case_judge.cli.load_env", lambda: None
+    )
+    output = tmp_path / "test-case-judge.json"
+    command = [
+        "check",
+        "test-case-judge",
+        "select",
+        "--method",
+        "judge.gemini-4-neon",
+        "--prompt",
+        FEW_SHOT,
+        "--annotator",
+        "annotator-1",
+        "--queue",
+        str(queue),
+        "--cache",
+        str(tmp_path / "cache"),
+        "--output",
+        str(output),
+    ]
+
+    first = CliRunner().invoke(app, command)
+    calls = len(asked)
+    second = CliRunner().invoke(app, command)
+
+    assert first.exit_code == 0, first.output
+    assert second.exit_code == 0, second.output
+    assert calls == len(QUEUE_ITEMS) * JUDGE_CALLS
+    assert len(asked) == calls
+    judge = read_selected_judge(output)
+    assert judge is not None
+    assert (judge.method, judge.prompt, judge.kappa) == (
+        "judge.gemini-4-neon",
+        FEW_SHOT,
+        1.0,
+    )
+    assert "Cohen's kappa: 1.000." in second.output

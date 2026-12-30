@@ -80,6 +80,8 @@ packages/wizard/docs/
 /packages/testbed/wizard/annotations/*.queue.json
 # The matcher holds the agreement of a method on the labels.
 /packages/testbed/wizard/annotations/matcher.json
+# The Test Case judge holds its agreement on the labels, and labelled pairs as examples.
+/packages/testbed/wizard/annotations/test-case-judge.json
 
 # Generated embeddings are local caches.
 /packages/testbed/**/*.embeddings.json

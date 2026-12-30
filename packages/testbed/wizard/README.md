@@ -750,6 +750,8 @@ accepts a pair when all three labels are yes.
 uv run metis-testbed check test-case-judge benchmark
 ```
 
+`select` then saves the chosen judge as the [selected Test Case judge](#selected-test-case-judge).
+
 | Method | What decides |
 |---|---|
 | Judge GPT-6.1 Sol, Judge Claude Opus 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway at the reasoning effort `medium`, for each question. |
@@ -819,6 +821,40 @@ of a decision model. Each call also has its `usage`: the seconds that it took, a
 a judge call. An answer without `usage` is not timed. A later run calls a model only for a
 request that has no saved answer, so it keeps the saved usage. To time a method again, run it
 with a new `--cache` folder.
+
+### Selected Test Case judge
+
+The selected Test Case judge is the judge that decides Groundedness. It is one LLM judge of the
+benchmark with one of its prompts. The majority of the judges and the decision models cannot be
+selected. The file `annotations/test-case-judge.json` keeps the judge. Git does not track the
+file, because it holds the agreement of the judge on the labels, and the few-shot prompt holds
+labelled pairs as examples. To swap the judge, write a new file.
+`metis-testbed check test-case-judge select` writes it from the labels of one annotator.
+
+The choice can change later. When more pairs are labelled, or a second annotator labels them,
+run the benchmark again on all the labels. Then select the judge again.
+
+```bash
+uv run metis-testbed check test-case-judge select --method <method-id> --prompt <prompt-id> --annotator <name>
+```
+
+| Field | Content |
+|---|---|
+| `method` | The id of an LLM judge of the benchmark. |
+| `prompt` | The id of a prompt of the judge. |
+| `model` | The model on the gateway that the judge calls. |
+| `effort` | The reasoning effort of the judge in the benchmark. |
+| `instructions` | The system message that the judge reads. The examples of the `few-shot` prompt come from all the labels of the annotator. |
+| `queue` | The name of the queue file. |
+| `annotator` | The annotator whose labels selected the judge. |
+| `labelled_pairs` | The number of labelled pairs. |
+| `agreement` | The held-out agreement to accept a pair, in the benchmark. |
+| `kappa` | The held-out Cohen's kappa to accept a pair, in the benchmark. It is none when it is not defined. |
+| `selected_at` | The time of the selection, in UTC. |
+
+The agreement and the kappa come from the held-out cases, so the labels that give the examples
+do not measure them. The command uses the saved answers of the benchmark, and it calls the
+judge only for a pair that has no saved answer.
 
 ## Maintain reference cases
 

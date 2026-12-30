@@ -161,6 +161,33 @@ class Matcher(BaseModel):
     selected_at: datetime
 
 
+class SelectedTestCaseJudge(BaseModel):
+    """The Test Case judge that decides Groundedness, selected from human labels.
+
+    `method` and `prompt` are ids of the benchmark of the Test Case judge, and
+    the method is one LLM judge. `effort` is the reasoning effort that the
+    benchmark called the judge with. `instructions` is the system message that
+    the judge reads. The examples of the `few-shot` prompt come from all the
+    labels of the annotator. `agreement` and `kappa` are the held-out agreement
+    and Cohen's kappa of the decision to accept a pair in the benchmark. The
+    kappa is None when it is not defined.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: str
+    prompt: str
+    model: str
+    effort: ReasoningEffort | None = None
+    instructions: str
+    queue: str
+    annotator: str
+    labelled_pairs: int = Field(ge=1)
+    agreement: float = Field(ge=0.0, le=1.0)
+    kappa: float | None = Field(default=None, ge=-1.0, le=1.0)
+    selected_at: datetime
+
+
 class ProfileMatch(BaseModel):
     """Profile recall and Profile precision of one level, as the matcher decides."""
 
@@ -295,6 +322,7 @@ __all__ = [
     "Matcher",
     "ProfileMatch",
     "ReasoningEffort",
+    "SelectedTestCaseJudge",
     "Similarity",
     "SpecificationScores",
     "VersionComparison",
