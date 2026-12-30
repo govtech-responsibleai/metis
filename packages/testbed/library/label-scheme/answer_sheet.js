@@ -1,8 +1,8 @@
 // Builds the answer sheet that the index page exports as a CSV file.
 //
 // Answers are kept in localStorage as the annotator clicks. The page that
-// includes this script defines KIT_NAME, KIT_VERSION, STORE_PREFIX, SCHEMES
-// and ALL_TIDS.
+// includes this script defines KIT_VERSION, STORE_PREFIX, SCHEMES
+// and ALL_TIDS, and includes annotator_name.js.
 
 var LAST_SAVE_KEY = STORE_PREFIX + ':last-export';
 
@@ -59,7 +59,7 @@ function buildAnswerCSV() {
     .concat(['skipped', 'comment']);
   var rows = [header.join(',')];
   ALL_TIDS.forEach(function(tid) {
-    var row = [tid, KIT_NAME, KIT_VERSION];
+    var row = [tid, escapeCSVField(annotatorName()), KIT_VERSION];
     SCHEMES.forEach(function(s) { row.push(storedValue(tid, s) || ''); });
     row.push(storedValue(tid, 'skipped') ? 'true' : '');
     row.push(escapeCSVField(storedValue(tid, 'comment') || ''));

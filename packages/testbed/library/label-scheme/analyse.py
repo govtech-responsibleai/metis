@@ -109,7 +109,8 @@ def _load_human_annotations(
     """Load returned CSVs from annotators.
 
     The annotator is read from each row, not from the file name, because a
-    returned file may have been renamed. When ``kit_version`` is given, a sheet from any other version
+    returned file may have been renamed. Two sheets from one annotator stop
+    the analysis. When ``kit_version`` is given, a sheet from any other version
     stops the analysis: its sample ids may mean other samples.
 
     Returns ``{sample_id: [{"annotator": str, "verdict_binary": str, ...}, ...]}``.
@@ -117,6 +118,10 @@ def _load_human_annotations(
     annotations: dict[str, list[dict]] = defaultdict(list)
     if not human_dir.exists():
         return dict(annotations)
+    # Every annotator has one kit and gives a name, so one name in two sheets
+    # is either an older backup or two people with the same name. Either way
+    # their answers would be merged into one annotator's.
+    sheet_of: dict[str, str] = {}
 
     for csv_path in sorted(human_dir.glob("*.csv")):
         annotator = csv_path.stem
@@ -133,6 +138,14 @@ def _load_human_annotations(
                         f"{row_version or '(none)'}, but the key is {kit_version}."
                     )
                 entry = {"annotator": (row.get("annotator") or "").strip() or annotator}
+                first_sheet = sheet_of.setdefault(entry["annotator"], csv_path.name)
+                if first_sheet != csv_path.name:
+                    sys.exit(
+                        f"{first_sheet} and {csv_path.name} are both from "
+                        f"{entry['annotator']}. Keep one sheet per person: remove an "
+                        "older backup, or ask two people who share a name to use "
+                        "different names."
+                    )
                 for key, value in row.items():
                     if key not in ("sample_id", "annotator"):
                         entry[key.strip()] = value.strip() if value else ""

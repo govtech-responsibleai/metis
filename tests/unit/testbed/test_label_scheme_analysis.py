@@ -166,3 +166,15 @@ def test_alpha_matches_krippendorffs_worked_example() -> None:
     alpha = analyse._krippendorff_alpha_nominal(items)
 
     assert alpha == pytest.approx(0.743, abs=0.0005)
+
+
+def test_two_sheets_with_one_name_stop_the_analysis(tmp_path: Path) -> None:
+    # Two people who give the same name would be merged into one annotator.
+    for file_name in ("first.csv", "second.csv"):
+        (tmp_path / file_name).write_text(
+            "sample_id,annotator,kit_version,verdict_binary\nsample-001,Alex,v7,pass\n",
+            encoding="utf-8",
+        )
+
+    with pytest.raises(SystemExit, match="Alex"):
+        analyse._load_human_annotations(tmp_path, "v7")

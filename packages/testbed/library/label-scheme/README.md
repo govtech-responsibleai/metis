@@ -1,8 +1,8 @@
 # Label Scheme Experiment
 
 Compares 4 verdict label schemes on ToolChoiceAppropriatenessGrader to determine which
-best represents grader results. Uses **perturbation-type-based comparison** with blinded
-human annotation.
+best represents grader results. Uses **perturbation-type-based comparison** with human
+annotation.
 
 | Case | Scheme     | Labels                                                |
 |------|------------|-------------------------------------------------------|
@@ -79,19 +79,26 @@ python grade.py --traces-dir path/to/traces --stability-reps 5     # stability r
 ### 5. Build annotation kits
 
 ```bash
-python build_annotation_kit.py --traces-dir path/to/traces
-python build_annotation_kit.py --traces-dir path/to/traces --annotators 5
+python build_annotation_kit.py
 ```
 
-Generates one zip per annotator (`annotator-N.zip`) and `kits/key.json`, which maps
-the blinded trace IDs back to the traces. Each zip is a browser kit: an `index.html`
-with progress, **Export CSV** and **Import CSV**, one page per trace with verdict
-buttons for every scheme, and a README with the label definitions. Scheme order
-follows a Latin square. The kits folder is ignored by git, because `key.json`
-would unblind the annotators.
+Generates one zip that every annotator gets, such as
+`kits/tool_choice_appropriateness_v7/tool_choice_appropriateness_v7-build-1.zip`, and the
+version's `key.json`, which maps the sample ids back to the traces. The zip is a
+browser kit: an `index.html` with progress, **Export CSV** and **Import CSV**, and one
+page per sample with verdict buttons for every scale, in one fixed order. The kit asks
+for the annotator's name the first time it is opened and puts it on every row of the
+answer sheet. Running the build again with the same samples adds `build-2` to the same
+version. The kits folder is ignored by git.
+
+The kit is not blinded. Each sample page has a conversation grid that names the kind of
+change in each copy and outlines the sample being judged, so an annotator who opens it
+can see whether their sample was changed, and how. This is intended while the
+pipeline's bugs are being ironed out.
 
 Verdicts are saved in the browser's `localStorage` as the annotator clicks, under
-keys prefixed with the kit name, so two kits opened in one browser stay apart. The
+keys prefixed with the version, so two versions opened in one browser stay apart, and
+every build of a version shares them. The
 browser holds the only copy until the annotator exports, so annotators export after
 every sitting and use **Import CSV** to restore an export. The kit is tested in
 Google Chrome: other browsers may keep each page opened from disk separate, and
@@ -99,10 +106,11 @@ then the index cannot see the answers saved on the trace pages.
 
 ### 6. Human grading
 
-Distribute kits to 3-5 annotators. Each grades independently and blinded (no
-knowledge of perturbation types, no discussion with other annotators). Each returns
-`annotator-N-answers.csv`, with columns `trace_id`, `annotator`, one
-`verdict_<scheme>` per scheme, `confidence` and `notes`. Put the returned files in
+Send the same kit to 3-5 annotators. Each grades independently, without discussing
+the samples with other annotators. Each returns
+the CSV the kit exports, such as `tool_choice_appropriateness_v7-alex-tan-answers.csv`,
+with columns `sample_id`, `annotator`, `kit_version`, one `verdict_<scheme>` per scale,
+`skipped` and `comment`. Put the returned files in
 one folder and pass it to `analyse.py` as `--human-dir`.
 
 ### 7. Analyse

@@ -744,11 +744,12 @@ def _api_review_perturbation(body: dict) -> dict:
 
 
 def _latest_kits() -> dict[str, Any] | None:
-    """The newest version of the kits, with its kits, or None before a build.
+    """The newest version of the kit, with its builds, or None before a build.
 
     Each version is a folder, such as ``tool_choice_appropriateness_v2``,
-    holding the kits and their ``key.json``. The key lists every kit with the
-    commit it was built from.
+    holding the kit's builds and their ``key.json``. The key lists every build
+    with the commit it was built from. Every annotator gets the same kit, so
+    they all use the latest build.
     """
     from build_annotation_kit import latest_version_dir
 
@@ -764,7 +765,6 @@ def _latest_kits() -> dict[str, Any] | None:
             {
                 "version": key["version"],
                 "name": Path(kit["file"]).stem,
-                "annotator": kit["name"],
                 "samples": len(key["samples"]),
                 "git_commit": kit["git_commit"],
                 "uncommitted_changes": kit["uncommitted_changes"],
@@ -1000,17 +1000,16 @@ def _samples_by_trial(
 
 
 def _api_build_kits(body: dict) -> dict:
-    """Build annotation kits by running build_annotation_kit.py."""
-    annotators = body.get("annotators", 1)
+    """Build the next kit by running build_annotation_kit.py.
 
+    One kit goes to every annotator, so a build makes one zip.
+    """
     try:
         script = EXPERIMENT_DIR / "build_annotation_kit.py"
         result = subprocess.run(
             [
                 sys.executable,
                 str(script),
-                "--annotators",
-                str(annotators),
                 "--out-dir",
                 str(KITS_DIR),
             ],

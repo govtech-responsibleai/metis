@@ -181,3 +181,71 @@ def test_import_reads_back_every_comment_that_export_writes() -> None:
     assert rows[0] == ["sample_id", "comment"]
     assert [row[1] for row in rows[1:]] == comments
     assert [row[0] for row in rows[1:]] == [f"s{i}" for i in range(len(comments))]
+
+
+def test_every_page_shows_the_scales_in_one_fixed_order() -> None:
+    text = "- User: hello"
+    html = build_annotation_kit._render_sample_html(
+        "build-1", "sample-001", 0, 1, text, text
+    )
+    positions = [
+        html.index(f'id="scheme-{s}"') for s in build_annotation_kit.SCALE_ORDER
+    ]
+    assert build_annotation_kit.SCALE_ORDER == [
+        "binary",
+        "ternary",
+        "graduated",
+        "ordinal",
+    ]
+    assert positions == sorted(positions)
+
+
+def test_each_build_of_a_version_gets_the_next_name() -> None:
+    assert build_annotation_kit._next_build_name({"kits": []}) == "build-1"
+    two = {"kits": [{"name": "build-1"}, {"name": "build-2"}]}
+    assert build_annotation_kit._next_build_name(two) == "build-3"
+
+
+def _name_script(body: str) -> str:
+    """A Node script with a stand-in for the browser's storage, the
+    annotator-name helpers and the answer sheet loaded, then ``body``."""
+    names = (_LABEL_SCHEME_DIR / "annotator_name.js").read_text(encoding="utf-8")
+    sheet = (_LABEL_SCHEME_DIR / "answer_sheet.js").read_text(encoding="utf-8")
+    return (
+        "var store = {};\n"
+        "var localStorage = {getItem: function(k) { return k in store ? store[k] : null; },"
+        " setItem: function(k, v) { store[k] = String(v); }};\n"
+        "var KIT_VERSION = 'tool_choice_appropriateness_v7';\n"
+        "var STORE_PREFIX = KIT_VERSION;\n"
+        "var SCHEMES = ['binary']; var ALL_TIDS = ['sample-001'];\n"
+        + names
+        + "\n"
+        + sheet
+        + "\n"
+        + body
+    )
+
+
+def test_the_answer_sheet_carries_the_name_the_annotator_gave() -> None:
+    out = _run_node(
+        _name_script(
+            "setAnnotatorName('  Tan, Alex ');\n"
+            "console.log(JSON.stringify(parseCSV(buildAnswerCSV())));"
+        )
+    )
+    header, row = json.loads(out)
+    assert row[header.index("annotator")] == "Tan, Alex"
+
+
+def test_the_export_file_is_named_after_the_annotator() -> None:
+    out = _run_node(
+        _name_script("setAnnotatorName('Alex Tan'); console.log(exportFileName());")
+    )
+    assert out.strip() == "tool_choice_appropriateness_v7-alex-tan-answers.csv"
+
+
+def test_pages_ask_for_the_name_before_the_tour_starts() -> None:
+    html = _sample_page()
+    assert html.index('id="name-prompt"') < html.index("<script>")
+    assert "withAnnotatorName(function" in html
+    assert "\nif (!localStorage.getItem(tourSeenKey())) startTour();" not in html

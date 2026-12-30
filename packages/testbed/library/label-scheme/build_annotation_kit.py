@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
-"""Build blinded annotation kits for human grading of the label scheme experiment.
+"""Build the annotation kit for human grading of the label scheme experiment.
 
 The pages come from the approved drafts in ``drafts/drafts.json``. Each broken
 copy gets a page, and so does the same choice in its original trace, so every
 broken choice can be compared with its clean version.
 
-Each kit is a self-contained zip that an annotator opens in a browser. It contains:
+Everyone gets the same kit, a self-contained zip opened in a browser, which asks
+each person for their name the first time. It contains:
 - ``index.html`` — the instructions, the label definitions, the sample list,
   progress tracking, and CSV export
 - ``samples/sample-NNN.html`` — one page per sample, showing the judged observation
   with cumulative evidence window and in-browser verdict buttons for all 4 schemes
 
+Each run adds one build of the kit to the latest version while its samples are
+unchanged, and otherwise starts a new version.
+
 Usage:
-    python build_annotation_kit.py --annotators 5
+    python build_annotation_kit.py
 """
 
 from __future__ import annotations
@@ -55,14 +59,12 @@ from metis.library.judgment_form import JUDGMENT_FORM_DEFINITIONS  # noqa: E402
 from metis.library.taxonomy import JudgmentForm  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Scheme ordering (Latin square)
+# Scale order
 # ---------------------------------------------------------------------------
 
-_SCHEME_NAMES = [s.value for s in ALL_SCHEMES]
-
-_LATIN_SQUARE = [
-    _SCHEME_NAMES[i:] + _SCHEME_NAMES[:i] for i in range(len(_SCHEME_NAMES))
-]
+# Every page shows the scales in one order, from the fewest labels to the most,
+# so that one kit can go to everyone.
+SCALE_ORDER = [s.value for s in ALL_SCHEMES]
 
 
 # A version is one set of samples, named after the grader, such as
@@ -160,8 +162,14 @@ def _git_state() -> tuple[str, bool]:
     return commit, any(line.endswith(code) for line in status.splitlines())
 
 
-def _scheme_order(annotator_index: int) -> list[str]:
-    return _LATIN_SQUARE[annotator_index % len(_LATIN_SQUARE)]
+def _next_build_name(key: dict[str, Any]) -> str:
+    """The name of the next build in a version, such as ``build-2``.
+
+    A version can hold several builds of the kit, for example after a fix to
+    the pages. They hold the same samples, so answer sheets from any of them
+    are analysed together, and no build overwrites a zip already sent out.
+    """
+    return f"build-{len(key['kits']) + 1}"
 
 
 # ---------------------------------------------------------------------------
@@ -545,6 +553,34 @@ _TRACE_RENDER_JS = (Path(__file__).parent / "trace_render.js").read_text(
     encoding="utf-8"
 )
 # Builds the answer sheet that Export CSV downloads.
+_ANNOTATOR_NAME_JS = (Path(__file__).parent / "annotator_name.js").read_text(
+    encoding="utf-8"
+)
+
+# Asks for the annotator's name, before anything else on a page can be used.
+_NAME_HTML = """<div class="name-prompt" id="name-prompt" style="display:none">
+  <form class="name-card" id="name-form">
+    <h2>What's your name?</h2>
+    <p>Your name goes on your answer sheet, so that your answers can be told apart
+    from other people's. Use the same name every time you open this kit.</p>
+    <input id="name-input" type="text" autocomplete="name" aria-label="Your name">
+    <button type="submit">Start</button>
+  </form>
+</div>"""
+
+_NAME_CSS = """
+.name-prompt { position: fixed; inset: 0; z-index: 100; display: flex;
+  align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.55); }
+.name-card { background: var(--surface, #fff); border-radius: var(--radius, 8px);
+  padding: 1.5rem; max-width: 26rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.name-card h2 { font-size: 1.125rem; margin-bottom: 0.5rem; }
+.name-card p { font-size: 0.8125rem; color: var(--muted); margin-bottom: 0.75rem; }
+.name-card input { width: 100%; font: inherit; padding: 0.5rem;
+  border: 1px solid var(--border); border-radius: var(--radius, 8px); margin-bottom: 0.75rem; }
+.name-card button { font: inherit; font-weight: 700; padding: 0.5rem 1.25rem; border: none;
+  border-radius: var(--radius, 8px); background: var(--accent); color: #fff; cursor: pointer; }
+"""
+
 _ANSWER_SHEET_JS = (Path(__file__).parent / "answer_sheet.js").read_text(
     encoding="utf-8"
 )
@@ -780,7 +816,7 @@ def _render_sample_html(
     total_samples: int,
     single_text: str,
     cumulative_text: str,
-    scheme_order: list[str],
+    scheme_order: list[str] | None = None,
     offered_tools: list[str] | None = None,
     chosen_tools: list[str] | None = None,
     group: str = "",
@@ -795,6 +831,7 @@ def _render_sample_html(
         "uncommitted_changes": False,
     }
 
+    scheme_order = scheme_order or SCALE_ORDER
     # Build verdict sections for each scheme
     verdict_sections = ""
     for scheme in scheme_order:
@@ -864,7 +901,6 @@ def _render_sample_html(
     kit_version = version["version"]
     kit_version_json = _script_json(kit_version)
     sample_id_json = _script_json(sample_id)
-    kit_name_json = _script_json(kit_name)
 
     # sample_idx counts from 0 and page names count from 1, so the page before
     # sample_idx is named sample_idx. Only the first page has no Prev.
@@ -994,7 +1030,7 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
   font-size: 1.25rem; font-weight: 700; color: #ca8a04; background: #fefce8;
   padding: 0.5rem 1.5rem; border-radius: var(--radius); border: 2px solid #ca8a04;
 }}
-{_VERSION_CSS}{_TOUR_CSS}</style></head>
+{_VERSION_CSS}{_TOUR_CSS}{_NAME_CSS}</style></head>
 <body>
 <div class="top-bar">
   <h1 data-tour="progress">{sample_id}</h1>
@@ -1059,17 +1095,18 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
   </div>
 </div>
 {_TOUR_HTML}
+{_NAME_HTML}
 <script>
 {_TRACE_RENDER_JS}
-var KIT_NAME = {kit_name_json};
 var SAMPLE_ID = {sample_id_json};
 var SCHEMES = {schemes_json};
 var LABEL_NAMES = {label_names_json};
 var KIT_VERSION = {kit_version_json};
-// Answers are saved under "<version>:<kit>:<sample>:<scheme>", so two kits,
-// or two versions of one kit, opened in the same browser never see each
-// other's answers.
-var STORE_PREFIX = KIT_VERSION + ':' + KIT_NAME;
+// Answers are saved under "<version>:<sample>:<scheme>". Every build of a
+// version shares them, so moving to a newer build keeps the answers, and two
+// versions opened in the same browser never see each other's answers.
+var STORE_PREFIX = KIT_VERSION;
+{_ANNOTATOR_NAME_JS}
 function verdictKey(scheme) {{ return STORE_PREFIX + ':' + SAMPLE_ID + ':' + scheme; }}
 document.getElementById('context-render').innerHTML = renderTraceText({trace_json});
 markJudgedBlock(document.getElementById('context-render'));
@@ -1152,7 +1189,10 @@ restoreVerdicts();
 restoreSkipAndComment();
 {_TOUR_JS}
 var TOUR_STEPS = {_script_json(TOUR_STEPS)};
-if (!localStorage.getItem(tourSeenKey())) startTour();
+// The name comes first, so the tour never starts behind the name prompt.
+withAnnotatorName(function() {{
+  if (!localStorage.getItem(tourSeenKey())) startTour();
+}});
 </script>
 </body></html>"""
 
@@ -1305,21 +1345,12 @@ def _about_diagrams_html(
 """
 
 
-def _export_filename(kit_version: str, kit_name: str) -> str:
-    """The suggested name of an annotator's answer sheet.
-
-    ``analyse.py`` reads the annotator and the version from the sheet's
-    columns, so the name is only there to help people keep files apart.
-    """
-    return f"{kit_version}-{kit_name}-answers.csv"
-
-
 def _build_index_html(
     kit_name: str,
     pages: list[dict[str, Any]],
-    scheme_order: list[str],
     version: dict[str, Any],
 ) -> str:
+    scheme_order = SCALE_ORDER
     # A heading row starts each Trial and each choice, so the samples of one
     # conversation, and of one choice in it, sit together.
     sample_rows = ""
@@ -1347,11 +1378,9 @@ def _build_index_html(
     all_tids_json = _script_json(
         [e["sample_id"] for e in sorted(pages, key=lambda e: e["sample_id"])]
     )
-    kit_name_json = _script_json(kit_name)
     verdicts_json = _script_json(
         {s: list(VERDICT_DEFINITIONS[s]) for s in scheme_order}
     )
-    export_name = _export_filename(version["version"], kit_name)
 
     total_judgments = len(pages) * len(scheme_order)
     est_minutes = round(total_judgments * 0.5)
@@ -1459,14 +1488,19 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 .tab.active {{ color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }}
 .tab-panel {{ display: none; }}
 .tab-panel.active {{ display: block; }}
+.change-name {{ font: inherit; background: none; border: none; color: var(--accent);
+  cursor: pointer; text-decoration: underline; padding: 0; }}
+{_NAME_CSS}
 {_VERSION_CSS}</style></head>
 <body>
+{_NAME_HTML}
 <h1>Label Scheme Experiment — Annotation Kit</h1>
 <p class="subtitle">{len(pages)} samples &middot; {len(scheme_order)} scales &middot; about {est_minutes} minutes</p>
 <p class="kit-version">{_version_badge(kit_name, version)}</p>
 <p class="kit-info">
-  Scale order: <strong>{" &middot; ".join(SCALE_NAMES[s] for s in scheme_order)}</strong>.
-  When you send your answers back, the file says which kit and version it is from.
+  You are annotating as <strong id="annotator-name"></strong>
+  (<button class="change-name" onclick="changeName()">change</button>).
+  When you send your answers back, the file says who you are and which version it is from.
 </p>
 
 <div class="work-bar">
@@ -1590,16 +1624,26 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 </section>
 
 <script>
-var KIT_NAME = {kit_name_json};
 var SCHEMES = {schemes_json};
 var ALL_TIDS = {all_tids_json};
 var VERDICTS = {verdicts_json};
-var EXPORT_NAME = {_script_json(export_name)};
 var KIT_VERSION = {_script_json(version["version"])};
-var STORE_PREFIX = KIT_VERSION + ':' + KIT_NAME;
+var STORE_PREFIX = KIT_VERSION;
+{_ANNOTATOR_NAME_JS}
 {_ANSWER_SHEET_JS}
 
-// Same key layout as the sample pages: "<version>:<kit>:<sample>:<scheme>".
+function showName() {{
+  document.getElementById('annotator-name').textContent = annotatorName();
+}}
+
+// A new name goes on every row of the next export, including the answers
+// already given, so it is only changed after the annotator confirms.
+function changeName() {{
+  if (countAnswers() && !confirm('Your answers so far will be exported under the new name. Continue?')) return;
+  withAnnotatorName(showName, true);
+}}
+
+// Same key layout as the sample pages: "<version>:<sample>:<scheme>".
 function verdictKey(tid, scheme) {{ return STORE_PREFIX + ':' + tid + ':' + scheme; }}
 function commentKey(tid) {{ return STORE_PREFIX + ':' + tid + ':comment'; }}
 function skipKey(tid) {{ return STORE_PREFIX + ':' + tid + ':skipped'; }}
@@ -1674,7 +1718,7 @@ function exportCSV() {{
   var blob = new Blob([buildAnswerCSV()], {{type: 'text/csv'}});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = EXPORT_NAME;
+  a.download = exportFileName();
   a.click();
   recordBackup();
   updateSaveNote();
@@ -1687,11 +1731,11 @@ function exportCSV() {{
   if (p.remaining) {{
     summary.innerHTML = '<p style="font-weight:700">Saved as a backup: '
       + p.remaining + ' sample' + (p.remaining === 1 ? '' : 's') + ' left.</p>' + counts
-      + '<p>Keep <code>' + EXPORT_NAME + '</code> in case your browser loses your answers, '
+      + '<p>Keep <code>' + exportFileName() + '</code> in case your browser loses your answers, '
       + 'and keep going. Send the file back only when all samples are done.</p>';
   }} else {{
     summary.innerHTML = '<p style="color:#16a34a;font-weight:700">All done!</p>' + counts
-      + '<p>Your file <code>' + EXPORT_NAME + '</code> has been downloaded. '
+      + '<p>Your file <code>' + exportFileName() + '</code> has been downloaded. '
       + 'Please send it back to the study coordinator.</p>';
   }}
   summary.className = 'finish-summary visible';
@@ -1723,8 +1767,8 @@ function importCSV(input) {{
       var raw = rows[i];
       var cells = raw.map(function(c) {{ return c.trim(); }});
       var tid = cells[tidCol];
-      if (annCol >= 0 && cells[annCol] && cells[annCol] !== KIT_NAME) {{
-        alert('That file belongs to ' + cells[annCol] + ', not to ' + KIT_NAME + '. Nothing was imported.');
+      if (annCol >= 0 && cells[annCol] && cells[annCol] !== annotatorName()) {{
+        alert('That file belongs to ' + cells[annCol] + ', not to ' + annotatorName() + '. Nothing was imported.');
         return;
       }}
       // An answer sheet from another version may number its samples
@@ -1787,6 +1831,7 @@ showTab(location.hash.slice(1) || localStorage.getItem(TAB_KEY) || 'start');
 
 updateProgress();
 updateSaveNote();
+withAnnotatorName(showName);
 </script>
 </body></html>"""
 
@@ -1799,14 +1844,7 @@ updateSaveNote();
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Build blinded annotation kits.")
-    parser.add_argument(
-        "--annotators",
-        type=int,
-        default=1,
-        help="Number of kits to add (default: 1). They join the latest version "
-        "when its samples are unchanged.",
-    )
+    parser = argparse.ArgumentParser(description="Build the annotation kit.")
     parser.add_argument(
         "--out-dir",
         type=Path,
@@ -1909,6 +1947,7 @@ def main() -> None:
             "version": name,
             "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
             "rules_hash": rules_hash,
+            "scale_order": SCALE_ORDER,
             "kits": [],
             "samples": key_samples,
         }
@@ -1916,85 +1955,75 @@ def main() -> None:
     commit, uncommitted = _git_state()
     built_at = datetime.now(UTC).isoformat(timespec="seconds")
     key_path = version_dir / "key.json"
-    first = len(key["kits"])
     total = len([e for e in pages if e["sample_id"] in rendered])
 
-    # Each new kit takes the next annotator number, and the scale orders
-    # carry on rotating from the kits already in this version.
-    for ann_idx in range(first, first + args.annotators):
-        ann_name = f"annotator-{ann_idx + 1}"
-        scheme_order = _scheme_order(ann_idx)
-        kit_version = {
-            "version": key["version"],
+    # One kit goes to everyone. Each run adds the next build to the version.
+    build_name = _next_build_name(key)
+    kit_version = {
+        "version": key["version"],
+        "git_commit": commit,
+        "uncommitted_changes": uncommitted,
+    }
+
+    # The zip and the folder inside it carry the version, so a kit in
+    # someone's downloads still says which build it is.
+    kit_folder = f"{key['version']}-{build_name}"
+    zip_path = version_dir / f"{kit_folder}.zip"
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        # Index page
+        renderable = [e for e in pages if e["sample_id"] in rendered]
+        zf.writestr(
+            f"{kit_folder}/index.html",
+            _build_index_html(build_name, renderable, kit_version),
+        )
+
+        # Sample pages
+        sorted_entries = sorted(
+            (e for e in pages if e["sample_id"] in rendered),
+            key=lambda e: e["sample_id"],
+        )
+        for idx, entry in enumerate(sorted_entries):
+            tid = entry["sample_id"]
+            html = _render_sample_html(
+                build_name,
+                tid,
+                idx,
+                total,
+                entry["_single"],
+                entry["_cumulative"],
+                SCALE_ORDER,
+                entry.get("_offered_tools"),
+                entry.get("_chosen_tools"),
+                entry["group"],
+                entry["choice"],
+                _grid_html(
+                    grids[
+                        entry["session_id"].removesuffix(
+                            f"_{entry['perturbation_type']}"
+                        )
+                    ],
+                    tid,
+                ),
+                kit_version,
+                entry.get("_tool_descriptions"),
+            )
+            zf.writestr(f"{kit_folder}/samples/{tid}.html", html)
+
+    key["kits"].append(
+        {
+            "name": build_name,
+            "file": zip_path.name,
             "git_commit": commit,
             "uncommitted_changes": uncommitted,
+            "built_at": built_at,
         }
-
-        # The zip and the folder inside it carry the version, so a kit in
-        # someone's downloads still says which build it is.
-        kit_folder = f"{key['version']}-{ann_name}"
-        zip_path = version_dir / f"{kit_folder}.zip"
-        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-            # Index page
-            renderable = [e for e in pages if e["sample_id"] in rendered]
-            zf.writestr(
-                f"{kit_folder}/index.html",
-                _build_index_html(ann_name, renderable, scheme_order, kit_version),
-            )
-
-            # Sample pages
-            sorted_entries = sorted(
-                (e for e in pages if e["sample_id"] in rendered),
-                key=lambda e: e["sample_id"],
-            )
-            for idx, entry in enumerate(sorted_entries):
-                tid = entry["sample_id"]
-                html = _render_sample_html(
-                    ann_name,
-                    tid,
-                    idx,
-                    total,
-                    entry["_single"],
-                    entry["_cumulative"],
-                    scheme_order,
-                    entry.get("_offered_tools"),
-                    entry.get("_chosen_tools"),
-                    entry["group"],
-                    entry["choice"],
-                    _grid_html(
-                        grids[
-                            entry["session_id"].removesuffix(
-                                f"_{entry['perturbation_type']}"
-                            )
-                        ],
-                        tid,
-                    ),
-                    kit_version,
-                    entry.get("_tool_descriptions"),
-                )
-                zf.writestr(f"{kit_folder}/samples/{tid}.html", html)
-
-        key["kits"].append(
-            {
-                "name": ann_name,
-                "file": zip_path.name,
-                "scale_order": scheme_order,
-                "git_commit": commit,
-                "uncommitted_changes": uncommitted,
-                "built_at": built_at,
-            }
-        )
-        # Saved after every kit, so the key always lists the kits on disk.
-        key_path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
-        print(
-            f"  {zip_path.name}: {total} samples, "
-            f"scale order: {', '.join(scheme_order)}"
-        )
-
-    print(
-        f"\nDone. Added {args.annotators} kit{'s' if args.annotators != 1 else ''} "
-        f"to {key['version']}, which now has {len(key['kits'])}: {version_dir}/"
     )
+    key_path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"\nDone. Built {zip_path.name} with {total} samples, "
+        f"build {len(key['kits'])} of {key['version']}: {version_dir}/"
+    )
+    print("Send this one zip to every annotator.")
 
 
 if __name__ == "__main__":

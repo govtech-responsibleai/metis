@@ -399,7 +399,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <span class="op">+</span>
   <div class="box"><b data-sample="totals.original"></b>original samples</div>
   <span class="op">=</span>
-  <div class="box total"><b data-sample="totals.samples"></b>samples in each kit</div>
+  <div class="box total"><b data-sample="totals.samples"></b>samples in the kit</div>
   <span class="op">&times; 4 scales</span>
   <div class="box total"><b data-sample="totals.labels_per_annotator"></b>labels from each annotator</div>
 </div>
@@ -472,13 +472,12 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <li><em>Five steps, with unsure</em> (ordinal).</li>
 </ul>
 <p>
-  The order of the scales on a sample page rotates between kits. The first kit starts with
-  binary, the second with ternary, and so on, in the pattern of a Latin square. This keeps
-  the first scale a person answers from always being the same one.
+  Every sample page shows the scales in this order, from the fewest labels to the most,
+  so that the same kit can go to every annotator.
 </p>
 <h3>The rules annotators judge by</h3>
 <p>
-  Each kit shows the grader's rules, read from the grader when the kit is built, so
+  The kit shows the grader's rules, read from the grader when the kit is built, so
   people and the grader judge by the same rules. Three kinds of text are left out:
 </p>
 <ul>
@@ -545,14 +544,12 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 
 <h2 id="annotation">Step 7: Annotation</h2>
 <p>
-  Each annotator gets their own kit, a zip file they open in a browser with nothing to
-  install. Every kit in a version holds the same samples, and kits differ in two ways:
+  Every annotator gets the same kit, a zip file they open in a browser with nothing to
+  install. The first time they open it, it asks for their name. The name goes on every
+  row of the answer sheet they export, which is how the analysis tells the sheets apart,
+  and <code>analyse.py</code> stops if two sheets carry the same name. Import CSV refuses
+  a sheet that carries someone else's name.
 </p>
-<ul>
-  <li><em>The annotator's name</em>: it is built into the kit and into the answer sheet
-    the kit exports, so that the analysis can tell the sheets apart.</li>
-  <li><em>The order of the scales</em>: it rotates between kits, as step 5 describes.</li>
-</ul>
 <p>
   The first time an annotator opens a sample, a guided tour walks through each part of
   the page, and a Tour button replays it. Answers are saved in the browser as the
@@ -605,12 +602,14 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   enough to tell exactly what was built:
 </p>
 <ul>
-  <li><em>The version</em>, which also appears on every kit page and on every row of an
-    answer sheet.</li>
+  <li><em>The version</em>, which also appears on every page of the kit and on every row
+    of an answer sheet.</li>
   <li><em>A content hash for each sample</em>, taken over what the annotator sees, and a
-    hash of the rules. These decide whether a build may add kits to a version.</li>
-  <li><em>For each kit</em>: the commit it was built from, whether the code had
-    uncommitted changes, and when it was built.</li>
+    hash of the rules. These decide whether a build may join a version.</li>
+  <li><em>For each build of the kit</em>: the commit it was built from, whether the code
+    had uncommitted changes, and when it was built. A version gets a new build when the
+    pages change but the samples don't, for example after a fix. Annotators use the
+    latest build, and sheets from every build of a version are analysed together.</li>
 </ul>
 <p>
   Every answer sheet a kit exports names its version on every row. Importing a sheet
