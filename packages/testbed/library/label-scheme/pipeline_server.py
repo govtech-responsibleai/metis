@@ -734,32 +734,33 @@ def _api_review_perturbation(body: dict) -> dict:
 
 
 def _latest_kits() -> dict[str, Any] | None:
-    """The newest version folder of kits, with its key, or None before a build.
+    """The newest version of the kits, with its kits, or None before a build.
 
-    Each build makes a new folder, such as ``tool_choice_appropriateness_v2``,
-    holding the kits and their ``key.json``.
+    Each version is a folder, such as ``tool_choice_appropriateness_v2``,
+    holding the kits and their ``key.json``. The key lists every kit with the
+    commit it was built from.
     """
-    from build_annotation_kit import KIT_VERSION_PREFIX
+    from build_annotation_kit import latest_version_dir
 
-    versions = [
-        (int(m.group(1)), d)
-        for d in KITS_DIR.glob(f"{KIT_VERSION_PREFIX}_v*")
-        if (m := re.fullmatch(rf"{KIT_VERSION_PREFIX}_v(\d+)", d.name))
-        and (d / "key.json").exists()
-    ]
-    if not versions:
+    folder = latest_version_dir(KITS_DIR)
+    if folder is None:
         return None
-    folder = max(versions)[1]
     key = json.loads((folder / "key.json").read_text(encoding="utf-8"))
     return {
         "version": key["version"],
-        "git_commit": key["git_commit"],
-        "uncommitted_changes": key["uncommitted_changes"],
-        "built_at": key["built_at"],
+        "created_at": key["created_at"],
         # Every kit of a version holds the same samples as its key.
         "kits": [
-            {"version": key["version"], "name": f.stem, "samples": len(key["samples"])}
-            for f in sorted(folder.glob("*.zip"))
+            {
+                "version": key["version"],
+                "name": Path(kit["file"]).stem,
+                "annotator": kit["name"],
+                "samples": len(key["samples"]),
+                "git_commit": kit["git_commit"],
+                "uncommitted_changes": kit["uncommitted_changes"],
+                "built_at": kit["built_at"],
+            }
+            for kit in key["kits"]
         ],
     }
 
@@ -835,7 +836,7 @@ def _samples_by_trial() -> list[dict[str, Any]]:
 
 def _api_build_kits(body: dict) -> dict:
     """Build annotation kits by running build_annotation_kit.py."""
-    annotators = body.get("annotators", 5)
+    annotators = body.get("annotators", 1)
 
     try:
         script = EXPERIMENT_DIR / "build_annotation_kit.py"

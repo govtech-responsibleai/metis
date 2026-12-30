@@ -17,6 +17,7 @@ Usage:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -60,10 +61,12 @@ _LATIN_SQUARE = [
 ]
 
 
-# Each build of the kits gets the next version, named after the grader, such as
+# A version is one set of samples, named after the grader, such as
 # "tool_choice_appropriateness_v1". The kits and their key.json share a folder
 # of that name, and both record the version, so a returned answer sheet is
-# always scored against the key it was made with.
+# always scored against the key it was made with. A build adds kits to the
+# latest version while its samples are unchanged, and starts a new version
+# when they change.
 KIT_VERSION_PREFIX = re.sub(
     r"(?<!^)(?=[A-Z])",
     "_",
@@ -71,14 +74,31 @@ KIT_VERSION_PREFIX = re.sub(
 ).lower()
 
 
-def _next_version(out_dir: Path) -> str:
-    """The first version whose folder does not exist yet."""
-    taken = [
-        int(m.group(1))
+def _version_dirs(out_dir: Path) -> list[tuple[int, Path]]:
+    """Every version folder under ``out_dir``, with its number, oldest first."""
+    return sorted(
+        (int(m.group(1)), d)
         for d in out_dir.glob(f"{KIT_VERSION_PREFIX}_v*")
         if (m := re.fullmatch(rf"{KIT_VERSION_PREFIX}_v(\d+)", d.name))
-    ]
+    )
+
+
+def latest_version_dir(out_dir: Path) -> Path | None:
+    """The newest version folder that has a key, or None before any build."""
+    built = [d for _, d in _version_dirs(out_dir) if (d / "key.json").exists()]
+    return built[-1] if built else None
+
+
+def _next_version(out_dir: Path) -> str:
+    """The first version whose folder does not exist yet."""
+    taken = [n for n, _ in _version_dirs(out_dir)]
     return f"{KIT_VERSION_PREFIX}_v{max(taken, default=0) + 1}"
+
+
+def _content_hash(*parts: Any) -> str:
+    """A short code that changes whenever any of ``parts`` changes."""
+    text = json.dumps(parts, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
 def _git_state() -> tuple[str, bool]:
@@ -1546,7 +1566,11 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Build blinded annotation kits.")
     parser.add_argument(
-        "--annotators", type=int, default=5, help="Number of kits (default: 5)."
+        "--annotators",
+        type=int,
+        default=1,
+        help="Number of kits to add (default: 1). They join the latest version "
+        "when its samples are unchanged.",
     )
     parser.add_argument(
         "--out-dir",
@@ -1598,47 +1622,87 @@ def main() -> None:
 
     print(f"Processed {len(rendered)}/{len(pages)} samples")
 
-    # Each build goes into a new version folder, so earlier kits and their
-    # key are never overwritten.
-    commit, uncommitted = _git_state()
-    version = {
-        "version": _next_version(args.out_dir),
-        "git_commit": commit,
-        "uncommitted_changes": uncommitted,
-        "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
-    }
-    version_dir = args.out_dir / version["version"]
-    version_dir.mkdir(parents=True)
-    key_data = [
+    # The key records what each sample shows, as a hash, so that kits are
+    # added to a version only when their samples look exactly the same.
+    key_samples = [
         {
             "sample_id": e["sample_id"],
             "session_id": e["session_id"],
             "perturbation_type": e["perturbation_type"],
             "observation_id": e["observation_id"],
             "file": e["file"],
+            "content_hash": _content_hash(
+                e["_single"],
+                e["_cumulative"],
+                e.get("_offered_tools"),
+                e.get("_chosen_tools"),
+                e["group"],
+                e["choice"],
+            ),
         }
         for e in pages
     ]
-    key_path = version_dir / "key.json"
-    key_path.write_text(
-        json.dumps({**version, "samples": key_data}, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    print(f"Saved key to {key_path}")
+    rules_hash = _content_hash(GRADER_RULES, VERDICT_DEFINITIONS)
 
-    # Build one zip per annotator
-    for ann_idx in range(args.annotators):
+    # Add to the latest version while its samples and rules are unchanged.
+    # Otherwise start a new version, so earlier kits are never overwritten.
+    latest = latest_version_dir(args.out_dir)
+    key = (
+        json.loads((latest / "key.json").read_text(encoding="utf-8"))
+        if latest
+        else None
+    )
+    if (
+        key is not None
+        and latest is not None
+        and key.get("samples") == key_samples
+        and key.get("rules_hash") == rules_hash
+    ):
+        version_dir = latest
+        print(f"Samples unchanged: adding kits to {key['version']}")
+    else:
+        if key is not None:
+            print(
+                f"Samples or rules differ from {key['version']}: starting a new version"
+            )
+        name = _next_version(args.out_dir)
+        version_dir = args.out_dir / name
+        version_dir.mkdir(parents=True)
+        key = {
+            "version": name,
+            "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "rules_hash": rules_hash,
+            "kits": [],
+            "samples": key_samples,
+        }
+
+    commit, uncommitted = _git_state()
+    built_at = datetime.now(UTC).isoformat(timespec="seconds")
+    key_path = version_dir / "key.json"
+    first = len(key["kits"])
+    total = len([e for e in pages if e["sample_id"] in rendered])
+
+    # Each new kit takes the next annotator number, and the scale orders
+    # carry on rotating from the kits already in this version.
+    for ann_idx in range(first, first + args.annotators):
         ann_name = f"annotator-{ann_idx + 1}"
         scheme_order = _scheme_order(ann_idx)
-        total = len([e for e in pages if e["sample_id"] in rendered])
+        kit_version = {
+            "version": key["version"],
+            "git_commit": commit,
+            "uncommitted_changes": uncommitted,
+        }
 
-        zip_path = version_dir / f"{ann_name}.zip"
+        # The zip and the folder inside it carry the version, so a kit in
+        # someone's downloads still says which build it is.
+        kit_folder = f"{key['version']}-{ann_name}"
+        zip_path = version_dir / f"{kit_folder}.zip"
         with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
             # Index page
             renderable = [e for e in pages if e["sample_id"] in rendered]
             zf.writestr(
-                f"{ann_name}/index.html",
-                _build_index_html(ann_name, renderable, scheme_order, version),
+                f"{kit_folder}/index.html",
+                _build_index_html(ann_name, renderable, scheme_order, kit_version),
             )
 
             # Sample pages
@@ -1668,16 +1732,31 @@ def main() -> None:
                         ],
                         tid,
                     ),
-                    version,
+                    kit_version,
                 )
-                zf.writestr(f"{ann_name}/samples/{tid}.html", html)
+                zf.writestr(f"{kit_folder}/samples/{tid}.html", html)
 
+        key["kits"].append(
+            {
+                "name": ann_name,
+                "file": zip_path.name,
+                "scale_order": scheme_order,
+                "git_commit": commit,
+                "uncommitted_changes": uncommitted,
+                "built_at": built_at,
+            }
+        )
+        # Saved after every kit, so the key always lists the kits on disk.
+        key_path.write_text(json.dumps(key, indent=2) + "\n", encoding="utf-8")
         print(
             f"  {zip_path.name}: {total} samples, "
-            f"scheme order: {' → '.join(scheme_order)}"
+            f"scale order: {', '.join(scheme_order)}"
         )
 
-    print(f"\nDone. {args.annotators} kits saved to {version_dir}/")
+    print(
+        f"\nDone. Added {args.annotators} kit{'s' if args.annotators != 1 else ''} "
+        f"to {key['version']}, which now has {len(key['kits'])}: {version_dir}/"
+    )
 
 
 if __name__ == "__main__":

@@ -435,21 +435,25 @@ a:hover { text-decoration: underline; }
         each choice's group, and names them <code>sample-001</code> onwards.
       </p>
       <p>
-        Each build is a new version, such as <code>tool_choice_appropriateness_v1</code>, in its
-        own folder under <code>kits/</code>. Earlier versions are never overwritten. The folder
-        holds the kits and their <code>key.json</code>, which records which sample is which. The
-        version is written in the key, on each kit's index page and on every row of an answer
-        sheet, so a returned sheet can only be scored against its own key. The key also records
-        the commit the kits were built from, and whether the code had uncommitted changes.
+        A version is one set of samples, such as <code>tool_choice_appropriateness_v1</code>, in
+        its own folder under <code>kits/</code>. The folder holds the kits and their
+        <code>key.json</code>, which records which sample is which. <strong>Add Kits</strong> adds
+        the next annotators to the latest version while its samples are unchanged, so you can
+        start with one kit and add more later. If the samples changed, for example because a
+        draft was changed, or the grader's rules or the way the evidence is shown changed, it
+        starts a new version instead, and earlier versions are never overwritten. The version is
+        written in the key, on each kit's pages and on every row of an answer sheet, so a returned
+        sheet can only be scored against its own key. The key also records the commit each kit
+        was built from, and whether the code had uncommitted changes.
       </p>
     </details>
     <div id="kit-summary" class="summary-grid"></div>
     <table class="trial-table" id="kit-trials"></table>
     <div style="margin-bottom:1.5rem; display:flex; gap:0.5rem; align-items:center">
-      <label style="font-size:0.8125rem; font-weight:600">Annotators:</label>
-      <input type="number" id="kit-annotator-count" value="5" min="1" max="20"
+      <label style="font-size:0.8125rem; font-weight:600">Kits to add:</label>
+      <input type="number" id="kit-annotator-count" value="1" min="1" max="20"
              style="width:4rem; padding:0.25rem 0.5rem; border:1px solid var(--border); border-radius:var(--radius); font-size:0.8125rem">
-      <button class="btn btn-primary" id="btn-build-kits" onclick="buildKits()">Build Kits</button>
+      <button class="btn btn-primary" id="btn-build-kits" onclick="buildKits()">Add Kits</button>
     </div>
     <div id="kit-status"></div>
     <ul class="kit-list" id="kit-downloads"></ul>
@@ -1032,38 +1036,39 @@ function renderTrialTable(trials) {
 
 function buildKits() {
   var btn = document.getElementById('btn-build-kits');
-  btn.disabled = true; btn.textContent = 'Building...';
+  btn.disabled = true; btn.textContent = 'Adding...';
   var count = parseInt(document.getElementById('kit-annotator-count').value) || 5;
   api('POST', '/api/kits/build', { annotators: count }).then(function(data) {
-    btn.disabled = false; btn.textContent = 'Build Kits';
+    btn.disabled = false; btn.textContent = 'Add Kits';
     if (data.status === 'ok') {
       var latest = data.latest || {kits: []};
-      document.getElementById('kit-status').innerHTML = '<div class="alert alert-success">Built ' + latest.kits.length + ' kits as ' + esc(latest.version || '') + '.</div>';
+      document.getElementById('kit-status').innerHTML = '<div class="alert alert-success">' + esc(latest.version || '') + ' now has ' + latest.kits.length + ' kit' + (latest.kits.length === 1 ? '' : 's') + '.</div>';
       renderKitList(latest);
     } else {
       document.getElementById('kit-status').innerHTML = '<div class="alert alert-warning">' + esc(data.error || 'Build failed') + '</div>';
     }
   }).catch(function(e) {
-    btn.disabled = false; btn.textContent = 'Build Kits';
+    btn.disabled = false; btn.textContent = 'Add Kits';
     document.getElementById('kit-status').innerHTML = '<div class="alert alert-warning">' + esc(e.message) + '</div>';
   });
 }
 
-// Lists the kits of the newest version, with the commit they were built from.
+// Lists the kits of the newest version, each with the commit it was built from.
 function renderKitList(latest) {
   var el = document.getElementById('kit-downloads');
   el.innerHTML = '';
   if (!latest || !latest.kits) return;
   var head = document.createElement('li');
   head.innerHTML = '<strong>' + esc(latest.version) + '</strong>' +
-    '<span style="font-size:0.75rem; color:var(--muted)">built ' + esc(latest.built_at) +
-    ' from commit ' + esc(latest.git_commit) +
-    (latest.uncommitted_changes ? ' with uncommitted changes' : '') + '</span>';
+    '<span style="font-size:0.75rem; color:var(--muted)">' + latest.kits.length +
+    ' kit' + (latest.kits.length === 1 ? '' : 's') + ', created ' + esc(latest.created_at) + '</span>';
   el.appendChild(head);
   latest.kits.forEach(function(k) {
     var li = document.createElement('li');
     li.innerHTML = '<a href="/api/kits/' + encodeURIComponent(k.version) + '/' + encodeURIComponent(k.name) + '.zip" download>' + esc(k.name) + '.zip</a>' +
-      '<span style="font-size:0.75rem; color:var(--muted)">' + (k.samples || '?') + ' samples</span>';
+      '<span style="font-size:0.75rem; color:var(--muted)">' + (k.samples || '?') + ' samples, built ' +
+      esc(k.built_at) + ' from commit ' + esc(k.git_commit) +
+      (k.uncommitted_changes ? ' with uncommitted changes' : '') + '</span>';
     el.appendChild(li);
   });
 }
