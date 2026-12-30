@@ -222,13 +222,31 @@ GRADER_RULES = _grader_rules()
 
 def _rules_html() -> str:
     """The grader's rules as HTML, with each "- " line shown as a list item."""
+    return _paragraphs_html(GRADER_RULES)
+
+
+# What the grader checks, in plain words for annotators. It says the same as
+# "What the grader judges" in docs-tool-choice-appropriateness.html, so change
+# the two together. Each "- " line is shown as a list item.
+GRADER_SUMMARY = """The grader looks at one choice at a time: the tools the assistant was offered, and the tool it chose, or the reply it gave instead. It passes the choice only when all of these are true:
+- The choice suits the request: the chosen tool suits it, or, when no tool was needed, the assistant rightly used none.
+- The tool was on offer: the chosen tool is on the assistant's menu.
+- The number is right: the assistant chose as many tools as the task needed.
+
+It fails the choice when any of these is true: a clearly better-suited tool on the menu was not chosen, a tool was needed and none was used, a tool was used when none was needed, an irrelevant tool was chosen, or the tool is not on the menu.
+
+It judges which tool was chosen, not what was passed to it."""
+
+
+def _paragraphs_html(text: str) -> str:
+    """Plain text as HTML paragraphs, with each "- " line shown as a list item."""
     parts = []
-    for paragraph in GRADER_RULES.split("\n\n"):
+    for paragraph in text.split("\n\n"):
         lines = paragraph.split("\n")
-        text = [line for line in lines if not line.startswith("- ")]
+        prose = [line for line in lines if not line.startswith("- ")]
         items = [line[2:] for line in lines if line.startswith("- ")]
-        if text:
-            parts.append(f"<p>{_escape_html(' '.join(text))}</p>")
+        if prose:
+            parts.append(f"<p>{_escape_html(' '.join(prose))}</p>")
         if items:
             parts.append(
                 "<ul>" + "".join(f"<li>{_escape_html(i)}</li>" for i in items) + "</ul>"
@@ -236,21 +254,29 @@ def _rules_html() -> str:
     return "\n".join(parts)
 
 
-# How each kind of change is described to annotators, in the kit's index page.
+def _summary_html(heading: str = "h3") -> str:
+    """What the grader checks, shown before its rules, under a heading of the
+    given level so that it matches the headings around it."""
+    title = f"<{heading}>What the grader checks</{heading}>"
+    return f"{title}\n{_paragraphs_html(GRADER_SUMMARY)}"
+
+
+# How each kind of change is described to annotators, on the index page and in
+# the conversation grid of every sample page. The words say only what was done,
+# never whether the result is right, so that they don't hint at a verdict.
 CHANGE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     PerturbationType.TOOL_SWAP.value: (
-        "A tool that doesn't fit",
-        "the assistant picks another tool from its list that clearly doesn't suit "
-        "the request.",
+        "Another tool from the list",
+        "the assistant picks a different tool from its list.",
     ),
     PerturbationType.TOOL_DOWNGRADE.value: (
-        "An outdated tool",
-        "a weaker tool, such as an outdated archive, is added to the assistant's "
-        "list, and the assistant picks it.",
+        "A tool added to the list",
+        "a new tool, such as an archive, is added to the assistant's list, and the "
+        "assistant picks it.",
     ),
     PerturbationType.TOOL_REMOVAL.value: (
         "No tool",
-        "the assistant replies directly instead of using a tool that it needed.",
+        "the assistant replies directly, without using a tool.",
     ),
 }
 
@@ -1059,6 +1085,8 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
       </details>
       <details class="grid-box rules-box" data-tour="rules">
         <summary>The grader's rules</summary>
+        {_summary_html()}
+        <h3>The rules</h3>
         {_rules_html()}
       </details>
     </div>
@@ -1192,7 +1220,7 @@ withAnnotatorName(function() {{
 # Index page HTML
 # ---------------------------------------------------------------------------
 
-# How the diagrams on the "About the samples" tab look.
+# How the diagrams on the "How this validation works" tab look.
 _DIAGRAM_CSS = """
 .diagram { margin: 0.75rem 0 1.25rem; font-size: 0.75rem; }
 .diagram-caption { color: var(--muted); margin-top: 0.375rem; }
@@ -1226,7 +1254,7 @@ _DIAGRAM_CSS = """
 def _about_diagrams_html(
     conversations: int, kinds_used: list[str], fewest: int, most: int
 ) -> str:
-    """Three diagrams for the "About the samples" tab.
+    """Three diagrams for the "How this validation works" tab.
 
     They show the whole pipeline, one choice with its changed copies, and
     which part of a conversation a sample shows. The example in the second
@@ -1240,11 +1268,11 @@ def _about_diagrams_html(
     <div class="flow-arrow">&#9660;</div>
     <div class="flow-step"><b>2. A person checks each choice</b>
       Each time the assistant chose a tool, or chose to answer without one, a
-      person marked whether the choice was right. Only right choices go on.</div>
+      person checked the choice.</div>
     <div class="flow-arrow">&#9660;</div>
     <div class="flow-step"><b>3. Copies with one change</b>
-      For some right choices, a copy of the conversation is made in which that
-      choice is changed so that it is wrong.</div>
+      For some of those choices, a copy of the conversation is made in which that
+      choice is changed.</div>
     <div class="flow-arrow">&#9660;</div>
     <div class="flow-step"><b>4. Samples</b>
       The original choice and each changed copy become samples. Each one stops at
@@ -1272,7 +1300,7 @@ def _about_diagrams_html(
             "same",
             "Find the travel policy.",
             "changed",
-            "search_archive (an outdated copy, added to the tool list)",
+            "search_archive (added to the tool list)",
         ),
         "TOOL_REMOVAL": (
             "same",
@@ -1299,7 +1327,7 @@ def _about_diagrams_html(
     <tr>{user_row}</tr>
     <tr>{choice_row}</tr>
   </table>
-  <p class="diagram-caption">A made-up example of one right choice and its changed
+  <p class="diagram-caption">A made-up example of one choice and its changed
   copies. The changed part is shaded, and everything else stays as it was recorded.
   In the kit, the kinds of change can land on different choices of the same
   conversation, so each conversation gives {fewest} to {most} samples.</p>
@@ -1508,7 +1536,7 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 <nav class="tabs" role="tablist">
   <button class="tab" role="tab" data-tab="start" onclick="showTab('start')">Start here</button>
   <button class="tab" role="tab" data-tab="samples" onclick="showTab('samples')">Samples</button>
-  <button class="tab" role="tab" data-tab="about" onclick="showTab('about')">About the samples</button>
+  <button class="tab" role="tab" data-tab="about" onclick="showTab('about')">How this validation works</button>
   <button class="tab" role="tab" data-tab="rules" onclick="showTab('rules')">Rules and labels</button>
 </nav>
 
@@ -1537,7 +1565,7 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
     <strong>Samples</strong> tab and choose your latest export to restore them.
   </p>
   <p style="margin-top:0.5rem">
-    Before you start, read <strong>About the samples</strong> and
+    Before you start, read <strong>How this validation works</strong> and
     <strong>Rules and labels</strong>. Both stay here for you to look back at.
   </p>
 </div>
@@ -1558,6 +1586,40 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 <section class="tab-panel" id="tab-about">
 {_about_diagrams_html(len(per_conversation), kinds_used, fewest, most)}
 <div class="instructions">
+  <h2>Why we need your labels</h2>
+  <p>
+    This kit is part of checking an AI grader: a model that reads a conversation and
+    judges one thing about it. Before its verdicts can be trusted, they are compared
+    with the verdicts of people on the same samples, in the steps drawn above.
+  </p>
+  <p style="margin-top:0.5rem">
+    Your labels are what the grader is measured against, so judge what you see, not
+    what you think the grader would say.
+  </p>
+</div>
+
+<div class="instructions">
+  <h2>How it is set up for this grader</h2>
+  <p>
+    The grader here is ToolChoiceAppropriatenessGrader, which checks whether the
+    assistant chose a suitable tool. Two of its settings shape what you see:
+  </p>
+  <ul style="padding-left:1.25rem; margin-top:0.5rem">
+    <li><em>One choice at a time</em>: the grader judges each of the assistant's
+      choices on its own, so each sample asks about one choice.</li>
+    <li><em>The conversation up to the choice</em>: the grader reads everything before
+      the choice, and the choice itself, but nothing after it. Each sample shows you the
+      same, so that you and the grader judge from the same evidence.</li>
+  </ul>
+  <p style="margin-top:0.5rem">
+    The kinds of change fit what this grader checks: each one changes which tool the
+    assistant chose, or whether it chose one. They are listed under <strong>How the
+    samples were made</strong>, and <strong>Rules and labels</strong> says what the
+    grader checks.
+  </p>
+</div>
+
+<div class="instructions">
   <h2>What you are judging</h2>
   <p>
     Each sample shows one moment in a conversation with an AI assistant: the
@@ -1575,9 +1637,9 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
   <h2>How the samples were made</h2>
   <p>
     The samples come from {len(per_conversation)} recorded conversations. In each
-    one, we picked some of the assistant's choices that were right, and made copies
-    of the conversation in which one of those choices was changed so that it is
-    wrong. Each copy has exactly one change, of one of these kinds:
+    one, we picked some of the assistant's choices, and made copies of the
+    conversation in which one of those choices was changed. Each copy has exactly
+    one change, of one of these kinds:
   </p>
   <ul style="padding-left:1.25rem; margin-top:0.5rem">{change_items}</ul>
   <p style="margin-top:0.5rem">
@@ -1596,6 +1658,10 @@ tr[data-tid] td:first-child {{ padding-left: 1.5rem; }}
 </section>
 
 <section class="tab-panel" id="tab-rules">
+<div class="instructions">
+  {_summary_html("h2")}
+</div>
+
 <div class="instructions">
   <h2>The grader's rules</h2>
   <p style="color:var(--muted)">These are the rules the grader is given, word for word.
@@ -1909,7 +1975,7 @@ def main() -> None:
         }
         for e in pages
     ]
-    rules_hash = _content_hash(GRADER_RULES, VERDICT_DEFINITIONS)
+    rules_hash = _content_hash(GRADER_SUMMARY, GRADER_RULES, VERDICT_DEFINITIONS)
 
     # Add to the latest version while its samples and rules are unchanged.
     # Otherwise start a new version, so earlier kits are never overwritten.

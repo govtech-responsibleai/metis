@@ -243,3 +243,60 @@ def test_pages_ask_for_the_name_before_the_tour_starts() -> None:
     assert html.index('id="name-prompt"') < html.index("<script>")
     assert "withAnnotatorName(function" in html
     assert "\nif (!localStorage.getItem(tourSeenKey())) startTour();" not in html
+
+
+def test_the_kit_says_what_the_grader_checks_before_its_rules() -> None:
+    summary = "It judges which tool was chosen, not what was passed to it."
+    sample = _sample_page()
+    version = {"version": "v1", "git_commit": "abc", "uncommitted_changes": False}
+    page = {
+        "sample_id": "sample-001",
+        "session_id": "s1",
+        "perturbation_type": "NONE",
+        "group": "TC-203, Trial 1",
+        "choice": "Turn 1",
+    }
+    index = build_annotation_kit._build_index_html("Annotation kit", [page], version)
+    for html in (sample, index):
+        assert "What the grader checks" in html
+        assert summary in html
+        assert html.index(summary) < html.index("Score 1")
+    assert summary in build_annotation_kit.GRADER_SUMMARY
+
+
+def test_the_kit_explains_the_validation_without_giving_the_answers() -> None:
+    version = {"version": "v1", "git_commit": "abc", "uncommitted_changes": False}
+    page = {
+        "sample_id": "sample-001",
+        "session_id": "s1_TOOL_SWAP",
+        "perturbation_type": "TOOL_SWAP",
+        "group": "TC-203, Trial 1",
+        "choice": "Turn 1",
+    }
+    index = build_annotation_kit._build_index_html("Annotation kit", [page], version)
+    about = index[index.index('id="tab-about"') : index.index('id="tab-rules"')]
+    assert "How this validation works</button>" in index
+    assert "About the samples" not in index
+    for heading in (
+        "Why we need your labels",
+        "How it is set up for this grader",
+        "What you are judging",
+        "How the samples were made",
+    ):
+        assert f"<h2>{heading}</h2>" in about
+    # Saying what a change should cause would tell annotators the expected answer.
+    for giveaway in (
+        "should fail",
+        "should make",
+        "expected verdict",
+        "is wrong",
+        "were right",
+        "only right",
+        "one right choice",
+        "doesn't fit",
+        "doesn't suit",
+        "weaker",
+        "outdated",
+        "that it needed",
+    ):
+        assert giveaway not in about.lower()
