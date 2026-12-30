@@ -23,6 +23,7 @@ import re
 import subprocess
 import sys
 import threading
+from collections import Counter
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -765,6 +766,67 @@ def _latest_kits() -> dict[str, Any] | None:
     }
 
 
+def _docs_numbers(
+    sanity_file: Path, drafts_file: Path, kits_dir: Path
+) -> dict[str, Any]:
+    """The counts that the documentation pages show, read fresh from the data.
+
+    A group is None when its file doesn't exist yet, so a page can say the
+    number isn't available instead of showing a misleading zero.
+    """
+    from build_annotation_kit import latest_version_dir
+
+    sanity = None
+    if sanity_file.exists():
+        entries = json.loads(sanity_file.read_text(encoding="utf-8")).values()
+        correct = [e for e in entries if e.get("label") == SanityLabel.CORRECT.value]
+        skipped = [e for e in entries if e.get("label") == SanityLabel.SKIPPED.value]
+        sanity = {
+            "correct": len(correct),
+            # A person may accept a label that a model suggested instead of
+            # writing one, and the documentation says how many were made so.
+            "correct_from_suggestion": sum(
+                bool(e.get("accepted_suggestion")) for e in correct
+            ),
+            "skipped_by_person": sum(not e.get("auto") for e in skipped),
+            # The pipeline skips choices that hold no tool choice by itself.
+            "skipped_automatically": sum(bool(e.get("auto")) for e in skipped),
+        }
+
+    drafts = None
+    if drafts_file.exists():
+        approved = [
+            d
+            for d in json.loads(drafts_file.read_text(encoding="utf-8"))
+            if d.get("review") == "approve"
+        ]
+        drafts = {
+            "approved_total": len(approved),
+            # Every kind used starts at zero, so a kind with no approved drafts
+            # reads 0 on the page rather than "not available yet".
+            "approved_by_kind": {pt.value: 0 for pt in CORE_PERTURBATION_TYPES}
+            | dict(Counter(d["perturbation_type"] for d in approved)),
+        }
+
+    kit = None
+    folder = latest_version_dir(kits_dir)
+    if folder is not None:
+        key = json.loads((folder / "key.json").read_text(encoding="utf-8"))
+        original = sum(
+            s["perturbation_type"] == PerturbationType.NONE.value
+            for s in key["samples"]
+        )
+        kit = {
+            "version": key["version"],
+            "kits": len(key["kits"]),
+            "samples": len(key["samples"]),
+            "perturbed": len(key["samples"]) - original,
+            "original": original,
+        }
+
+    return {"sanity": sanity, "drafts": drafts, "kit": kit}
+
+
 def _api_get_kits_status() -> dict:
     """Return the status of annotation kits."""
 
@@ -875,7 +937,15 @@ class PipelineHandler(BaseHTTPRequestHandler):
         params = parse_qs(parsed.query)
 
         if path == "" or path == "/":
+            self._serve_file("landing.html", "text/html")
+        elif path == "/pipeline":
             self._serve_file("pipeline.html", "text/html")
+        elif path == "/docs":
+            self._serve_file("docs.html", "text/html")
+        elif path == "/docs/tool-choice-appropriateness":
+            self._serve_file("docs-tool-choice-appropriateness.html", "text/html")
+        elif path == "/docs_numbers.js":
+            self._serve_file("docs_numbers.js", "text/javascript")
         elif path == "/trace_render.js":
             self._serve_file("trace_render.js", "text/javascript")
         elif path.startswith("/attachment/"):
@@ -894,6 +964,10 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._json_response(_api_sanity_progress())
         elif path == "/api/perturbations/coverage":
             self._json_response(_api_get_perturbation_coverage())
+        elif path == "/api/docs/numbers":
+            self._json_response(
+                _docs_numbers(SANITY_CHECK_FILE, DRAFTS_DIR / "drafts.json", KITS_DIR)
+            )
         elif path == "/api/kits/status":
             self._json_response(_api_get_kits_status())
         elif m := re.fullmatch(r"/api/kits/([\w-]+)/([\w-]+\.zip)", path):
@@ -1081,6 +1155,7 @@ def main() -> None:
 
     server = HTTPServer(("127.0.0.1", args.port), PipelineHandler)
     print(f"\nPipeline server running at http://localhost:{args.port}")
+    print(f"The pipeline itself is at http://localhost:{args.port}/pipeline")
     print("Press Ctrl+C to stop.\n")
 
     try:

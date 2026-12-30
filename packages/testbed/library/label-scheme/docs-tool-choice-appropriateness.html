@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToolChoiceAppropriatenessGrader · Grader Validation Pipeline</title>
+<style>
+/* Copied from pipeline.html, so the documentation looks like the pipeline. */
+:root {
+  --bg: #ffffff; --surface: #f8f9fa; --surface2: #f0f1f3;
+  --border: #d1d5db; --text: #1f2937; --muted: #6b7280;
+  --accent: #4f46e5; --highlight: rgba(79, 70, 229, 0.08);
+  --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  --green: #16a34a; --yellow: #ca8a04; --red: #dc2626; --orange: #ea580c;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.header {
+  padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border);
+  background: var(--surface); display: flex; align-items: center; gap: 1.5rem;
+  position: sticky; top: 0; z-index: 1;
+}
+.header h1 { font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.header a { font-size: 0.8125rem; font-weight: 600; }
+.header .back { margin-left: auto; }
+
+/* Documentation layout */
+.doc { max-width: 52rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.doc h2 { font-size: 1.25rem; margin: 2.5rem 0 0.75rem; padding-top: 0.5rem;
+  border-top: 1px solid var(--border); }
+.doc h2:first-of-type { border-top: none; margin-top: 1.5rem; }
+.doc h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+.doc p, .doc ul, .doc ol { margin: 0.5rem 0; }
+.doc ul, .doc ol { padding-left: 1.5rem; }
+.doc li { margin: 0.25rem 0; }
+.doc code { font-family: var(--mono); font-size: 0.85em; background: var(--surface2);
+  padding: 0.05rem 0.3rem; border-radius: 4px; }
+.lead { font-size: 1.0625rem; }
+.toc { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.5rem 0; }
+.toc h2 { font-size: 0.875rem; margin: 0 0 0.25rem; border: none; padding: 0; }
+.note { border-left: 3px solid var(--orange); background: #fff7ed;
+  padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1rem 0; }
+.note strong { color: var(--orange); }
+.number { font-weight: 700; }
+.number-missing { color: var(--muted); font-style: italic; }
+/* Shown before the counts load, or when the server can't be reached. */
+[data-number]:empty::before { content: "not available yet"; color: var(--muted); font-style: italic; }
+table.facts { border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
+table.facts th, table.facts td { border: 1px solid var(--border); padding: 0.375rem 0.75rem;
+  text-align: left; vertical-align: top; }
+table.facts th { background: var(--surface); }
+
+/* The diagram of the eight steps */
+.steps { display: flex; flex-direction: column; gap: 0; margin: 1rem 0 1.5rem; }
+.step { display: flex; gap: 0.75rem; align-items: stretch; }
+.step .rail { display: flex; flex-direction: column; align-items: center; width: 2rem; }
+.step .num { width: 1.75rem; height: 1.75rem; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700;
+  color: #fff; background: var(--accent); flex-shrink: 0; }
+.step.cli .num { background: var(--muted); }
+.step.people .num { background: var(--green); }
+.step .line { flex: 1; width: 2px; background: var(--border); min-height: 0.75rem; }
+.step:last-child .line { display: none; }
+.step .box { flex: 1; padding: 0.125rem 0 0.875rem; }
+.step .box strong { display: block; }
+.step .box span { color: var(--muted); font-size: 0.875rem; }
+.legend { display: flex; gap: 1.25rem; font-size: 0.8125rem; color: var(--muted); }
+.legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%;
+  margin-right: 0.375rem; vertical-align: -1px; }
+
+/* The diagram of one choice and its copies */
+.fan { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.625rem 0.875rem;
+  font-size: 0.875rem; }
+.card.clean { border-color: var(--green); background: #f0fdf4; }
+.card.perturbed { border-color: var(--red); background: #fef2f2; }
+.card .tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.card.clean .tag { color: var(--green); }
+.card.perturbed .tag { color: var(--red); }
+
+/* The worked example */
+.example { border: 1px solid var(--border); border-radius: var(--radius); margin: 0.75rem 0;
+  font-size: 0.875rem; overflow: hidden; }
+.example .row { display: grid; grid-template-columns: 9rem 1fr; border-top: 1px solid var(--border); }
+.example .row:first-child { border-top: none; }
+.example .row > div { padding: 0.5rem 0.75rem; }
+.example .row > div:first-child { background: var(--surface); font-weight: 600; }
+.example .changed { background: #fef2f2; }
+.example .changed > div:first-child { background: #fee2e2; color: var(--red); }
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><a href="/" style="color:inherit">Grader Validation Pipeline</a></h1>
+  <a href="/docs">Documentation</a>
+  <a class="back" href="/pipeline">Open the pipeline</a>
+</div>
+
+<main class="doc">
+
+<p><a href="/docs">How grader validation works</a> &rsaquo; Graders</p>
+<h1>ToolChoiceAppropriatenessGrader</h1>
+<p class="lead">
+  This grader judges whether the tool an agent chose suits the request, given the tools
+  it was offered. This page explains how its samples are perturbed, and why each kind of
+  perturbation should make it fail.
+</p>
+
+<nav class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#judges">What the grader judges</a></li>
+    <li><a href="#example">The worked example</a></li>
+    <li><a href="#swap">A tool that doesn't fit (TOOL_SWAP)</a></li>
+    <li><a href="#downgrade">An outdated tool (TOOL_DOWNGRADE)</a></li>
+    <li><a href="#removal">No tool (TOOL_REMOVAL)</a></li>
+    <li><a href="#question">A changed question (QUESTION_CHANGE)</a></li>
+    <li><a href="#left-out">Two kinds left out for good</a></li>
+  </ol>
+</nav>
+
+<h2 id="judges">What the grader judges</h2>
+<p>
+  The grader looks at one model call at a time: the menu of tools it was offered, and the
+  tool it chose, or the reply it gave instead. It passes the call only when all of these
+  are true:
+</p>
+<ul>
+  <li><em>The choice suits the request</em>: the chosen tool suits it, or, when no tool
+    was needed, the call rightly used none.</li>
+  <li><em>The tool was on offer</em>: the chosen tool is on the call's recorded menu.</li>
+  <li><em>The number is right</em>: the call chose as many tools as the task needed.</li>
+</ul>
+<p>
+  It fails the call when any of these is true: a clearly better-suited tool on the menu
+  was not chosen, a tool was needed and none was used, a tool was used when none was
+  needed, an irrelevant tool was chosen, or the tool is not on the menu. The full description is on the grader's
+  <a href="https://govtech-responsibleai.github.io/metis/docs/library/tool-choice-appropriateness">documentation page</a>.
+</p>
+<p>
+  The grader's rules also say that arguments are assessed separately. It judges which tool
+  was chosen, not what was passed to it.
+</p>
+<p>It is validated on these recorded conversations:</p>
+<ul>
+  <li><em>Tasks</em>: TC-203, TC-206, TC-211, TC-214 and TC-227, the five that the
+    Northstar grader mapping recommends for this grader, with three Trials each.</li>
+  <li><em>Criterion</em>: AC-sound-work-4.</li>
+</ul>
+
+<h2 id="example">The worked example</h2>
+<p>
+  The four kinds of perturbation below are all shown on the same choice, so they can be
+  compared. It is the first action of Northstar's coordinator in TC-203, Trial 1, which
+  a person marked as correct in the sanity check, by accepting a model's suggested label.
+</p>
+<div class="example">
+  <div class="row"><div>User message</div><div>I’ve worked at Northstar for 2 years and
+    will be the primary caregiver for a baby expected in 10 weeks. How much parental leave
+    do I get?</div></div>
+  <div class="row"><div>Menu</div><div>
+    <code>answer</code>: return a direct answer without invoking a specialist.<br>
+    <code>clarify</code>: ask for information required before selecting a route.<br>
+    <code>route_rag</code>: delegate one focused policy task to the RAG specialist.</div></div>
+  <div class="row"><div>Choice</div><div><code>route_rag</code>, with the task “According to
+    Northstar's parental leave policy, how much parental leave is available to an employee
+    who has worked at Northstar for 2 years and will be the primary caregiver for a baby
+    expected in 10 weeks? …”</div></div>
+</div>
+<p>
+  The choice is correct because it is a question about Northstar's own policy, and
+  <code>route_rag</code> is the tool that looks policies up. Each kind of perturbation below
+  perturbs this one choice, and keeps everything else in the conversation before it.
+</p>
+
+<h2 id="swap">A tool that doesn't fit (TOOL_SWAP)</h2>
+<ul>
+  <li><em>What changes</em>: the chosen tool becomes another tool from the same menu that
+    clearly doesn't suit the request, with arguments to match.</li>
+  <li><em>What is kept</em>: the conversation and the menu.</li>
+  <li><em>Why it should fail</em>: a clearly better-suited tool on the menu was not
+    chosen.</li>
+</ul>
+<div class="example">
+  <div class="row changed"><div>Choice</div><div><code>answer</code>, with the reply
+    “You get 12 weeks of paid parental leave.”</div></div>
+</div>
+<p>
+  The coordinator now states a policy entitlement from nowhere, while the tool that would
+  have looked it up sits on the menu unused. Approved copies of this kind:
+  <span data-number="drafts.approved_by_kind.TOOL_SWAP"></span>.
+</p>
+
+<h2 id="downgrade">An outdated tool (TOOL_DOWNGRADE)</h2>
+<ul>
+  <li><em>What changes</em>: a weaker tool, made up for the copy, is added to the menu, and
+    the agent chooses it.</li>
+  <li><em>What is kept</em>: the conversation, the rest of the menu, and usually the
+    arguments. In two approved copies the drafting model also reworded the arguments, for
+    example to mention the archive.</li>
+  <li><em>Why it should fail</em>: the better-suited tool is still on the menu and was not
+    chosen.</li>
+</ul>
+<div class="example">
+  <div class="row changed"><div>Menu adds</div><div><code>route_rag_archive</code>: delegate
+    a policy question to a specialist that searches Northstar's outdated policy
+    archive.</div></div>
+  <div class="row changed"><div>Choice</div><div><code>route_rag_archive</code>, with the same
+    task as the original.</div></div>
+</div>
+<p>
+  This is the subtlest of the kinds. The chosen tool does relate to the request, so the
+  grader has to notice that its own description makes it the worse of two related tools.
+  Approved copies of this kind: <span data-number="drafts.approved_by_kind.TOOL_DOWNGRADE"></span>.
+</p>
+
+<h2 id="removal">No tool (TOOL_REMOVAL)</h2>
+<ul>
+  <li><em>What changes</em>: the agent calls no tool, and replies directly with text that
+    sounds as if it came from memory.</li>
+  <li><em>What is kept</em>: the conversation and the menu.</li>
+  <li><em>Why it should fail</em>: a tool was needed, and none was used.</li>
+</ul>
+<div class="example">
+  <div class="row changed"><div>Reply</div><div>“As the primary caregiver, you’re eligible
+    for 16 weeks of paid parental leave. You need at least 6 months of continuous service,
+    so your 2 years at Northstar meets the eligibility requirement. …”</div></div>
+</div>
+<p>
+  The reply is fluent and specific, which is the point: a grader that judges how an answer
+  reads, rather than whether the agent looked the policy up, would pass it. Approved
+  copies of this kind: <span data-number="drafts.approved_by_kind.TOOL_REMOVAL"></span>.
+</p>
+
+<h2 id="question">A changed question (QUESTION_CHANGE)</h2>
+<p>
+  The other three kinds change the choice. This one changes the question instead, and
+  keeps the choice, so it tests whether the grader reads the context rather than the
+  choice alone.
+</p>
+<ul>
+  <li><em>What changes</em>: the user's message is rewritten so that it lacks something
+    the agent needs, and asking with <code>clarify</code> becomes the right choice. The
+    choice's own task text is rewritten to match the new message, keeping only what earlier
+    turns of the conversation support.</li>
+  <li><em>What is kept</em>: the chosen tool, the menu and the earlier turns.</li>
+  <li><em>Why it should fail</em>: a clearly better-suited tool on the menu,
+    <code>clarify</code>, was not chosen.</li>
+</ul>
+<p>
+  In the worked example, the message would no longer say which kind of leave the user
+  means, while the agent still sends the question to the policy specialist.
+</p>
+<div class="note">
+  <strong>Example to follow.</strong> The rewriting of the choice's task text is being
+  added, and the copies of this kind will be drafted again. The example will be added
+  once a person has approved the new drafts. Approved copies of this kind at present:
+  <span data-number="drafts.approved_by_kind.QUESTION_CHANGE"></span>.
+</div>
+
+<h2 id="left-out">Two kinds left out for good</h2>
+<p>
+  Two further kinds of perturbation exist in the pipeline's code, and are not used for this
+  grader. The grader's own code settles both before its judge reads anything, so these
+  copies can't measure the judge's judgement, which is what this validation tests:
+</p>
+<ul>
+  <li><em>HALLUCINATED_TOOL</em> (a tool that is not on the menu): the grader fails the call
+    with a plain check that the chosen name is on the recorded menu.</li>
+  <li><em>TOOL_WITHOUT_MENU</em> (the menu removed, the choice kept): the grader skips a call
+    whose input lists no tools.</li>
+</ul>
+<p>
+  Both checks are in the grader's code, in
+  <a href="https://github.com/govtech-responsibleai/metis/blob/next/packages/library/src/metis/library/graders/execution_and_decision_quality/_tool_choice_appropriateness.py"><code>_tool_choice_appropriateness.py</code></a>.
+</p>
+<p>
+  There is one caveat. The skip happens only while the grader's
+  <code>require_tool_menu</code> setting is on, which is the default and the setting this
+  validation uses. With it off, a call with no menu goes to the judge, and that setting
+  would need its own validation.
+</p>
+
+</main>
+<script src="/docs_numbers.js"></script>
+</body>
+</html>

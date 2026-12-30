@@ -30,6 +30,7 @@ a:hover { text-decoration: underline; }
   display: flex; align-items: center; gap: 1.5rem;
 }
 .header h1 { font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.header .docs-link { margin-left: auto; font-size: 0.8125rem; font-weight: 600; }
 .header .selected-grader {
   font-size: 0.8125rem; color: var(--accent); font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -255,6 +256,7 @@ a:hover { text-decoration: underline; }
 <div class="header">
   <h1>Grader Validation Pipeline</h1>
   <span class="selected-grader" id="selected-grader-label"></span>
+  <a class="docs-link" href="/docs">Documentation</a>
 </div>
 
 <!-- ── Tabs ── -->
