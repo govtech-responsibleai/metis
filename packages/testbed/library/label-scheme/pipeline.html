@@ -452,13 +452,13 @@ a:hover { text-decoration: underline; }
         its own folder under <code>kits/</code>. The folder holds the kit and its
         <code>key.json</code>, which records which sample is which. Every annotator gets the same
         kit, which asks for their name the first time they open it and puts it on every row of
-        their answer sheet. <strong>Build Kit</strong> adds a new build to the latest version while
-        its samples are unchanged, for example after a fix to the pages, and earlier builds are
-        kept. If the samples changed, for example because a draft was changed, or the grader's
+        their answer sheet. The zip is named after its version. <strong>Build Kit</strong> builds the
+        latest version's zip again while its samples are unchanged, for example after a fix to the
+        pages, and replaces it, so send the new zip to anyone who has the old one. If the samples changed, for example because a draft was changed, or the grader's
         rules or the way the evidence is shown changed, it starts a new version instead, and
         earlier versions are never overwritten. The version is written in the key, on each page
         and on every row of an answer sheet, so a returned sheet can only be scored against its
-        own key. The key also records the commit each build came from, and whether the code had
+        own key. The key also records the commit of every build, and whether the code had
         uncommitted changes.
       </p>
     </details>
@@ -1073,24 +1073,27 @@ function buildKits() {
   });
 }
 
-// Lists the builds of the newest version, each with the commit it came from.
-// Annotators get the latest build, so it is listed first.
+// Shows the newest version's zip, which is its last build. A rebuild replaces
+// the zip, so earlier builds are listed by commit only, with no download.
 function renderKitList(latest) {
   var el = document.getElementById('kit-downloads');
   el.innerHTML = '';
-  if (!latest || !latest.kits) return;
+  if (!latest || !latest.kits || !latest.kits.length) return;
   var head = document.createElement('li');
   head.innerHTML = '<strong>' + esc(latest.version) + '</strong>' +
-    '<span style="font-size:0.75rem; color:var(--muted)">' + latest.kits.length +
-    ' build' + (latest.kits.length === 1 ? '' : 's') + ', created ' + esc(latest.created_at) + '</span>';
+    '<span style="font-size:0.75rem; color:var(--muted)">created ' + esc(latest.created_at) +
+    ', built ' + latest.kits.length + ' time' + (latest.kits.length === 1 ? '' : 's') + '</span>';
   el.appendChild(head);
   latest.kits.slice().reverse().forEach(function(k, i) {
     var li = document.createElement('li');
-    li.innerHTML = '<a href="/api/kits/' + encodeURIComponent(k.version) + '/' + encodeURIComponent(k.name) + '.zip" download>' + esc(k.name) + '.zip</a>' +
-      '<span style="font-size:0.75rem; color:var(--muted)">' + (k.samples || '?') + ' samples, built ' +
-      esc(k.built_at) + ' from commit ' + esc(k.git_commit) +
-      (k.uncommitted_changes ? ' with uncommitted changes' : '') +
-      (i === 0 ? '. This is the one to send.' : '. Replaced by a newer build.') + '</span>';
+    var when = (k.samples || '?') + ' samples, built ' + esc(k.built_at) + ' from commit ' +
+      esc(k.git_commit) + (k.uncommitted_changes ? ' with uncommitted changes' : '');
+    li.innerHTML = i === 0
+      ? '<a href="/api/kits/' + encodeURIComponent(k.version) + '/' + encodeURIComponent(k.name) +
+        '.zip" download>' + esc(k.name) + '.zip</a><span style="font-size:0.75rem; color:var(--muted)">' +
+        when + '. This is the one to send.</span>'
+      : '<span style="font-size:0.75rem; color:var(--muted)">Earlier build: ' + when +
+        '. Replaced by the zip above.</span>';
     el.appendChild(li);
   });
 }

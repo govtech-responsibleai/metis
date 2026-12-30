@@ -747,9 +747,9 @@ def _latest_kits() -> dict[str, Any] | None:
     """The newest version of the kit, with its builds, or None before a build.
 
     Each version is a folder, such as ``tool_choice_appropriateness_v2``,
-    holding the kit's builds and their ``key.json``. The key lists every build
-    with the commit it was built from. Every annotator gets the same kit, so
-    they all use the latest build.
+    holding the version's zip and its ``key.json``. A rebuild replaces the zip,
+    and the key lists every build with the commit it was built from, so the
+    last build is the zip in the folder.
     """
     from build_annotation_kit import latest_version_dir
 

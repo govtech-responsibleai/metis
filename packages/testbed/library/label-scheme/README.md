@@ -83,13 +83,13 @@ python build_annotation_kit.py
 ```
 
 Generates one zip that every annotator gets, such as
-`kits/tool_choice_appropriateness_v7/tool_choice_appropriateness_v7-build-1.zip`, and the
+`kits/tool_choice_appropriateness_v7/tool_choice_appropriateness_v7.zip`, and the
 version's `key.json`, which maps the sample ids back to the traces. The zip is a
 browser kit: an `index.html` with progress, **Export CSV** and **Import CSV**, and one
 page per sample with verdict buttons for every scale, in one fixed order. The kit asks
 for the annotator's name the first time it is opened and puts it on every row of the
-answer sheet. Running the build again with the same samples adds `build-2` to the same
-version. The kits folder is ignored by git.
+answer sheet. Running the build again with the same samples, for example after a fix to
+the pages, replaces that version's zip, and `key.json` records the commit of every build. The kits folder is ignored by git.
 
 The kit is not blinded. Each sample page has a conversation grid that names the kind of
 change in each copy and outlines the sample being judged, so an annotator who opens it

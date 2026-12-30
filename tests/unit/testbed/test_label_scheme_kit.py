@@ -186,7 +186,7 @@ def test_import_reads_back_every_comment_that_export_writes() -> None:
 def test_every_page_shows_the_scales_in_one_fixed_order() -> None:
     text = "- User: hello"
     html = build_annotation_kit._render_sample_html(
-        "build-1", "sample-001", 0, 1, text, text
+        "Annotation kit", "sample-001", 0, 1, text, text
     )
     positions = [
         html.index(f'id="scheme-{s}"') for s in build_annotation_kit.SCALE_ORDER
@@ -198,12 +198,6 @@ def test_every_page_shows_the_scales_in_one_fixed_order() -> None:
         "ordinal",
     ]
     assert positions == sorted(positions)
-
-
-def test_each_build_of_a_version_gets_the_next_name() -> None:
-    assert build_annotation_kit._next_build_name({"kits": []}) == "build-1"
-    two = {"kits": [{"name": "build-1"}, {"name": "build-2"}]}
-    assert build_annotation_kit._next_build_name(two) == "build-3"
 
 
 def _name_script(body: str) -> str:

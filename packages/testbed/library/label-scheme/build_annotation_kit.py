@@ -12,8 +12,9 @@ each person for their name the first time. It contains:
 - ``samples/sample-NNN.html`` — one page per sample, showing the judged observation
   with cumulative evidence window and in-browser verdict buttons for all 4 schemes
 
-Each run adds one build of the kit to the latest version while its samples are
-unchanged, and otherwise starts a new version.
+The zip is named after its version. A run while the samples are unchanged
+builds that version's zip again and replaces it, and otherwise starts a new
+version. The version's ``key.json`` records the commit of every build.
 
 Usage:
     python build_annotation_kit.py
@@ -160,16 +161,6 @@ def _git_state() -> tuple[str, bool]:
     status = git("status", "--porcelain", "--untracked-files=all", "--", "../../..")
     code = (".py", ".js", ".html")
     return commit, any(line.endswith(code) for line in status.splitlines())
-
-
-def _next_build_name(key: dict[str, Any]) -> str:
-    """The name of the next build in a version, such as ``build-2``.
-
-    A version can hold several builds of the kit, for example after a fix to
-    the pages. They hold the same samples, so answer sheets from any of them
-    are analysed together, and no build overwrites a zip already sent out.
-    """
-    return f"build-{len(key['kits']) + 1}"
 
 
 # ---------------------------------------------------------------------------
@@ -1957,8 +1948,10 @@ def main() -> None:
     key_path = version_dir / "key.json"
     total = len([e for e in pages if e["sample_id"] in rendered])
 
-    # One kit goes to everyone. Each run adds the next build to the version.
-    build_name = _next_build_name(key)
+    # One kit goes to everyone, named after its version. Rebuilding the same
+    # samples, for example after a fix to the pages, replaces the zip, and the
+    # key keeps the commit of every build.
+    kit_label = "Annotation kit"
     kit_version = {
         "version": key["version"],
         "git_commit": commit,
@@ -1966,15 +1959,15 @@ def main() -> None:
     }
 
     # The zip and the folder inside it carry the version, so a kit in
-    # someone's downloads still says which build it is.
-    kit_folder = f"{key['version']}-{build_name}"
+    # someone's downloads still says which version it is.
+    kit_folder = key["version"]
     zip_path = version_dir / f"{kit_folder}.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         # Index page
         renderable = [e for e in pages if e["sample_id"] in rendered]
         zf.writestr(
             f"{kit_folder}/index.html",
-            _build_index_html(build_name, renderable, kit_version),
+            _build_index_html(kit_label, renderable, kit_version),
         )
 
         # Sample pages
@@ -1985,7 +1978,7 @@ def main() -> None:
         for idx, entry in enumerate(sorted_entries):
             tid = entry["sample_id"]
             html = _render_sample_html(
-                build_name,
+                kit_label,
                 tid,
                 idx,
                 total,
@@ -2011,7 +2004,6 @@ def main() -> None:
 
     key["kits"].append(
         {
-            "name": build_name,
             "file": zip_path.name,
             "git_commit": commit,
             "uncommitted_changes": uncommitted,
@@ -2023,6 +2015,11 @@ def main() -> None:
         f"\nDone. Built {zip_path.name} with {total} samples, "
         f"build {len(key['kits'])} of {key['version']}: {version_dir}/"
     )
+    if len(key["kits"]) > 1:
+        print(
+            "This replaced the earlier zip of this version. Its samples are "
+            "unchanged, so answers already saved still count."
+        )
     print("Send this one zip to every annotator.")
 
 

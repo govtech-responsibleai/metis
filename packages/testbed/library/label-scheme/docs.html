@@ -517,10 +517,10 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 <h3>Versions</h3>
 <p>
   A version is one set of samples, such as <code>tool_choice_appropriateness_v1</code>.
-  Every annotator gets the same kit, so a version needs only one build. Building again
-  while every sample and the rules are unchanged adds the next build, such as
-  <code>build-2</code>, to the latest version, and annotators keep the answers they saved
-  in the earlier build. If anything in a
+  Every annotator gets the same kit, a zip named after its version, such as
+  <code>tool_choice_appropriateness_v1.zip</code>. Building again while every sample and the
+  rules are unchanged, for example after a fix to the pages, replaces that zip, and
+  annotators keep the answers they saved from the earlier one. If anything in a
   sample or in the rules has changed, it starts a new version instead, and earlier
   versions are never overwritten. A change to a draft, to the grader's rules or to the
   way the evidence is shown would each do that. Changes to a kit's other pages, such as
@@ -532,7 +532,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 </p>
 <table class="facts">
   <tr><th>Latest version</th><td><span data-number="kit.version"></span></td></tr>
-  <tr><th>Builds in it</th><td><span data-number="kit.builds"></span></td></tr>
+  <tr><th>Times built</th><td><span data-number="kit.builds"></span></td></tr>
   <tr><th>Samples</th><td><span data-number="kit.samples"></span></td></tr>
   <tr><th>Perturbed</th><td><span data-number="kit.perturbed"></span></td></tr>
   <tr><th>Original</th><td><span data-number="kit.original"></span></td></tr>
@@ -627,9 +627,9 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <li><em>A content hash for each sample</em>, taken over what the annotator sees, and a
     hash of the rules. These decide whether a build may join a version.</li>
   <li><em>For each build of the kit</em>: the commit it was built from, whether the code
-    had uncommitted changes, and when it was built. A version gets a new build when the
-    pages change but the samples don't, for example after a fix. Annotators use the
-    latest build, and sheets from every build of a version are analysed together.</li>
+    had uncommitted changes, and when it was built. A version is built again when the
+    pages change but the samples don't, for example after a fix, and the new zip replaces
+    the old one. Sheets from every build of a version are analysed together.</li>
 </ul>
 <p>
   Every answer sheet a kit exports names its version on every row. Importing a sheet
