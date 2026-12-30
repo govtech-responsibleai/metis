@@ -116,7 +116,7 @@ def test_kits_use_only_the_kinds_in_use(tmp_path: Path) -> None:
             {**draft, "perturbation_type": "QUESTION_CHANGE"},
         ],
     )
-    pages = _plan_pages(drafts, trials={"s1": ("TC-1", 1)})
+    pages = _plan_pages(drafts, trials={"s1": ("TC-1", 1)}, originals_dir=tmp_path)
     assert [page["perturbation_type"] for page in pages] == ["NONE", "TOOL_SWAP"]
 
 
@@ -130,7 +130,7 @@ def test_kits_use_only_the_recommended_trials(tmp_path: Path) -> None:
             {**_kit_draft(tmp_path, "s2"), "perturbation_type": "TOOL_SWAP"},
         ],
     )
-    pages = _plan_pages(drafts, trials={"s1": ("TC-1", 1)})
+    pages = _plan_pages(drafts, trials={"s1": ("TC-1", 1)}, originals_dir=tmp_path)
     # A copy's page carries the id of the copy, such as "s1_TOOL_SWAP".
     assert pages
     assert all(page["session_id"].startswith("s1") for page in pages)
@@ -227,8 +227,22 @@ def test_kits_take_the_task_and_trial_from_the_mapping(tmp_path: Path) -> None:
     drafts = _write(
         tmp_path / "drafts.json", [{**draft, "perturbation_type": "TOOL_SWAP"}]
     )
-    pages = _plan_pages(drafts, trials={"s1": ("TC-9", 2)})
+    pages = _plan_pages(drafts, trials={"s1": ("TC-9", 2)}, originals_dir=tmp_path)
     assert {page["group"] for page in pages} == {"TC-9 Trial 2"}
+
+
+def test_kits_find_each_original_by_its_session_id(tmp_path: Path) -> None:
+    from build_annotation_kit import _plan_pages
+
+    # Some drafts were saved with an absolute path on the machine that made
+    # them, so the stored path is not used to find the original.
+    draft = {**_kit_draft(tmp_path, "s1"), "trace_path": "/elsewhere/s1.json"}
+    drafts = _write(
+        tmp_path / "drafts.json", [{**draft, "perturbation_type": "TOOL_SWAP"}]
+    )
+    pages = _plan_pages(drafts, trials={"s1": ("TC-1", 1)}, originals_dir=tmp_path)
+    original = next(page for page in pages if page["perturbation_type"] == "NONE")
+    assert original["path"] == str(tmp_path / "s1.json")
 
 
 def test_build_step_lists_only_the_drafts_a_kit_uses(tmp_path: Path) -> None:

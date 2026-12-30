@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -136,3 +139,45 @@ def test_the_tour_exists_before_the_script_starts_it() -> None:
     # have to come earlier in the page than the script.
     html = _sample_page()
     assert html.index('id="tour"') < html.index("startTour();")
+
+
+def test_trace_text_cannot_end_the_page_script() -> None:
+    # Trace text comes from users and models, and it is written into an
+    # inline script, where a literal "</script>" would end the script early.
+    scheme = next(iter(build_annotation_kit.VERDICT_DEFINITIONS))
+    text = "- User: </script><b>injected</b>"
+    html = build_annotation_kit._render_sample_html(
+        "annotator-1", "sample-001", 0, 1, text, text, [scheme]
+    )
+    assert "</script><b>injected" not in html
+    assert "<\\/script><b>injected" in html
+
+
+def _run_node(script: str) -> str:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed.")
+    result = subprocess.run(
+        [node, "-e", script], check=True, capture_output=True, text=True
+    )
+    return result.stdout
+
+
+def test_import_reads_back_every_comment_that_export_writes() -> None:
+    # A backup is only useful if Import CSV restores what Export CSV wrote,
+    # including comments with commas, quotes and line breaks.
+    comments = ["plain", "unclear, maybe ok", 'she said "no"', "line1\nfoo,bar", ""]
+    sheet = (_LABEL_SCHEME_DIR / "answer_sheet.js").read_text(encoding="utf-8")
+    script = (
+        "var STORE_PREFIX = 'v:k';\n"
+        + sheet
+        + "\nvar comments = "
+        + json.dumps(comments)
+        + ";\nvar text = 'sample_id,comment\\r\\n' + comments.map(function(c, i) {"
+        " return 's' + i + ',' + escapeCSVField(c); }).join('\\r\\n') + '\\r\\n';\n"
+        "console.log(JSON.stringify(parseCSV(text)));"
+    )
+    rows = json.loads(_run_node(script))
+    assert rows[0] == ["sample_id", "comment"]
+    assert [row[1] for row in rows[1:]] == comments
+    assert [row[0] for row in rows[1:]] == [f"s{i}" for i in range(len(comments))]

@@ -48,6 +48,7 @@ from _shared import (  # noqa: E402
     kind_in_use,
     load_perturbation_suggestions,
     load_sanity_suggestions,
+    original_trace_path,
     parse_all_graders,
     parse_grader_mapping,
     recommended_session_ids,
@@ -667,7 +668,8 @@ def _api_generate_perturbation(body: dict) -> dict:
             "observation_name": target_obs.get("name", ""),
             "turn_index": target_obs.get("turn_index", 0),
             "position": target_obs.get("position", ""),
-            "trace_path": str(trace_path),
+            # Relative, so the drafts file reads the same on any checkout.
+            "trace_path": str(trace_path.relative_to(EXPERIMENT_DIR)),
             "perturbation": perturbation,
             "review": None,
         }
@@ -720,7 +722,7 @@ def _api_review_perturbation(body: dict) -> dict:
             try:
                 from perturb import _apply_perturbation
 
-                source_path = Path(draft["trace_path"])
+                source_path = original_trace_path(draft["session_id"])
                 ptype_enum = PerturbationType(draft["perturbation_type"])
                 _apply_perturbation(
                     source_path,

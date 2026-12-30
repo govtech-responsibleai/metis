@@ -22,9 +22,21 @@ TESTBED_LIBRARY_DIR = EXPERIMENT_DIR.parent
 MAPPING_JSON_PATH = EXPERIMENT_DIR / "mapping.json"
 RESULTS_DIR = EXPERIMENT_DIR / "results"
 PERTURBED_DIR = EXPERIMENT_DIR / "traces" / "perturbed"
+ORIGINALS_DIR = EXPERIMENT_DIR / "traces" / "originals"
 DRAFTS_DIR = EXPERIMENT_DIR / "drafts"
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def original_trace_path(session_id: str, originals_dir: Path = ORIGINALS_DIR) -> Path:
+    """Where a session's original trace is kept.
+
+    A draft also stores a ``trace_path``, but some were saved as absolute
+    paths on the machine that made them, so the session id is what finds the
+    original on any checkout.
+    """
+    return originals_dir / f"{session_id}.json"
+
 
 # The Northstar grader mapping locks each grader's five recommended Tasks in
 # recommended-tasks.json. Its folder and the experiment run are local to this

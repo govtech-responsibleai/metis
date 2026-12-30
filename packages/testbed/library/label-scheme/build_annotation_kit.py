@@ -35,10 +35,12 @@ from _shared import (  # noqa: E402
     ALL_SCHEMES,
     DRAFTS_DIR,
     EXPERIMENT_DIR,
+    ORIGINALS_DIR,
     PERTURBED_DIR,
     PerturbationType,
     kind_in_use,
     load_trace,
+    original_trace_path,
     process_session_for_annotation,
     recommended_trials,
 )
@@ -285,7 +287,9 @@ VERDICT_COLORS: dict[str, str] = {
 
 
 def _plan_pages(
-    drafts_path: Path, trials: dict[str, tuple[str, int]] | None = None
+    drafts_path: Path,
+    trials: dict[str, tuple[str, int]] | None = None,
+    originals_dir: Path = ORIGINALS_DIR,
 ) -> list[dict[str, Any]]:
     """Return one page per choice to judge, grouped and in conversation order.
 
@@ -317,8 +321,9 @@ def _plan_pages(
     # When each judged choice started, to put the choices of a Trial in the
     # order they happened, including two choices in the same turn.
     started: dict[str, str] = {}
-    for path in {d["trace_path"] for d in drafts}:
-        session = json.loads(Path(path).read_text(encoding="utf-8"))
+    for sid in {d["session_id"] for d in drafts}:
+        path = original_trace_path(sid, originals_dir)
+        session = json.loads(path.read_text(encoding="utf-8"))
         for trace in session["traces"]:
             for obs in trace["observations"]:
                 started[obs["id"]] = obs.get("startTime") or ""
@@ -350,7 +355,7 @@ def _plan_pages(
         )
         if (sid, obs_id) not in originals_seen:
             originals_seen.add((sid, obs_id))
-            original_path = Path(draft["trace_path"])
+            original_path = original_trace_path(sid, originals_dir)
             pages.append(
                 {
                     **group,
@@ -758,6 +763,16 @@ document.addEventListener('keydown', function(e) {
 """
 
 
+def _script_json(value: Any) -> str:
+    """``value`` as JSON that is safe inside an inline ``<script>``.
+
+    Trace text comes from users and models, and a literal ``</script>`` in it
+    would end the script early, so ``</`` is written as ``<\\/``, which reads
+    back as the same string.
+    """
+    return json.dumps(value).replace("</", "<\\/")
+
+
 def _render_sample_html(
     kit_name: str,
     sample_id: str,
@@ -843,13 +858,13 @@ def _render_sample_html(
     else:
         chosen_html = '<span class="tool-chip tool-none">not recorded</span>'
 
-    trace_json = json.dumps(cumulative_text)
-    schemes_json = json.dumps(scheme_order)
-    label_names_json = json.dumps({v: _label_name(v) for v in VERDICT_COLORS})
+    trace_json = _script_json(cumulative_text)
+    schemes_json = _script_json(scheme_order)
+    label_names_json = _script_json({v: _label_name(v) for v in VERDICT_COLORS})
     kit_version = version["version"]
-    kit_version_json = json.dumps(kit_version)
-    sample_id_json = json.dumps(sample_id)
-    kit_name_json = json.dumps(kit_name)
+    kit_version_json = _script_json(kit_version)
+    sample_id_json = _script_json(sample_id)
+    kit_name_json = _script_json(kit_name)
 
     # sample_idx counts from 0 and page names count from 1, so the page before
     # sample_idx is named sample_idx. Only the first page has no Prev.
@@ -1136,7 +1151,7 @@ function restoreVerdicts() {{
 restoreVerdicts();
 restoreSkipAndComment();
 {_TOUR_JS}
-var TOUR_STEPS = {json.dumps(TOUR_STEPS)};
+var TOUR_STEPS = {_script_json(TOUR_STEPS)};
 if (!localStorage.getItem(tourSeenKey())) startTour();
 </script>
 </body></html>"""
@@ -1328,12 +1343,14 @@ def _build_index_html(
         sample_rows += f'<td class="status" id="st-{tid}">—</td>'
         sample_rows += "</tr>\n"
 
-    schemes_json = json.dumps(scheme_order)
-    all_tids_json = json.dumps(
+    schemes_json = _script_json(scheme_order)
+    all_tids_json = _script_json(
         [e["sample_id"] for e in sorted(pages, key=lambda e: e["sample_id"])]
     )
-    kit_name_json = json.dumps(kit_name)
-    verdicts_json = json.dumps({s: list(VERDICT_DEFINITIONS[s]) for s in scheme_order})
+    kit_name_json = _script_json(kit_name)
+    verdicts_json = _script_json(
+        {s: list(VERDICT_DEFINITIONS[s]) for s in scheme_order}
+    )
     export_name = _export_filename(version["version"], kit_name)
 
     total_judgments = len(pages) * len(scheme_order)
@@ -1577,8 +1594,8 @@ var KIT_NAME = {kit_name_json};
 var SCHEMES = {schemes_json};
 var ALL_TIDS = {all_tids_json};
 var VERDICTS = {verdicts_json};
-var EXPORT_NAME = {json.dumps(export_name)};
-var KIT_VERSION = {json.dumps(version["version"])};
+var EXPORT_NAME = {_script_json(export_name)};
+var KIT_VERSION = {_script_json(version["version"])};
 var STORE_PREFIX = KIT_VERSION + ':' + KIT_NAME;
 {_ANSWER_SHEET_JS}
 
@@ -1689,9 +1706,11 @@ function importCSV(input) {{
   if (!file) return;
   var reader = new FileReader();
   reader.onload = function() {{
-    var lines = String(reader.result).replace(/^\\uFEFF/, '').split(/\\r?\\n/).filter(function(l) {{ return l.trim(); }});
-    if (!lines.length) {{ alert('That file is empty.'); return; }}
-    var header = lines[0].split(',').map(function(h) {{ return h.trim(); }});
+    var rows = parseCSV(String(reader.result).replace(/^\\uFEFF/, '')).filter(function(r) {{
+      return r.some(function(c) {{ return c.trim(); }});
+    }});
+    if (!rows.length) {{ alert('That file is empty.'); return; }}
+    var header = rows[0].map(function(h) {{ return h.trim(); }});
     var tidCol = header.indexOf('sample_id');
     var annCol = header.indexOf('annotator');
     var versionCol = header.indexOf('kit_version');
@@ -1699,8 +1718,10 @@ function importCSV(input) {{
     var known = {{}};
     ALL_TIDS.forEach(function(t) {{ known[t] = true; }});
     var updates = [], added = 0, changed = 0, same = 0, rejected = 0;
-    for (var i = 1; i < lines.length; i++) {{
-      var cells = lines[i].split(',').map(function(c) {{ return c.trim(); }});
+    for (var i = 1; i < rows.length; i++) {{
+      // The comment is kept as written, and the other cells are trimmed.
+      var raw = rows[i];
+      var cells = raw.map(function(c) {{ return c.trim(); }});
       var tid = cells[tidCol];
       if (annCol >= 0 && cells[annCol] && cells[annCol] !== KIT_NAME) {{
         alert('That file belongs to ' + cells[annCol] + ', not to ' + KIT_NAME + '. Nothing was imported.');
@@ -1732,8 +1753,8 @@ function importCSV(input) {{
       // Import comment
       var commentCol = header.indexOf('comment');
       if (commentCol < 0) commentCol = header.indexOf('notes');
-      if (commentCol >= 0 && cells[commentCol]) {{
-        updates.push([commentKey(tid), cells[commentCol].replace(/^"|"$/g, '').replace(/""/g, '"')]);
+      if (commentCol >= 0 && raw[commentCol]) {{
+        updates.push([commentKey(tid), raw[commentCol]]);
       }}
     }}
     if (annCol < 0 && !confirm('This file does not say which kit it came from. Only import it if it is your own export. Continue?')) return;

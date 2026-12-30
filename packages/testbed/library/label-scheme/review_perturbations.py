@@ -25,6 +25,7 @@ from _shared import (  # noqa: E402
     EXPERIMENT_DIR,
     PerturbationType,
     kind_in_use,
+    original_trace_path,
     save_json,
 )
 
@@ -114,7 +115,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
     def _apply_draft(self, draft: dict) -> None:
         from perturb import _apply_perturbation
 
-        source_path = Path(draft["trace_path"])
+        source_path = original_trace_path(draft["session_id"])
         if not source_path.exists():
             draft["error"] = f"trace not found: {source_path}"
             return
