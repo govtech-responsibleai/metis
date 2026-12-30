@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Unified pipeline server for grader validation experiments.
 
-Replaces the separate annotation_server.py (port 8080) and
-review_perturbations.py (port 8081) with one server that orchestrates all
-five steps:
+Replaces the separate annotation_server.py (port 8080) with one server that
+orchestrates all five steps:
 
 1. Choose grader
 2. Choose scenarios (with northstar alignment check)

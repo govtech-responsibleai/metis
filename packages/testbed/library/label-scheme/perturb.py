@@ -899,7 +899,7 @@ def main() -> None:
         drafts_dir.mkdir(parents=True, exist_ok=True)
         save_json(drafts_dir / "drafts.json", all_drafts)
         print(f"\nSaved {len(all_drafts)} drafts to drafts/drafts.json")
-        print("Run `python review_perturbations.py` to review and approve.")
+        print("Review and approve them in step 4 of `python pipeline_server.py`.")
     elif all_manifest and not args.dry_run:
         manifest_path = Path(__file__).parent / "perturbations.json"
         existing = []
