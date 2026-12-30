@@ -48,6 +48,9 @@ a:hover { text-decoration: underline; }
 .has-outline .toc { position: fixed; top: 3.75rem; left: 1rem; width: 15rem;
   max-height: calc(100vh - 5rem); overflow-y: auto; margin: 0; font-size: 0.8125rem; }
 .has-outline .toc ol { padding-left: 1.25rem; }
+/* The steps carry their own numbers in their titles, so they need no markers. */
+.toc .toc-steps { list-style: none; padding-left: 0.75rem; margin: 0.125rem 0; }
+.toc .toc-steps li { margin: 0.125rem 0; }
 .has-outline .toc a.current { font-weight: 700; color: var(--text); }
 .has-outline:not(.outline-hidden) .doc { margin-left: max(17rem, calc((100% - 52rem) / 2)); }
 .outline-hidden .toc { display: none; }
@@ -132,6 +135,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 
 <div class="header">
   <h1><a href="/" style="color:inherit">Grader Validation Pipeline</a></h1>
+  <a href="/">Home</a>
   <a href="/docs">Documentation</a>
   <a class="back" href="/pipeline">Open the pipeline</a>
 </div>
@@ -149,13 +153,17 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <h2>On this page</h2>
   <ol>
     <li><a href="#idea">The idea</a></li>
-    <li><a href="#steps">The eight steps</a></li>
-    <li><a href="#scenarios">Choosing the grader and scenarios</a></li>
-    <li><a href="#sanity">The sanity check</a></li>
-    <li><a href="#copies">Perturbations</a></li>
-    <li><a href="#kits">Kits</a></li>
-    <li><a href="#grading">Grading</a></li>
-    <li><a href="#analysis">Analysis</a></li>
+    <li><a href="#steps">The eight steps</a>
+      <ul class="toc-steps">
+        <li><a href="#scenarios">Steps 1 and 2: Choosing the grader and scenarios</a></li>
+        <li><a href="#sanity">Step 3: The sanity check</a></li>
+        <li><a href="#copies">Step 4: Perturbations</a></li>
+        <li><a href="#kits">Step 5: Kits</a></li>
+        <li><a href="#grading">Step 6: Grading</a></li>
+        <li><a href="#annotation">Step 7: Annotation</a></li>
+        <li><a href="#analysis">Step 8: Analysis</a></li>
+      </ul>
+    </li>
     <li><a href="#reproducibility">Reproducibility</a></li>
     <li><a href="#graders">Graders</a></li>
   </ol>
@@ -202,24 +210,24 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 </div>
 <div class="steps">
   <div class="step"><div class="rail"><div class="num">1</div><div class="line"></div></div>
-    <div class="box"><strong>Choose the grader</strong><span>The grader to validate, and the Criterion it grades.</span></div></div>
+    <div class="box"><strong><a href="#scenarios">Choose the grader</a></strong><span>The grader to validate, and the Criterion it grades.</span></div></div>
   <div class="step"><div class="rail"><div class="num">2</div><div class="line"></div></div>
-    <div class="box"><strong>Choose the scenarios</strong><span>The recorded conversations to draw samples from.</span></div></div>
+    <div class="box"><strong><a href="#scenarios">Choose the scenarios</a></strong><span>The recorded conversations to draw samples from.</span></div></div>
   <div class="step"><div class="rail"><div class="num">3</div><div class="line"></div></div>
-    <div class="box"><strong>The sanity check</strong><span>A person confirms which of the agent's choices are correct.</span></div></div>
+    <div class="box"><strong><a href="#sanity">The sanity check</a></strong><span>A person confirms which of the agent's choices are correct.</span></div></div>
   <div class="step"><div class="rail"><div class="num">4</div><div class="line"></div></div>
-    <div class="box"><strong>Perturbations</strong><span>A model drafts one perturbation per copy, and a person approves each draft.</span></div></div>
+    <div class="box"><strong><a href="#copies">Perturbations</a></strong><span>A model drafts one perturbation per copy, and a person approves each draft.</span></div></div>
   <div class="step"><div class="rail"><div class="num">5</div><div class="line"></div></div>
-    <div class="box"><strong>Build kits</strong><span>The samples, packaged for annotators.</span></div></div>
+    <div class="box"><strong><a href="#kits">Build kits</a></strong><span>The samples, packaged for annotators.</span></div></div>
   <div class="step cli"><div class="rail"><div class="num">6</div><div class="line"></div></div>
-    <div class="box"><strong>Grading</strong><span><code>grade.py</code> runs the grader.</span></div></div>
+    <div class="box"><strong><a href="#grading">Grading</a></strong><span><code>grade.py</code> runs the grader.</span></div></div>
   <div class="step people"><div class="rail"><div class="num">7</div><div class="line"></div></div>
-    <div class="box"><strong>Annotation</strong><span>People label every sample in a kit.</span></div></div>
+    <div class="box"><strong><a href="#annotation">Annotation</a></strong><span>People label every sample in a kit.</span></div></div>
   <div class="step cli"><div class="rail"><div class="num">8</div><div class="line"></div></div>
-    <div class="box"><strong>Analysis</strong><span><code>analyse.py</code> compares the grader with the people.</span></div></div>
+    <div class="box"><strong><a href="#analysis">Analysis</a></strong><span><code>analyse.py</code> compares the grader with the people.</span></div></div>
 </div>
 
-<h2 id="scenarios">Choosing the grader and scenarios</h2>
+<h2 id="scenarios">Steps 1 and 2: Choosing the grader and scenarios</h2>
 <p>
   The samples come from Northstar, the example agent app bundled with METIS. Its
   conversations are recorded as Tasks, and each Task was run several times, as Trials.
@@ -244,7 +252,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   conversations samples are drawn from.
 </div>
 
-<h2 id="sanity">The sanity check</h2>
+<h2 id="sanity">Step 3: The sanity check</h2>
 <p>
   A perturbed copy is only known to be wrong if its original was right, so a person first
   checks the agent's choices in every chosen conversation. Each choice is marked in one of
@@ -283,7 +291,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   judge was available to perturb.
 </div>
 
-<h2 id="copies">Perturbations</h2>
+<h2 id="copies">Step 4: Perturbations</h2>
 <p>
   For each conversation, a model drafts perturbations, one for each kind the
   grader is tested with. Each draft makes one change that turns a choice marked
@@ -374,7 +382,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   on a real choice.
 </div>
 
-<h2 id="kits">Kits</h2>
+<h2 id="kits">Step 5: Kits</h2>
 <h3>From perturbations to samples</h3>
 <p>
   A sample is one choice to judge. Each approved perturbation gives one perturbed sample.
@@ -511,7 +519,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <tr><th>Original</th><td><span data-number="kit.original"></span></td></tr>
 </table>
 
-<h2 id="grading">Grading</h2>
+<h2 id="grading">Step 6: Grading</h2>
 <p>
   <code>grade.py</code> is written to run the grader under each of the four scales, and to
   grade a subset several times for the stability measure below. Today only the binary
@@ -532,7 +540,29 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   samples on each scale it supports, the same samples the annotators label.
 </div>
 
-<h2 id="analysis">Analysis</h2>
+<h2 id="annotation">Step 7: Annotation</h2>
+<p>
+  Each annotator gets their own kit, a zip file they open in a browser with nothing to
+  install. Every kit in a version holds the same samples, and kits differ in two ways:
+</p>
+<ul>
+  <li><em>The annotator's name</em>: it is built into the kit and into the answer sheet
+    the kit exports, so that the analysis can tell the sheets apart.</li>
+  <li><em>The order of the scales</em>: it rotates between kits, as step 5 describes.</li>
+</ul>
+<p>
+  The first time an annotator opens a sample, a guided tour walks through each part of
+  the page, and a Tour button replays it. Answers are saved in the browser as the
+  annotator clicks, so the work can be spread over several sittings. At the end of each
+  sitting the annotator exports the answers as a CSV file, which is also a backup that
+  Import CSV restores. The last export is the answer sheet that step 8 reads.
+</p>
+<p>
+  Annotators work on their own, and the kit never shows the grader's verdicts, so their
+  labels are an independent judgement to compare the grader with.
+</p>
+
+<h2 id="analysis">Step 8: Analysis</h2>
 <p>
   <code>analyse.py</code> reads the grader's results and the annotators' answer sheets,
   and computes four measures for each scale:
