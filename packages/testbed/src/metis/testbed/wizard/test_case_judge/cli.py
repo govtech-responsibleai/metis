@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -12,9 +13,15 @@ from rich.progress import Progress
 from rich.table import Table
 
 from metis.core.console import console
+from metis.core.model_settings import ModelSettingsError, load_env
 from metis.testbed.wizard.annotation import labels_path, read_labels, read_queue
 from metis.testbed.wizard.embeddings import read_specification, resolve_specification
 from metis.testbed.wizard.test_case_judge.agreement import Agreement, compare
+from metis.testbed.wizard.test_case_judge.benchmark import (
+    CACHE,
+    print_benchmark,
+    run_benchmark,
+)
 from metis.testbed.wizard.test_case_judge.judge import (
     QUESTIONS,
     GatewayJudgeModel,
@@ -39,7 +46,8 @@ JUDGE_SET = _WIZARD_DATA / "test-case-judge"
 JUDGE_SET_MARKS = JUDGE_SET / "bad-pairs.yaml"
 
 app = typer.Typer(
-    help="Build the queue of the Test Case judge, and compare the judge with the labels."
+    help="Build the queue of the Test Case judge, compare the judge with the labels, "
+    "and benchmark the methods that can be the judge."
 )
 
 QueuePath = Annotated[
@@ -205,3 +213,29 @@ def compare_with_labels(queue: QueuePath = DEFAULT_QUEUE) -> None:
             bad.kind, bad.question, bad.answered_by, str(bad.pairs), str(bad.caught)
         )
     console.print(table)
+
+
+@app.command("benchmark")
+def benchmark_command(
+    queue: QueuePath = DEFAULT_QUEUE,
+    cache: Annotated[
+        Path,
+        typer.Option(file_okay=False, help="Folder of the saved model answers."),
+    ] = CACHE,
+) -> None:
+    """Report how each method agrees with each person, by question and to accept a pair.
+
+    A model answers only the requests that have no saved answer.
+    """
+    try:
+        load_env()
+        benchmark = run_benchmark(queue, cache, env=os.environ)
+    except (OSError, ValueError, ModelSettingsError) as exc:
+        raise _stop("run the benchmark of the Test Case judge", exc) from exc
+    print_benchmark(benchmark)
+    if any(
+        result.not_scored
+        for results in benchmark.results.values()
+        for result in results
+    ):
+        raise typer.Exit(code=1)

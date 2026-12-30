@@ -725,6 +725,101 @@ uv run metis-testbed check test-case-judge compare
 to the queue. A second `compare` makes no model call. The judge uses the judge role of the model
 gateway: `JUDGE_*`, then `OPENAI_*`.
 
+### Judge set
+
+The judge set is in `test-case-judge/`. It has one Specification for each case. Each one starts
+from the reference Specification of the case, selects every Expected Behaviour, and adds
+Personas, Scenarios, Test Cases, and fixtures. Some pairs are bad on purpose.
+`bad-pairs.yaml` names each one, with the question whose answer is no.
+
+Claude Fable 5.2 (`claude-fable-5-2`) wrote the content of the judge set in December 2026. No
+person wrote or reviewed it before the labels. The labels of a person are its validation.
+
+A judge can agree more with text from a model of its own family. The benchmark has a Claude
+judge, so compare its result with the results of the judges from other families.
+
+### Benchmark the Test Case judge
+
+The benchmark checks which method can be the Test Case judge. Each method answers the three
+questions for each pair that at least one annotator labelled. The command scores the answers
+against the labels of each annotator separately, for each question and for the decision to
+accept the pair. A method accepts a pair when it answers yes to the three questions. A person
+accepts a pair when all three labels are yes.
+
+```bash
+uv run metis-testbed check test-case-judge benchmark
+```
+
+| Method | What decides |
+|---|---|
+| Judge GPT-6.1 Sol, Judge Claude Opus 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway at the reasoning effort `medium`, for each question. |
+| Majority of the three judges | The majority of the decisions of the three judges with the same prompt. It makes no call. |
+| Decision model gpt-6-luna, gemini-decision-2, and Jev | One call asks the three questions. The probability of yes of each question, at a fitted cut-off. |
+
+The judges are those of the matching benchmark, with the same models, the same tier, and the
+same effort, for [the same reasons](#models). The effort is part of the key of a saved
+answer.
+
+Each method reads the three prompts.
+
+| Prompt | What the model reads |
+|---|---|
+| `rubric` | The rubric with the guidance from before the rules that came from the labels. |
+| `tuned` | The rubric of the table above. |
+| `few-shot` | The `rubric` prompt, with examples from the labels of the other cases. |
+
+The `tuned` prompt has rules that came from all the labels, so its scores are optimistic.
+
+The scores leave one case out. The case of a pair is the Specification that it comes from. For
+each held-out case and each question, the cut-off of a decision model is fitted on the labels of
+the other cases, as for the best threshold. A decision model is not scored when the other cases
+cannot give a cut-off. The few-shot examples come from the other cases and from the labels of
+the annotator that is scored. So the labels of a case never set the cut-off or the examples
+that decide it. An example has the content of the pair and the answers of the person, without
+the notes.
+
+- A judge reads one set of examples. For each question, it has the first pair in queue order
+  that is labelled yes and the first that is labelled no. A pair that is already an example
+  covers each answer that it has, so one pair can serve more than one question. An example
+  shows the three answers of the person.
+- A decision model reads examples in the instructions of each question. Each question has the
+  first pair in queue order that is labelled yes and the first that is labelled no. An example
+  shows the answer of the person to that question only.
+
+For each annotator, the command prints these results for each method and prompt:
+
+- The agreement and Cohen's kappa for each question and for the decision to accept the pair.
+- The agreement to accept the pair, for each case.
+- The bad pairs caught: the labelled bad pairs that get a no to the question that they fail.
+- The cut-offs of each decision model.
+- For each judge, the pairs whose three calls do not all give the same answers, and their share
+  of the pairs.
+- The time and the tokens, with the columns of the [usage table](#usage-and-cost) of the
+  matching benchmark. The seconds are per pair. The time of a pair is the time of all the calls
+  for it, with their retries. A judge makes its three calls one after another. The judges of the
+  majority can run at the same time, so the slowest judge sets the time of the majority. The
+  tokens are the sum over the timed pairs, and the majority has the tokens of its three judges.
+  A decision model gives no tokens. The command runs calls for more than one pair at the same
+  time, so a time also includes the wait at a busy API.
+
+The command prints the results in the terminal only. It writes no report file.
+
+The keys are the same as for the [matching benchmark](#prompts). A method without its key is
+not scored, and the command says which variable is not set. A method with a pair that has no
+answer is not scored either, and the command shows each failed call. The command exits with
+status `1` when a method is not scored against an annotator.
+
+The answers of each method are saved in
+`packages/testbed/results/test-case-judge-benchmark/<method-id>.answers.json`. Git does not
+track them. Use `--cache` for another folder. The file has `schema_version`, `method`, `model`,
+and `answers`. The key of each answer is the SHA-256 of the model, the effort of a judge, the
+instructions, and the item text that the call sent. The answer has the item id and its calls:
+the answers and the reasons of each call of a judge, or the probability of yes of each question
+of a decision model. Each call also has its `usage`: the seconds that it took, and the tokens of
+a judge call. An answer without `usage` is not timed. A later run calls a model only for a
+request that has no saved answer, so it keeps the saved usage. To time a method again, run it
+with a new `--cache` folder.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,

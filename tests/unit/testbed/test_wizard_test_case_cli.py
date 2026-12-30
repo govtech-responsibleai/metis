@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 from metis.core.console import console
 from metis.testbed.wizard.annotation import read_queue, save_label
 from metis.testbed.wizard.cli import app
+from metis.testbed.wizard.matching_benchmark import CallUsage
 from metis.testbed.wizard.test_case_judge.judge import read_judge_answers
 
 if TYPE_CHECKING:
@@ -30,9 +31,11 @@ class FixedModel:
     model = "fixed-model"
     calls: list[str] = []
 
-    def reply(self, system: str, user: str, schema: dict[str, Any]) -> str:
+    def reply(
+        self, system: str, user: str, schema: dict[str, Any]
+    ) -> tuple[str, CallUsage]:
         self.calls.append(user)
-        return json.dumps(
+        text = json.dumps(
             {
                 question: {
                     "reason": "A reason.",
@@ -43,6 +46,7 @@ class FixedModel:
                 for question in QUESTION_IDS
             }
         )
+        return text, CallUsage(seconds=0.0)
 
 
 @pytest.fixture

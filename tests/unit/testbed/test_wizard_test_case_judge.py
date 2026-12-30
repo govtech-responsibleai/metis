@@ -10,6 +10,7 @@ import pytest
 from tests.fixtures.testbed import library_desk
 
 from metis.testbed.wizard.annotation import TEST_CASE_JUDGE, AnnotationQueue
+from metis.testbed.wizard.matching_benchmark import CallUsage
 from metis.testbed.wizard.test_case_judge.judge import (
     QUESTIONS,
     judge_item,
@@ -52,9 +53,11 @@ class FixedModel:
         self._reply = reply
         self.prompts: list[tuple[str, str]] = []
 
-    def reply(self, system: str, user: str, schema: dict[str, Any]) -> str:
+    def reply(
+        self, system: str, user: str, schema: dict[str, Any]
+    ) -> tuple[str, CallUsage]:
         self.prompts.append((system, user))
-        return json.dumps(self._reply(user))
+        return json.dumps(self._reply(user)), CallUsage(seconds=0.0)
 
 
 def _queue() -> AnnotationQueue:
