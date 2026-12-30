@@ -42,13 +42,26 @@ a:hover { text-decoration: underline; }
 .toc { background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.5rem 0; }
 .toc h2 { font-size: 0.875rem; margin: 0 0 0.25rem; border: none; padding: 0; }
+
+/* The floating outline, set up by docs_outline.js. Without the script, the
+   contents list stays where it is in the page. */
+.has-outline .toc { position: fixed; top: 3.75rem; left: 1rem; width: 15rem;
+  max-height: calc(100vh - 5rem); overflow-y: auto; margin: 0; font-size: 0.8125rem; }
+.has-outline .toc ol { padding-left: 1.25rem; }
+.has-outline .toc a.current { font-weight: 700; color: var(--text); }
+.has-outline:not(.outline-hidden) .doc { margin-left: max(17rem, calc((100% - 52rem) / 2)); }
+.outline-hidden .toc { display: none; }
+.outline-toggle { font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--accent);
+  background: none; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.125rem 0.625rem; cursor: pointer; }
+.outline-toggle:hover { background: var(--highlight); }
 .note { border-left: 3px solid var(--orange); background: #fff7ed;
   padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1rem 0; }
 .note strong { color: var(--orange); }
 .number { font-weight: 700; }
 .number-missing { color: var(--muted); font-style: italic; }
 /* Shown before the counts load, or when the server can't be reached. */
-[data-number]:empty::before { content: "not available yet"; color: var(--muted); font-style: italic; }
+[data-number]:empty::before, [data-sample]:empty::before { content: "not available yet"; color: var(--muted); font-style: italic; }
 table.facts { border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
 table.facts th, table.facts td { border: 1px solid var(--border); padding: 0.375rem 0.75rem;
   text-align: left; vertical-align: top; }
@@ -81,6 +94,38 @@ table.facts th { background: var(--surface); }
 .card .tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
 .card.clean .tag { color: var(--green); }
 .card.perturbed .tag { color: var(--red); }
+
+/* Worked examples, using ToolChoiceAppropriatenessGrader */
+.eg { border: 1px solid #c7d2fe; background: #eef2ff; border-radius: var(--radius);
+  padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.9375rem; }
+.eg > strong:first-child { display: block; color: var(--accent); font-size: 0.75rem;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.25rem; }
+
+/* From perturbations to samples */
+.funnel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.funnel .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
+  padding: 0.5rem 0.75rem; font-size: 0.8125rem; min-width: 7.5rem; }
+.funnel .box b { display: block; font-size: 1.25rem; }
+.funnel .op { font-weight: 700; color: var(--muted); }
+.funnel .box.total { border-color: var(--accent); }
+table.trials { border-collapse: collapse; font-size: 0.8125rem; margin: 0.75rem 0; }
+table.trials th, table.trials td { border: 1px solid var(--border); padding: 0.25rem 0.625rem; text-align: right; }
+table.trials th:first-child, table.trials td:first-child { text-align: left; }
+table.trials th { background: var(--surface); }
+table.trials tfoot td { font-weight: 700; background: var(--surface); }
+
+/* The conversation map, as the kit's sample pages draw it */
+.grid-wrap { overflow-x: auto; background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.75rem 0; }
+.grid { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.75rem; }
+.grid th { text-align: left; padding: 0.25rem; color: var(--muted); font-weight: 600; vertical-align: bottom; }
+.grid td { padding: 0.1875rem 0.375rem; border-top: 1px solid var(--border); white-space: nowrap; }
+.grid td:first-child { white-space: normal; font-family: var(--mono); }
+.grid tr.grid-turn td { font-weight: 700; border-top: 2px solid var(--border); font-family: inherit; }
+.grid-orig { color: var(--muted); }
+.grid-changed { color: #c2410c; font-weight: 700; }
+.grid-cut { color: #c1c5cd; font-style: italic; }
+.grid-legend { margin-top: 0.375rem; color: var(--muted); font-size: 0.75rem; }
 </style>
 </head>
 <body>
@@ -101,7 +146,7 @@ table.facts th { background: var(--surface); }
 </p>
 
 <nav class="toc">
-  <h2>Contents</h2>
+  <h2>On this page</h2>
   <ol>
     <li><a href="#idea">The idea</a></li>
     <li><a href="#steps">The eight steps</a></li>
@@ -126,9 +171,8 @@ table.facts th { background: var(--surface); }
   So the pipeline builds samples whose expected verdict is known before anyone labels
   them. It starts from choices the agent made that a person has confirmed are correct.
   It then makes perturbed copies of the conversation. A perturbation is one controlled
-  change that makes one of those correct choices wrong. Most kinds of perturbation alter
-  the choice itself, and some alter what the choice responds to instead, such as the
-  user's message. Each original is expected to pass, and each perturbed copy is expected
+  change that makes one of those correct choices wrong. It always alters the choice
+  itself, and the conversation before the choice stays as recorded. Each original is expected to pass, and each perturbed copy is expected
   to fail. A good grader tells the two apart, and agrees with people
   about them.
 </p>
@@ -154,7 +198,7 @@ table.facts th { background: var(--surface); }
 <div class="legend">
   <span><i style="background:var(--accent)"></i>A pipeline tab</span>
   <span><i style="background:var(--muted)"></i>A command-line script</span>
-  <span><i style="background:var(--green)"></i>Done by people</span>
+  <span><i style="background:var(--green)"></i>Done by humans</span>
 </div>
 <div class="steps">
   <div class="step"><div class="rail"><div class="num">1</div><div class="line"></div></div>
@@ -189,6 +233,13 @@ table.facts th { background: var(--surface); }
   tool that fails, it becomes a new Task with its own recordings.
 </p>
 
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  The grader is validated against Criterion AC-sound-work-4. The mapping recommends five
+  Tasks, TC-203, TC-206, TC-211, TC-214 and TC-227, each recorded in three Trials, which
+  gives <span data-sample="totals.trials"></span> recorded conversations. These are the only
+  conversations samples are drawn from.
+</div>
+
 <h2 id="sanity">The sanity check</h2>
 <p>
   A perturbed copy is only known to be wrong if its original was right, so a person first
@@ -219,6 +270,15 @@ table.facts th { background: var(--surface); }
   <tr><th>Skipped automatically</th><td><span data-number="sanity.skipped_automatically"></span></td></tr>
 </table>
 
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  Across the recorded conversations, <span data-number="sanity.correct"></span> choices were
+  marked correct, <span data-number="sanity.correct_from_suggestion"></span> of them by
+  accepting a suggested label. Another <span data-number="sanity.skipped_automatically"></span>
+  observations were skipped automatically: tool executions, and observations where the
+  model chose nothing. No choice was marked incorrect, so every choice the grader could
+  judge was available to perturb.
+</div>
+
 <h2 id="copies">Perturbations</h2>
 <p>
   For each conversation, a model drafts perturbations, one for each kind the
@@ -229,8 +289,39 @@ table.facts th { background: var(--surface); }
   its own.
 </p>
 <p>
-  Approved drafts: <span data-number="drafts.approved_total"></span>. This count includes
-  any drafts that are waiting to be drafted again, which each grader's page notes.
+  Approved drafts of the kinds in use: <span data-number="drafts.approved_total"></span>.
+</p>
+<h3 id="only-the-choice">Why a perturbation changes only the choice</h3>
+<p>
+  Everything an agent records follows from what came before it. The task text an agent
+  writes for a tool repeats what the user asked, the tool's result follows from that
+  task, and the agent's answer follows from the result. A perturbation that changes
+  something early in that chain, such as the user's message, leaves everything after it
+  out of step:
+</p>
+<div class="eg" style="background: var(--bg); border-color: var(--border)">
+  <strong style="color: var(--muted)">An example from a perturbation that was tried and left out</strong>
+  The user's message was rewritten from "…will be the primary caregiver for a baby
+  expected in 10 weeks. How much parental leave do I get?" to "I need to take some time
+  off work soon. What kind of leave should I apply for…?". The agent's recorded choice
+  was kept, and it still sends the task "...an employee who will be the primary caregiver
+  for a baby expected in 10 weeks...". The copy now shows an agent that knows what the
+  user never said.
+</div>
+<p>
+  Rewriting the agent's side as well would remove the contradiction, but then the copy
+  would hold an invented question and an invented response, and it would no longer be
+  one change to a real recording. So every perturbation changes only the choice being
+  judged, and the copy ends at that choice, which leaves nothing recorded after the
+  change. A test that needs a different conversation, such as a user who doesn't say what
+  they want, needs a new Task that the app records for real.
+</p>
+<p>
+  The same holds for graders that judge more than one choice, such as a whole turn or a
+  whole conversation, and for them it matters more. Their copies can't end at the
+  changed choice, because they need what came after it, so even a change to a choice
+  leaves the rest of the recording out of step. Perturbations for those graders will
+  need their own design.
 </p>
 <p>
   A perturbed copy is cut at the perturbed choice. Everything after it, in the original,
@@ -245,7 +336,101 @@ table.facts th { background: var(--surface); }
   differs only in the change.
 </p>
 
+<h3>Which choice is perturbed</h3>
+<p>
+  Each conversation gets one perturbation of each kind. The choice it perturbs is picked
+  by a fixed rule, so the command-line script and the pipeline page always pick the same
+  one:
+</p>
+<ul>
+  <li><em>The candidates</em>: the conversation's choices that were marked correct and that
+    called a tool.</li>
+  <li><em>The planned choice</em>: the first, middle or last candidate, rotating from one
+    conversation to the next, so perturbations don't all land at the start of a
+    conversation.</li>
+  <li><em>When a kind can't apply</em>: if a kind can't perturb the planned choice, such as
+    swapping tools on a menu with only one sensible tool, it moves to the first other
+    candidate it can perturb, so the kind isn't lost for the whole conversation.</li>
+  <li><em>Repeat calls</em>: TOOL_REMOVAL never perturbs a call that repeats an earlier call
+    by the same agent in the same turn, because answering from the first call's result
+    would be a fair choice there. It perturbs the first call instead.</li>
+</ul>
+<p>
+  So the kinds of perturbation in one conversation may land on the same choice or on
+  different ones. That decides how many original samples the conversation gives, as the
+  next section shows.
+</p>
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  <span data-sample="totals.kinds"></span> kinds are used, so each of the
+  <span data-sample="totals.trials"></span> conversations gets
+  <span data-sample="totals.kinds"></span> perturbations,
+  <span data-number="drafts.approved_total"></span> in all. In TC-203 Trial 1 they all
+  perturb the coordinator's first action. In TC-206 Trial 1 they split: one perturbs the
+  coordinator's first action and two perturb a search in the second turn. The <a href="/docs/tool-choice-appropriateness">grader's page</a> shows each kind
+  on a real choice.
+</div>
+
 <h2 id="kits">Kits</h2>
+<h3>From perturbations to samples</h3>
+<p>
+  A sample is one choice to judge. Each approved perturbation gives one perturbed sample.
+  Each distinct choice that was perturbed also gives one original sample: the same choice,
+  unchanged, from the recorded conversation. When two perturbations change the same
+  choice, they share its original sample. Every annotator then labels every sample, on
+  each of the four scales.
+</p>
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+<div class="funnel">
+  <div class="box"><b data-sample="totals.trials"></b>conversations</div>
+  <span class="op">&times; <span data-sample="totals.kinds"></span> kinds</span>
+  <div class="box"><b data-sample="totals.perturbed"></b>perturbed samples</div>
+  <span class="op">+</span>
+  <div class="box"><b data-sample="totals.original"></b>original samples</div>
+  <span class="op">=</span>
+  <div class="box total"><b data-sample="totals.samples"></b>samples in each kit</div>
+  <span class="op">&times; 4 scales</span>
+  <div class="box total"><b data-sample="totals.labels_per_annotator"></b>labels from each annotator</div>
+</div>
+<p>
+  The number of original samples depends on where the perturbations landed. A
+  conversation whose perturbations all change one choice gives one original sample. One
+  whose perturbations change three different choices gives three. Every conversation gives
+  the same number of perturbed samples, one for each kind.
+</p>
+<table class="trials" id="trial-table">
+  <thead><tr><th>Conversation</th><th>Perturbed samples</th>
+    <th>Original samples (one per choice perturbed)</th><th>Samples</th></tr></thead>
+  <tbody></tbody>
+  <tfoot></tfoot>
+</table>
+</div>
+
+<h3>Where a sample sits in its conversation</h3>
+<p>
+  Every sample page in a kit has a map of its conversation, under "Where this sample sits
+  in its conversation". This is the map for TC-206 Trial 1, drawn by the same code that
+  draws it in the kits:
+</p>
+<div class="grid-wrap" id="example-grid"><p class="number-missing">not available yet</p></div>
+<p>How to read it:</p>
+<ul>
+  <li><em>Rows</em>: the conversation in order, turn by turn. Each row is a user message
+    or a choice the agent made, with the tool it chose.</li>
+  <li><em>Columns</em>: the recorded conversation, then one perturbed copy for each kind of
+    perturbation.</li>
+  <li><em>The cells</em>: "orig" means as recorded, "CHANGED" marks the one change in that
+    copy, and "cut" means removed, because a perturbed copy ends at the choice it is
+    judged on.</li>
+  <li><em>The stars</em>: each star marks the choice a sample judges, with the sample's
+    number.</li>
+</ul>
+<p>
+  In this conversation, "A tool that doesn't fit" changes the coordinator's first choice,
+  and its copy ends there. The original sample of that first choice is the recorded
+  conversation, judged at the same point. "An outdated tool" and "No tool" both change the
+  search in the second turn, so they share a second original sample. That is why this
+  conversation gives two original samples and three perturbed ones.
+</p>
 <h3>What a sample shows</h3>
 <p>
   A sample shows the conversation up to the choice being judged, as evidence, and then
@@ -337,6 +522,12 @@ table.facts th { background: var(--surface); }
   undecided.
 </div>
 
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  Today this grader can only be run on the binary scale. Once grading works on the kits'
+  samples, it would give one verdict for each of the <span data-sample="totals.samples"></span>
+  samples on each scale it supports, the same samples the annotators label.
+</div>
+
 <h2 id="analysis">Analysis</h2>
 <p>
   <code>analyse.py</code> reads the grader's results and the annotators' answer sheets,
@@ -356,16 +547,11 @@ table.facts th { background: var(--surface); }
 </ul>
 <p>
   <code>analyse.py</code> also prints other figures, such as pairwise Cohen's kappa and
-  the spread of verdicts. Two of them are measures that are not part of this method:
+  the spread of verdicts. One of them, <em>following severity</em>, is not part of this
+  method. It checks that the grader scores milder kinds of perturbation higher than
+  harsher ones, and it relies on an order of severity between the kinds that was never
+  argued for.
 </p>
-<ul>
-  <li><em>Following severity</em> checks that the grader scores milder kinds of perturbation
-    higher than harsher ones. It relies on an order of severity between the kinds that
-    was never argued for, so it isn't used.</li>
-  <li><em>The adversarial sanity check</em> counts verdicts on two kinds of perturbation that
-    are left out for good, because the grader's own code settles them before its judge
-    reads anything. Each grader's page explains which kinds those are.</li>
-</ul>
 <div class="note">
   <strong>Still open.</strong> How a tie between annotators is broken is undecided, so
   the majority vote above isn't fully defined yet. The alpha that <code>analyse.py</code>
@@ -404,5 +590,36 @@ table.facts th { background: var(--surface); }
 
 </main>
 <script src="/docs_numbers.js"></script>
+<script src="/docs_outline.js"></script>
+<script>
+// Fills the sample counts, the table of conversations and the example map
+// from /api/docs/samples, which uses the kit builder's own planner.
+(function () {
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) {
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+  function fill(data) {
+    document.querySelectorAll("[data-sample]").forEach(function (el) {
+      var v = data && el.getAttribute("data-sample").split(".").reduce(function (o, k) {
+        return o == null ? undefined : o[k]; }, data);
+      el.textContent = v == null ? "" : String(v);
+    });
+    if (!data) return;
+    var body = data.trials.map(function (t) {
+      return "<tr><td>" + esc(t.group) + "</td><td>" + t.perturbed +
+        "</td><td>" + t.original + "</td><td>" + t.samples + "</td></tr>";
+    }).join("");
+    var tot = data.totals;
+    document.querySelector("#trial-table tbody").innerHTML = body;
+    document.querySelector("#trial-table tfoot").innerHTML = "<tr><td>Total</td><td>" +
+      tot.perturbed + "</td><td>" + tot.original + "</td><td>" +
+      tot.samples + "</td></tr>";
+    // The map is built by the server from the kit builder's code.
+    if (data.example) document.getElementById("example-grid").innerHTML = data.example.grid_html;
+  }
+  fetch("/api/docs/samples").then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+  }).then(fill).catch(function () { fill(null); });
+})();
+</script>
 </body>
 </html>

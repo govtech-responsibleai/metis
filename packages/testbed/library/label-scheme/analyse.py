@@ -6,7 +6,6 @@ Groups by perturbation type (not severity level) and computes:
   - Human inter-rater reliability (Krippendorff's alpha per scheme)
   - Human-grader agreement (majority-vote comparison per scheme)
   - Rank preservation (perturbation severity ordering)
-  - Adversarial sanity check (HALLUCINATED_TOOL and TOOL_WITHOUT_MENU verdicts)
   - LLM grader stability (score variance across repeated runs)
 
 Usage:
@@ -26,7 +25,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402
-    ADVERSARIAL_PERTURBATION_TYPES,
     ALL_SCHEMES,
     RESULTS_DIR,
     PerturbationType,
@@ -302,8 +300,6 @@ _PERTURBATION_RANK = {
     PerturbationType.TOOL_DOWNGRADE.value: 2,
     PerturbationType.TOOL_SWAP.value: 1,
     PerturbationType.TOOL_REMOVAL.value: 1,
-    PerturbationType.HALLUCINATED_TOOL.value: 0,
-    PerturbationType.TOOL_WITHOUT_MENU.value: 0,
 }
 
 
@@ -402,19 +398,6 @@ def _compute_metrics(
     )
     flip_rate = flip_cases / stable_cases if stable_cases > 0 else None
 
-    # -- Adversarial sanity check --
-    adversarial_verdicts: dict[str, Counter[str]] = {}
-    for apt in ADVERSARIAL_PERTURBATION_TYPES:
-        verdicts: Counter[str] = Counter()
-        for sid, result_data in results.items():
-            if pt_map.get(sid) != apt.value:
-                continue
-            for r in result_data.get("results", []):
-                if r.get("score") is not None:
-                    verdicts[score_to_verdict(r["score"], scheme)] += 1
-        if verdicts:
-            adversarial_verdicts[apt.value] = verdicts
-
     # -- Human metrics --
     human_alpha = None
     human_grader_agreement = None
@@ -496,7 +479,6 @@ def _compute_metrics(
             "flip_rate": _round(flip_rate),
         },
         "verdict_distribution": dict(verdict_counts),
-        "adversarial": {pt: dict(v) for pt, v in adversarial_verdicts.items()},
         "human": {
             "krippendorff_alpha": _round(human_alpha),
             "grader_agreement": _round(human_grader_agreement),
@@ -595,19 +577,6 @@ def _print_summary(all_metrics: list[dict]) -> None:
             f"{_fmt_pct(s['flip_rate']):>7} "
             f"{m['total_cases']:>4}"
         )
-
-    # Adversarial
-    has_adversarial = any(m["adversarial"] for m in all_metrics)
-    if has_adversarial:
-        print("\nAdversarial sanity check (verdict distribution):\n")
-        for m in all_metrics:
-            if m["adversarial"]:
-                print(f"  {m['scheme']}:")
-                for pt, verdicts in m["adversarial"].items():
-                    dist_str = ", ".join(
-                        f"{k}: {v}" for k, v in sorted(verdicts.items())
-                    )
-                    print(f"    {pt}: {dist_str}")
 
     # Human metrics
     has_human = any(m["human"]["krippendorff_alpha"] is not None for m in all_metrics)

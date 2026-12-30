@@ -47,8 +47,7 @@ Open `http://localhost:8080`. For each observation, mark CORRECT or INCORRECT
 ### 3. Perturb
 
 ```bash
-python perturb.py --traces-dir path/to/traces                            # core types
-python perturb.py --traces-dir path/to/traces --include-adversarial      # + adversarial
+python perturb.py --traces-dir path/to/traces                            # all types
 python perturb.py --traces-dir path/to/traces --type TOOL_SWAP           # one type
 python perturb.py --traces-dir path/to/traces --dry-run                  # preview
 ```
@@ -60,10 +59,9 @@ Applies mechanical perturbation operations to confirmed-correct observations:
 | TOOL_SWAP | Replace with a wrong/irrelevant tool from the menu |
 | TOOL_DOWNGRADE | Replace with a suboptimal alternative (possibly synthetic) |
 | TOOL_REMOVAL | Remove the tool call entirely |
-| HALLUCINATED_TOOL | Replace with a tool not on the offered menu (adversarial) |
-| TOOL_WITHOUT_MENU | Keep tool call but remove the offered menu (adversarial) |
 
-Target: 15 each for core types, 5-8 each for adversarial. ~70-76 total traces.
+Target: 15 of each type, one for each recorded Trial. The documentation page at
+`/docs/tool-choice-appropriateness` explains the types that were left out.
 
 ### 4. LLM grading
 
@@ -119,7 +117,6 @@ Saves to `results/analysis.json`.
 - **Stability**: score variance across repeated runs; verdict flip rate
 - **Inter-rater reliability**: Krippendorff's alpha per scheme (from human annotations)
 - **Human-grader agreement**: majority-vote comparison per scheme
-- **Adversarial sanity check**: verdict distribution on HALLUCINATED_TOOL and TOOL_WITHOUT_MENU
 
 ## Related
 

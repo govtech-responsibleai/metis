@@ -214,7 +214,7 @@ let allGraders = [];
 const STEPS = [
   { id: 'mapping', label: 'Parse mapping', desc: 'Extract grader→session mapping from HTML' },
   { id: 'sanity', label: 'Sanity check', desc: 'Binary CORRECT/INCORRECT per observation' },
-  { id: 'perturb', label: 'Perturb', desc: 'Mechanical perturbations: SWAP, DOWNGRADE, REMOVAL + adversarial' },
+  { id: 'perturb', label: 'Perturb', desc: 'Mechanical perturbations: SWAP, DOWNGRADE, REMOVAL' },
   { id: 'grade', label: 'LLM grading', desc: '~70 traces × 4 schemes = ~280 runs' },
   { id: 'kit', label: 'Build annotation kits', desc: 'Blinded zips for 3-5 human annotators' },
   { id: 'human', label: 'Human grading', desc: 'Independent blinded annotation with all 4 schemes' },
@@ -276,7 +276,7 @@ function renderResults(analysis) {
 
   section.style.display = 'block';
 
-  const ptypes = ['NONE','TOOL_SWAP','TOOL_DOWNGRADE','TOOL_REMOVAL','HALLUCINATED_TOOL','TOOL_WITHOUT_MENU'];
+  const ptypes = ['NONE','TOOL_SWAP','TOOL_DOWNGRADE','TOOL_REMOVAL'];
   const ptHeaders = ptypes.map(pt => `<th>${pt}</th>`).join('');
 
   let html = `<h3>Mean scores by perturbation type</h3>

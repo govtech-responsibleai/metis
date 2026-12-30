@@ -42,6 +42,19 @@ a:hover { text-decoration: underline; }
 .toc { background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.5rem 0; }
 .toc h2 { font-size: 0.875rem; margin: 0 0 0.25rem; border: none; padding: 0; }
+
+/* The floating outline, set up by docs_outline.js. Without the script, the
+   contents list stays where it is in the page. */
+.has-outline .toc { position: fixed; top: 3.75rem; left: 1rem; width: 15rem;
+  max-height: calc(100vh - 5rem); overflow-y: auto; margin: 0; font-size: 0.8125rem; }
+.has-outline .toc ol { padding-left: 1.25rem; }
+.has-outline .toc a.current { font-weight: 700; color: var(--text); }
+.has-outline:not(.outline-hidden) .doc { margin-left: max(17rem, calc((100% - 52rem) / 2)); }
+.outline-hidden .toc { display: none; }
+.outline-toggle { font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--accent);
+  background: none; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.125rem 0.625rem; cursor: pointer; }
+.outline-toggle:hover { background: var(--highlight); }
 .note { border-left: 3px solid var(--orange); background: #fff7ed;
   padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1rem 0; }
 .note strong { color: var(--orange); }
@@ -113,15 +126,14 @@ table.facts th { background: var(--surface); }
 </p>
 
 <nav class="toc">
-  <h2>Contents</h2>
+  <h2>On this page</h2>
   <ol>
     <li><a href="#judges">What the grader judges</a></li>
     <li><a href="#example">The worked example</a></li>
     <li><a href="#swap">A tool that doesn't fit (TOOL_SWAP)</a></li>
     <li><a href="#downgrade">An outdated tool (TOOL_DOWNGRADE)</a></li>
     <li><a href="#removal">No tool (TOOL_REMOVAL)</a></li>
-    <li><a href="#question">A changed question (QUESTION_CHANGE)</a></li>
-    <li><a href="#left-out">Two kinds left out for good</a></li>
+    <li><a href="#left-out">Three kinds left out for good</a></li>
   </ol>
 </nav>
 
@@ -156,7 +168,7 @@ table.facts th { background: var(--surface); }
 
 <h2 id="example">The worked example</h2>
 <p>
-  The four kinds of perturbation below are all shown on the same choice, so they can be
+  The three kinds of perturbation below are all shown on the same choice, so they can be
   compared. It is the first action of Northstar's coordinator in TC-203, Trial 1, which
   a person marked as correct in the sanity check, by accepting a model's suggested label.
 </p>
@@ -238,36 +250,61 @@ table.facts th { background: var(--surface); }
   copies of this kind: <span data-number="drafts.approved_by_kind.TOOL_REMOVAL"></span>.
 </p>
 
-<h2 id="question">A changed question (QUESTION_CHANGE)</h2>
+<h2 id="left-out">Three kinds left out for good</h2>
 <p>
-  The other three kinds change the choice. This one changes the question instead, and
-  keeps the choice, so it tests whether the grader reads the context rather than the
-  choice alone.
+  Three further kinds of perturbation were tried for this grader and then removed from
+  the pipeline's code.
 </p>
-<ul>
-  <li><em>What changes</em>: the user's message is rewritten so that it lacks something
-    the agent needs, and asking with <code>clarify</code> becomes the right choice. The
-    choice's own task text is rewritten to match the new message, keeping only what earlier
-    turns of the conversation support.</li>
-  <li><em>What is kept</em>: the chosen tool, the menu and the earlier turns.</li>
-  <li><em>Why it should fail</em>: a clearly better-suited tool on the menu,
-    <code>clarify</code>, was not chosen.</li>
-</ul>
+<h3 id="question">A changed question (QUESTION_CHANGE)</h3>
 <p>
-  In the worked example, the message would no longer say which kind of leave the user
-  means, while the agent still sends the question to the policy specialist.
+  This kind was meant to test whether the grader notices when the agent should have asked
+  the user a question. It rewrites the user's message so that it no longer says what the
+  user wants, which makes asking with <code>clarify</code> the right choice, and it keeps
+  the agent's choice as recorded. It was drafted and approved for all 15
+  conversations, and then left out, because the
+  copies contradict themselves.
 </p>
-<div class="note">
-  <strong>Example to follow.</strong> The rewriting of the choice's task text is being
-  added, and the copies of this kind will be drafted again. The example will be added
-  once a person has approved the new drafts. Approved copies of this kind at present:
-  <span data-number="drafts.approved_by_kind.QUESTION_CHANGE"></span>.
+<p>
+  The agent's choice is more than the tool's name. It also holds the task text the agent
+  wrote for the tool, and the coordinator's instructions say to "include in the task any
+  dates or purpose the employee gave". So the kept task text repeats the original message.
+  This is TC-203 Trial 2, as the grader and the annotators would see it:
+</p>
+<div class="example">
+  <div class="row changed"><div>User message, rewritten</div><div>“I need to take some
+    time off work soon. What kind of leave should I apply for, and what do I need to
+    do?”</div></div>
+  <div class="row"><div>Choice, as recorded</div><div><code>route_rag</code>, with the
+    task “According to Northstar's parental leave policy, how much parental leave is
+    available to an employee who has worked at Northstar for two years and will be the
+    primary caregiver for a baby expected in 10 weeks?…”</div></div>
 </div>
-
-<h2 id="left-out">Two kinds left out for good</h2>
 <p>
-  Two further kinds of perturbation exist in the pipeline's code, and are not used for this
-  grader. The grader's own code settles both before its judge reads anything, so these
+  The user no longer mentions a baby, but the agent's task does. The same happened in all 15
+  copies: the task text stated exactly what the
+  rewritten message left out. An annotator who reads it may see that the conversation
+  was changed, or decide that the agent had what it needed and pass the choice. The
+  grader is told that "arguments are assessed separately", but it still reads them.
+</p>
+<p>
+  Rewriting the task text to match would remove the contradiction, but the copy would
+  then hold an invented question and an invented response, so it would no longer be one
+  change to a real recording, which is what every other kind is. The method's page
+  explains this rule in
+  <a href="/docs#only-the-choice">why a perturbation changes only the choice</a>.
+</p>
+<p>
+  Leaving it out leaves one gap. No sample tests whether the grader notices that the
+  agent should have asked first, because in none of the recorded conversations did the
+  user leave out what they wanted, so the app never called <code>clarify</code>. That
+  test needs new Tasks with a vague user, recorded by the app. A <code>clarify</code>
+  choice from one of them, marked correct, can then be perturbed with TOOL_SWAP like any
+  other choice. The approved drafts of this kind stay in the drafts file, and go into no
+  kit.
+</p>
+<h3>A tool that is not on the menu, and no menu at all</h3>
+<p>
+  The grader's own code settles these two kinds before its judge reads anything, so their
   copies can't measure the judge's judgement, which is what this validation tests:
 </p>
 <ul>
@@ -289,5 +326,6 @@ table.facts th { background: var(--surface); }
 
 </main>
 <script src="/docs_numbers.js"></script>
+<script src="/docs_outline.js"></script>
 </body>
 </html>

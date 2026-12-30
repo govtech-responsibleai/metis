@@ -37,6 +37,7 @@ from _shared import (  # noqa: E402
     EXPERIMENT_DIR,
     PERTURBED_DIR,
     PerturbationType,
+    kind_in_use,
     load_trace,
     process_session_for_annotation,
 )
@@ -219,11 +220,6 @@ CHANGE_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "No tool",
         "the assistant replies directly instead of using a tool that it needed.",
     ),
-    PerturbationType.QUESTION_CHANGE.value: (
-        "A changed question",
-        "the user's message is rewritten so that the assistant should have asked a "
-        "clarifying question, and the assistant's choice stays as it was.",
-    ),
 }
 
 
@@ -275,7 +271,7 @@ def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
     drafts = [
         d
         for d in json.loads(drafts_path.read_text(encoding="utf-8"))
-        if d.get("review") == "approve"
+        if d.get("review") == "approve" and kind_in_use(d)
     ]
     # When each judged choice started, to put the choices of a Trial in the
     # order they happened, including two choices in the same turn.
@@ -381,22 +377,14 @@ def _conversation_grids(pages: list[dict[str, Any]]) -> dict[str, dict[str, Any]
 def _grid_cells(grid: dict[str, Any], page: dict[str, Any]) -> list[tuple[str, str]]:
     """The cells of one broken copy's column, as ``(mark, sample_id)`` pairs.
 
-    Rows before the change are as recorded. The changed row is the judged
-    choice, or for a changed question the user message of the judged turn.
-    The copy ends at the judged choice, so the rows after it are cut.
+    Rows before the change are as recorded, and the changed row is the judged
+    choice. The copy ends at the judged choice, so the rows after it are cut.
     """
     rows = grid["rows"]
     judged = next(i for i, r in enumerate(rows) if r["key"] == page["observation_id"])
-    changed = judged
-    if page["perturbation_type"] == PerturbationType.QUESTION_CHANGE.value:
-        changed = next(
-            i for i, r in enumerate(rows) if r["key"] == f"user-{rows[judged]['turn']}"
-        )
     cells = []
     for i in range(len(rows)):
-        mark = "orig" if i < changed else "changed" if i == changed else "orig"
-        if i > judged:
-            mark = "cut"
+        mark = "orig" if i < judged else "changed" if i == judged else "cut"
         cells.append((mark, page["sample_id"] if i == judged else ""))
     return cells
 
@@ -1012,13 +1000,6 @@ def _about_diagrams_html(
             "Find the travel policy.",
             "changed",
             "no tool: answers from memory",
-        ),
-        "QUESTION_CHANGE": (
-            "changed",
-            "Find that policy. (It is now unclear which policy, so the assistant "
-            "should ask.)",
-            "same",
-            "search_documents",
         ),
     }
     head = "<th></th><th>Original</th>" + "".join(

@@ -65,26 +65,36 @@ class PerturbationType(StrEnum):
     TOOL_SWAP = "TOOL_SWAP"
     TOOL_DOWNGRADE = "TOOL_DOWNGRADE"
     TOOL_REMOVAL = "TOOL_REMOVAL"
-    HALLUCINATED_TOOL = "HALLUCINATED_TOOL"
-    TOOL_WITHOUT_MENU = "TOOL_WITHOUT_MENU"
-    QUESTION_CHANGE = "QUESTION_CHANGE"
 
 
-CORE_PERTURBATION_TYPES = [
+# Each kind changes only the choice being judged. Three other kinds were tried
+# and left out, and the grader's documentation page explains each one:
+#
+# - QUESTION_CHANGE rewrote the user's message and kept the choice. The choice's
+#   arguments were written from the old message, so the copy contradicted itself,
+#   and rewriting them too would have meant inventing the agent's side as well.
+# - HALLUCINATED_TOOL (a tool not on the menu) and TOOL_WITHOUT_MENU (the menu
+#   removed) are settled by the grader's own code before its judge reads
+#   anything, so they can't measure the judge.
+#
+# Drafts of those kinds may still be in a drafts file. They are kept there and
+# go into no kit.
+PERTURBATION_TYPES = [
     PerturbationType.TOOL_SWAP,
     PerturbationType.TOOL_DOWNGRADE,
     PerturbationType.TOOL_REMOVAL,
-    PerturbationType.QUESTION_CHANGE,
 ]
 
-ADVERSARIAL_PERTURBATION_TYPES = [
-    PerturbationType.HALLUCINATED_TOOL,
-    PerturbationType.TOOL_WITHOUT_MENU,
-]
+PERTURBATION_MIN_COUNT = 12
 
-ALL_PERTURBATION_TYPES = CORE_PERTURBATION_TYPES + ADVERSARIAL_PERTURBATION_TYPES
 
-CORE_PERTURBATION_MIN_COUNT = 12
+def kind_in_use(draft: dict[str, Any]) -> bool:
+    """Whether a draft is of a kind that is still used.
+
+    Code that acts on drafts, or counts them, passes over the other drafts.
+    It never removes them, because the drafts file is a person's record.
+    """
+    return draft.get("perturbation_type") in {pt.value for pt in PERTURBATION_TYPES}
 
 
 def perturbation_skip_reason(
@@ -103,26 +113,12 @@ def perturbation_skip_reason(
         return "This observation has no menu of tools, so it isn't a tool choice."
     menu_text = ", ".join(f"`{name}`" for name in menu)
 
-    if perturbation_type == PerturbationType.TOOL_SWAP:
-        if not set(menu) - set(chosen_tools):
-            return (
-                f"The menu offers only {menu_text}, so there is no other tool to "
-                "swap in."
-            )
-    elif perturbation_type == PerturbationType.QUESTION_CHANGE:
-        # The QUESTION_CHANGE prompt rewrites the question so that `clarify`
-        # becomes the right choice, which only works where `clarify` was
-        # offered and the agent picked something else.
-        if "clarify" not in menu:
-            return (
-                "This kind rewrites the question so that `clarify` is the right "
-                f"choice, but the menu offers only {menu_text}."
-            )
-        if "clarify" in chosen_tools:
-            return (
-                "The agent already chose `clarify`, so a question that needs "
-                "clarifying would not make the choice wrong."
-            )
+    if perturbation_type == PerturbationType.TOOL_SWAP and not set(menu) - set(
+        chosen_tools
+    ):
+        return (
+            f"The menu offers only {menu_text}, so there is no other tool to swap in."
+        )
     return None
 
 
@@ -786,10 +782,10 @@ def print_perturbation_distribution(manifest: list[dict]) -> None:
         pct = c / total * 100 if total else 0
         print(f"  {pt.value:<22} {c:>3}  ({pct:4.1f}%)")
 
-    for pt in CORE_PERTURBATION_TYPES:
+    for pt in PERTURBATION_TYPES:
         c = counts.get(pt.value, 0)
-        if c < CORE_PERTURBATION_MIN_COUNT:
+        if c < PERTURBATION_MIN_COUNT:
             print(
                 f"  WARNING: {pt.value} has {c} traces, "
-                f"below minimum of {CORE_PERTURBATION_MIN_COUNT}"
+                f"below minimum of {PERTURBATION_MIN_COUNT}"
             )

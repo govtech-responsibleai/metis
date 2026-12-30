@@ -40,22 +40,6 @@ a:hover { text-decoration: underline; }
 .btn-primary:hover { background: #4338ca; }
 .page h2 { font-size: 1.125rem; margin: 2.5rem 0 0.75rem; }
 
-/* The eight steps, two per row */
-.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-.step { display: flex; gap: 0.75rem; border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 0.75rem 1rem; color: var(--text); }
-.step:hover { text-decoration: none; border-color: var(--accent); background: var(--highlight); }
-.step .num { width: 1.75rem; height: 1.75rem; border-radius: 50%; display: flex;
-  align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700;
-  color: #fff; background: var(--accent); flex-shrink: 0; }
-.step.cli .num { background: var(--muted); }
-.step.people .num { background: var(--green); }
-.step strong { display: block; }
-.step span { color: var(--muted); font-size: 0.875rem; }
-.legend { display: flex; gap: 1.25rem; font-size: 0.8125rem; color: var(--muted); margin-bottom: 0.75rem; }
-.legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%;
-  margin-right: 0.375rem; vertical-align: -1px; }
-
 .status { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
 .status div { background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 0.875rem; }
@@ -88,31 +72,6 @@ a:hover { text-decoration: underline; }
 <div class="actions">
   <a class="btn btn-primary" href="/pipeline">Start the pipeline</a>
   <a class="btn" href="/docs">Read the documentation</a>
-</div>
-
-<h2>The eight steps</h2>
-<div class="legend">
-  <span><i style="background:var(--accent)"></i>A pipeline tab</span>
-  <span><i style="background:var(--muted)"></i>A command-line script</span>
-  <span><i style="background:var(--green)"></i>Done by people</span>
-</div>
-<div class="steps">
-  <a class="step" href="/docs#scenarios"><div class="num">1</div>
-    <div><strong>Choose the grader</strong><span>The grader to validate, and its Criterion.</span></div></a>
-  <a class="step" href="/docs#scenarios"><div class="num">2</div>
-    <div><strong>Choose the scenarios</strong><span>The recorded conversations to use.</span></div></a>
-  <a class="step" href="/docs#sanity"><div class="num">3</div>
-    <div><strong>The sanity check</strong><span>A person confirms which choices are correct.</span></div></a>
-  <a class="step" href="/docs#copies"><div class="num">4</div>
-    <div><strong>Perturbations</strong><span>A model drafts them, and a person approves each one.</span></div></a>
-  <a class="step" href="/docs#kits"><div class="num">5</div>
-    <div><strong>Build kits</strong><span>The samples, packaged for annotators.</span></div></a>
-  <a class="step cli" href="/docs#grading"><div class="num">6</div>
-    <div><strong>Grading</strong><span>The grader labels every sample.</span></div></a>
-  <a class="step people" href="/docs#kits"><div class="num">7</div>
-    <div><strong>Annotation</strong><span>People label every sample in a kit.</span></div></a>
-  <a class="step cli" href="/docs#analysis"><div class="num">8</div>
-    <div><strong>Analysis</strong><span>The grader's labels compared with the people's.</span></div></a>
 </div>
 
 <h2>Where things stand</h2>

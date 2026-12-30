@@ -34,10 +34,10 @@ sys.path.insert(0, str(_REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402
-    CORE_PERTURBATION_TYPES,
     EXPERIMENT_DIR,
     MAPPING_JSON_PATH,
     NORTHSTAR_FIXTURES_DIR,
+    PERTURBATION_TYPES,
     RECOMMENDED_TASKS_PATH,
     SANITY_CHECK_FILE,
     PerturbationType,
@@ -45,6 +45,7 @@ from _shared import (  # noqa: E402
     draft_fingerprint,
     get_confirmed_correct_observations,
     get_recommended_sessions,
+    kind_in_use,
     load_perturbation_suggestions,
     load_sanity_suggestions,
     parse_all_graders,
@@ -565,7 +566,7 @@ def _api_get_perturbation_coverage() -> dict:
         labels[sid] = f"{s.get('task', '')} Trial {s.get('trial', '')}"
         coverage[sid] = {}
         types_done = existing.get(sid, set())
-        for pt in CORE_PERTURBATION_TYPES:
+        for pt in PERTURBATION_TYPES:
             draft_key = f"{sid}:{pt.value}"
             if pt.value in types_done:
                 coverage[sid][pt.value] = {"status": "approved"}
@@ -604,7 +605,7 @@ def _api_get_perturbation_coverage() -> dict:
     return {
         "sessions": session_ids,
         "labels": labels,
-        "perturbation_types": [pt.value for pt in CORE_PERTURBATION_TYPES],
+        "perturbation_types": [pt.value for pt in PERTURBATION_TYPES],
         "coverage": coverage,
     }
 
@@ -706,6 +707,8 @@ def _api_review_perturbation(body: dict) -> dict:
             return {"error": "invalid index"}
 
         draft = _state["drafts"][idx]
+        if not kind_in_use(draft):
+            return {"error": f"{draft.get('perturbation_type')} is no longer used."}
         draft["review"] = action
 
         if action == "approve":
@@ -798,13 +801,13 @@ def _docs_numbers(
         approved = [
             d
             for d in json.loads(drafts_file.read_text(encoding="utf-8"))
-            if d.get("review") == "approve"
+            if d.get("review") == "approve" and kind_in_use(d)
         ]
         drafts = {
             "approved_total": len(approved),
             # Every kind used starts at zero, so a kind with no approved drafts
             # reads 0 on the page rather than "not available yet".
-            "approved_by_kind": {pt.value: 0 for pt in CORE_PERTURBATION_TYPES}
+            "approved_by_kind": {pt.value: 0 for pt in PERTURBATION_TYPES}
             | dict(Counter(d["perturbation_type"] for d in approved)),
         }
 
@@ -827,6 +830,77 @@ def _docs_numbers(
     return {"sanity": sanity, "drafts": drafts, "kit": kit}
 
 
+def _docs_samples(drafts_file: Path, example_group: str) -> dict[str, Any] | None:
+    """How the approved perturbations become samples, as the kit builder plans them.
+
+    The counts come from the builder's own planner, and the example is the
+    conversation map that a kit shows on each sample page, so the documentation
+    can't drift from what the kits contain. Returns None before any drafts exist.
+    """
+    import contextlib
+
+    from build_annotation_kit import _conversation_grids, _grid_html, _plan_pages
+
+    if not drafts_file.exists():
+        return None
+    # The drafts store trace paths relative to this folder.
+    with contextlib.chdir(EXPERIMENT_DIR):
+        pages = _plan_pages(drafts_file.resolve())
+        grids = _conversation_grids(pages)
+
+    trials: dict[str, dict[str, Any]] = {}
+    for page in pages:
+        trial = trials.setdefault(
+            page["group"],
+            {
+                "group": page["group"],
+                "perturbed": 0,
+                "original": 0,
+                "choice_ids": set(),
+            },
+        )
+        if page["perturbation_type"] == PerturbationType.NONE.value:
+            trial["original"] += 1
+        else:
+            trial["perturbed"] += 1
+            trial["choice_ids"].add(page["observation_id"])
+    rows = [
+        {
+            "group": t["group"],
+            "choices": len(t.pop("choice_ids")),
+            "perturbed": t["perturbed"],
+            "original": t["original"],
+            "samples": t["perturbed"] + t["original"],
+        }
+        for t in trials.values()
+    ]
+    perturbed = sum(r["perturbed"] for r in rows)
+    original = sum(r["original"] for r in rows)
+
+    example = None
+    for page in pages:
+        if page["group"] == example_group:
+            kind = page["perturbation_type"]
+            grid = grids[page["session_id"].removesuffix(f"_{kind}")]
+            # The map's sample links point at kit pages, which don't exist here.
+            grid_html = re.sub(r"<a [^>]*>(.*?)</a>", r"\1", _grid_html(grid, ""))
+            example = {"group": example_group, "grid_html": grid_html}
+            break
+
+    return {
+        "trials": rows,
+        "totals": {
+            "trials": len(rows),
+            "kinds": len(PERTURBATION_TYPES),
+            "perturbed": perturbed,
+            "original": original,
+            "samples": perturbed + original,
+            "labels_per_annotator": (perturbed + original) * 4,
+        },
+        "example": example,
+    }
+
+
 def _api_get_kits_status() -> dict:
     """Return the status of annotation kits."""
 
@@ -846,7 +920,7 @@ def _api_get_kits_status() -> dict:
         "clean_samples": len(samples) - broken,
         "broken_samples": broken,
         "total_samples": len(samples),
-        "perturbation_types": len(CORE_PERTURBATION_TYPES),
+        "perturbation_types": len(PERTURBATION_TYPES),
         "trials": _samples_by_trial(),
         "latest": _latest_kits(),
         "kits_dir": str(KITS_DIR),
@@ -946,6 +1020,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._serve_file("docs-tool-choice-appropriateness.html", "text/html")
         elif path == "/docs_numbers.js":
             self._serve_file("docs_numbers.js", "text/javascript")
+        elif path == "/docs_outline.js":
+            self._serve_file("docs_outline.js", "text/javascript")
         elif path == "/trace_render.js":
             self._serve_file("trace_render.js", "text/javascript")
         elif path.startswith("/attachment/"):
@@ -964,6 +1040,9 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self._json_response(_api_sanity_progress())
         elif path == "/api/perturbations/coverage":
             self._json_response(_api_get_perturbation_coverage())
+        elif path == "/api/docs/samples":
+            example = params.get("example", ["TC-206 Trial 1"])[0]
+            self._json_response(_docs_samples(DRAFTS_DIR / "drafts.json", example))
         elif path == "/api/docs/numbers":
             self._json_response(
                 _docs_numbers(SANITY_CHECK_FILE, DRAFTS_DIR / "drafts.json", KITS_DIR)

@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _shared import (  # noqa: E402
     EXPERIMENT_DIR,
     PerturbationType,
+    kind_in_use,
     save_json,
 )
 
@@ -62,6 +63,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
                         ),
                     }
                     for d in _drafts
+                    if kind_in_use(d)
                 ]
             )
         else:
@@ -87,6 +89,8 @@ class ReviewHandler(BaseHTTPRequestHandler):
             return {"error": "action must be approve, reject, or skip"}
 
         draft = _drafts[idx]
+        if not kind_in_use(draft):
+            return {"error": f"{draft.get('perturbation_type')} is no longer used."}
         draft["review"] = action
 
         if action == "approve":
@@ -98,7 +102,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
     def _approve_all(self) -> dict:
         count = 0
         for draft in _drafts:
-            if draft.get("review") not in ("approve", "reject"):
+            if kind_in_use(draft) and draft.get("review") not in ("approve", "reject"):
                 draft["review"] = "approve"
                 self._apply_draft(draft)
                 if draft.get("review") == "approve":
@@ -231,8 +235,6 @@ body {
 .badge-swap { background: rgba(234,179,8,0.15); color: #eab308; }
 .badge-downgrade { background: rgba(99,102,241,0.15); color: var(--accent); }
 .badge-removal { background: rgba(239,68,68,0.15); color: var(--incorrect); }
-.badge-hallucinated { background: rgba(234,179,8,0.15); color: #eab308; }
-.badge-no-menu { background: rgba(139,143,163,0.15); color: var(--muted); }
 .badge-approved { background: rgba(34,197,94,0.15); color: var(--correct); }
 .badge-rejected { background: rgba(239,68,68,0.15); color: var(--incorrect); }
 .badge-pending { background: rgba(139,143,163,0.08); color: var(--muted); font-style: italic; }
@@ -263,8 +265,7 @@ async function load() {
 function ptBadge(type) {
   const cls = {
     TOOL_SWAP: 'badge-swap', TOOL_DOWNGRADE: 'badge-downgrade',
-    TOOL_REMOVAL: 'badge-removal', HALLUCINATED_TOOL: 'badge-hallucinated',
-    TOOL_WITHOUT_MENU: 'badge-no-menu',
+    TOOL_REMOVAL: 'badge-removal',
   }[type] || 'badge-pending';
   return `<span class="badge ${cls}">${type}</span>`;
 }
