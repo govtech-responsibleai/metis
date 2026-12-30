@@ -38,11 +38,12 @@ Parses `northstar-evals-grader-mapping.html` and saves `mapping.json` with the
 ### 2. Sanity check
 
 ```bash
-python annotation_server.py --traces-dir path/to/traces
+python pipeline_server.py
 ```
 
-Open `http://localhost:8080`. For each observation, mark CORRECT or INCORRECT
-(did the agent pick the right tool?). Saves to `sanity_check.json`.
+Open `http://localhost:8080/pipeline` and go to step 3. For each observation, mark
+CORRECT or INCORRECT (did the agent pick the right tool?). Saves to
+`sanity_check.json`.
 
 ### 3. Perturb
 
@@ -51,6 +52,9 @@ python perturb.py --traces-dir path/to/traces                            # all t
 python perturb.py --traces-dir path/to/traces --type TOOL_SWAP           # one type
 python perturb.py --traces-dir path/to/traces --dry-run                  # preview
 ```
+
+This saves drafts to `drafts/drafts.json`. Step 4 of the pipeline server is where a
+person reviews and approves them, and approving writes the broken copy.
 
 Applies mechanical perturbation operations to confirmed-correct observations:
 
@@ -104,9 +108,11 @@ one folder and pass it to `analyse.py` as `--human-dir`.
 ### 7. Analyse
 
 ```bash
-python analyse.py --traces-dir path/to/traces
-python analyse.py --traces-dir path/to/traces --human-dir path/to/csvs --key kits/key.json
+python analyse.py
+python analyse.py --human-dir path/to/csvs --key kits/<version>/key.json
 ```
+
+The samples are the kit's: one choice each, scored on that choice alone.
 
 Saves to `results/analysis.json`.
 

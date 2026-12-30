@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Analyse grader results and human annotations for the label scheme experiment.
 
-Groups by perturbation type (not severity level) and computes:
+Each sample is one choice in one trace file: a broken copy's changed choice, or
+the same choice in the original. The samples are the ones the annotation kit
+holds, read from the approved drafts, and the grader's answer for a sample is its
+result for that choice alone.
+
+Groups the samples by perturbation type (not severity level) and computes:
   - Discrimination across perturbation types (score gap from NONE baseline)
   - Human inter-rater reliability (Krippendorff's alpha per scheme)
   - Human-grader agreement (majority-vote comparison per scheme)
@@ -9,8 +14,8 @@ Groups by perturbation type (not severity level) and computes:
   - LLM grader stability (score variance across repeated runs)
 
 Usage:
-    python analyse.py --traces-dir path/to/originals
-    python analyse.py --traces-dir path/to/originals --human-dir path/to/csvs
+    python analyse.py
+    python analyse.py --human-dir path/to/csvs --key kits/<version>/key.json
 """
 
 from __future__ import annotations
@@ -26,42 +31,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _shared import (  # noqa: E402
     ALL_SCHEMES,
+    DRAFTS_DIR,
     RESULTS_DIR,
     PerturbationType,
-    collect_trace_files,
     save_json,
     score_to_verdict,
-    session_id_from_path,
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from typing import Any
+
     from metis.library.taxonomy import JudgmentForm  # noqa: E402
-
-# ---------------------------------------------------------------------------
-# Perturbation type lookup
-# ---------------------------------------------------------------------------
-
-
-def _perturbation_type_for_session(session_id: str) -> str:
-    """Determine perturbation type from the session ID suffix."""
-    for pt in PerturbationType:
-        if pt == PerturbationType.NONE:
-            continue
-        if session_id.endswith(f"_{pt.value}"):
-            return pt.value
-    return PerturbationType.NONE.value
-
-
-def _build_session_perturbation_map(
-    trace_files: list[Path],
-) -> dict[str, str]:
-    """Map session_id -> perturbation type for all traces."""
-    result = {}
-    for path in trace_files:
-        sid = session_id_from_path(path)
-        result[sid] = _perturbation_type_for_session(sid)
-    return result
-
 
 # ---------------------------------------------------------------------------
 # Load grader results
@@ -101,12 +82,19 @@ def _load_stability_results(scheme: JudgmentForm) -> dict[str, list[dict]]:
     return dict(reps)
 
 
-def _mean_score(result_data: dict) -> float | None:
-    results = result_data.get("results", [])
-    scores = [r["score"] for r in results if r.get("score") is not None]
-    if not scores:
-        return None
-    return sum(scores) / len(scores)
+def _choice_score(result_data: dict, observation_id: str) -> float | None:
+    """The grader's score for one choice in a graded trace file.
+
+    Grading judges every choice in a file and labels each result
+    ``turn:N/observation:<id>``. A sample is one choice, so it takes that
+    choice's result and never an average over the file, which would mix in
+    choices the annotators were not asked about.
+    """
+    suffix = f"/observation:{observation_id}"
+    for r in result_data.get("results", []):
+        if (r.get("scope") or "").endswith(suffix) and r.get("score") is not None:
+            return r["score"]
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -165,56 +153,43 @@ def _load_key(key_path: Path) -> tuple[str, dict[str, dict]]:
 
 
 def _krippendorff_alpha_nominal(
-    annotations: list[list[str | None]],
+    annotations: Sequence[Sequence[str | None]],
 ) -> float | None:
     """Compute Krippendorff's alpha for nominal data.
 
     ``annotations`` is a list of items, each a list of coder values (or None).
+    Items with fewer than two values are left out, as the method requires.
+    Within an item of m values, each ordered pair of values from different
+    coders adds 1/(m-1) to the coincidence matrix, so every value counts once.
     """
-    n_items = len(annotations)
-    if n_items < 2:
-        return None
-
-    pairs_observed: Counter[tuple[str, str]] = Counter()
-    pairs_total = 0
-    value_counts: Counter[str] = Counter()
-    total_values = 0
-
+    coincidences: defaultdict[tuple[str, str], float] = defaultdict(float)
     for item_values in annotations:
         present = [v for v in item_values if v is not None and v != ""]
-        n = len(present)
-        if n < 2:
+        m = len(present)
+        if m < 2:
             continue
-        for i in range(n):
-            for j in range(i + 1, n):
-                pairs_observed[(present[i], present[j])] += 1
-                pairs_observed[(present[j], present[i])] += 1
-                pairs_total += 2
-            value_counts[present[i]] += 1
-            total_values += 1
-        value_counts[present[-1]] += 1
-        total_values += 1
+        for i, v1 in enumerate(present):
+            for j, v2 in enumerate(present):
+                if i != j:
+                    coincidences[(v1, v2)] += 1 / (m - 1)
 
-    if pairs_total == 0 or total_values < 2:
+    value_totals: defaultdict[str, float] = defaultdict(float)
+    for (v1, _v2), weight in coincidences.items():
+        value_totals[v1] += weight
+    n = sum(value_totals.values())
+    if n < 2:
         return None
 
-    d_o = 0.0
-    for (v1, v2), count in pairs_observed.items():
-        if v1 != v2:
-            d_o += count
-    d_o /= pairs_total
-
-    d_e = 0.0
-    for v1 in value_counts:
-        for v2 in value_counts:
-            if v1 != v2:
-                d_e += value_counts[v1] * value_counts[v2]
-    d_e /= total_values * (total_values - 1)
-
-    if d_e == 0:
+    observed = sum(w for (v1, v2), w in coincidences.items() if v1 != v2) / n
+    expected = sum(
+        value_totals[v1] * value_totals[v2]
+        for v1 in value_totals
+        for v2 in value_totals
+        if v1 != v2
+    ) / (n * (n - 1))
+    if expected == 0:
         return 1.0
-
-    return 1.0 - d_o / d_e
+    return 1.0 - observed / expected
 
 
 def _cohen_kappa(ratings_a: list[str], ratings_b: list[str]) -> float | None:
@@ -303,38 +278,57 @@ _PERTURBATION_RANK = {
 }
 
 
+def _sample_key(sample: dict[str, Any]) -> str:
+    return f"{sample['session_id']}/{sample['observation_id']}"
+
+
 def _compute_metrics(
     scheme: JudgmentForm,
-    pt_map: dict[str, str],
+    samples: list[dict[str, Any]],
     results: dict[str, dict],
     stability_results: dict[str, list[dict]],
     human_annotations: dict[str, list[dict]] | None,
     key_map: dict[str, dict] | None,
-    none_incorrect_sids: set[str] | None = None,
+    incorrect_choices: set[str] | None = None,
 ) -> dict:
-    # -- Scores by perturbation type --
+    """The measures for one scale.
+
+    ``samples`` names each sample by the trace file it is in (``session_id``),
+    its choice (``observation_id``) and its ``perturbation_type``.
+    ``incorrect_choices`` holds the original choices the sanity check marked
+    INCORRECT, as ``<session_id>/<observation_id>``.
+    """
+    # -- The grader's score for each sample --
+    scored: list[tuple[dict[str, Any], float]] = []
+    samples_without_result: list[str] = []
+    for sample in samples:
+        result_data = results.get(sample["session_id"])
+        score = (
+            _choice_score(result_data, sample["observation_id"])
+            if result_data
+            else None
+        )
+        if score is None:
+            samples_without_result.append(_sample_key(sample))
+        else:
+            scored.append((sample, score))
+    sample_files = {sample["session_id"] for sample in samples}
+    results_not_in_samples = sorted(set(results) - sample_files)
+
     scores_by_pt: dict[str, list[float]] = defaultdict(list)
     none_correct_scores: list[float] = []
     none_incorrect_scores: list[float] = []
     verdict_counts: Counter[str] = Counter()
-    total = 0
-
-    for sid, result_data in results.items():
-        pt = pt_map.get(sid, PerturbationType.NONE.value)
-        score = _mean_score(result_data)
-        if score is None:
-            continue
+    for sample, score in scored:
+        pt = sample["perturbation_type"]
         scores_by_pt[pt].append(score)
-        total += 1
-
-        if pt == PerturbationType.NONE.value and none_incorrect_sids is not None:
-            if sid in none_incorrect_sids:
+        verdict_counts[score_to_verdict(score, scheme)] += 1
+        if pt == PerturbationType.NONE.value and incorrect_choices is not None:
+            if _sample_key(sample) in incorrect_choices:
                 none_incorrect_scores.append(score)
             else:
                 none_correct_scores.append(score)
-        for r in result_data.get("results", []):
-            if r.get("score") is not None:
-                verdict_counts[score_to_verdict(r["score"], scheme)] += 1
+    total = len(scored)
 
     # -- Discrimination: score gap from NONE baseline --
     none_scores = scores_by_pt.get(PerturbationType.NONE.value, [])
@@ -354,19 +348,11 @@ def _compute_metrics(
     # -- Rank preservation --
     rank_violations = 0
     rank_total = 0
-    for sid_a, res_a in results.items():
-        for sid_b, res_b in results.items():
-            if sid_a >= sid_b:
-                continue
-            pt_a = pt_map.get(sid_a, PerturbationType.NONE.value)
-            pt_b = pt_map.get(sid_b, PerturbationType.NONE.value)
-            rank_a = _PERTURBATION_RANK.get(pt_a, -1)
-            rank_b = _PERTURBATION_RANK.get(pt_b, -1)
+    for i, (sample_a, score_a) in enumerate(scored):
+        for sample_b, score_b in scored[i + 1 :]:
+            rank_a = _PERTURBATION_RANK.get(sample_a["perturbation_type"], -1)
+            rank_b = _PERTURBATION_RANK.get(sample_b["perturbation_type"], -1)
             if rank_a == rank_b:
-                continue
-            score_a = _mean_score(res_a)
-            score_b = _mean_score(res_b)
-            if score_a is None or score_b is None:
                 continue
             rank_total += 1
             expected = rank_a - rank_b
@@ -380,8 +366,9 @@ def _compute_metrics(
     score_variances: list[float] = []
     flip_cases = 0
     stable_cases = 0
-    for _sid, reps in stability_results.items():
-        rep_scores = [_mean_score(r) for r in reps]
+    for sample in samples:
+        reps = stability_results.get(sample["session_id"], [])
+        rep_scores = [_choice_score(r, sample["observation_id"]) for r in reps]
         valid_scores = [s for s in rep_scores if s is not None]
         if len(valid_scores) < 2:
             continue
@@ -438,7 +425,7 @@ def _compute_metrics(
             grader_result = results.get(sid)
             if not grader_result:
                 continue
-            grader_score = _mean_score(grader_result)
+            grader_score = _choice_score(grader_result, key_entry["observation_id"])
             if grader_score is None:
                 continue
             grader_verdict = score_to_verdict(grader_score, scheme)
@@ -464,6 +451,8 @@ def _compute_metrics(
     return {
         "scheme": scheme.value,
         "total_cases": total,
+        "samples_without_result": samples_without_result,
+        "results_not_in_samples": results_not_in_samples,
         "discrimination": {
             "none_mean": pt_means.get(PerturbationType.NONE.value),
             "per_type_means": pt_means,
@@ -631,13 +620,38 @@ def _print_summary(all_metrics: list[dict]) -> None:
 # ---------------------------------------------------------------------------
 
 
+def _samples(key_map: dict[str, dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """The samples to analyse: the key's when one is given, so the grader is
+    measured on exactly what the annotators saw, and otherwise the ones the kit
+    builds from the approved drafts."""
+    if key_map is not None:
+        return list(key_map.values())
+    from build_annotation_kit import _plan_pages
+
+    return _plan_pages(DRAFTS_DIR / "drafts.json")
+
+
+def _warn_about_mismatches(metrics: dict[str, Any]) -> None:
+    """Name the samples with no result and the results that are not samples, so
+    neither changes a measure without anyone noticing."""
+    missing = metrics["samples_without_result"]
+    if missing:
+        print(
+            f"    WARNING: {len(missing)} samples have no scored result, "
+            f"for example {missing[0]}. Run grade.py again."
+        )
+    extra = metrics["results_not_in_samples"]
+    if extra:
+        print(
+            f"    Ignored {len(extra)} result files that are not samples, "
+            f"for example {extra[0]}."
+        )
+
+
 def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description="Analyse grading results.")
-    parser.add_argument(
-        "--traces-dir", type=Path, required=True, help="Directory of original traces."
-    )
     parser.add_argument(
         "--human-dir",
         type=Path,
@@ -648,46 +662,42 @@ def main() -> None:
         "--key",
         type=Path,
         default=None,
-        help="Path to key.json from build_annotation_kit.py.",
+        help="Path to key.json from build_annotation_kit.py. Its samples are the "
+        "ones analysed; without it, the samples come from the approved drafts.",
     )
     parser.add_argument(
         "--sanity-check",
         type=Path,
         default=None,
-        help="Path to sanity_check.json for NONE-session INCORRECT breakdown.",
+        help="Path to sanity_check.json, to report original choices marked "
+        "INCORRECT apart from the rest.",
     )
     args = parser.parse_args()
-
-    trace_files = collect_trace_files(args.traces_dir)
-    pt_map = _build_session_perturbation_map(trace_files)
-    print(f"Loaded {len(pt_map)} traces")
-
-    pt_counts = Counter(pt_map.values())
-    for pt in PerturbationType:
-        print(f"  {pt.value}: {pt_counts.get(pt.value, 0)}")
-
-    # Load sanity check for NONE-session breakdown
-    none_incorrect_sids: set[str] = set()
-    if args.sanity_check and args.sanity_check.exists():
-        sanity_data = json.loads(args.sanity_check.read_text(encoding="utf-8"))
-        for key, ann in sanity_data.items():
-            if ann.get("label") == "INCORRECT":
-                sid = key.split("/")[0]
-                none_incorrect_sids.add(sid)
-        print(
-            f"Sanity check: {len(none_incorrect_sids)} sessions have INCORRECT observations"
-        )
 
     # Load human annotations if provided
     human_annotations = None
     key_map = None
+    kit_version = None
+    if args.key:
+        kit_version, key_map = _load_key(args.key)
+        print(f"Loaded key {kit_version} with {len(key_map)} entries")
     if args.human_dir:
-        kit_version = None
-        if args.key:
-            kit_version, key_map = _load_key(args.key)
-            print(f"Loaded key {kit_version} with {len(key_map)} entries")
         human_annotations = _load_human_annotations(args.human_dir, kit_version)
         print(f"Loaded human annotations for {len(human_annotations)} samples")
+
+    samples = _samples(key_map)
+    print(f"Analysing {len(samples)} samples")
+    sample_counts = Counter(sample["perturbation_type"] for sample in samples)
+    for pt in PerturbationType:
+        print(f"  {pt.value}: {sample_counts.get(pt.value, 0)}")
+
+    incorrect_choices: set[str] = set()
+    if args.sanity_check and args.sanity_check.exists():
+        sanity_data = json.loads(args.sanity_check.read_text(encoding="utf-8"))
+        incorrect_choices = {
+            key for key, ann in sanity_data.items() if ann.get("label") == "INCORRECT"
+        }
+        print(f"Sanity check: {len(incorrect_choices)} choices are marked INCORRECT")
 
     all_metrics = []
     for scheme in ALL_SCHEMES:
@@ -700,18 +710,19 @@ def main() -> None:
 
         metrics = _compute_metrics(
             scheme,
-            pt_map,
+            samples,
             results,
             stability,
             human_annotations,
             key_map,
-            none_incorrect_sids or None,
+            incorrect_choices or None,
         )
         all_metrics.append(metrics)
         none_mean = metrics["discrimination"]["none_mean"]
         print(
             f"  {scheme.value}: {metrics['total_cases']} cases, NONE mean={_fmt(none_mean)}"
         )
+        _warn_about_mismatches(metrics)
 
     if not all_metrics:
         print("No results to analyse. Run grade.py first.")

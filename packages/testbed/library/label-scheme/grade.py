@@ -13,6 +13,7 @@ Usage:
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import sys
 from pathlib import Path
@@ -41,6 +42,15 @@ from metis.library.graders.execution_and_decision_quality._tool_choice_appropria
     ToolChoiceAppropriatenessArgs,
 )
 from metis.library.taxonomy import JudgmentForm  # noqa: E402
+
+
+def _needs_grading(out_path: Path) -> bool:
+    """Whether a trace still needs grading: it has no result file, or its file
+    holds only the error from a failed run. Analysis leaves error files out, so
+    skipping them would lose that trace for good."""
+    if not out_path.exists():
+        return True
+    return "error" in json.loads(out_path.read_text(encoding="utf-8"))
 
 
 async def _grade_one(
@@ -124,7 +134,7 @@ async def _run_grading(
         for trace_path in trace_files:
             sid = session_id_from_path(trace_path)
             out_path = scheme_dir / f"{sid}.json"
-            if out_path.exists():
+            if not _needs_grading(out_path):
                 completed += 1
                 continue
             tasks.append((trace_path, out_path))
@@ -161,7 +171,7 @@ async def _run_grading(
                 for trace_path in subset:
                     sid = session_id_from_path(trace_path)
                     out_path = scheme_dir / f"{sid}_rep{rep}.json"
-                    if out_path.exists():
+                    if not _needs_grading(out_path):
                         completed += 1
                         continue
                     tasks.append((trace_path, out_path))

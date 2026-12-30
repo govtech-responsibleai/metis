@@ -54,3 +54,16 @@ def test_each_recommended_trial_keeps_its_task_and_number() -> None:
         ],
     }
     assert recommended_trials(mapping) == {"kept": ("TC-1", 2)}
+
+
+def test_a_failed_grading_run_is_graded_again(tmp_path: Path) -> None:
+    from grade import _needs_grading
+
+    graded = tmp_path / "graded.json"
+    graded.write_text('{"results": []}', encoding="utf-8")
+    failed = tmp_path / "failed.json"
+    failed.write_text('{"error": "rate limited"}', encoding="utf-8")
+
+    assert not _needs_grading(graded)
+    assert _needs_grading(failed)
+    assert _needs_grading(tmp_path / "never-run.json")

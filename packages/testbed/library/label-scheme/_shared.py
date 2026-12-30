@@ -97,8 +97,6 @@ PERTURBATION_TYPES = [
     PerturbationType.TOOL_REMOVAL,
 ]
 
-PERTURBATION_MIN_COUNT = 12
-
 
 def kind_in_use(draft: dict[str, Any]) -> bool:
     """Whether a draft is of a kind that is still used.
@@ -826,29 +824,22 @@ def get_confirmed_correct_observations(
 
 
 # ---------------------------------------------------------------------------
-# Perturbation distribution
+# Local server requests
 # ---------------------------------------------------------------------------
 
+_LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
-def print_perturbation_distribution(manifest: list[dict]) -> None:
-    """Print the perturbation type distribution and warn on imbalance."""
-    from collections import Counter
 
-    counts: Counter[str] = Counter()
-    for entry in manifest:
-        counts[entry.get("perturbation_type", "UNKNOWN")] += 1
+def request_is_local(origin: str | None, host: str | None, port: int | None) -> bool:
+    """Whether a request to the local server came from the server's own pages.
 
-    total = sum(counts.values())
-    print(f"\nPerturbation distribution ({total} total):")
-    for pt in PerturbationType:
-        c = counts.get(pt.value, 0)
-        pct = c / total * 100 if total else 0
-        print(f"  {pt.value:<22} {c:>3}  ({pct:4.1f}%)")
-
-    for pt in PERTURBATION_TYPES:
-        c = counts.get(pt.value, 0)
-        if c < PERTURBATION_MIN_COUNT:
-            print(
-                f"  WARNING: {pt.value} has {c} traces, "
-                f"below minimum of {PERTURBATION_MIN_COUNT}"
-            )
+    The server only listens on this machine, but any web page open in the
+    browser can still send it requests. ``host`` must name this machine, which
+    stops a site that points its own name at 127.0.0.1. ``origin``, which a
+    browser sends with every cross-site write, must be one of the server's own
+    addresses. Tools such as curl send no Origin, and they are allowed.
+    """
+    own = {f"{name}:{port}" for name in _LOCAL_HOSTS}
+    if host not in own:
+        return False
+    return origin is None or origin in {f"http://{address}" for address in own}

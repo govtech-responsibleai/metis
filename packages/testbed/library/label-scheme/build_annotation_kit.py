@@ -475,7 +475,7 @@ def _grid_html(grid: dict[str, Any], current: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Shared CSS and JS (reused from annotation.html)
+# Shared CSS and JS
 # ---------------------------------------------------------------------------
 
 _BASE_CSS = """\

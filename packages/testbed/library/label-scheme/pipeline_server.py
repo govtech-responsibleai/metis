@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Unified pipeline server for grader validation experiments.
 
-Replaces the separate annotation_server.py (port 8080) with one server that
-orchestrates all five steps:
+One server that orchestrates the first five steps:
 
 1. Choose grader
 2. Choose scenarios (with northstar alignment check)
@@ -52,6 +51,7 @@ from _shared import (  # noqa: E402
     parse_grader_mapping,
     recommended_session_ids,
     recommended_trials,
+    request_is_local,
     save_json,
     save_mapping,
     save_sanity_check,
@@ -1034,7 +1034,19 @@ def _api_build_kits(body: dict) -> dict:
 
 
 class PipelineHandler(BaseHTTPRequestHandler):
+    def _refuse_unless_local(self) -> bool:
+        """Send 403 and return True when the request came from another site,
+        so no other web page can read or change the pipeline's files."""
+        # HTTPServer sets server_port, which the base class it is typed as lacks.
+        port = getattr(self.server, "server_port", None)
+        if request_is_local(self.headers.get("Origin"), self.headers.get("Host"), port):
+            return False
+        self.send_error(403, "Requests must come from this server's own pages.")
+        return True
+
     def do_GET(self) -> None:  # noqa: N802
+        if self._refuse_unless_local():
+            return
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
         params = parse_qs(parsed.query)
@@ -1108,6 +1120,8 @@ class PipelineHandler(BaseHTTPRequestHandler):
             self.send_error(404, "Not found")
 
     def do_POST(self) -> None:  # noqa: N802
+        if self._refuse_unless_local():
+            return
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
 
@@ -1213,7 +1227,6 @@ class PipelineHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
 

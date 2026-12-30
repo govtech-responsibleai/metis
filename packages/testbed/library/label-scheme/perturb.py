@@ -14,8 +14,12 @@ Kinds of broken copy:
 
 The note on ``PERTURBATION_TYPES`` in ``_shared`` says which kinds were left out, and why.
 
+Each broken copy starts as a draft in drafts/drafts.json. A person reviews and
+approves the drafts in step 4 of ``python pipeline_server.py``, which writes the
+copies that the kit uses.
+
 Usage:
-    python perturb.py --traces-dir path/to/originals                   # interactive
+    python perturb.py --traces-dir path/to/originals                   # draft all
     python perturb.py --traces-dir path/to/originals --dry-run         # preview
     python perturb.py --traces-dir path/to/originals --session <id>    # one session
     python perturb.py --traces-dir path/to/originals --type TOOL_SWAP  # one type
@@ -46,7 +50,6 @@ from _shared import (  # noqa: E402
     load_sanity_check,
     load_trace,
     perturbation_skip_reason,
-    print_perturbation_distribution,
     render_trace,
     save_json,
     validate_trace,
@@ -644,101 +647,6 @@ def _check_copy(
         )
 
 
-# ---------------------------------------------------------------------------
-# Human review
-# ---------------------------------------------------------------------------
-
-
-def _present_perturbation(
-    perturbation_type: PerturbationType,
-    original_tool: str,
-    perturbation: dict,
-) -> str:
-    reasoning = perturbation.get("reasoning", "")
-
-    print(f"\n  {'-' * 60}")
-    print(f"  Perturbation: {perturbation_type.value}")
-    print(f"  Model call:     {original_tool}")
-    print(f"  Change:         {describe_draft(perturbation_type, perturbation)[:200]}")
-    print(f"  Reasoning:      {reasoning[:200]}")
-    print(f"  {'-' * 60}")
-
-    while True:
-        choice = input("  [a]pprove / [r]eject+redraft / [s]kip: ").strip().lower()
-        if choice in ("a", "r", "s"):
-            return choice
-        print("  Invalid choice.")
-
-
-# ---------------------------------------------------------------------------
-# Main processing
-# ---------------------------------------------------------------------------
-
-
-def _process_session(
-    session_id: str,
-    trace_path: Path,
-    obs: dict,
-    perturbation_types: list[PerturbationType],
-    client: OpenAI,
-    model: str,
-    *,
-    dry_run: bool = False,
-) -> list[dict]:
-    session = load_trace(trace_path)
-
-    all_obs = _extract_observations(session.to_traces())
-    position = _position_label(obs, all_obs)
-    manifest_entries = []
-
-    for ptype in perturbation_types:
-        existing = PERTURBED_DIR / f"{session_id}_{ptype.value}.json"
-        if existing.exists():
-            print(f"  {ptype.value}: already exists, skipping")
-            continue
-
-        print(f"\n  Generating {ptype.value} perturbation...")
-
-        prompt = draft_prompt(trace_path, ptype, obs)
-
-        max_attempts = 3
-        for attempt in range(max_attempts):
-            perturbation = _get_perturbation(client, prompt, model)
-            choice = _present_perturbation(ptype, obs["name"], perturbation)
-
-            if choice == "a":
-                if not dry_run:
-                    out_path = _apply_perturbation(
-                        trace_path, ptype, obs["id"], perturbation
-                    )
-                    print(f"  Saved {out_path.name}")
-                else:
-                    print(f"  (dry run — would save {session_id}_{ptype.value}.json)")
-                manifest_entries.append(
-                    {
-                        "session_id": session_id,
-                        "perturbation_type": ptype.value,
-                        "observation_id": obs["id"],
-                        "observation_name": obs["name"],
-                        "position": position,
-                        "original_tool": obs["name"],
-                        "replacement_tool": perturbation.get("replacement_tool_name"),
-                        "reasoning": perturbation.get("reasoning", ""),
-                    }
-                )
-                break
-            elif choice == "r":
-                if attempt < max_attempts - 1:
-                    print("  Requesting new draft...")
-                else:
-                    print("  Max attempts reached, skipping.")
-            elif choice == "s":
-                print(f"  Skipped {ptype.value}")
-                break
-
-    return manifest_entries
-
-
 def main() -> None:
     import argparse
 
@@ -746,11 +654,8 @@ def main() -> None:
         description="Perturbation pipeline — mechanical perturbation operations."
     )
     parser.add_argument("--session", help="Process a specific session ID.")
-    parser.add_argument("--dry-run", action="store_true", help="Draft without saving.")
     parser.add_argument(
-        "--generate",
-        action="store_true",
-        help="Generate all perturbations as drafts for batch review (no interactive approval).",
+        "--dry-run", action="store_true", help="Draft and print, without saving."
     )
     parser.add_argument(
         "--traces-dir", type=Path, required=True, help="Directory of original traces."
@@ -795,13 +700,12 @@ def main() -> None:
         if s["task"] in mapping["recommended_tasks"]
     }
 
-    all_manifest: list[dict] = []
     all_drafts: list[dict] = []
-    if args.generate:
-        drafts_file = EXPERIMENT_DIR / "drafts" / "drafts.json"
-        if drafts_file.exists():
-            all_drafts = json.loads(drafts_file.read_text(encoding="utf-8"))
-            print(f"Loaded {len(all_drafts)} existing drafts")
+    drafts_file = EXPERIMENT_DIR / "drafts" / "drafts.json"
+    if drafts_file.exists():
+        all_drafts = json.loads(drafts_file.read_text(encoding="utf-8"))
+        print(f"Loaded {len(all_drafts)} existing drafts")
+    drafted = 0
     plan = plan_targets(args.traces_dir, list(recommended_sessions), correct_obs)
 
     for sid, s in sorted(recommended_sessions.items()):
@@ -833,92 +737,55 @@ def main() -> None:
         if not targets:
             continue
 
-        if args.generate:
-            session_data = load_trace(trace_path)
-            all_obs = _extract_observations(session_data.to_traces())
+        session_data = load_trace(trace_path)
+        all_obs = _extract_observations(session_data.to_traces())
 
-            existing_draft_keys = {
-                (d["session_id"], d["perturbation_type"]) for d in all_drafts
-            }
+        existing_draft_keys = {
+            (d["session_id"], d["perturbation_type"]) for d in all_drafts
+        }
 
-            for ptype, target_obs in targets:
-                existing = PERTURBED_DIR / f"{sid}_{ptype.value}.json"
-                if existing.exists():
-                    print(f"  {ptype.value}: already applied, skipping")
-                    continue
-                if (sid, ptype.value) in existing_draft_keys:
-                    print(f"  {ptype.value}: draft exists, skipping")
-                    continue
+        for ptype, target_obs in targets:
+            existing = PERTURBED_DIR / f"{sid}_{ptype.value}.json"
+            if existing.exists():
+                print(f"  {ptype.value}: already applied, skipping")
+                continue
+            if (sid, ptype.value) in existing_draft_keys:
+                print(f"  {ptype.value}: draft exists, skipping")
+                continue
 
-                print(f"  Generating {ptype.value}...")
-                prompt = draft_prompt(trace_path, ptype, target_obs)
-                try:
-                    perturbation = _get_perturbation(client, prompt, model)
-                except Exception as exc:
-                    print(f"    ERROR: {exc}")
-                    continue
+            print(f"  Generating {ptype.value}...")
+            prompt = draft_prompt(trace_path, ptype, target_obs)
+            try:
+                perturbation = _get_perturbation(client, prompt, model)
+            except Exception as exc:
+                print(f"    ERROR: {exc}")
+                continue
 
-                all_drafts.append(
-                    {
-                        "session_id": sid,
-                        "task": s["task"],
-                        "trial": s["trial"],
-                        "perturbation_type": ptype.value,
-                        "observation_id": target_obs["id"],
-                        "observation_name": target_obs["name"],
-                        "turn_index": target_obs["turn_index"],
-                        "position": _position_label(target_obs, all_obs),
-                        "trace_path": str(trace_path),
-                        "perturbation": perturbation,
-                        "review": None,
-                    }
-                )
-                print(f"    -> {describe_draft(ptype, perturbation)[:120]}")
-        else:
-            # Kinds that share a target are reviewed together, one choice at a time.
-            by_target: dict[str, list[PerturbationType]] = {}
-            obs_by_id: dict[str, dict[str, Any]] = {}
-            for ptype, target_obs in targets:
-                by_target.setdefault(target_obs["id"], []).append(ptype)
-                obs_by_id[target_obs["id"]] = target_obs
-            for obs_id, ptypes in by_target.items():
-                target_obs = obs_by_id[obs_id]
-                entries = _process_session(
-                    sid,
-                    trace_path,
-                    target_obs,
-                    ptypes,
-                    client,
-                    model,
-                    dry_run=args.dry_run,
-                )
-                all_manifest.extend(entries)
+            all_drafts.append(
+                {
+                    "session_id": sid,
+                    "task": s["task"],
+                    "trial": s["trial"],
+                    "perturbation_type": ptype.value,
+                    "observation_id": target_obs["id"],
+                    "observation_name": target_obs["name"],
+                    "turn_index": target_obs["turn_index"],
+                    "position": _position_label(target_obs, all_obs),
+                    "trace_path": str(trace_path),
+                    "perturbation": perturbation,
+                    "review": None,
+                }
+            )
+            drafted += 1
+            print(f"    -> {describe_draft(ptype, perturbation)[:120]}")
 
-    if args.generate:
-        drafts_dir = EXPERIMENT_DIR / "drafts"
-        drafts_dir.mkdir(parents=True, exist_ok=True)
-        save_json(drafts_dir / "drafts.json", all_drafts)
-        print(f"\nSaved {len(all_drafts)} drafts to drafts/drafts.json")
-        print("Review and approve them in step 4 of `python pipeline_server.py`.")
-    elif all_manifest and not args.dry_run:
-        manifest_path = Path(__file__).parent / "perturbations.json"
-        existing = []
-        if manifest_path.exists():
-            existing = json.loads(manifest_path.read_text(encoding="utf-8"))
-        existing.extend(all_manifest)
-        save_json(manifest_path, existing)
-        print(f"\nSaved {len(all_manifest)} perturbations to perturbations.json")
-
-    if not args.generate:
-        print_perturbation_distribution(all_manifest)
-
-    total = len(all_drafts) if args.generate else len(all_manifest)
-    mode = (
-        "drafted for review"
-        if args.generate
-        else ("previewed" if args.dry_run else "applied")
-    )
-    print(f"\nDone. {total} perturbations {mode}.")
+    if args.dry_run:
+        print(f"\nDone. {drafted} drafts previewed, none saved.")
+        return
+    drafts_file.parent.mkdir(parents=True, exist_ok=True)
+    save_json(drafts_file, all_drafts)
+    print(f"\nSaved {len(all_drafts)} drafts to drafts/drafts.json ({drafted} new).")
+    print("Review and approve them in step 4 of `python pipeline_server.py`.")
 
 
 if __name__ == "__main__":

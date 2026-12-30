@@ -526,18 +526,21 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   scale runs: ToolChoiceAppropriatenessGrader declares only that scale, so METIS refuses
   to create it with any of the other three.
 </p>
+<p>
+  <code>grade.py</code> grades each trace file whole, and the grader gives one result for
+  every choice in it. A sample is one choice, so the analysis reads only that choice's
+  result. A run that fails saves its error, and the next run of <code>grade.py</code>
+  grades that trace again.
+</p>
 <div class="note">
-  <strong>Not built yet.</strong> Today, <code>grade.py</code> grades whole recorded
-  conversations and saves its results by session. The kits hold samples cut at the perturbed
-  choice, so grading the kits' samples, one result for each sample, is still to be built.
-  How the other three scales will be supported, and where that support lives, is also
-  undecided.
+  <strong>Still open.</strong> How the other three scales will be supported, and where
+  that support lives, is undecided.
 </div>
 
 <div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
-  Today this grader can only be run on the binary scale. Once grading works on the kits'
-  samples, it would give one verdict for each of the <span data-sample="totals.samples"></span>
-  samples on each scale it supports, the same samples the annotators label.
+  Today this grader can only be run on the binary scale. It gives one verdict for each of
+  the <span data-sample="totals.samples"></span> samples on that scale, the same samples the
+  annotators label.
 </div>
 
 <h2 id="annotation">Step 7: Annotation</h2>
@@ -565,7 +568,12 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 <h2 id="analysis">Step 8: Analysis</h2>
 <p>
   <code>analyse.py</code> reads the grader's results and the annotators' answer sheets,
-  and computes four measures for each scale:
+  and computes four measures for each scale. It measures the samples in the kit's key, or
+  the ones the kit would build from the approved drafts when no key is given. The grader's
+  score for a sample is its score for that sample's choice alone, never an average over
+  the conversation, so a perturbed choice late in a conversation counts as much as an
+  early one. A result file that is not a sample, such as one left from a kind no longer in
+  use, is named and left out, and so is a sample with no result.
 </p>
 <ul>
   <li><em>Separating perturbed from original</em>: the grader's average score on original
@@ -588,11 +596,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 </p>
 <div class="note">
   <strong>Still open.</strong> How a tie between annotators is broken is undecided, so
-  the majority vote above isn't fully defined yet. The alpha that <code>analyse.py</code>
-  computes today doesn't match Krippendorff's formula, so it will be corrected before any
-  result is reported. <code>analyse.py</code> also doesn't
-  yet match the grader's results to the kits' samples, for the reason given under
-  Grading.
+  the majority vote above isn't fully defined yet.
 </div>
 
 <h2 id="reproducibility">Reproducibility</h2>
