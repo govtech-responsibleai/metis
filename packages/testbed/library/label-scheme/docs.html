@@ -158,7 +158,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
         <li><a href="#scenarios">Steps 1 and 2: Choosing the grader and scenarios</a></li>
         <li><a href="#sanity">Step 3: The sanity check</a></li>
         <li><a href="#copies">Step 4: Perturbations</a></li>
-        <li><a href="#kits">Step 5: Kits</a></li>
+        <li><a href="#kits">Step 5: Human annotation kits</a></li>
         <li><a href="#grading">Step 6: Grading</a></li>
         <li><a href="#annotation">Step 7: Annotation</a></li>
         <li><a href="#analysis">Step 8: Analysis</a></li>
@@ -250,6 +250,12 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   Tasks, TC-203, TC-206, TC-214, TC-227 and TC-229, each recorded in three Trials, which
   gives <span data-sample="totals.trials"></span> recorded conversations. These are the only
   conversations samples are drawn from.
+  <p style="margin: 0.5rem 0 0">
+    The grader runs with its defaults. Its scope is <strong>OBSERVATION</strong>, its only
+    scope, so it judges each model call on its own. Its evidence window is
+    <strong>CUMULATIVE</strong>, the first of the two it declares, so the judge reads the
+    conversation up to and including that call, but nothing after it.
+  </p>
 </div>
 
 <h2 id="sanity">Step 3: The sanity check</h2>
@@ -382,16 +388,26 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   on a real choice.
 </div>
 
-<h2 id="kits">Step 5: Kits</h2>
+<h2 id="kits">Step 5: Human annotation kits</h2>
 <h3>From perturbations to samples</h3>
 <p>
-  A sample is one choice to judge. Each approved perturbation gives one perturbed sample.
-  Each distinct choice that was perturbed also gives one original sample: the same choice,
-  unchanged, from the recorded conversation. When two perturbations change the same
-  choice, they share its original sample. Every annotator then labels every sample, on
-  each of the four scales.
+  A sample is one item the grader's scope selects, such as one observation, one trace or
+  one whole session, shown with the evidence the grader's window lets it read. The grader
+  gives one result for each item in its scope, and a sample's grade is the result for its
+  own item. Each time the grader or an annotator labels a sample on one scale, that is one
+  judgement.
+</p>
+<p>
+  Each approved perturbation gives one perturbed sample. Each item that was perturbed also
+  gives one original sample: the same item, unchanged, from the recorded conversation. When
+  two perturbations change the same item, they share its original sample. Every annotator
+  then labels every sample, on each of the four scales.
 </p>
 <div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+<p style="margin: 0 0 0.5rem">
+  Its scope is OBSERVATION, so a sample is one GENERATION observation in which the agent's
+  model chose a tool, shown up to and including that observation.
+</p>
 <div class="funnel">
   <div class="box"><b data-sample="totals.trials"></b>conversations</div>
   <span class="op">&times; <span data-sample="totals.kinds"></span> kinds</span>
@@ -401,7 +417,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <span class="op">=</span>
   <div class="box total"><b data-sample="totals.samples"></b>samples in the kit</div>
   <span class="op">&times; 4 scales</span>
-  <div class="box total"><b data-sample="totals.labels_per_annotator"></b>labels from each annotator</div>
+  <div class="box total"><b data-sample="totals.labels_per_annotator"></b>judgements from each annotator</div>
 </div>
 <p>
   The number of original samples depends on where the perturbations landed. A
@@ -498,21 +514,25 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <li><em>The other three scales</em>: the meanings METIS gives each judgment form, which
     are shared by all graders.</li>
 </ul>
-<p>
-</p>
 <h3>Versions</h3>
 <p>
   A version is one set of samples, such as <code>tool_choice_appropriateness_v1</code>.
-  Adding kits to a version gives more annotators the same samples. A build adds kits to
-  the latest version while every sample and the rules are unchanged. If anything in a
+  Every annotator gets the same kit, so a version needs only one build. Building again
+  while every sample and the rules are unchanged adds the next build, such as
+  <code>build-2</code>, to the latest version, and annotators keep the answers they saved
+  in the earlier build. If anything in a
   sample or in the rules has changed, it starts a new version instead, and earlier
   versions are never overwritten. A change to a draft, to the grader's rules or to the
   way the evidence is shown would each do that. Changes to a kit's other pages, such as
   its instructions, don't start a new version.
 </p>
+<p>
+  The table describes the latest version in the <code>kits</code> folder, read when this
+  page loads. Until a kit is built, it reads "not available yet".
+</p>
 <table class="facts">
   <tr><th>Latest version</th><td><span data-number="kit.version"></span></td></tr>
-  <tr><th>Kits in it</th><td><span data-number="kit.kits"></span></td></tr>
+  <tr><th>Builds in it</th><td><span data-number="kit.builds"></span></td></tr>
   <tr><th>Samples</th><td><span data-number="kit.samples"></span></td></tr>
   <tr><th>Perturbed</th><td><span data-number="kit.perturbed"></span></td></tr>
   <tr><th>Original</th><td><span data-number="kit.original"></span></td></tr>
@@ -527,8 +547,8 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 </p>
 <p>
   <code>grade.py</code> grades each trace file whole, and the grader gives one result for
-  every choice in it. A sample is one choice, so the analysis reads only that choice's
-  result. A run that fails saves its error, and the next run of <code>grade.py</code>
+  every item its scope selects in that file. A sample is one item, so the analysis reads
+  only that item's result. A run that fails saves its error, and the next run of <code>grade.py</code>
   grades that trace again.
 </p>
 <div class="note">
@@ -567,8 +587,8 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
   <code>analyse.py</code> reads the grader's results and the annotators' answer sheets,
   and computes four measures for each scale. It measures the samples in the kit's key, or
   the ones the kit would build from the approved drafts when no key is given. The grader's
-  score for a sample is its score for that sample's choice alone, never an average over
-  the conversation, so a perturbed choice late in a conversation counts as much as an
+  score for a sample is its result for that sample's own item, never an average over
+  the conversation, so a perturbed item late in a conversation counts as much as an
   early one. A result file that is not a sample, such as one left from a kind no longer in
   use, is named and left out, and so is a sample with no result.
 </p>

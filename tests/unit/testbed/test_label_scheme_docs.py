@@ -146,7 +146,7 @@ def test_kit_counts_from_latest_version(tmp_path: Path) -> None:
         kits / "tool_choice_appropriateness_v2" / "key.json",
         {
             "version": "tool_choice_appropriateness_v2",
-            "kits": [{"name": "annotator-1"}, {"name": "annotator-2"}],
+            "kits": [{"name": "build-1"}, {"name": "build-2"}],
             "samples": [
                 {"sample_id": "sample-001", "perturbation_type": "NONE"},
                 {"sample_id": "sample-002", "perturbation_type": "TOOL_SWAP"},
@@ -156,7 +156,7 @@ def test_kit_counts_from_latest_version(tmp_path: Path) -> None:
     )
     assert _numbers(tmp_path)["kit"] == {
         "version": "tool_choice_appropriateness_v2",
-        "kits": 2,
+        "builds": 2,
         "samples": 3,
         "perturbed": 2,
         "original": 1,

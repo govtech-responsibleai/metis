@@ -842,7 +842,7 @@ def _docs_numbers(
         )
         kit = {
             "version": key["version"],
-            "kits": len(key["kits"]),
+            "builds": len(key["kits"]),
             "samples": len(key["samples"]),
             "perturbed": len(key["samples"]) - original,
             "original": original,
