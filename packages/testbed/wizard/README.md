@@ -804,7 +804,9 @@ For each annotator, the command prints these results for each method and prompt:
   A decision model gives no tokens. The command runs calls for more than one pair at the same
   time, so a time also includes the wait at a busy API.
 
-The command prints the results in the terminal only. It writes no report file.
+The command prints the results in the terminal only. It writes no report file. The
+[record of the experiment](experiments/test-case-judge.md) gives the structure of the results and
+the main finding.
 
 The keys are the same as for the [matching benchmark](#prompts). A method without its key is
 not scored, and the command says which variable is not set. A method with a pair that has no
