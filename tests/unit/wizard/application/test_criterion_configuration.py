@@ -1,6 +1,7 @@
 """Complete assessment edits and direct field ownership."""
 
 import json
+from importlib import import_module
 
 import pytest
 from pydantic import ValidationError
@@ -11,6 +12,11 @@ from metis.wizard import (
     InterviewSuccess,
     InterviewTurnRequest,
     handle_interview,
+)
+from metis.wizard.application.interviewer import InterviewerOutputError
+from metis.wizard.application.matching.library_catalogue import (
+    TAXONOMY_SETTINGS,
+    library_catalogue,
 )
 from metis.wizard.contracts.conversation import ChatRequest, ChatResponse
 from metis.wizard.contracts.interview_state import InterviewState
@@ -121,6 +127,41 @@ def test_judge_input_limit_is_left_to_the_engine(
     payload = json.loads(calls.calls[0]["messages"][1]["content"])
     assert "max_input_tokens" not in payload["settings_schema"]["properties"]
     assert result.grader_args["max_input_tokens"] == 5000
+
+
+@pytest.mark.parametrize(
+    "fqn",
+    [spec.fqn for spec in library_catalogue()],
+    ids=lambda fqn: fqn.rsplit(".")[-1],
+)
+def test_configuration_offers_only_the_taxonomy_values_the_grader_declares(
+    fqn: str,
+) -> None:
+    gateway, calls = interviewer(["not json"])
+    with pytest.raises(InterviewerOutputError):
+        gateway.configure_criterion(
+            Criterion(
+                id="AC-1-1", name="Check", description="The check.", grader_fqn=fqn
+            ),
+            None,
+            research_assistant(),
+            "",
+        )
+    schema = calls.calls[0]["response_format"]["json_schema"]["schema"]
+    defs = schema["$defs"]
+    properties = defs["AssessmentSettings"]["properties"]
+    grader = getattr(import_module("metis.library.graders"), fqn.rsplit(".")[-1])
+    for setting, declared in TAXONOMY_SETTINGS.items():
+        branches = properties[setting]["anyOf"]
+        allowed = {
+            value
+            for branch in branches
+            for value in defs.get(branch.get("$ref", "").rsplit("/")[-1], {}).get(
+                "enum", []
+            )
+        }
+        assert {"type": "null"} in branches
+        assert allowed == {value.value for value in getattr(grader.taxonomy, declared)}
 
 
 @pytest.mark.parametrize("valid", [True, False])

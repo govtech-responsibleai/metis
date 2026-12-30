@@ -34,8 +34,9 @@ import json
 import os
 from copy import deepcopy
 from dataclasses import dataclass, field
+from enum import StrEnum
 from importlib import import_module
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from langfuse import Langfuse, get_client
 from openai import APIError
@@ -427,6 +428,10 @@ class GatewayInterviewer:
         request: str,
         context: InterviewContext | None = None,
     ) -> CriterionConfiguration:
+        from metis.wizard.application.matching.library_catalogue import (
+            TAXONOMY_SETTINGS,
+            supported_values,
+        )
         from metis.wizard.application.matching.matcher import validate_grader_args
 
         module, name = (criterion.grader_fqn or "").rsplit(".", 1)
@@ -443,6 +448,20 @@ class GatewayInterviewer:
                 and issubclass(grader.args_model, JudgeArgs)
             )
         }
+        # The base types list every taxonomy value, but the grader rejects a value that it
+        # does not declare. Offer only the declared values, so the model cannot pick another.
+        for setting in TAXONOMY_SETTINGS:
+            if setting in fields and (values := supported_values(grader, setting)):
+                info = fields[setting][1]
+                # pyright reads the functional enum call as an instance
+                declared = cast(
+                    "type[StrEnum]",
+                    StrEnum(
+                        type(values[0]).__name__,
+                        {value.name: value.value for value in values},
+                    ),
+                )
+                fields[setting] = (declared | None, info)
         args_type = create_model("AssessmentSettings", __base__=GraderArgs, **fields)
         result_type = create_model(
             "AssessmentConfiguration",

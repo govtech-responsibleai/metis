@@ -71,7 +71,7 @@ def _type_name(annotation: object) -> str:
     return getattr(annotation, "__name__", None) or str(annotation)
 
 
-_TAXONOMY_SETTINGS = {
+TAXONOMY_SETTINGS = {
     "scope": "scopes",
     "evidence_window": "evidence_windows",
     "judgment_form": "judgment_forms",
@@ -80,8 +80,8 @@ _TAXONOMY_SETTINGS = {
 """Each taxonomy setting in every args model, and the taxonomy field that lists its values."""
 
 
-def _supported(cls: type[Grader[Any]], setting: str) -> tuple[Any, ...]:
-    return getattr(getattr(cls, "taxonomy", None), _TAXONOMY_SETTINGS[setting], ())
+def supported_values(cls: type[Grader[Any]], setting: str) -> tuple[Any, ...]:
+    return getattr(getattr(cls, "taxonomy", None), TAXONOMY_SETTINGS[setting], ())
 
 
 _ENGINE_FILLED: dict[type[GraderArgs], tuple[str, ...]] = {
@@ -112,7 +112,7 @@ def _params(cls: type[Grader[Any]]) -> list[GraderParam]:
     """The grader's ``args_model`` fields, read from the class without building anything."""
     params = []
     for name, info in _user_fields(cls).items():
-        if name in _TAXONOMY_SETTINGS and len(_supported(cls, name)) < 2:
+        if name in TAXONOMY_SETTINGS and len(supported_values(cls, name)) < 2:
             continue  # the grader supports one value, so there is nothing to choose
         required = info.is_required()
         params.append(
@@ -171,9 +171,9 @@ def _kind(annotation: Any) -> tuple[GraderSettingKind, list[str]]:
 
 def _setting(cls: type[Grader[Any]], name: str, info: FieldInfo) -> GraderSetting:
     kind, choices = _kind(info.annotation)
-    if name in _TAXONOMY_SETTINGS:
+    if name in TAXONOMY_SETTINGS:
         # a grader accepts only the taxonomy values it declares
-        choices = [str(value) for value in _supported(cls, name)]
+        choices = [str(value) for value in supported_values(cls, name)]
     required = info.is_required()
     return GraderSetting(
         name=name,
