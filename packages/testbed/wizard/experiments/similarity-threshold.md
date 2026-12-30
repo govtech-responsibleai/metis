@@ -35,7 +35,7 @@ one-shot run does not answer. The pairings of the case are used.
 ## What was labelled
 
 The queue has every pairing of the three runs: 158 pairings, with similarities from 0.27 to
-0.92. One person labelled all of them on 10 December 2026. The question was "Are they the
+0.92. One person labelled all of them in December 2026. The question was "Are they the
 same item?", and the instruction was to decide from the text only, with the parent as context.
 
 | Interview model | Features | Expected Behaviours | Criteria | All |

@@ -1,93 +1,118 @@
-# Matching method: the benchmark
+# Matching method for the Profile match
 
-Status: the benchmark is complete. No matching method is selected yet.
+Status: complete. The selected matcher is the decision model `gemini-decision-2` with the prompt
+`levels-core`.
 
-This record belongs to the Profile match. It states what was run and how the matching methods
-were compared. It holds no result. The labels are described in
+This record gives the structure of the experiment, for a later paper. It holds no result
+numbers. The labelling is described in more detail in
 [the similarity labelling](similarity-threshold.md).
 
-## Question
+## 1. Motivation
 
-The Profile match needs a decision for each pairing of the scorer: are the reference item and the
-generated item the same item? Which matching method gives the same answer as a person most often?
+- The Profile match counts how many reference items a run finds (Profile recall) and how many
+  generated items are real (Profile precision).
+- The similarity scorer pairs each generated item with a reference item, but a similarity is not
+  a decision. A pairing needs a yes or no: are the two items the same item?
+- Question: which matching method gives the same answer as a person most often?
 
-## What was run
+## 2. Data
 
-The command ran on 23 and 24 December 2026, on the 158 labelled pairings of
-`similarity-pairs.queue.json`.
+- The Wizard ran on the four cases, one time with each of three interview models, with the
+  Interview skipped. The embedding model was `text-embedding-3-large`.
+- At each Profile level, the scorer selects the pairs with the highest total embedding
+  similarity, with at most one partner for each item. So the Profile match has two steps:
+  select the pairs, then decide each pair. This experiment compares the methods for the second
+  step only.
+- The queue holds every pair that the scorer selected in the three runs: 158 pairings of
+  Features, Expected Behaviours, and Criteria. The queue command takes a sample of at most 500
+  pairings, so no pairing was left out.
+- One case, `enterprise-ai-assistant`, supplies 90 of the 158 pairings.
+- The pairings are fixed. Each method decides only on the pairings that the scorer selected.
 
-```bash
-uv run metis-testbed check matcher compare
-```
+## 3. Human annotation
 
-| Method | What decides | Calls for each pairing |
-|---|---|---:|
-| Best threshold, `text-embedding-3-large` | The similarity of the pairing, at a fitted cut-off | 0 |
-| Decision model `gpt-6-luna` | The probability of yes from the OpenAI Decisions API, at a fitted cut-off | 1 |
-| Decision model `gemini-decision-2` | The probability of yes from the Gemini Decisions API, at a fitted cut-off | 1 |
-| Decision model Jev (`jev-latest`) | The probability of yes from the TypeSafe API, at a fitted cut-off | 1 |
-| Judge GPT-6 Sol | The majority of three calls | 3 |
-| Judge Claude Sonnet 5.5 | The majority of three calls | 3 |
-| Judge Gemini 4 Neon | The majority of three calls | 3 |
-| Majority of the three judges | The majority of the three judges | 0 more |
+- One person labelled all 158 pairings in the annotation view, in December 2026.
+- For each pairing, the person labelled whether the two selected items are the same item, and
+  so a match. The question was "Are they the same item?".
+- The person decided from the text only, with the parent item as context. The judges and the
+  decision models receive the same text: the pairing as the view shows it, with the question,
+  the detail, and the notes of the tab.
+- The view showed no similarity, no run, and no answer of a method.
+- The code accepts the labels of more annotators. Each label keeps the name of its annotator,
+  the benchmark scores each annotator, and it reports the agreement between annotators. So more
+  human labels can be added to the evaluation later.
 
-Each method decides only on the pairings that the scorer made, because the labels cover only those
-pairings. A wrong pairing of the scorer is not measured.
+## 4. Methods
 
-A fitted method is fitted on the labels of two runs and decides the pairings of the third run, one
-time for each run. So no fitted method is scored on the labels that set its cut-off. The judges are
-not fitted.
+| Group | Method | What decides |
+|---|---|---|
+| Embedding | Best threshold, `text-embedding-3-large` | The similarity, at a fitted cut-off |
+| Decision model | `gpt-6-luna` (OpenAI Decisions API) | The probability of yes, at a fitted cut-off |
+| Decision model | `gemini-decision-2` (Gemini Decisions API) | The probability of yes, at a fitted cut-off |
+| Decision model | Jev, `jev-latest` (TypeSafe API) | The probability of yes, at a fitted cut-off |
+| LLM judge | GPT-6 Sol | The majority of three calls |
+| LLM judge | Claude Sonnet 5.5 | The majority of three calls |
+| LLM judge | Gemini 4 Neon | The majority of three calls |
+| LLM judge | Majority of the three judges | The majority of the decisions of the three judges above. It makes no more calls |
 
-The command reports, for each method, the false matches, the missed matches, and the agreement:
-the share of the labelled pairings where the method gives the same answer as the person. It
-reports them for each level, for all levels, and for each run. The judges and two decision models
-are of the same family as an interview model, so the table for each run shows a preference for one
-family.
+The benchmark has eight methods. Each judge is a method of its own, and the majority of the
+three judges combines their decisions. The judges are the interview models of the runs. So one
+model family can favour its own run.
 
 ### Prompts
 
-The judges and the decision models read the question, the detail, and the notes of the annotation
-tab, and the pairing as the annotation view shows it. This is the prompt `person`. Judge GPT-6 Sol,
-Jev, and `gemini-decision-2` also ran with four more prompts:
+The models read the question, the detail, and the notes of the annotation tab, and the pairing
+as the view shows it. This is the prompt `person`. Three methods also ran with more prompts:
 
-| Prompt | What it adds to the rules of the person |
+| Prompt | What it adds |
 |---|---|
 | `levels` | What a Feature, an Expected Behaviour, and a Criterion are |
 | `core` | Compare the main requirement. More detail on one side does not make the items different |
 | `levels-core` | Both of the above |
-| `reason` | Judges only. The judge gives a short reason before its answer |
+| `reason` | Judges only. A short reason before the answer |
 
-All prompts were written before any answer of a person was read, and none was changed after the
-results. To try several prompts and keep the best one on all labels would give a number that is too
-good. So the prompt is selected like the cut-off: for each run, the prompt with the fewest errors on
-the other two runs decides the held-out run. The row "prompt selected per run" is the fair result.
+All prompts were written before any label was read, and no prompt was changed after the
+results.
 
-### Checks of the run
+## 5. Evaluation protocol
 
-- A second run read every answer from the cache, made no call, and printed the same tables.
-- `gemini-decision-2` gave the same probability again on 20 of 20 pairings. Jev gave slightly
-  different probabilities on a second call, so a pairing near its cut-off can change.
-- The methods make their errors on the same pairings much more often than chance gives. So a
-  pairing that is hard for one method is hard for the others too.
+- Held-out by run, in three folds. A fitted method sets its cut-off on two runs and decides the
+  third run. No method is scored on the labels that set its cut-off.
+- The prompt is selected in the same way: for each fold, the prompt with the fewest errors on
+  the two other runs decides the held-out run.
+- Measures: false matches, missed matches, and agreement, the share of the pairings where the
+  method gives the same answer as the person. They are counted for each level, for all levels,
+  and for each run.
+- Selection rule: the highest held-out agreement. When two methods are close, the cheaper and
+  more stable one wins.
 
-## Limits
+## 6. Results
 
-- One person labelled the pairings, so the agreement between annotators is not measured.
-- The labels come from three runs on four cases, and `enterprise-ai-assistant` supplies 90 of the
-  158 pairings. The Feature level has 24 labelled pairings, so its numbers are coarse.
-- The methods decide only on the pairings of the scorer. A wrong pairing is not measured.
-- `gemini-decision-2` is in preview, and `jev-latest` is not a fixed version, so their answers can
-  change.
+- `metis-testbed check matcher compare` prints the tables. The numbers are kept with the labels.
+- Structure of the results:
+  - agreement of each method and prompt, for all levels and for each level;
+  - agreement for each held-out run;
+  - the cut-off and the prompt that each fold selected;
+  - repeat calls: how often a second call gives a different answer.
+- Main finding: the decision models agree with the person most often. `gemini-decision-2` has
+  the highest held-out agreement, and it gives the same answer on a repeat call. Jev is close,
+  but its best prompt changes from run to run, and `jev-latest` is not a fixed version.
+- The methods make their errors on the same pairings much more often than chance gives.
+- The selected matcher is saved with `metis-testbed check matcher select`. The cut-off and the
+  prompt are then set on all the labels.
 
-## Next step
+## 7. Limits
 
-The owner of the labels selects the matching method. The selected method then becomes the matcher
-of the testbed, and a testbed run reports Profile recall and Profile precision with it.
+- One person labelled the pairings.
+- The labels come from three runs on four cases, and one case supplies most of the pairings.
+  The Feature level has few pairings.
+- A wrong pairing of the scorer is not measured.
+- `gemini-decision-2` is in preview, so its answers can change.
 
-## Data
+## 8. Data and reproduction
 
-The results are not in the repository. The owner of the labels keeps them with the labels, and a
-person who has the labels can run the command again to see them. The labels, the queue, and the
-answers of the models are held-out data or run data, and are not in the repository either. In the
-worktree of this experiment, the answers are in `packages/testbed/results/matching-benchmark/`,
-with one file for each method and prompt.
+- The labels, the queue, the answers of the models, and the results are not in the repository.
+  The owner of the labels keeps them.
+- The answers of the models are saved in `packages/testbed/results/matching-benchmark/`, one file
+  for each method and prompt. A rerun calls a model only for a request that has no saved answer.
+- With more labels, or with another model, run the benchmark again and select the matcher again.

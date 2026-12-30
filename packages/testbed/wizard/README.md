@@ -214,7 +214,8 @@ exits with status `1` if any case fails or remains incomplete.
 
 The scorer uses an embedding model to measure text similarity and match generated
 items to reference items. A cache made with a different model is embedded again.
-Matching is one-to-one and does not depend on item IDs or order.
+Matching is one-to-one and does not depend on item IDs or order. The
+[matcher](#matcher) section gives the two steps of the Profile match.
 
 Only the testbed uses an embedding model. It has no default, so set the model in `.env`:
 
@@ -578,6 +579,10 @@ track the file, because it holds the agreement of a method on the labels. To swa
 write a new file. `metis-testbed check matcher select` writes it from the labels of one
 annotator.
 
+The choice can change later. When more pairings are labelled, or a second annotator labels
+them, run the benchmark again on all the labels. A new model needs one more entry in the
+methods of the benchmark. Then select the matcher again, and later runs use the new file.
+
 ```bash
 uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-id> --annotator <name>
 ```
@@ -597,8 +602,25 @@ uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-
 
 The agreement comes from the held-out runs, so the labels that set the cut-off do not measure it.
 
-`metis-testbed eval wizard` reads the file. Use `--matcher` for another file. For each scored Test
-Case and each Profile level, the matcher decides each pairing of the scorer.
+`metis-testbed eval wizard` reads the file. Use `--matcher` for another file. The Profile match of
+each scored Test Case has two steps, at each Profile level:
+
+1. **Select the pairs.** The scorer computes the embedding similarity of each reference item with
+   each generated item. Then it selects the pairs with the highest total similarity, with at most
+   one partner for each item. This is an optimal one-to-one assignment, which the Hungarian method
+   finds. The number of pairs is the smaller of the two item counts. A pair can have a low
+   similarity, because this step does not decide a match.
+2. **Decide each pair.** The matcher decides whether the two items of each pair are the same item.
+
+Each step has its own job. The embedding is fast, and it finds the likely partner of each item.
+The matcher is slower, and it decides. A matcher that compares each reference item with each
+generated item needs one call for each two items: for example, 7,548 calls for 68 reference
+Criteria and 111 generated Criteria, against 68 calls for the selected pairs. The labels also
+cover only the selected pairs, so they measure the matcher on those pairs only. When the real
+partner of a reference item is not selected, the match is missed, and the labels do not measure
+how often this happens.
+
+The matcher decides each pair as follows:
 
 - The embedding threshold decides a match when the similarity is at or above the cut-off. It
   makes no call. It applies only to a run with the embedding model of its labels.
