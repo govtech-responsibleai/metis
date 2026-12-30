@@ -11,6 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from metis.core.specification import Specification
 
+ReasoningEffort = Literal["low", "medium", "high"]
+"""The reasoning effort that an LLM judge is called with."""
+
 
 class InteractionMode(StrEnum):
     """How a user or agent moves through a Wizard Interview."""
@@ -137,8 +140,10 @@ class Matcher(BaseModel):
     """The matching method that decides the Profile match, selected from human labels.
 
     `method` and `prompt` are ids of the matching benchmark. A fitted method has
-    a `cutoff`, and a judge has none. `agreement` is the held-out agreement of
-    the method with the labels in the benchmark.
+    a `cutoff`, and a judge has none. `effort` is the reasoning effort that the
+    benchmark called the judges with. It is None for a method that is not a
+    judge. `agreement` is the held-out agreement of the method with the labels
+    in the benchmark.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -146,6 +151,7 @@ class Matcher(BaseModel):
     method: str
     prompt: str
     model: str | None = None
+    effort: ReasoningEffort | None = None
     cutoff: float | None = Field(default=None, ge=0.0, le=1.0)
     embedding_model: str
     queue: str
@@ -288,6 +294,7 @@ __all__ = [
     "LevelScore",
     "Matcher",
     "ProfileMatch",
+    "ReasoningEffort",
     "Similarity",
     "SpecificationScores",
     "VersionComparison",

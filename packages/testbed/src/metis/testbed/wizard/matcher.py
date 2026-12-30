@@ -6,7 +6,8 @@ the same item. The file `annotations/matcher.json` keeps the matcher, so a new
 file swaps the method of every later run.
 
 A fitted method has the cut-off with the fewest errors on all the labels of one
-annotator. Its agreement is the held-out agreement of the benchmark, so it is
+annotator. A judge keeps the reasoning effort of the benchmark, and a run calls
+the judge with that effort. Its agreement is the held-out agreement of the benchmark, so it is
 not measured on the labels that set the cut-off.
 """
 
@@ -14,7 +15,7 @@ from __future__ import annotations
 
 import os
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path  # noqa: TC003  Typer reads the option types at runtime.
 from typing import TYPE_CHECKING, Annotated, Literal
@@ -43,6 +44,7 @@ from metis.testbed.wizard.matching_benchmark import (
     AnswerCache,
     AnswerSource,
     CachedAnswer,
+    CallUsage,
     DecisionModel,
     EmbeddingSimilarity,
     JudgeModel,
@@ -74,7 +76,7 @@ if TYPE_CHECKING:
 
     from metis.core.specification import Specification
     from metis.testbed.wizard.annotation import AnnotationQueue
-    from metis.testbed.wizard.contracts import SpecificationScores
+    from metis.testbed.wizard.contracts import ReasoningEffort, SpecificationScores
     from metis.testbed.wizard.matching_benchmark import AnswerKey
 
 MATCHER_PATH = ANNOTATIONS / "matcher.json"
@@ -101,6 +103,23 @@ def _model(method: Method) -> str | None:
         return ", ".join(
             model.model for model in models if isinstance(model, JudgeModel)
         )
+    return None
+
+
+def _effort(method: Method) -> ReasoningEffort | None:
+    """Return the reasoning effort of a judge or of the judges of a panel."""
+    kind = method.kind
+    if isinstance(kind, JudgeModel):
+        return kind.effort
+    if isinstance(kind, JudgePanel):
+        efforts: set[ReasoningEffort | None] = {
+            judge.effort
+            for judge in (METHOD[member].kind for member in kind.members)
+            if isinstance(judge, JudgeModel)
+        }
+        if len(efforts) > 1:
+            raise ValueError(f"The judges of {method.id} differ in effort.")
+        return efforts.pop() if efforts else None
     return None
 
 
@@ -163,6 +182,7 @@ def select_matcher(
         method=method.id,
         prompt=prompt,
         model=_model(method),
+        effort=_effort(method),
         cutoff=cutoff,
         embedding_model=PairingMetadata.model_validate(
             queue.items[0].metadata
@@ -238,11 +258,15 @@ class MatcherAnswers(BaseModel):
     caches: dict[str, AnswerCache] = {}
 
 
-def _ask(source: AnswerSource, text: str) -> list[float] | list[bool]:
-    answers = [source.answer(text) for _ in range(source.calls)]
+def _ask(
+    source: AnswerSource, text: str
+) -> tuple[list[float] | list[bool], list[CallUsage]]:
+    replies = [source.answer(text) for _ in range(source.calls)]
+    answers = [answer for answer, _ in replies]
+    usage = [used for _, used in replies]
     if all(isinstance(answer, bool) for answer in answers):
-        return [bool(answer) for answer in answers]
-    return [float(answer) for answer in answers]
+        return [bool(answer) for answer in answers], usage
+    return [float(answer) for answer in answers], usage
 
 
 def _answers(
@@ -284,13 +308,13 @@ def _answers(
         for future in as_completed(futures):
             pairing = futures[future]
             try:
-                answered = future.result()
+                answered, used = future.result()
             except (httpx.HTTPError, openai.OpenAIError, ValueError) as exc:
                 failures.append(f"{pairing.key}: {exc}")
                 continue
             values[pairing.key] = answered
             cache.answers[pairing.key] = CachedAnswer(
-                sent_hash=expected[pairing.key], values=answered
+                sent_hash=expected[pairing.key], values=answered, usage=used
             )
             save_cache(path, saved)
     if failures:
@@ -315,7 +339,8 @@ def decide_pairings(
     The embedding threshold makes no call, and it is valid only for the
     embedding model of its labels. A decision model gives a probability that
     the cut-off decides. A judge decides by the majority of its calls, and the
-    majority of the judges by the majority of their decisions.
+    majority of the judges by the majority of their decisions. Each judge is
+    called with the effort of the matcher.
 
     Raises NoProfileMatch when the matcher cannot decide every pairing.
     """
@@ -340,6 +365,8 @@ def decide_pairings(
     decided: list[dict[str, bool]] = []
     for called, prompt_id in _calls(method, matcher.prompt):
         prompt = PROMPT[prompt_id]
+        if isinstance(called.kind, JudgeModel):
+            called = replace(called, kind=replace(called.kind, effort=matcher.effort))
         try:
             source = sources(called, prompt, env)
         except Unavailable as exc:

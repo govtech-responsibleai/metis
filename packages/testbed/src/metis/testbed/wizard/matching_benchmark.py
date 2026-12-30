@@ -17,8 +17,9 @@ result, and one more result selects a prompt for each held-out run: the prompt
 with the fewest errors on the other runs. So the labels of a run never select
 the prompt that decides it.
 
-The answers of the models are saved for each method. A later run calls a model
-only for an item whose request changed or that has no answer yet.
+The answers of the models are saved for each method, with the time and the
+tokens of each call. A later run calls a model only for an item whose request
+changed or that has no answer yet.
 """
 
 from __future__ import annotations
@@ -30,12 +31,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from itertools import combinations
 from pathlib import Path  # noqa: TC003  Typer reads the option types at runtime.
+from statistics import median
 from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol
 
 import httpx
 import openai
 import typer
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictFloat
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat
 from rich.markup import escape
 from rich.table import Table
 
@@ -72,6 +74,7 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from metis.testbed.wizard.annotation import AnnotationQueue, Label
+    from metis.testbed.wizard.contracts import ReasoningEffort
 
 CACHE = TESTBED_ROOT / "results/matching-benchmark"
 ANSWERS_SUFFIX = ".answers.json"
@@ -79,6 +82,15 @@ JUDGE_CALLS = 3
 WORKERS = 8
 RETRIES = 2
 TIMEOUT = 60.0
+"""The timeout of one call to a decision API, in seconds."""
+# The longest Gemini 4 Neon call at medium effort took 37 s on the longest items,
+# and the time comes from the gateway, not from the thinking. 300 s gives a wide
+# margin and is the timeout of the judge of the Specification quality.
+JUDGE_TIMEOUT = 300.0
+"""The timeout of one call to an LLM judge, in seconds."""
+JUDGE_EFFORT: ReasoningEffort = "medium"
+"""The reasoning effort of each judge. One effort and one tier make the judges
+a fair comparison."""
 RETRY_STATUS = frozenset({408, 429, 500, 502, 503, 504})
 OPENAI_URL = "https://api.openai.com/v1"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta"
@@ -103,9 +115,14 @@ class DecisionModel:
 
 @dataclass(frozen=True)
 class JudgeModel:
-    """An LLM judge on the gateway that answers yes or no."""
+    """An LLM judge on the gateway that answers yes or no.
+
+    `effort` is sent as `reasoning_effort`. None sends no effort, and the
+    model thinks as its vendor sets by default.
+    """
 
     model: str
+    effort: ReasoningEffort | None = None
 
 
 @dataclass(frozen=True)
@@ -135,7 +152,8 @@ class Method:
         return isinstance(self.kind, EmbeddingSimilarity | DecisionModel)
 
 
-JUDGES = ("judge.gpt-6-sol", "judge.claude-sonnet-5-5", "judge.gemini-4-neon")
+JUDGE_PROMPTS = ("person", "levels", "core", "levels-core", "reason")
+JUDGES = ("judge.gpt-6-1-sol", "judge.claude-opus-5-5", "judge.gemini-4-neon")
 
 METHODS: tuple[Method, ...] = (
     Method(
@@ -165,23 +183,25 @@ METHODS: tuple[Method, ...] = (
         prompts=("person", "levels", "core", "levels-core"),
     ),
     Method(
-        "judge.gpt-6-sol",
-        "Judge GPT-6 Sol",
+        "judge.gpt-6-1-sol",
+        "Judge GPT-6.1 Sol",
         "judge",
-        JudgeModel("bedrock.gpt-6-sol"),
-        prompts=("person", "levels", "core", "levels-core", "reason"),
+        JudgeModel("bedrock.gpt-6.1-sol", JUDGE_EFFORT),
+        prompts=JUDGE_PROMPTS,
     ),
     Method(
-        "judge.claude-sonnet-5-5",
-        "Judge Claude Sonnet 5.5",
+        "judge.claude-opus-5-5",
+        "Judge Claude Opus 5.5",
         "judge",
-        JudgeModel("bedrock.claude-sonnet-5-5"),
+        JudgeModel("bedrock.claude-opus-5-5", JUDGE_EFFORT),
+        prompts=JUDGE_PROMPTS,
     ),
     Method(
         "judge.gemini-4-neon",
         "Judge Gemini 4 Neon",
         "judge",
-        JudgeModel("gemini-4-neon"),
+        JudgeModel("gemini-4-neon", JUDGE_EFFORT),
+        prompts=JUDGE_PROMPTS,
     ),
     Method(
         "judges.majority",
@@ -388,16 +408,47 @@ def annotator_agreement(
     return agreements
 
 
+class CallUsage(BaseModel):
+    """The time and the tokens of one model call.
+
+    `seconds` includes the retries of the call. A token count is None when the
+    reply does not give it, for example `reasoning_tokens` of a model that
+    does not report its thinking.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    seconds: float = Field(ge=0.0)
+    prompt_tokens: int | None = None
+    completion_tokens: int | None = None
+    reasoning_tokens: int | None = None
+
+
+def completion_usage(seconds: float, completion: Any) -> CallUsage:
+    """Return the usage of one chat completion that took `seconds`."""
+    usage = getattr(completion, "usage", None)
+    details = getattr(usage, "completion_tokens_details", None)
+    return CallUsage(
+        seconds=seconds,
+        prompt_tokens=getattr(usage, "prompt_tokens", None),
+        completion_tokens=getattr(usage, "completion_tokens", None),
+        reasoning_tokens=getattr(details, "reasoning_tokens", None),
+    )
+
+
 @dataclass(frozen=True)
 class MethodAnswers:
     """What one method answered: a score or the calls of a judge, by item id.
 
+    `usage` has the usage of each call, by item id, for an item whose answer
+    was saved with its usage.
     `unavailable` says why the method made no call.
     `failures` has one message for each item whose call failed.
     """
 
     scores: Mapping[str, float] = field(default_factory=dict)
     calls: Mapping[str, tuple[bool, ...]] = field(default_factory=dict)
+    usage: Mapping[str, tuple[CallUsage, ...]] = field(default_factory=dict)
     unavailable: str | None = None
     failures: tuple[str, ...] = ()
 
@@ -720,13 +771,17 @@ class Unavailable(Exception):
 
 
 class AnswerSource(Protocol):
-    """Answers one item of a method with one model call.
+    """Answers one item of a method with one model call, and gives its usage.
 
-    `calls` is the number of calls for each item.
+    `calls` is the number of calls for each item. `effort` is the reasoning
+    effort of a judge, and None for a model that is sent no effort.
     """
 
     @property
     def model(self) -> str: ...
+
+    @property
+    def effort(self) -> ReasoningEffort | None: ...
 
     @property
     def instructions(self) -> str: ...
@@ -734,7 +789,7 @@ class AnswerSource(Protocol):
     @property
     def calls(self) -> int: ...
 
-    def answer(self, text: str) -> float | bool: ...
+    def answer(self, text: str) -> tuple[float | bool, CallUsage]: ...
 
 
 def decision_request(
@@ -806,6 +861,7 @@ class DecisionSource:
     headers: dict[str, str] = field(repr=False)
     prompt: Prompt = PROMPT[PERSON]
     calls: int = 1
+    effort: ReasoningEffort | None = field(default=None, init=False)
     instructions: str = field(init=False)
     _client: httpx.Client = field(init=False, repr=False)
 
@@ -821,9 +877,12 @@ class DecisionSource:
     def model(self) -> str:
         return self.kind.model
 
-    def answer(self, text: str) -> float:
+    def answer(self, text: str) -> tuple[float, CallUsage]:
         body = decision_request(self.kind.api, self.model, self.instructions, text)
-        return decision_probability(self.kind.api, _post(self._client, self.url, body))
+        start = time.perf_counter()
+        reply = _post(self._client, self.url, body)
+        usage = CallUsage(seconds=time.perf_counter() - start)
+        return decision_probability(self.kind.api, reply), usage
 
 
 class JudgeReply(BaseModel):
@@ -861,6 +920,7 @@ class JudgeSource:
     base_url: str | None
     api_key: str = field(repr=False)
     prompt: Prompt = PROMPT[PERSON]
+    effort: ReasoningEffort | None = None
     calls: int = JUDGE_CALLS
     instructions: str = field(init=False)
     _client: openai.OpenAI = field(init=False, repr=False)
@@ -870,11 +930,12 @@ class JudgeSource:
         self._client = openai.OpenAI(
             base_url=self.base_url,
             api_key=self.api_key,
-            timeout=TIMEOUT,
+            timeout=JUDGE_TIMEOUT,
             max_retries=RETRIES,
         )
 
-    def answer(self, text: str) -> bool:
+    def answer(self, text: str) -> tuple[bool, CallUsage]:
+        start = time.perf_counter()
         response = self._client.chat.completions.create(
             model=self.model,
             messages=[
@@ -891,11 +952,13 @@ class JudgeSource:
                     ),
                 },
             },
+            reasoning_effort=openai.omit if self.effort is None else self.effort,
         )
+        usage = completion_usage(time.perf_counter() - start, response)
         content = response.choices[0].message.content or ""
         reply = ReasonedJudgeReply if self.prompt.reason else JudgeReply
         try:
-            return reply.model_validate_json(content).same_item
+            return reply.model_validate_json(content).same_item, usage
         except ValueError as exc:
             raise ValueError(f"The reply is not a yes or no: {content[:1000]}") from exc
 
@@ -919,7 +982,9 @@ def source_for(method: Method, prompt: Prompt, env: Mapping[str, str]) -> Answer
             names = " or ".join(ROLES[ModelRole.JUDGE].key_vars)
             raise Unavailable(f"{names} is not set.")
         assert settings.api_key is not None
-        return JudgeSource(kind.model, settings.base_url, settings.api_key, prompt)
+        return JudgeSource(
+            kind.model, settings.base_url, settings.api_key, prompt, kind.effort
+        )
     if not isinstance(kind, DecisionModel):
         raise ValueError(f"{method.id} calls no model.")
     if prompt.reason:
@@ -950,12 +1015,17 @@ def source_for(method: Method, prompt: Prompt, env: Mapping[str, str]) -> Answer
 
 
 class CachedAnswer(BaseModel):
-    """The answers to one item, and the hash of the request that gave them."""
+    """The answers to one item, and the hash of the request that gave them.
+
+    `usage` has the usage of each call, in the order of `values`. It is None
+    for an answer that was saved without its usage.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     sent_hash: str
     values: list[StrictBool] | list[StrictFloat]
+    usage: list[CallUsage] | None = None
 
 
 class AnswerCache(BaseModel):
@@ -973,12 +1043,15 @@ class AnswerCache(BaseModel):
 
 
 def sent_hash(source: AnswerSource, text: str) -> str:
-    """Return the hash of exactly what a call sends: the model, the instructions, the item."""
-    return text_hash(
-        json.dumps(
-            {"model": source.model, "instructions": source.instructions, "text": text}
-        )
-    )
+    """Return the hash of exactly what a call sends.
+
+    That is the model, the instructions, the item, and the effort when one is
+    sent. So an answer at one effort is never used for another effort.
+    """
+    sent = {"model": source.model, "instructions": source.instructions, "text": text}
+    if source.effort is not None:
+        sent["effort"] = source.effort
+    return text_hash(json.dumps(sent))
 
 
 def _usable(
@@ -992,14 +1065,20 @@ def _usable(
     )
 
 
-def _ask(source: AnswerSource, text: str, *, judged: bool) -> list[float] | list[bool]:
-    """Call the model `source.calls` times for one item."""
-    answers = [source.answer(text) for _ in range(source.calls)]
+Asked = tuple[list[float] | list[bool], list[CallUsage]]
+"""The answers of the calls for one item, and the usage of each call."""
+
+
+def _ask(source: AnswerSource, text: str, *, judged: bool) -> Asked:
+    """Call the model `source.calls` times for one item, one call after another."""
+    replies = [source.answer(text) for _ in range(source.calls)]
+    answers = [answer for answer, _ in replies]
+    usage = [used for _, used in replies]
     if judged:
         if not all(isinstance(answer, bool) for answer in answers):
             raise ValueError(f"A judge answered {answers}, not yes or no.")
-        return [bool(answer) for answer in answers]
-    return [float(answer) for answer in answers]
+        return [bool(answer) for answer in answers], usage
+    return [float(answer) for answer in answers], usage
 
 
 def answers_path(cache_dir: Path, method: Method, prompt: Prompt) -> Path:
@@ -1040,6 +1119,7 @@ def collect_answers(
         cache = AnswerCache(method=method.id, model=source.model)
     expected = {item.id: sent_hash(source, item.text) for item in items}
     values: dict[str, list[float] | list[bool]] = {}
+    usage: dict[str, tuple[CallUsage, ...]] = {}
     missing: list[BenchmarkItem] = []
     for item in items:
         cached = cache.answers.get(item.id)
@@ -1047,6 +1127,8 @@ def collect_answers(
             cached, expected[item.id], source, judged=not method.fitted
         ):
             values[item.id] = cached.values
+            if cached.usage is not None:
+                usage[item.id] = tuple(cached.usage)
         else:
             missing.append(item)
     failures: list[str] = []
@@ -1065,24 +1147,27 @@ def collect_answers(
             for future in as_completed(futures):
                 item = futures[future]
                 try:
-                    answered = future.result()
+                    answered, used = future.result()
                 except (httpx.HTTPError, openai.OpenAIError, ValueError) as exc:
                     failures.append(f"{item.id}: {exc}")
                     continue
                 values[item.id] = answered
+                usage[item.id] = tuple(used)
                 cache.answers[item.id] = CachedAnswer(
-                    sent_hash=expected[item.id], values=answered
+                    sent_hash=expected[item.id], values=answered, usage=used
                 )
                 save_cache(path, cache)
     if method.fitted:
         return MethodAnswers(
             scores={key: float(found[0]) for key, found in values.items()},
+            usage=usage,
             failures=tuple(failures),
         )
     return MethodAnswers(
         calls={
             key: tuple(bool(value) for value in found) for key, found in values.items()
         },
+        usage=usage,
         failures=tuple(failures),
     )
 
@@ -1254,6 +1339,139 @@ def print_failures(answers: Mapping[AnswerKey, MethodAnswers]) -> None:
             console.print(f"{method_id} [{prompt}]: {reason}", markup=False)
 
 
+class UsageSummary(BaseModel):
+    """The time and the tokens of one prompt of a method, over the benchmark items.
+
+    `timed` is the number of items whose answers were saved with their usage.
+    The seconds and the tokens count only these items. A token total is None
+    when no call gives that count.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    method: str
+    title: str
+    items: int
+    timed: int
+    median_seconds: float | None
+    longest_seconds: float | None
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    reasoning_tokens: int | None
+
+
+ItemUsage = tuple[float, tuple[CallUsage, ...]]
+"""The seconds of one item and the usage of each of its calls."""
+
+
+def item_usage(
+    method: Method, prompt: str, answers: Mapping[AnswerKey, MethodAnswers]
+) -> dict[str, ItemUsage]:
+    """Return the usage of each timed item of one prompt of a method, by item id.
+
+    A judge makes its calls one after another, so the time of an item is the
+    sum of its calls. A judge panel can call its judges at the same time, so the
+    time of an item is that of its slowest judge, and the item has the calls of
+    each judge. The panel reads the `person` prompt of each judge, and an item
+    is timed only when each judge is timed on it.
+    """
+    if isinstance(method.kind, JudgePanel):
+        by_id = {known.id: known for known in METHODS}
+        members = [
+            item_usage(by_id[member], PERSON, answers) for member in method.kind.members
+        ]
+        timed = set.intersection(*(set(member) for member in members))
+        return {
+            item_id: (
+                max(member[item_id][0] for member in members),
+                tuple(call for member in members for call in member[item_id][1]),
+            )
+            for item_id in timed
+        }
+    given = answers.get((method.id, prompt), MethodAnswers())
+    return {
+        item_id: (sum(call.seconds for call in calls), calls)
+        for item_id, calls in given.usage.items()
+    }
+
+
+def _total(calls: Sequence[CallUsage], count: str) -> int | None:
+    found = [getattr(call, count) for call in calls if getattr(call, count) is not None]
+    return sum(found) if found else None
+
+
+def usage_summaries(
+    items: Sequence[BenchmarkItem], answers: Mapping[AnswerKey, MethodAnswers]
+) -> list[UsageSummary]:
+    """Return the usage of each prompt of each method that calls a model."""
+    summaries: list[UsageSummary] = []
+    for method in METHODS:
+        if isinstance(method.kind, EmbeddingSimilarity):
+            continue
+        for prompt in method.prompts:
+            used = item_usage(method, prompt, answers)
+            timed = [used[item.id] for item in items if item.id in used]
+            seconds = [item_seconds for item_seconds, _ in timed]
+            calls = [call for _, item_calls in timed for call in item_calls]
+            summaries.append(
+                UsageSummary(
+                    method=method.id,
+                    title=row_title(method, prompt),
+                    items=len(items),
+                    timed=len(timed),
+                    median_seconds=median(seconds) if seconds else None,
+                    longest_seconds=max(seconds) if seconds else None,
+                    prompt_tokens=_total(calls, "prompt_tokens"),
+                    completion_tokens=_total(calls, "completion_tokens"),
+                    reasoning_tokens=_total(calls, "reasoning_tokens"),
+                )
+            )
+    return summaries
+
+
+def print_usage(summaries: Sequence[UsageSummary]) -> None:
+    """Print the time and the tokens of each prompt of each method."""
+    table = Table(title="Time and tokens of each method, per item")
+    table.add_column("Method", no_wrap=True)
+    for heading in (
+        "Items",
+        "Timed",
+        "Median seconds",
+        "Longest seconds",
+        "Input tokens",
+        "Output tokens",
+        "Reasoning tokens",
+    ):
+        table.add_column(heading, justify="right")
+    for summary in summaries:
+        if not summary.timed:
+            values = ["not timed"] * 5
+        else:
+            assert summary.median_seconds is not None
+            assert summary.longest_seconds is not None
+            values = [
+                f"{summary.median_seconds:.1f}",
+                f"{summary.longest_seconds:.1f}",
+                *(
+                    "none" if tokens is None else f"{tokens:,}"
+                    for tokens in (
+                        summary.prompt_tokens,
+                        summary.completion_tokens,
+                        summary.reasoning_tokens,
+                    )
+                ),
+            ]
+        table.add_row(
+            escape(summary.title), str(summary.items), str(summary.timed), *values
+        )
+    console.print(table)
+    console.print(
+        "The time of a judge item is the sum of its calls. The time of a majority "
+        "item is that of its slowest judge. The tokens are the totals over the "
+        "timed items."
+    )
+
+
 def print_annotator_agreement(labels: Mapping[str, Mapping[str, bool]]) -> None:
     """Print the agreement of each two annotators, or say that it needs two."""
     if len(labels) < 2:
@@ -1307,6 +1525,7 @@ def benchmark_command(
         console.print(f"[bold]Labels of {escape(annotator)}[/bold]")
         console.print(f"{escape(annotator)} labelled {labelled} pairings.")
         print_results(annotator, labelled, results)
+    print_usage(usage_summaries(benchmark.items, benchmark.answers))
     print_failures(benchmark.answers)
     print_annotator_agreement(benchmark.labels)
     if any(
@@ -1321,7 +1540,11 @@ __all__ = [
     "ANSWERS_SUFFIX",
     "CACHE",
     "CORE",
+    "JUDGES",
     "JUDGE_CALLS",
+    "JUDGE_EFFORT",
+    "JUDGE_PROMPTS",
+    "JUDGE_TIMEOUT",
     "JUDGE_SCHEMA",
     "LEVELS",
     "METHODS",
@@ -1337,6 +1560,7 @@ __all__ = [
     "Benchmark",
     "BenchmarkItem",
     "CachedAnswer",
+    "CallUsage",
     "DecisionModel",
     "DecisionSource",
     "EmbeddingSimilarity",
@@ -1348,22 +1572,26 @@ __all__ = [
     "MethodResult",
     "Prompt",
     "Unavailable",
+    "UsageSummary",
     "annotator_agreement",
     "annotator_labels",
     "answers_path",
     "benchmark_command",
     "benchmark_items",
     "collect_answers",
+    "completion_usage",
     "decision_errors",
     "decision_probability",
     "decision_request",
     "held_out_decisions",
+    "item_usage",
     "judge_prompt",
     "majority",
     "match_instructions",
     "print_annotator_agreement",
     "print_failures",
     "print_results",
+    "print_usage",
     "prompt_instructions",
     "render_item",
     "row_title",
@@ -1374,4 +1602,5 @@ __all__ = [
     "selected_decisions",
     "sent_hash",
     "source_for",
+    "usage_summaries",
 ]

@@ -50,19 +50,27 @@ numbers. The labelling is described in more detail in
 | Decision model | `gpt-6-luna` (OpenAI Decisions API) | The probability of yes, at a fitted cut-off |
 | Decision model | `gemini-decision-2` (Gemini Decisions API) | The probability of yes, at a fitted cut-off |
 | Decision model | Jev, `jev-latest` (TypeSafe API) | The probability of yes, at a fitted cut-off |
-| LLM judge | GPT-6 Sol | The majority of three calls |
-| LLM judge | Claude Sonnet 5.5 | The majority of three calls |
-| LLM judge | Gemini 4 Neon | The majority of three calls |
+| LLM judge | GPT-6.1 Sol, `bedrock.gpt-6.1-sol` | The majority of three calls, at the reasoning effort `medium` |
+| LLM judge | Claude Opus 5.5, `bedrock.claude-opus-5-5` | The majority of three calls, at the reasoning effort `medium` |
+| LLM judge | Gemini 4 Neon, `gemini-4-neon` | The majority of three calls, at the reasoning effort `medium` |
 | LLM judge | Majority of the three judges | The majority of the decisions of the three judges above. It makes no more calls |
 
 The benchmark has eight methods. Each judge is a method of its own, and the majority of the
-three judges combines their decisions. The judges are the interview models of the runs. So one
-model family can favour its own run.
+three judges combines their decisions. The three judges are of one tier, and each runs at the
+reasoning effort `medium`. So the tier and the thinking budget are the same for each judge, and
+a difference between the judges comes from the model. Without a setting, the default of each
+vendor differs. For example, Claude Opus 5.5 does not think at all, and Gemini 4 Neon thinks as
+at `high`.
+
+Each judge is of the same family as one interview model of the runs. So a model family can
+still favour its own run.
 
 ### Prompts
 
 The models read the question, the detail, and the notes of the annotation tab, and the pairing
-as the view shows it. This is the prompt `person`. Three methods also ran with more prompts:
+as the view shows it. This is the prompt `person`. Five methods also ran with more prompts: the
+three judges GPT-6.1 Sol, Claude Opus 5.5, and Gemini 4 Neon, and the decision models Jev and
+`gemini-decision-2`. The decision models do not read `reason`.
 
 | Prompt | What it adds |
 |---|---|
@@ -93,10 +101,14 @@ results.
   - agreement of each method and prompt, for all levels and for each level;
   - agreement for each held-out run;
   - the cut-off and the prompt that each fold selected;
-  - repeat calls: how often a second call gives a different answer.
+  - repeat calls: how often a second call gives a different answer;
+  - usage of each method and prompt: the median and the longest seconds of an item, and the
+    input, output, and reasoning tokens;
+  - the cost of each judge, from its tokens and the price of its model.
 - Main finding: the decision models agree with the person most often. `gemini-decision-2` has
   the highest held-out agreement, and it gives the same answer on a repeat call. Jev is close,
   but its best prompt changes from run to run, and `jev-latest` is not a fixed version.
+- TODO: check this finding against the rerun of the judges.
 - The methods make their errors on the same pairings much more often than chance gives.
 - The selected matcher is saved with `metis-testbed check matcher select`. The cut-off and the
   prompt are then set on all the labels.
@@ -108,6 +120,9 @@ results.
   The Feature level has few pairings.
 - A wrong pairing of the scorer is not measured.
 - `gemini-decision-2` is in preview, so its answers can change.
+- The same effort name gives very different thinking budgets across vendors. At `medium`, Gemini
+  4 Neon used about 45 times the reasoning tokens of GPT-6.1 Sol on the test pairs. The
+  reasoning tokens in the usage table show the real difference.
 
 ## 8. Data and reproduction
 

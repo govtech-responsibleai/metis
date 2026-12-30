@@ -6,6 +6,7 @@ import json
 from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
 import pytest
 from typer.testing import CliRunner
@@ -28,6 +29,7 @@ from metis.testbed.wizard.matching_benchmark import (
     AnswerCache,
     BenchmarkItem,
     CachedAnswer,
+    CallUsage,
     DecisionModel,
     DecisionSource,
     JudgeModel,
@@ -48,8 +50,12 @@ from metis.testbed.wizard.matching_benchmark import (
     selected_decisions,
     sent_hash,
     source_for,
+    usage_summaries,
 )
 from metis.testbed.wizard.similarity_threshold import MatchingErrors, format_agreement
+
+if TYPE_CHECKING:
+    from metis.testbed.wizard.contracts import ReasoningEffort
 
 RUNS = ("run-a", "run-b", "run-c")
 METHOD = {method.id: method for method in METHODS}
@@ -123,9 +129,9 @@ def test_errors_are_counted_for_each_level_all_levels_and_each_run() -> None:
     (result,) = [
         result
         for result in score_methods(
-            items, labels, {("judge.gpt-6-sol", "person"): MethodAnswers(calls=calls)}
+            items, labels, {("judge.gpt-6-1-sol", "person"): MethodAnswers(calls=calls)}
         )
-        if result.method == "judge.gpt-6-sol" and result.prompt == "person"
+        if result.method == "judge.gpt-6-1-sol" and result.prompt == "person"
     ]
 
     assert result.by_level == {
@@ -147,8 +153,8 @@ def test_a_judge_decides_by_the_majority_of_its_calls_and_the_panel_by_the_judge
 ):
     items, labels = _items((1, "run-a", 0.5, True), (2, "run-a", 0.5, False))
     calls = {
-        "judge.gpt-6-sol": {"item-1": (True, True, False), "item-2": (False,) * 3},
-        "judge.claude-sonnet-5-5": {"item-1": (False,) * 3, "item-2": (True,) * 3},
+        "judge.gpt-6-1-sol": {"item-1": (True, True, False), "item-2": (False,) * 3},
+        "judge.claude-opus-5-5": {"item-1": (False,) * 3, "item-2": (True,) * 3},
         "judge.gemini-4-neon": {"item-1": (True,) * 3, "item-2": (True, False, True)},
     }
 
@@ -165,8 +171,8 @@ def test_a_judge_decides_by_the_majority_of_its_calls_and_the_panel_by_the_judge
         if result.prompt == "person"
     }
 
-    assert results["judge.gpt-6-sol"].decisions == {"item-1": True, "item-2": False}
-    assert results["judge.gpt-6-sol"].calls_differ == 1
+    assert results["judge.gpt-6-1-sol"].decisions == {"item-1": True, "item-2": False}
+    assert results["judge.gpt-6-1-sol"].calls_differ == 1
     assert results["judge.gemini-4-neon"].decisions == {
         "item-1": True,
         "item-2": True,
@@ -205,7 +211,7 @@ def test_a_decision_model_without_its_key_cannot_answer() -> None:
     with pytest.raises(Unavailable, match="TYPESAFE_API_KEY is not set"):
         source_for(METHOD["decision.jev"], PERSON, {})
     with pytest.raises(Unavailable, match="JUDGE_API_KEY or OPENAI_API_KEY"):
-        source_for(METHOD["judge.gpt-6-sol"], PERSON, {})
+        source_for(METHOD["judge.gpt-6-1-sol"], PERSON, {})
 
 
 def test_a_reply_without_a_probability_is_an_error_that_shows_the_reply() -> None:
@@ -235,21 +241,30 @@ def test_the_models_read_the_rules_and_the_item_that_the_person_reads() -> None:
     )
 
 
+CALL = CallUsage(seconds=2.0, prompt_tokens=100, completion_tokens=30)
+"""The usage of each call of an invented judge."""
+
+
 class CountingJudge:
     """Answer yes when the generated item says so, and count the calls."""
 
     model = "invented-judge"
     calls = JUDGE_CALLS
 
-    def __init__(self, instructions: str = "Same item?") -> None:
+    def __init__(
+        self,
+        instructions: str = "Same item?",
+        effort: ReasoningEffort | None = "medium",
+    ) -> None:
         self.instructions = instructions
+        self.effort = effort
         self.made = 0
 
-    def answer(self, text: str) -> bool:
+    def answer(self, text: str) -> tuple[bool, CallUsage]:
         self.made += 1
         if "fails" in text:
             raise ValueError("The invented gateway failed.")
-        return "same" in text.split("Generated")[1]
+        return "same" in text.split("Generated")[1], CALL
 
 
 def _judged_items() -> list[BenchmarkItem]:
@@ -266,7 +281,7 @@ def _judged_items() -> list[BenchmarkItem]:
 
 
 def test_a_full_answer_cache_makes_no_calls(tmp_path: Path) -> None:
-    method = METHOD["judge.gpt-6-sol"]
+    method = METHOD["judge.gpt-6-1-sol"]
     items = _judged_items()
     first = CountingJudge()
     answered = collect_answers(method, PERSON, items, tmp_path, first)
@@ -277,16 +292,28 @@ def test_a_full_answer_cache_makes_no_calls(tmp_path: Path) -> None:
     assert first.made == len(items) * JUDGE_CALLS
     assert again.made == 0
     assert reused == answered
-    saved = json.loads((tmp_path / "judge.gpt-6-sol.person.answers.json").read_text())
+    assert reused.usage["item-0"] == (CALL,) * JUDGE_CALLS
+    saved = json.loads((tmp_path / "judge.gpt-6-1-sol.person.answers.json").read_text())
     assert saved["model"] == "invented-judge"
     assert saved["answers"]["item-0"]["values"] == [True] * JUDGE_CALLS
+    assert saved["answers"]["item-0"]["usage"] == [CALL.model_dump()] * JUDGE_CALLS
 
 
-def test_a_changed_prompt_is_sent_again(tmp_path: Path) -> None:
-    method = METHOD["judge.gpt-6-sol"]
+@pytest.mark.parametrize(
+    "changed",
+    [
+        CountingJudge(instructions="Another prompt."),
+        CountingJudge(effort="high"),
+        CountingJudge(effort=None),
+    ],
+    ids=["prompt", "effort", "no effort"],
+)
+def test_a_changed_prompt_or_effort_is_sent_again(
+    tmp_path: Path, changed: CountingJudge
+) -> None:
+    method = METHOD["judge.gpt-6-1-sol"]
     items = _judged_items()
     collect_answers(method, PERSON, items, tmp_path, CountingJudge())
-    changed = CountingJudge(instructions="Another prompt.")
 
     collect_answers(method, PERSON, items, tmp_path, changed)
 
@@ -296,7 +323,7 @@ def test_a_changed_prompt_is_sent_again(tmp_path: Path) -> None:
 def test_a_failed_call_is_reported_and_the_other_items_are_answered(
     tmp_path: Path,
 ) -> None:
-    method = METHOD["judge.gpt-6-sol"]
+    method = METHOD["judge.gpt-6-1-sol"]
     items = [
         *_judged_items(),
         BenchmarkItem("item-x", "run-a", "features", 0.5, "Generated fails"),
@@ -306,7 +333,7 @@ def test_a_failed_call_is_reported_and_the_other_items_are_answered(
 
     assert set(answers.calls) == {"item-0", "item-1", "item-2"}
     assert answers.failures == ("item-x: The invented gateway failed.",)
-    saved = json.loads((tmp_path / "judge.gpt-6-sol.person.answers.json").read_text())
+    saved = json.loads((tmp_path / "judge.gpt-6-1-sol.person.answers.json").read_text())
     assert set(saved["answers"]) == {"item-0", "item-1", "item-2"}
 
 
@@ -314,6 +341,7 @@ class InventedModel:
     """Answer from the invented generated text: it says whether it is the same item."""
 
     calls = 1
+    effort = None
     instructions = "Same item?"
 
     def __init__(self, method: Method) -> None:
@@ -321,11 +349,11 @@ class InventedModel:
         if method.group == "judge":
             self.calls = JUDGE_CALLS
 
-    def answer(self, text: str) -> float | bool:
+    def answer(self, text: str) -> tuple[float | bool, CallUsage]:
         same = "same" in text.split("Generated")[1]
         if self.calls > 1:
-            return same
-        return 0.9 if same else 0.1
+            return same, CALL
+        return (0.9 if same else 0.1), CallUsage(seconds=0.5)
 
 
 def _invented_source(
@@ -433,14 +461,15 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
         "Cut-offs fitted without the held-out run against annotator-1",
         "Judges whose 3 calls differ against annotator-1",
         "Methods not scored against annotator-1",
+        "Time and tokens of each method, per item",
         "Agreement",
     ):
         assert title in output
     assert "Majority of the three judges" in output
     assert "TYPESAFE_API_KEY is not set." in output
     assert "A false match is a pairing that the method decides is a match" in output
-    assert "Judge GPT-6 Sol [levels-core]" in output
-    assert "Judge GPT-6 Sol, prompt selected per run" in output
+    assert "Judge GPT-6.1 Sol [levels-core]" in output
+    assert "Judge GPT-6.1 Sol, prompt selected per run" in output
     assert "Prompt selected without the held-out run against annotator-1" in output
     assert "100.0%" in output
     assert sorted(path.name for path in cache.iterdir()) == sorted(
@@ -474,7 +503,7 @@ def _judge_result(results: list[MethodResult]) -> MethodResult:
     (result,) = [
         result
         for result in results
-        if result.method == "judge.gpt-6-sol" and result.prompt == "person"
+        if result.method == "judge.gpt-6-1-sol" and result.prompt == "person"
     ]
     return result
 
@@ -486,7 +515,7 @@ def test_each_method_is_scored_against_each_annotator_separately() -> None:
     second = {**first, "item-3": False}
     yes, no = (True,) * JUDGE_CALLS, (False,) * JUDGE_CALLS
     answers = {
-        ("judge.gpt-6-sol", "person"): MethodAnswers(
+        ("judge.gpt-6-1-sol", "person"): MethodAnswers(
             calls={"item-1": yes, "item-2": no, "item-3": yes}
         )
     }
@@ -594,11 +623,16 @@ class RecordingCompletions:
     def create(self, **request: object) -> SimpleNamespace:
         self.requests.append(request)
         message = SimpleNamespace(content=self.content)
-        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+        usage = SimpleNamespace(
+            prompt_tokens=120,
+            completion_tokens=45,
+            completion_tokens_details=SimpleNamespace(reasoning_tokens=40),
+        )
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)], usage=usage)
 
 
 def _judge(prompt: Prompt, content: str) -> tuple[JudgeSource, RecordingCompletions]:
-    source = JudgeSource("invented-judge", None, "invented-key", prompt)
+    source = JudgeSource("invented-judge", None, "invented-key", prompt, "medium")
     completions = RecordingCompletions(content)
     object.__setattr__(
         source,
@@ -614,7 +648,13 @@ def test_the_person_prompt_sends_the_request_of_the_rules_and_reuses_its_answers
     judge, completions = _judge(PERSON, '{"same_item": true}')
     decision = DecisionSource(DecisionModel("typesafe", "jev-latest"), "url", {})
 
-    assert judge.answer("The pairing.") is True
+    answer, usage = judge.answer("The pairing.")
+    assert answer is True
+    assert usage.model_dump(exclude={"seconds"}) == {
+        "prompt_tokens": 120,
+        "completion_tokens": 45,
+        "reasoning_tokens": 40,
+    }
     assert completions.requests == [
         {
             "model": "invented-judge",
@@ -635,11 +675,12 @@ def test_the_person_prompt_sends_the_request_of_the_rules_and_reuses_its_answers
                     "schema": JUDGE_SCHEMA,
                 },
             },
+            "reasoning_effort": "medium",
         }
     ]
     assert decision.instructions == match_instructions()
 
-    method = METHOD["judge.gpt-6-sol"]
+    method = METHOD["judge.gpt-6-1-sol"]
     items = _judged_items()
     counting = CountingJudge(instructions=judge.instructions)
     saved = AnswerCache(
@@ -652,14 +693,14 @@ def test_the_person_prompt_sends_the_request_of_the_rules_and_reuses_its_answers
             for item in items
         },
     )
-    (tmp_path / "judge.gpt-6-sol.answers.json").write_text(saved.model_dump_json())
+    (tmp_path / "judge.gpt-6-1-sol.answers.json").write_text(saved.model_dump_json())
 
     answers = collect_answers(method, PERSON, items, tmp_path, counting)
 
     assert counting.made == 0
     assert set(answers.calls) == {item.id for item in items}
     assert [path.name for path in tmp_path.iterdir()] == [
-        "judge.gpt-6-sol.person.answers.json"
+        "judge.gpt-6-1-sol.person.answers.json"
     ]
 
 
@@ -669,7 +710,7 @@ def test_a_judge_with_the_reason_prompt_gives_a_reason_and_then_its_answer() -> 
         '{"reason": "Both items ask for refunds.", "same_item": false}',
     )
 
-    assert judge.answer("The pairing.") is False
+    assert judge.answer("The pairing.")[0] is False
     (request,) = completions.requests
     assert request["response_format"] == {
         "type": "json_schema",
@@ -753,3 +794,58 @@ def test_a_tie_between_prompts_selects_the_first_prompt_of_the_method() -> None:
 
     assert selected == dict.fromkeys(RUNS, "person")
     assert set(cutoffs) == set(RUNS)
+
+
+def test_a_judge_item_takes_the_sum_of_its_calls_and_a_panel_its_slowest_judge() -> (
+    None
+):
+    items, _ = _items((1, "run-a", 0.5, True), (2, "run-a", 0.5, False))
+    calls = (True,) * JUDGE_CALLS
+
+    def timed(seconds: float, reasoning: int | None) -> MethodAnswers:
+        call = CallUsage(
+            seconds=seconds,
+            prompt_tokens=100,
+            completion_tokens=50,
+            reasoning_tokens=reasoning,
+        )
+        return MethodAnswers(
+            calls={item.id: calls for item in items},
+            usage={item.id: (call,) * JUDGE_CALLS for item in items},
+        )
+
+    answers = {
+        ("decision.gpt-6-luna", "person"): MethodAnswers(
+            scores={item.id: 0.5 for item in items}
+        ),
+        ("judge.gpt-6-1-sol", "person"): timed(1.0, 10),
+        ("judge.claude-opus-5-5", "person"): timed(4.0, None),
+        ("judge.gemini-4-neon", "person"): timed(2.0, 40),
+    }
+
+    summaries = {
+        (summary.method, summary.title): summary
+        for summary in usage_summaries(items, answers)
+    }
+
+    sol = summaries["judge.gpt-6-1-sol", "Judge GPT-6.1 Sol [person]"]
+    assert (sol.items, sol.timed, sol.median_seconds, sol.longest_seconds) == (
+        2,
+        2,
+        3.0,
+        3.0,
+    )
+    assert (sol.prompt_tokens, sol.completion_tokens, sol.reasoning_tokens) == (
+        600,
+        300,
+        60,
+    )
+    opus = summaries["judge.claude-opus-5-5", "Judge Claude Opus 5.5 [person]"]
+    assert opus.reasoning_tokens is None
+    panel = summaries["judges.majority", "Majority of the three judges"]
+    assert (panel.timed, panel.longest_seconds) == (2, 12.0)
+    assert (panel.prompt_tokens, panel.reasoning_tokens) == (1800, 300)
+    luna = summaries["decision.gpt-6-luna", "Decision model gpt-6-luna"]
+    assert (luna.timed, luna.median_seconds) == (0, None)
+    unanswered = summaries["judge.gpt-6-1-sol", "Judge GPT-6.1 Sol [levels]"]
+    assert unanswered.timed == 0

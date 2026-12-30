@@ -464,7 +464,7 @@ uv run metis-testbed check matcher compare
 | Decision model gpt-6-luna | The probability of yes from the OpenAI Decisions API, at a fitted cut-off. |
 | Decision model gemini-decision-2 | The probability of yes from the Gemini Decisions API, at a fitted cut-off. |
 | Decision model Jev | The probability of yes from the Typesafe API, at a fitted cut-off. |
-| Judge GPT-6 Sol, Judge Claude Sonnet 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway. |
+| Judge GPT-6.1 Sol, Judge Claude Opus 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway, at the reasoning effort `medium`. |
 | Majority of the three judges | The majority of the decisions of the three judges. It makes no call. |
 
 A fitted method is fitted on the labels of two runs and decides the pairings of the third run,
@@ -501,6 +501,28 @@ The models read the rules that the person reads: the question of the human check
 and its notes. They read the pairing as the annotation view shows it, with the Reference block
 and then the Generated block.
 
+| Judge | Model on the gateway | Method id |
+|---|---|---|
+| GPT-6.1 Sol | `bedrock.gpt-6.1-sol` | `judge.gpt-6-1-sol` |
+| Claude Opus 5.5 | `bedrock.claude-opus-5-5` | `judge.claude-opus-5-5` |
+| Gemini 4 Neon | `gemini-4-neon` | `judge.gemini-4-neon` |
+
+The three judges are of one tier, and each judge runs at the reasoning effort `medium`. So the
+tier and the thinking budget are the same for each judge, and a difference between the judges
+comes from the model. Without a setting, each vendor uses its own default, and the defaults
+differ. For example, Claude Opus 5.5 does not think at all, and Gemini 4 Neon thinks as at
+`high`.
+
+The `effort` of a `JudgeModel` is sent as `reasoning_effort` in each call. The effort is part of
+the `sent_hash` of a saved answer, so an answer at one effort is never reused for another
+effort.
+
+The same effort name gives very different budgets across vendors. At `medium`, Gemini 4 Neon
+used about 45 times the reasoning tokens of GPT-6.1 Sol on the test pairs. So read the
+reasoning tokens in the [usage table](#usage-and-cost) for the real difference.
+
+The timeout of a judge call is set from the longest measured call at `medium`.
+
 ### Prompts
 
 Each prompt has the rules of the person. Some prompts add a text before or after the rules.
@@ -517,7 +539,7 @@ A judge reads the prompt between the line that names the two items and the line 
 `same_item`. The reply of the `reason` prompt is an object with `reason`, a string, and then
 `same_item`. A decision model reads the prompt as the instructions of its question.
 
-Judge GPT-6 Sol reads the five prompts. Decision models gemini-decision-2 and Jev read `person`,
+The three judges read the five prompts. Decision models gemini-decision-2 and Jev read `person`,
 `levels`, `core`, and `levels-core`. The other methods read `person` only. The majority of the
 three judges reads the decisions of the `person` prompt of each judge.
 
@@ -550,8 +572,8 @@ the `person` prompt, and the command renames it to `<method-id>.person.answers.j
 ```json
 {
   "schema_version": 1,
-  "method": "judge.gpt-6-sol",
-  "model": "bedrock.gpt-6-sol",
+  "method": "judge.gpt-6-1-sol",
+  "model": "bedrock.gpt-6.1-sol",
   "answers": {
     "billing-support.feature.3": {"sent_hash": "9f2c...", "values": [true, true, false]}
   }
@@ -563,13 +585,44 @@ the `person` prompt, and the command renames it to `<method-id>.person.answers.j
 | `method` | The id of the method. The prompt id is in the file name. |
 | `model` | The model that gave the answers. A file of another model is not used. |
 | `answers` | One entry for each item id of the queue. |
-| `sent_hash` | The SHA-256 of the model, the instructions, and the item text that the call sent. |
+| `sent_hash` | The SHA-256 of the model, the effort of a judge, the instructions, and the item text that the call sent. |
 | `values` | The probability of yes of a decision model, or the three answers of a judge. |
 
 The command reuses an answer only when its `sent_hash` is the hash of the current request. It
 calls a model only for an item that has no such answer, so a second run with all the answers
 makes no call. The file is saved after each answered item, so an interrupted run keeps its
 answers.
+
+### Usage and cost
+
+Each saved call keeps its usage: the seconds that it took, with its retries, and its input,
+output, and reasoning tokens. `compare` prints a usage table with one row for each method and
+prompt.
+
+| Column | Content |
+|---|---|
+| Items | The items that the method answered. |
+| Timed | The items whose calls have a saved usage. |
+| Median seconds | The median time of an item. |
+| Longest seconds | The longest time of an item. |
+| Input tokens | The input tokens of the calls. |
+| Output tokens | The output tokens of the calls. |
+| Reasoning tokens | The reasoning tokens of the calls. |
+
+A judge makes its three calls one after another, so the time of an item is the sum of its three
+calls. The majority of the three judges can run its judges at the same time, so the time of an
+item is the time of its slowest judge. An answer that was saved without usage shows "not timed".
+The command does not guess a time for it.
+
+To get the cost of a judge, multiply its tokens by the price of its model. These prices are in
+US dollars for each million tokens, at the standard tier. Thinking is billed as output. The
+gateway can have other prices.
+
+| Model | Input | Output |
+|---|---|---|
+| GPT-6.1 Sol | $2 | $10 |
+| Claude Opus 5.5 | $4 | $20 |
+| Gemini 4 Neon | $3 | $15 |
 
 ### Matcher
 
@@ -592,6 +645,7 @@ uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-
 | `method` | The id of a method of the benchmark. |
 | `prompt` | The id of a prompt of the method. |
 | `model` | The model that the method calls. The embedding threshold has none. |
+| `effort` | The reasoning effort of a judge in the benchmark. A method that is not a judge has none. |
 | `cutoff` | The cut-off of a fitted method, with the fewest errors on all the labels of the annotator. A judge has none. |
 | `embedding_model` | The embedding model of the labelled pairings. |
 | `queue` | The name of the queue file. |
@@ -626,8 +680,8 @@ The matcher decides each pair as follows:
   makes no call. It applies only to a run with the embedding model of its labels.
 - A decision model reads the pairing as the annotation view shows it. A probability at or above
   the cut-off is a match.
-- A judge decides by the majority of its calls. The majority of the judges decides by the
-  majority of their decisions.
+- A judge decides by the majority of its calls. Each call uses the effort of the matcher file.
+  The majority of the judges decides by the majority of their decisions.
 
 The answers of the models are saved in `matcher-answers.json` in the folder of the run. A call
 is made again only for a pairing whose request changed or that has no answer. The report names

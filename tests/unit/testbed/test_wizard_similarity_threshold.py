@@ -44,6 +44,10 @@ from metis.testbed.wizard.matcher import (
     write_matcher,
 )
 from metis.testbed.wizard.matching_benchmark import (
+    JUDGE_CALLS,
+    CallUsage,
+    JudgeModel,
+    MethodAnswers,
     annotator_labels,
     render_item,
     source_for,
@@ -69,6 +73,7 @@ from metis.testbed.wizard.similarity_threshold import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from metis.testbed.wizard.contracts import ReasoningEffort
     from metis.testbed.wizard.matching_benchmark import AnswerSource, Method, Prompt
 
 REFUND_SIMILARITY = {
@@ -555,6 +560,7 @@ def test_the_selected_cutoff_is_fitted_on_all_labels_of_the_annotator(
         "method": "embedding-threshold",
         "prompt": "person",
         "model": None,
+        "effort": None,
         "embedding_model": "invented-embedding-model",
         "queue": "similarity-pairs.queue.json",
         "annotator": "annotator-1",
@@ -593,11 +599,36 @@ def test_selecting_the_matcher_saves_the_matcher_of_one_annotator(
     assert (matcher.annotator, matcher.cutoff) == ("annotator-1", 0.8)
 
 
+def test_a_selected_judge_keeps_the_effort_of_the_benchmark(tmp_path: Path) -> None:
+    queue_path = _labelled_queue(tmp_path)
+    queue = read_queue(queue_path)
+    labels = annotator_labels(queue, read_labels(labels_path(queue_path)))
+    calls = {item.id: (True,) * JUDGE_CALLS for item in queue.items}
+
+    matcher = select_matcher(
+        "judge.claude-opus-5-5",
+        "person",
+        queue,
+        "annotator-1",
+        labels["annotator-1"],
+        {("judge.claude-opus-5-5", "person"): MethodAnswers(calls=calls)},
+        queue_name=queue_path.name,
+        now=SELECTED_AT,
+    )
+
+    assert (matcher.model, matcher.effort, matcher.cutoff) == (
+        "bedrock.claude-opus-5-5",
+        "medium",
+        None,
+    )
+
+
 def _matcher(
     method: str = "embedding-threshold",
     *,
     prompt: str = "person",
     model: str | None = None,
+    effort: ReasoningEffort | None = None,
     cutoff: float | None = 0.7,
     embedding_model: str = "invented-embedding-model",
 ) -> Matcher:
@@ -605,6 +636,7 @@ def _matcher(
         method=method,
         prompt=prompt,
         model=model,
+        effort=effort,
         cutoff=cutoff,
         embedding_model=embedding_model,
         queue="similarity-pairs.queue.json",
@@ -618,10 +650,23 @@ def _matcher(
 def test_the_saved_matcher_round_trips(tmp_path: Path) -> None:
     path = tmp_path / "annotations" / "matcher.json"
     assert read_matcher(path) is None
+    judge = _matcher(
+        "judge.gpt-6-1-sol", model="bedrock.gpt-6.1-sol", effort="medium", cutoff=None
+    )
 
-    write_matcher(path, _matcher())
+    write_matcher(path, judge)
 
-    assert read_matcher(path) == _matcher()
+    assert read_matcher(path) == judge
+
+
+def test_a_matcher_file_without_an_effort_loads_with_no_effort(tmp_path: Path) -> None:
+    path = tmp_path / "matcher.json"
+    path.write_text(_matcher().model_dump_json(exclude={"effort"}))
+
+    matcher = read_matcher(path)
+
+    assert matcher is not None
+    assert matcher.effort is None
 
 
 class InventedWizard:
@@ -658,6 +703,7 @@ class InventedEmbedder:
 class InventedSource:
     """Answer from the name of the generated item, and keep each text it reads."""
 
+    effort = None
     instructions = "Same item?"
 
     def __init__(
@@ -669,13 +715,13 @@ class InventedSource:
         self.sent: list[str] = []
         self._given: Counter[str] = Counter()
 
-    def answer(self, text: str) -> float | bool:
+    def answer(self, text: str) -> tuple[float | bool, CallUsage]:
         self.sent.append(text)
         # The first line of the Generated block names the generated item.
         name = text.split("Generated")[1].split("\n")[1].split(": ", 1)[1]
         answer = self._answers[name][self._given[text]]
         self._given[text] += 1
-        return answer
+        return answer, CallUsage(seconds=1.0)
 
 
 def _no_call(method: Method, prompt: Prompt, env: Mapping[str, str]) -> InventedSource:
@@ -865,11 +911,11 @@ def test_a_decision_model_is_called_once_per_pairing_and_the_run_keeps_its_answe
     assert sum(again.values()) == 2
 
 
-def test_a_judge_decides_each_pairing_by_the_majority_of_its_calls(
+def test_a_judge_decides_each_pairing_by_the_majority_of_its_calls_at_its_effort(
     tmp_path: Path,
 ) -> None:
     source = InventedSource(
-        "bedrock.claude-sonnet-5-5",
+        "bedrock.claude-opus-5-5",
         {
             "Refund status": [True, False, True],
             "Delivery": [False, False, True],
@@ -878,13 +924,23 @@ def test_a_judge_decides_each_pairing_by_the_majority_of_its_calls(
         },
     )
     matcher = _matcher(
-        "judge.claude-sonnet-5-5", model="bedrock.claude-sonnet-5-5", cutoff=None
+        "judge.claude-opus-5-5",
+        model="bedrock.claude-opus-5-5",
+        effort="high",
+        cutoff=None,
     )
+    efforts: list[ReasoningEffort | None] = []
 
-    record, output = _run(tmp_path, matcher=matcher, sources=lambda *_: source)
+    def judge(method: Method, prompt: Prompt, env: Mapping[str, str]) -> AnswerSource:
+        assert isinstance(method.kind, JudgeModel)
+        efforts.append(method.kind.effort)
+        return source
+
+    record, output = _run(tmp_path, matcher=matcher, sources=judge)
 
     assert _matched(record) == {"features": 1, "behaviours": 1, "criteria": 0}
     assert len(source.sent) == 12
+    assert efforts == ["high"]
     assert "decides that it is" in (output / "report.md").read_text()
 
 
