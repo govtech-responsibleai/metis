@@ -108,7 +108,7 @@ results.
 - Main finding: the decision models agree with the person most often. `gemini-decision-2` has
   the highest held-out agreement, and it gives the same answer on a repeat call. Jev is close,
   but its best prompt changes from run to run, and `jev-latest` is not a fixed version.
-- TODO: check this finding against the rerun of the judges.
+- The judges make few false matches. Most of their errors are missed matches.
 - The methods make their errors on the same pairings much more often than chance gives.
 - The selected matcher is saved with `metis-testbed check matcher select`. The cut-off and the
   prompt are then set on all the labels.

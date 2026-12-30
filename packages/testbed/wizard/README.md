@@ -607,7 +607,7 @@ prompt.
 | Longest seconds | The longest time of an item. |
 | Input tokens | The input tokens of the calls. |
 | Output tokens | The output tokens of the calls. |
-| Reasoning tokens | The reasoning tokens of the calls. |
+| Reasoning tokens | The reasoning tokens of the calls. These are already in the output tokens. |
 
 A judge makes its three calls one after another, so the time of an item is the sum of its three
 calls. The majority of the three judges can run its judges at the same time, so the time of an
@@ -615,8 +615,10 @@ item is the time of its slowest judge. An answer that was saved without usage sh
 The command does not guess a time for it.
 
 To get the cost of a judge, multiply its tokens by the price of its model. These prices are in
-US dollars for each million tokens, at the standard tier. Thinking is billed as output. The
-gateway can have other prices.
+US dollars for each million tokens, at the standard tier. Thinking is billed as output, and
+the output tokens already include the reasoning tokens. So the cost is the input tokens times
+the input price, plus the output tokens times the output price. Do not add the reasoning tokens
+again. The gateway can have other prices.
 
 | Model | Input | Output |
 |---|---|---|
