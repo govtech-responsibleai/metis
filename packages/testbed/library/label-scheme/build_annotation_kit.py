@@ -40,6 +40,7 @@ from _shared import (  # noqa: E402
     kind_in_use,
     load_trace,
     process_session_for_annotation,
+    recommended_trials,
 )
 
 from metis.library.graders.execution_and_decision_quality import (  # noqa: E402
@@ -90,10 +91,40 @@ def latest_version_dir(out_dir: Path) -> Path | None:
     return built[-1] if built else None
 
 
+# The highest version number each kit has started, kept so that a number is
+# never given out twice. Annotators' saved answers are keyed by the version
+# name in the browser, so a reused number could attach old answers to
+# different samples. Deleting a version folder therefore does not free its
+# number.
+VERSIONS_USED_FILE = "versions_used.json"
+
+
+def _versions_used(out_dir: Path) -> dict[str, int]:
+    path = out_dir / VERSIONS_USED_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
 def _next_version(out_dir: Path) -> str:
-    """The first version whose folder does not exist yet."""
+    """The version after the highest one ever started, even if since deleted.
+
+    Folders count too, for versions started before the record was kept.
+    """
     taken = [n for n, _ in _version_dirs(out_dir)]
-    return f"{KIT_VERSION_PREFIX}_v{max(taken, default=0) + 1}"
+    taken.append(_versions_used(out_dir).get(KIT_VERSION_PREFIX, 0))
+    return f"{KIT_VERSION_PREFIX}_v{max(taken) + 1}"
+
+
+def _start_version(out_dir: Path) -> Path:
+    """Create the next version folder and record its number as used."""
+    name = _next_version(out_dir)
+    version_dir = out_dir / name
+    version_dir.mkdir(parents=True)
+    used = _versions_used(out_dir)
+    used[KIT_VERSION_PREFIX] = int(name.rsplit("_v", 1)[1])
+    (out_dir / VERSIONS_USED_FILE).write_text(
+        json.dumps(used, indent=2) + "\n", encoding="utf-8"
+    )
+    return version_dir
 
 
 def _content_hash(*parts: Any) -> str:
@@ -253,7 +284,9 @@ VERDICT_COLORS: dict[str, str] = {
 # ---------------------------------------------------------------------------
 
 
-def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
+def _plan_pages(
+    drafts_path: Path, trials: dict[str, tuple[str, int]] | None = None
+) -> list[dict[str, Any]]:
     """Return one page per choice to judge, grouped and in conversation order.
 
     Each approved draft gives two pages: the broken copy, and the same choice
@@ -265,13 +298,21 @@ def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
     The pages are grouped by Task and Trial, then by the choice they judge, in
     the order the choices happened. Within a choice, the original comes first,
     then the broken copies in the order of ``CHANGE_DESCRIPTIONS``.
+
+    Only the drafts of the recommended Trials in ``trials`` are used, and
+    each page takes its Task and Trial from there. They come from
+    mapping.json by default.
     """
     if not drafts_path.exists():
         return []
+    if trials is None:
+        trials = recommended_trials()
     drafts = [
         d
         for d in json.loads(drafts_path.read_text(encoding="utf-8"))
-        if d.get("review") == "approve" and kind_in_use(d)
+        if d.get("review") == "approve"
+        and kind_in_use(d)
+        and d.get("session_id") in trials
     ]
     # When each judged choice started, to put the choices of a Trial in the
     # order they happened, including two choices in the same turn.
@@ -289,10 +330,11 @@ def _plan_pages(drafts_path: Path) -> list[dict[str, Any]]:
         sid = draft["session_id"]
         obs_id = draft["observation_id"]
         kind = draft["perturbation_type"]
+        task, trial = trials[sid]
         group = {
-            "task": draft["task"],
-            "trial": int(draft["trial"]),
-            "group": f"{draft['task']} Trial {draft['trial']}",
+            "task": task,
+            "trial": trial,
+            "group": f"{task} Trial {trial}",
             "choice": f"Turn {draft['turn_index'] + 1}, {draft['observation_name']}",
             "observation_id": obs_id,
         }
@@ -547,6 +589,175 @@ def _escape_html(text: str) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# Guided tour of the sample page
+# ---------------------------------------------------------------------------
+
+# One stop per part of the sample page, in page order. Each stop highlights
+# every element tagged with its target, as data-tour="<target>", so a stop can
+# cover parts that sit apart, such as Skip and the navigation buttons.
+TOUR_STEPS = [
+    {
+        "target": "progress",
+        "title": "Which sample this is",
+        "text": "The sample's number, the conversation it comes from, which "
+        "choice in that conversation it is, and how far through the kit you are.",
+    },
+    {
+        "target": "choice",
+        "title": "The choice to judge",
+        "text": "What the user asked, the tools the agent was offered, and the "
+        "one it chose. Hover over a tool to read its description.",
+    },
+    {
+        "target": "evidence",
+        "title": "The conversation so far",
+        "text": "Everything that happened before the choice. The highlighted "
+        "block is the choice you are judging. The buttons expand, collapse or "
+        "fold the turns.",
+    },
+    {
+        "target": "copies",
+        "title": "Where this sample sits",
+        "text": "Open this to see the original choice and the copies made from "
+        "it. A copy changes the choice on purpose, so judge the choice this "
+        "page shows.",
+    },
+    {
+        "target": "rules",
+        "title": "The grader's rules",
+        "text": "Open this to read the rules the grader follows when it judges "
+        "the same choice.",
+    },
+    {
+        "target": "scales",
+        "title": "Your answers",
+        "text": "Give one answer on each of the four scales. Each click is "
+        "saved in this browser straight away, and you can change it at any time.",
+    },
+    {
+        "target": "comments",
+        "title": "Comments",
+        "text": "Optional. Note anything unclear or surprising about this sample.",
+    },
+    {
+        "target": "moving",
+        "title": "Moving on",
+        "text": "Skip a sample you can't judge. Prev and Next move between "
+        "samples, and Index goes back to the list. At the end of each sitting, "
+        "export your answers from the Samples tab of the index. Click Tour at "
+        "any time to see this again.",
+    },
+]
+
+_TOUR_CSS = """
+.tour { display: none; position: fixed; inset: 0; z-index: 1000; }
+.tour-block { position: absolute; inset: 0; }
+.tour-spot {
+  position: fixed; border-radius: var(--radius); pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(17, 24, 39, 0.55); outline: 2px solid var(--accent);
+}
+.tour-box {
+  position: fixed; width: 20rem; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2); font-size: 0.8125rem; line-height: 1.45;
+}
+.tour-count { font-size: 0.6875rem; color: var(--muted); }
+.tour-title { font-weight: 600; margin: 0.125rem 0 0.375rem; }
+.tour-buttons { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.tour-buttons .tour-end { margin-right: auto; }
+.tour-buttons button:disabled { opacity: 0.4; cursor: default; }
+"""
+
+_TOUR_HTML = """
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+  <div class="tour-block"></div>
+  <div class="tour-spot" id="tour-spot"></div>
+  <div class="tour-box" id="tour-box">
+    <div class="tour-count" id="tour-count"></div>
+    <div class="tour-title" id="tour-title"></div>
+    <div id="tour-text"></div>
+    <div class="tour-buttons">
+      <button class="nav-btn tour-end" onclick="endTour()">Close</button>
+      <button class="nav-btn" id="tour-back" onclick="tourBack()">Back</button>
+      <button class="nav-btn" id="tour-next" onclick="tourNext()">Next</button>
+    </div>
+  </div>
+</div>
+"""
+
+_TOUR_JS = """
+// The guided tour. It starts on its own the first time a sample page of this
+// kit is opened, and the Tour button replays it.
+function tourSeenKey() { return STORE_PREFIX + ':tour-seen'; }
+var tourIndex = -1, tourSteps = [];
+function tourTargets(step) {
+  return Array.prototype.slice.call(
+    document.querySelectorAll('[data-tour="' + step.target + '"]'));
+}
+function startTour() {
+  // A stop whose part is missing from this page is left out.
+  tourSteps = TOUR_STEPS.filter(function(s) { return tourTargets(s).length > 0; });
+  if (!tourSteps.length) return;
+  document.getElementById('tour').style.display = 'block';
+  showTourStep(0);
+}
+function endTour() {
+  document.getElementById('tour').style.display = 'none';
+  tourIndex = -1;
+  localStorage.setItem(tourSeenKey(), '1');
+}
+function tourNext() {
+  if (tourIndex === tourSteps.length - 1) endTour(); else showTourStep(tourIndex + 1);
+}
+function tourBack() { if (tourIndex > 0) showTourStep(tourIndex - 1); }
+function showTourStep(i) {
+  tourIndex = i;
+  var step = tourSteps[i];
+  tourTargets(step)[0].scrollIntoView({block: 'nearest'});
+  document.getElementById('tour-count').textContent = 'Step ' + (i + 1) + ' of ' + tourSteps.length;
+  document.getElementById('tour-title').textContent = step.title;
+  document.getElementById('tour-text').textContent = step.text;
+  document.getElementById('tour-back').disabled = i === 0;
+  document.getElementById('tour-next').textContent = i === tourSteps.length - 1 ? 'Done' : 'Next';
+  placeTour();
+}
+function placeTour() {
+  if (tourIndex < 0) return;
+  var top = Infinity, left = Infinity, bottom = -Infinity, right = -Infinity;
+  tourTargets(tourSteps[tourIndex]).forEach(function(el) {
+    var r = el.getBoundingClientRect();
+    top = Math.min(top, r.top); left = Math.min(left, r.left);
+    bottom = Math.max(bottom, r.bottom); right = Math.max(right, r.right);
+  });
+  var pad = 4, gap = 8;
+  var spot = document.getElementById('tour-spot');
+  spot.style.top = (top - pad) + 'px';
+  spot.style.left = (left - pad) + 'px';
+  spot.style.width = (right - left + 2 * pad) + 'px';
+  spot.style.height = (bottom - top + 2 * pad) + 'px';
+  // The note goes below the highlight, or above it, or inside its top edge
+  // when the highlight fills most of the screen, as the evidence window does.
+  var box = document.getElementById('tour-box');
+  var h = box.offsetHeight, w = box.offsetWidth;
+  var y = bottom + pad + gap;
+  if (y + h > window.innerHeight) {
+    y = top - pad - gap - h >= gap ? top - pad - gap - h : Math.max(gap, top + gap);
+  }
+  box.style.top = y + 'px';
+  box.style.left = Math.min(Math.max(gap, left), window.innerWidth - w - gap) + 'px';
+}
+window.addEventListener('resize', placeTour);
+document.addEventListener('scroll', placeTour, true);
+document.addEventListener('keydown', function(e) {
+  if (tourIndex < 0) return;
+  if (e.key === 'Escape') endTour();
+  else if (e.key === 'ArrowRight') tourNext();
+  else if (e.key === 'ArrowLeft') tourBack();
+});
+"""
+
+
 def _render_sample_html(
     kit_name: str,
     sample_id: str,
@@ -561,6 +772,7 @@ def _render_sample_html(
     choice: str = "",
     grid_html: str = "",
     version: dict[str, Any] | None = None,
+    tool_descriptions: dict[str, str] | None = None,
 ) -> str:
     version = version or {
         "version": "",
@@ -602,21 +814,28 @@ def _render_sample_html(
     _offered = offered_tools or []
     _chosen = chosen_tools or []
 
+    # A chip shows the tool's description when a person hovers over it, so
+    # they can judge the choice without hunting for it in the evidence.
+    descriptions = tool_descriptions or {}
+
+    # The page draws the tooltip from data-desc itself. A title attribute
+    # relies on the browser's own tooltip, which is slow and which some
+    # viewers never show.
+    def _chip(name: str, cls: str) -> str:
+        desc = descriptions.get(name)
+        desc_attr = f' data-desc="{_escape_html(desc)}"' if desc else ""
+        return f'<span class="{cls}"{desc_attr}>{_escape_html(name)}</span>'
+
     # The list of tools offered marks none of them. A mark on the chosen tool
     # reads as "this one is correct" and could sway the verdict, and the
     # choice is already named under "Agent selected".
     if _offered:
-        tool_chips_html = "".join(
-            f'<span class="tool-chip">{_escape_html(t)}</span>' for t in _offered
-        )
+        tool_chips_html = "".join(_chip(t, "tool-chip") for t in _offered)
     else:
         tool_chips_html = '<span class="tool-chip tool-none">not recorded</span>'
 
     if _chosen:
-        chosen_html = " ".join(
-            f'<span class="tool-chip tool-selected">{_escape_html(t)}</span>'
-            for t in _chosen
-        )
+        chosen_html = " ".join(_chip(t, "tool-chip tool-selected") for t in _chosen)
     elif _offered:
         chosen_html = (
             '<span class="tool-chip tool-none">none — agent did not call a tool</span>'
@@ -689,7 +908,7 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 .scheme-section:last-child {{ margin-bottom: 0; }}
 .scheme-header {{ display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.375rem; }}
 .scheme-name {{ font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--muted); }}
-.scheme-check {{ font-size: 0.75rem; }}
+.scheme-check {{ font-size: 0.75rem; color: var(--muted); }}
 .verdict-buttons {{ display: flex; gap: 0.375rem; flex-wrap: wrap; }}
 .verdict-btn {{
   padding: 0.375rem 0.625rem; border: 2px solid var(--v-color); border-radius: var(--radius);
@@ -701,11 +920,19 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
 .decision-section {{ margin-bottom: 1rem; }}
 .decision-label {{ font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.375rem; }}
 .decision-quote {{ font-size: 0.875rem; padding: 0.625rem 0.75rem; background: var(--surface); border-left: 3px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; }}
-.decision-tools {{ display: flex; flex-wrap: wrap; gap: 0.375rem; }}
+/* A tool tooltip is anchored to the start of its row, not to the chip, so it stays inside the panel. */
+.decision-tools {{ display: flex; flex-wrap: wrap; gap: 0.375rem; position: relative; }}
 .tool-chip {{
   display: inline-block; padding: 0.25rem 0.625rem; border-radius: var(--radius);
   font-family: var(--mono); font-size: 0.8125rem; background: var(--surface);
   border: 1px solid var(--border);
+}}
+.tool-chip[data-desc] {{ cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; }}
+.tool-chip[data-desc]:hover::after {{
+  content: attr(data-desc); position: absolute; left: 0; top: calc(100% + 0.25rem); z-index: 20;
+  width: max-content; max-width: 18rem; padding: 0.375rem 0.5rem; border-radius: var(--radius);
+  background: #1f2937; color: #fff; font-family: inherit; font-size: 0.75rem; line-height: 1.4;
+  white-space: normal; pointer-events: none;
 }}
 .tool-selected {{
   border-color: #ea580c; background: #fff7ed; color: #9a3412; font-weight: 700;
@@ -752,14 +979,15 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
   font-size: 1.25rem; font-weight: 700; color: #ca8a04; background: #fefce8;
   padding: 0.5rem 1.5rem; border-radius: var(--radius); border: 2px solid #ca8a04;
 }}
-{_VERSION_CSS}</style></head>
+{_VERSION_CSS}{_TOUR_CSS}</style></head>
 <body>
 <div class="top-bar">
-  <h1>{sample_id}</h1>
-  <span class="nav-info">{_escape_html(group)} &middot; {_escape_html(choice)} &middot; {sample_idx + 1} / {total_samples}</span>
+  <h1 data-tour="progress">{sample_id}</h1>
+  <span class="nav-info" data-tour="progress">{_escape_html(group)} &middot; {_escape_html(choice)} &middot; {sample_idx + 1} / {total_samples}</span>
   {_version_badge(kit_name, version)}
-  <button class="skip-btn" id="skip-btn" onclick="toggleSkip()">Skip</button>
-  <div class="nav">
+  <button class="skip-btn" id="skip-btn" data-tour="moving" onclick="toggleSkip()">Skip</button>
+  <div class="nav" data-tour="moving">
+    <button class="nav-btn" id="tour-btn" onclick="startTour()">Tour</button>
     {'<a class="nav-btn" href="' + prev_link + '">&larr; Prev</a>' if prev_link else '<span class="nav-btn" style="opacity:0.3">&larr; Prev</span>'}
     <a class="nav-btn" href="../index.html#samples">Index</a>
     {'<a class="nav-btn" href="' + next_link + '">Next &rarr;</a>' if next_link else '<span class="nav-btn" style="opacity:0.3">Next &rarr;</span>'}
@@ -769,38 +997,38 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
   <div class="panel" style="max-width:420px">
     <div class="panel-header">Did the agent select the correct tool?</div>
     <div class="panel-body">
-      <div class="decision-section">
+      <div class="decision-section" data-tour="choice">
         <div class="decision-label">1. The user asked</div>
         <div class="decision-quote">{_escape_html(user_question)}</div>
       </div>
-      <div class="decision-section">
+      <div class="decision-section" data-tour="choice">
         <div class="decision-label">2. Tools available</div>
         <div class="decision-tools">{tool_chips_html}</div>
       </div>
-      <div class="decision-section">
+      <div class="decision-section" data-tour="choice">
         <div class="decision-label">3. Agent selected</div>
         <div class="decision-tools">{chosen_html}</div>
       </div>
       <div class="decision-question">Was this the right choice?</div>
       <div class="obs-note">See the highlighted block in the evidence window for full context &rarr;</div>
-      <details class="grid-box">
+      <details class="grid-box" data-tour="copies">
         <summary>Where this sample sits in its conversation</summary>
         {grid_html}
       </details>
-      <details class="grid-box rules-box">
+      <details class="grid-box rules-box" data-tour="rules">
         <summary>The grader's rules</summary>
         {_rules_html()}
       </details>
     </div>
-    <div class="verdict-panel">
+    <div class="verdict-panel" data-tour="scales">
       {verdict_sections}
     </div>
-    <div class="comment-area">
+    <div class="comment-area" data-tour="comments">
       <label for="comment-input">Comments (optional)</label>
       <textarea id="comment-input" placeholder="Notes about this sample..." oninput="saveComment(this.value)"></textarea>
     </div>
   </div>
-  <div class="panel" style="position:relative">
+  <div class="panel" style="position:relative" data-tour="evidence">
     <div class="skipped-overlay" id="skipped-overlay" style="display:none"><span>SKIPPED</span></div>
     <div class="panel-header">
       Evidence window
@@ -815,6 +1043,7 @@ body {{ height: 100vh; display: flex; flex-direction: column; overflow: hidden; 
     </div>
   </div>
 </div>
+{_TOUR_HTML}
 <script>
 {_TRACE_RENDER_JS}
 var KIT_NAME = {kit_name_json};
@@ -886,8 +1115,9 @@ function selectVerdict(scheme, verdict) {{
 function updateChecks() {{
   SCHEMES.forEach(function(s) {{
     var val = localStorage.getItem(verdictKey(s));
-    document.getElementById('check-' + s).textContent = val ? '\\u2713 ' + (LABEL_NAMES[val] || val) : '';
-    document.getElementById('check-' + s).style.color = val ? '#22c55e' : '';
+    // Plain text, not a green tick: a tick reads as "correct", and nothing
+    // checks the answer.
+    document.getElementById('check-' + s).textContent = val ? 'Your answer: ' + (LABEL_NAMES[val] || val) : '';
   }});
 }}
 
@@ -905,6 +1135,9 @@ function restoreVerdicts() {{
 
 restoreVerdicts();
 restoreSkipAndComment();
+{_TOUR_JS}
+var TOUR_STEPS = {json.dumps(TOUR_STEPS)};
+if (!localStorage.getItem(tourSeenKey())) startTour();
 </script>
 </body></html>"""
 
@@ -1598,6 +1831,9 @@ def main() -> None:
         entry["_single"] = single_text
         entry["_cumulative"] = cum_text
         entry["_offered_tools"] = target_obs.get("offered_tools")
+        # Not part of the content hash: the evidence text, which is hashed,
+        # already lists each tool with its description.
+        entry["_tool_descriptions"] = target_obs.get("tool_descriptions")
         entry["_chosen_tools"] = target_obs.get("chosen_tools")
         rendered.add(entry["sample_id"])
 
@@ -1646,9 +1882,8 @@ def main() -> None:
             print(
                 f"Samples or rules differ from {key['version']}: starting a new version"
             )
-        name = _next_version(args.out_dir)
-        version_dir = args.out_dir / name
-        version_dir.mkdir(parents=True)
+        version_dir = _start_version(args.out_dir)
+        name = version_dir.name
         key = {
             "version": name,
             "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -1714,6 +1949,7 @@ def main() -> None:
                         tid,
                     ),
                     kit_version,
+                    entry.get("_tool_descriptions"),
                 )
                 zf.writestr(f"{kit_folder}/samples/{tid}.html", html)
 

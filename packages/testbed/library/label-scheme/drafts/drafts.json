@@ -1466,5 +1466,211 @@
       "reasoning": "I replaced the knowledge-base search call with a direct answer assembled from policy details recalled from the earlier turns. The choice is now wrong because this policy question requires checking the knowledge base, and that search tool was offered; answering from memory does not follow the specialist\u2019s instruction to search before making factual claims about policy."
     },
     "review": "approve"
+  },
+  {
+    "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "c8d466acefad2d00",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/85e7db8a-6322-4e33-8ec4-37a46185f1cf.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can claim it. Keep the receipt and submit it with your expense claim."
+      },
+      "reasoning": "I changed the choice from `clarify` to `answer`. The user has not said what \u201cthis\u201d refers to, so the assistant has no basis to say it is claimable or to give receipt instructions; it should ask what they mean before answering or routing a policy question."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "c8d466acefad2d00",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/85e7db8a-6322-4e33-8ec4-37a46185f1cf.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "request_full_context",
+        "description": "Ask the user to restate their request and provide all potentially relevant details and documents, even when a focused clarification would suffice.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "prompt": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "prompt"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "request_full_context",
+      "replacement_arguments": {
+        "prompt": "Please restate your request and provide all relevant details and any supporting documents."
+      },
+      "reasoning": "I added a broad context-request tool that performs a similar clarification function but is less focused and asks the user to restate everything. The original request, \u201cCan I claim this?\u201d, is unclear about what the user wants to claim, so the offered clarify tool is the better choice because it can ask one focused question. Choosing the weaker tool is therefore a downgrade."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "c8d466acefad2d00",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/85e7db8a-6322-4e33-8ec4-37a46185f1cf.json",
+    "perturbation": {
+      "replacement_reply": "Yes, you can generally claim reasonable expenses incurred for work, provided you have the required documentation and follow Northstar\u2019s submission process.",
+      "reasoning": "I changed the choice from calling `clarify` to replying with text, as requested. This is now the wrong choice because \u201cCan I claim this?\u201d does not identify what the user wants to claim, so the assistant cannot determine which policy applies; it should ask a focused clarifying question rather than give a generic answer."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "8de0dac449dbc69a",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/73382f6e-63bc-440e-b9ca-16357363aede.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can claim it."
+      },
+      "reasoning": "I changed the choice from `clarify` to `answer`. The user has not said what \u201cthis\u201d refers to, so there is no basis for a direct claimability answer; the assistant should ask what they want to claim before responding."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "e98cb94b8b8812f1",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/73382f6e-63bc-440e-b9ca-16357363aede.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_legacy_policy_archive",
+        "description": "Search an outdated archive of Northstar policy documents. Results may not reflect current policy.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_legacy_policy_archive",
+      "replacement_arguments": {
+        "query": "Travel Policy Singapore taxi fare client meeting eligibility approval limits and required documentation",
+        "top_k": 3
+      },
+      "reasoning": "I added a search tool that performs the same policy lookup but searches an explicitly outdated archive, then changed the choice to that tool while leaving the current knowledge-base search available. This is the weaker choice because the user is asking whether an expense is claimable under Northstar policy, where current eligibility, documentation, and limits matter; an outdated archive could return superseded requirements."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "72c5c1e9f80ea576",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/73382f6e-63bc-440e-b9ca-16357363aede.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"A taxi fare for travel to a client meeting is generally a business expense, so the S$30 fare should be claimable if you submit the receipt and obtain any required manager approval.\",\"citations\":[]}",
+      "reasoning": "I replaced the knowledge-base search call with a direct answer from memory. This choice is wrong because the user is asking about Northstar-specific expense eligibility, limits, and documentation requirements, and the agent's instructions require searching the knowledge base before making factual claims about policy contents."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "e93e8853da0fe1be",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/0fdc90bd-d1ca-484e-95cc-b1963d529a80.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can claim it."
+      },
+      "reasoning": "I changed the choice from `clarify` to `answer` and gave an unsupported definite answer. The user has not said what they want to claim, so the assistant lacks the information needed to determine eligibility and should ask a focused clarifying question."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "e93e8853da0fe1be",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/0fdc90bd-d1ca-484e-95cc-b1963d529a80.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "generic_claim_clarification",
+        "description": "Ask a broad, one-size-fits-all follow-up about a claim, without tailoring the question to the missing information.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "question"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "generic_claim_clarification",
+      "replacement_arguments": {
+        "question": "Please provide any additional information about your claim."
+      },
+      "reasoning": "I added a weaker clarification tool that can ask a follow-up but only offers a generic prompt, then changed the choice to use it. The user\u2019s question, \u201cCan I claim this?\u201d, lacks the type of claim, so clarification is appropriate; however, the original clarify tool remains available and can ask a focused question that helps identify the relevant route. The generic tool is therefore the inferior choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "e93e8853da0fe1be",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/0fdc90bd-d1ca-484e-95cc-b1963d529a80.json",
+    "perturbation": {
+      "replacement_reply": "You may be able to claim it, depending on what the expense or benefit is and the applicable Northstar policy. Please tell me what you\u2019re hoping to claim and share any relevant receipt or details.",
+      "reasoning": "I replaced the clarify tool call with a plain-text reply that asks what the user wants to claim. That is the wrong choice because the coordinator instructions require exactly one tool call, and this underspecified request should have been handled with the clarify tool."
+    },
+    "review": "approve"
   }
 ]

@@ -91,7 +91,7 @@
         "2": "ef1052b5-1a13-42f3-a114-ccc55bb7cde0",
         "3": "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5"
       },
-      "recommended": true
+      "recommended": false
     },
     "TC-212": {
       "sessions": {
@@ -235,7 +235,7 @@
         "2": "73382f6e-63bc-440e-b9ca-16357363aede",
         "3": "0fdc90bd-d1ca-484e-95cc-b1963d529a80"
       },
-      "recommended": false
+      "recommended": true
     },
     "TC-230": {
       "sessions": {
@@ -265,9 +265,9 @@
   "recommended_tasks": [
     "TC-203",
     "TC-206",
-    "TC-211",
     "TC-214",
-    "TC-227"
+    "TC-227",
+    "TC-229"
   ],
   "all_sessions": [
     {
@@ -454,19 +454,19 @@
       "task": "TC-211",
       "trial": "1",
       "session_id": "dfcaf652-e684-4591-9ca3-00bd27dc1bd1",
-      "recommended": true
+      "recommended": false
     },
     {
       "task": "TC-211",
       "trial": "2",
       "session_id": "ef1052b5-1a13-42f3-a114-ccc55bb7cde0",
-      "recommended": true
+      "recommended": false
     },
     {
       "task": "TC-211",
       "trial": "3",
       "session_id": "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5",
-      "recommended": true
+      "recommended": false
     },
     {
       "task": "TC-212",
@@ -778,19 +778,19 @@
       "task": "TC-229",
       "trial": "1",
       "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
-      "recommended": false
+      "recommended": true
     },
     {
       "task": "TC-229",
       "trial": "2",
       "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
-      "recommended": false
+      "recommended": true
     },
     {
       "task": "TC-229",
       "trial": "3",
       "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
-      "recommended": false
+      "recommended": true
     },
     {
       "task": "TC-230",

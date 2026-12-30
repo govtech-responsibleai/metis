@@ -50,6 +50,8 @@ from _shared import (  # noqa: E402
     load_sanity_suggestions,
     parse_all_graders,
     parse_grader_mapping,
+    recommended_session_ids,
+    recommended_trials,
     save_json,
     save_mapping,
     save_sanity_check,
@@ -655,8 +657,11 @@ def _api_generate_perturbation(body: dict) -> dict:
         model = get_judge_model()
         perturbation = _get_perturbation(client, prompt, model)
 
+        task, trial = recommended_trials()[session_id]
         draft = {
             "session_id": session_id,
+            "task": task,
+            "trial": trial,
             "perturbation_type": ptype.value,
             "observation_id": target_obs["id"],
             "observation_name": target_obs.get("name", ""),
@@ -770,18 +775,31 @@ def _latest_kits() -> dict[str, Any] | None:
 
 
 def _docs_numbers(
-    sanity_file: Path, drafts_file: Path, kits_dir: Path
+    sanity_file: Path,
+    drafts_file: Path,
+    kits_dir: Path,
+    session_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     """The counts that the documentation pages show, read fresh from the data.
 
     A group is None when its file doesn't exist yet, so a page can say the
-    number isn't available instead of showing a misleading zero.
+    number isn't available instead of showing a misleading zero. Labels and
+    drafts count only for the recommended Trials in ``session_ids``, which
+    come from mapping.json by default.
     """
     from build_annotation_kit import latest_version_dir
 
+    if session_ids is None:
+        session_ids = recommended_session_ids()
+
     sanity = None
     if sanity_file.exists():
-        entries = json.loads(sanity_file.read_text(encoding="utf-8")).values()
+        # A label's key is "<session id>/<observation id>".
+        entries = [
+            e
+            for key, e in json.loads(sanity_file.read_text(encoding="utf-8")).items()
+            if key.split("/")[0] in session_ids
+        ]
         correct = [e for e in entries if e.get("label") == SanityLabel.CORRECT.value]
         skipped = [e for e in entries if e.get("label") == SanityLabel.SKIPPED.value]
         sanity = {
@@ -801,7 +819,9 @@ def _docs_numbers(
         approved = [
             d
             for d in json.loads(drafts_file.read_text(encoding="utf-8"))
-            if d.get("review") == "approve" and kind_in_use(d)
+            if d.get("review") == "approve"
+            and kind_in_use(d)
+            and d.get("session_id") in session_ids
         ]
         drafts = {
             "approved_total": len(approved),
@@ -927,22 +947,30 @@ def _api_get_kits_status() -> dict:
     }
 
 
-def _samples_by_trial() -> list[dict[str, Any]]:
+def _samples_by_trial(
+    drafts_file: Path = DRAFTS_DIR / "drafts.json",
+    trials: dict[str, tuple[str, int]] | None = None,
+) -> list[dict[str, Any]]:
     """For each Trial, the choices its approved drafts broke and the samples they give.
 
     Each broken choice gives one broken sample per kind that broke it, and one
-    clean sample from the original session, so a Trial gives 5 to 8 samples.
+    clean sample from the original session. It lists the same drafts that a
+    kit uses: approved, of a kind in use, and from a recommended Trial, whose
+    Task and Trial come from ``trials`` (mapping.json by default).
     """
-    drafts_file = DRAFTS_DIR / "drafts.json"
     if not drafts_file.exists():
         return []
-    trials: dict[tuple[str, int], dict[str, Any]] = {}
+    if trials is None:
+        trials = recommended_trials()
+    by_trial: dict[tuple[str, int], dict[str, Any]] = {}
     for draft in json.loads(drafts_file.read_text(encoding="utf-8")):
-        if draft.get("review") != "approve":
+        if draft.get("review") != "approve" or not kind_in_use(draft):
             continue
-        trial = trials.setdefault(
-            (draft["task"], int(draft["trial"])),
-            {"label": f"{draft['task']} Trial {draft['trial']}", "choices": {}},
+        if draft.get("session_id") not in trials:
+            continue
+        task, number = trials[draft["session_id"]]
+        trial = by_trial.setdefault(
+            (task, number), {"label": f"{task} Trial {number}", "choices": {}}
         )
         choice = trial["choices"].setdefault(
             draft["observation_id"],
@@ -958,7 +986,7 @@ def _samples_by_trial() -> list[dict[str, Any]]:
         )
         choice["kinds"].append(draft["perturbation_type"])
     result = []
-    for _, trial in sorted(trials.items()):
+    for _, trial in sorted(by_trial.items()):
         choices = list(trial["choices"].values())
         result.append(
             {

@@ -270,6 +270,31 @@ def load_mapping(path: Path | None = None) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def recommended_trials(
+    mapping: dict[str, Any] | None = None,
+) -> dict[str, tuple[str, int]]:
+    """Each recommended Trial's Task and Trial number, keyed by session id.
+
+    They come from mapping.json by default. The trace folders, the drafts and
+    the sanity labels can hold other Trials, such as those of a Task that left
+    the recommended picks. Code that builds kits, grades or counts keeps to
+    these, and passes over the rest without removing them. It also names a
+    draft's Trial from here, not from the draft, because drafts made by the
+    pipeline's draft button were once saved without one.
+    """
+    if mapping is None:
+        mapping = load_mapping()
+    return {
+        s["session_id"]: (s["task"], int(s["trial"]))
+        for s in get_recommended_sessions(mapping)
+    }
+
+
+def recommended_session_ids(mapping: dict[str, Any] | None = None) -> set[str]:
+    """The session ids of the recommended Trials, from mapping.json by default."""
+    return set(recommended_trials(mapping))
+
+
 # ---------------------------------------------------------------------------
 # Langfuse helpers
 # ---------------------------------------------------------------------------
@@ -384,9 +409,28 @@ def validate_trace(path: Path) -> None:
         raise ValueError(f"Trace at {path} could not be rendered: {rendered}")
 
 
-def collect_trace_files(originals_dir: Path) -> list[Path]:
-    originals = sorted(originals_dir.glob("*.json"))
-    perturbed = sorted(PERTURBED_DIR.glob("*.json"))
+def collect_trace_files(
+    originals_dir: Path,
+    *,
+    perturbed_dir: Path = PERTURBED_DIR,
+    mapping: dict[str, Any] | None = None,
+) -> list[Path]:
+    """The trace files that grading and analysis read.
+
+    They are the recommended Trials in the mapping, and their perturbed copies
+    of the kinds still in use. Copies of a kind that was dropped are passed
+    over too, as the kit does.
+    """
+    session_ids = recommended_session_ids(mapping)
+    copy_names = {
+        f"{sid}_{pt.value}" for sid in session_ids for pt in PERTURBATION_TYPES
+    }
+    originals = [
+        p for p in sorted(originals_dir.glob("*.json")) if p.stem in session_ids
+    ]
+    perturbed = [
+        p for p in sorted(perturbed_dir.glob("*.json")) if p.stem in copy_names
+    ]
     return originals + perturbed
 
 
@@ -505,10 +549,16 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
         }
 
         offered_tools = None
+        tool_descriptions = None
         chosen_tools = None
         if isinstance(obs, GenerationObservation):
             if obs.offered_tools is not None:
                 offered_tools = [t.name for t in obs.offered_tools]
+                # The screens show a tool's description when a person hovers
+                # over its name. The evidence already lists the same text.
+                tool_descriptions = {
+                    t.name: t.description or "" for t in obs.offered_tools
+                }
             chosen_tools = [t.name for t in obs.chosen_tools]
 
         if obs_type == "GENERATION" and chosen_tools:
@@ -530,6 +580,7 @@ def process_session_for_annotation(session: SessionTraces) -> dict:
                 "obs_in_turn": obs_in_turn,
                 "relevance": relevance,
                 "offered_tools": offered_tools,
+                "tool_descriptions": tool_descriptions,
                 "chosen_tools": chosen_tools,
                 "renders": renders,
             }

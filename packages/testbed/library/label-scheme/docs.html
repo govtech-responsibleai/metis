@@ -223,6 +223,10 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 <p>
   The samples come from Northstar, the example agent app bundled with METIS. Its
   conversations are recorded as Tasks, and each Task was run several times, as Trials.
+  The Tasks are defined in the
+  <a href="https://github.com/govtech-responsibleai/metis/tree/next/packages/engine/examples/http-northstar_hr_assistant-3-evals">Northstar example folder</a>:
+  each has a scenario in <code>specification.yaml</code>, with a comment above it that
+  names its path and what it tests.
   For each grader, the Northstar grader mapping recommends a set of Tasks to validate it
   on, and names the Criterion the grader is checked against.
 </p>
@@ -235,7 +239,7 @@ table.trials tfoot td { font-weight: 700; background: var(--surface); }
 
 <div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
   The grader is validated against Criterion AC-sound-work-4. The mapping recommends five
-  Tasks, TC-203, TC-206, TC-211, TC-214 and TC-227, each recorded in three Trials, which
+  Tasks, TC-203, TC-206, TC-214, TC-227 and TC-229, each recorded in three Trials, which
   gives <span data-sample="totals.trials"></span> recorded conversations. These are the only
   conversations samples are drawn from.
 </div>

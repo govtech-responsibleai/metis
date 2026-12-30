@@ -30,6 +30,15 @@ a:hover { text-decoration: underline; }
   display: flex; align-items: center; gap: 1.5rem;
 }
 .header h1 { font-size: 1rem; font-weight: 700; white-space: nowrap; }
+/* The tooltip is anchored to the start of its line, not to the name, so it stays inside the panel. */
+.tool-line { position: relative; }
+.tool-name { cursor: help; text-decoration: underline dotted; text-underline-offset: 0.2em; }
+.tool-name:hover::after {
+  content: attr(data-desc); position: absolute; left: 0; top: calc(100% + 0.25rem); z-index: 20;
+  width: max-content; max-width: 18rem; padding: 0.375rem 0.5rem; border-radius: 4px;
+  background: #1f2937; color: #fff; font-size: 0.75rem; font-weight: 400; line-height: 1.4;
+  white-space: normal; pointer-events: none;
+}
 .header .docs-link { margin-left: auto; font-size: 0.8125rem; font-weight: 600; }
 .header .selected-grader {
   font-size: 0.8125rem; color: var(--accent); font-weight: 600;
@@ -702,11 +711,19 @@ function showSanityObs(idx) {
   if (obs.relevance) html += '<div style="font-size:0.75rem; color:var(--muted)">Relevance: ' + esc(obs.relevance) + '</div>';
   html += '</div>';
 
+  // Each tool name shows the tool's description when hovered over. The page
+  // draws the tooltip from data-desc, because the browser's own title
+  // tooltip is slow and some viewers never show it.
+  var toolName = function(name) {
+    var description = (obs.tool_descriptions || {})[name];
+    if (!description) return esc(name);
+    return '<span class="tool-name" data-desc="' + esc(description).replace(/"/g, '&quot;') + '">' + esc(name) + '</span>';
+  };
   if (obs.offered_tools) {
-    html += '<div style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools offered:</strong> ' + obs.offered_tools.map(esc).join(', ') + '</div>';
+    html += '<div class="tool-line" style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools offered:</strong> ' + obs.offered_tools.map(toolName).join(', ') + '</div>';
   }
   if (obs.chosen_tools) {
-    html += '<div style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools chosen:</strong> ' + obs.chosen_tools.map(esc).join(', ') + '</div>';
+    html += '<div class="tool-line" style="font-size:0.75rem; margin-bottom:0.5rem"><strong>Tools chosen:</strong> ' + obs.chosen_tools.map(toolName).join(', ') + '</div>';
   }
 
   // The files attached in this session. The picture comes from the run's

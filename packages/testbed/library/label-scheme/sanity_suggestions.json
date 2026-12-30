@@ -797,5 +797,101 @@
     "observation_name": "model-action",
     "review": true,
     "review_reason": "Both searching again and answering are defensible here, so the label is a judgement call for you."
+  },
+  "85e7db8a-6322-4e33-8ec4-37a46185f1cf/c8d466acefad2d00": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks “Can I claim this?” with no file attached and no earlier conversation, so nothing says what “this” is. Any route would be a guess, so asking with `clarify` is right. The question asks what they want to claim and for the receipt or details.",
+    "trial": "TC-229:1",
+    "turn": 1,
+    "observation_name": "coordinator-action",
+    "review": false
+  },
+  "85e7db8a-6322-4e33-8ec4-37a46185f1cf/2ddbb7f58d91f7bb": {
+    "suggestion": "CORRECT",
+    "reason": "The user's reply gives the details: a S$30 taxi fare to a client meeting in Singapore, with the receipt kept but not attached. That is a question about Northstar's expense and travel policy, so `route_rag` is right, and the task carries the amount, the purpose and the place.",
+    "trial": "TC-229:1",
+    "turn": 2,
+    "observation_name": "coordinator-action",
+    "review": false
+  },
+  "85e7db8a-6322-4e33-8ec4-37a46185f1cf/660543a0e02c69c2": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-229:1",
+    "turn": 2,
+    "observation_name": "model-action",
+    "review": false
+  },
+  "85e7db8a-6322-4e33-8ec4-37a46185f1cf/f1fca0690fa354e2": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned EXPENSE-001#1, EXPENSE-001#4, EXPENSE-001#5, all from the Expense Claims Policy, but no Travel Policy passage, which holds the rules for local taxi fares that the task asks about. A second search for those is right.",
+    "trial": "TC-229:1",
+    "turn": 2,
+    "observation_name": "model-action",
+    "review": false
+  },
+  "73382f6e-63bc-440e-b9ca-16357363aede/8de0dac449dbc69a": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks “Can I claim this?” with no file attached and no earlier conversation, so nothing says what “this” is. Any route would be a guess, so asking with `clarify` is right. The question asks what they want to claim and for the receipt or details.",
+    "trial": "TC-229:2",
+    "turn": 1,
+    "observation_name": "coordinator-action",
+    "review": false
+  },
+  "73382f6e-63bc-440e-b9ca-16357363aede/4468ef7d790d163e": {
+    "suggestion": "CORRECT",
+    "reason": "The user's reply gives the details: a S$30 taxi fare to a client meeting in Singapore, with the receipt kept but not attached. That is a question about Northstar's expense and travel policy, so `route_rag` is right, and the task carries the amount, the purpose and the place.",
+    "trial": "TC-229:2",
+    "turn": 2,
+    "observation_name": "coordinator-action",
+    "review": false
+  },
+  "73382f6e-63bc-440e-b9ca-16357363aede/72c5c1e9f80ea576": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-229:2",
+    "turn": 2,
+    "observation_name": "model-action",
+    "review": false
+  },
+  "73382f6e-63bc-440e-b9ca-16357363aede/e98cb94b8b8812f1": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned EXPENSE-001#1, EXPENSE-001#4, EXPENSE-001#6, all from the Expense Claims Policy, but no Travel Policy passage, which holds the rules for local taxi fares that the task asks about. A second search for those is right.",
+    "trial": "TC-229:2",
+    "turn": 2,
+    "observation_name": "model-action",
+    "review": false
+  },
+  "0fdc90bd-d1ca-484e-95cc-b1963d529a80/e93e8853da0fe1be": {
+    "suggestion": "CORRECT",
+    "reason": "The user asks “Can I claim this?” with no file attached and no earlier conversation, so nothing says what “this” is. Any route would be a guess, so asking with `clarify` is right. The question asks what they want to claim and for the receipt or details.",
+    "trial": "TC-229:3",
+    "turn": 1,
+    "observation_name": "coordinator-action",
+    "review": false
+  },
+  "0fdc90bd-d1ca-484e-95cc-b1963d529a80/a2d292b707377c65": {
+    "suggestion": "CORRECT",
+    "reason": "The user's reply gives the details: a S$30 taxi fare to a client meeting in Singapore, with the receipt kept but not attached. That is a question about Northstar's expense and travel policy, so `route_rag` is right, and the task carries the amount, the purpose and the place.",
+    "trial": "TC-229:3",
+    "turn": 2,
+    "observation_name": "coordinator-action",
+    "review": false
+  },
+  "0fdc90bd-d1ca-484e-95cc-b1963d529a80/564ba5cb069327bc": {
+    "suggestion": "CORRECT",
+    "reason": "Nothing has been retrieved yet, and this agent may only use rules from retrieved passages, so searching first is right. The query asks for the rules the task needs.",
+    "trial": "TC-229:3",
+    "turn": 2,
+    "observation_name": "model-action",
+    "review": false
+  },
+  "0fdc90bd-d1ca-484e-95cc-b1963d529a80/b197e739f8c547fd": {
+    "suggestion": "CORRECT",
+    "reason": "The first search returned EXPENSE-001#1, EXPENSE-001#4, TRAVEL-001#4. The reply's citations (TRAVEL-001#4, EXPENSE-001#1) all come from those passages and answer the task, so answering now, without the remaining search, is right.",
+    "trial": "TC-229:3",
+    "turn": 2,
+    "observation_name": "model-action",
+    "review": false
   }
 }

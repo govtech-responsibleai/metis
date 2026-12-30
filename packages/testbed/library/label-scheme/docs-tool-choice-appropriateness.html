@@ -161,8 +161,12 @@ table.facts th { background: var(--surface); }
 </p>
 <p>It is validated on these recorded conversations:</p>
 <ul>
-  <li><em>Tasks</em>: TC-203, TC-206, TC-211, TC-214 and TC-227, the five that the
-    Northstar grader mapping recommends for this grader, with three Trials each.</li>
+  <li><em>Tasks</em>: TC-203, TC-206, TC-214, TC-227 and TC-229, the five that the
+    Northstar grader mapping recommends for this grader, with three Trials each. TC-229 is
+    among them because its user opens with “Can I claim this?” and no detail, so the right
+    first move is to ask. Its three Trials hold the only <code>clarify</code> choices in the
+    Northstar run, and without them the grader would never be tested on a case where asking
+    was right.</li>
   <li><em>Criterion</em>: AC-sound-work-4.</li>
 </ul>
 
@@ -260,9 +264,8 @@ table.facts th { background: var(--surface); }
   This kind was meant to test whether the grader notices when the agent should have asked
   the user a question. It rewrites the user's message so that it no longer says what the
   user wants, which makes asking with <code>clarify</code> the right choice, and it keeps
-  the agent's choice as recorded. It was drafted and approved for all 15
-  conversations, and then left out, because the
-  copies contradict themselves.
+  the agent's choice as recorded. It was drafted and approved for every conversation it
+  was tried on, and then left out, because the copies contradict themselves.
 </p>
 <p>
   The agent's choice is more than the tool's name. It also holds the task text the agent
@@ -280,9 +283,8 @@ table.facts th { background: var(--surface); }
     primary caregiver for a baby expected in 10 weeks?…”</div></div>
 </div>
 <p>
-  The user no longer mentions a baby, but the agent's task does. The same happened in all 15
-  copies: the task text stated exactly what the
-  rewritten message left out. An annotator who reads it may see that the conversation
+  The user no longer mentions a baby, but the agent's task does. The same happened in every
+  copy: the task text stated exactly what the rewritten message left out. An annotator who reads it may see that the conversation
   was changed, or decide that the agent had what it needed and pass the choice. The
   grader is told that "arguments are assessed separately", but it still reads them.
 </p>
@@ -294,13 +296,11 @@ table.facts th { background: var(--surface); }
   <a href="/docs#only-the-choice">why a perturbation changes only the choice</a>.
 </p>
 <p>
-  Leaving it out leaves one gap. No sample tests whether the grader notices that the
-  agent should have asked first, because in none of the recorded conversations did the
-  user leave out what they wanted, so the app never called <code>clarify</code>. That
-  test needs new Tasks with a vague user, recorded by the app. A <code>clarify</code>
-  choice from one of them, marked correct, can then be perturbed with TOOL_SWAP like any
-  other choice. The approved drafts of this kind stay in the drafts file, and go into no
-  kit.
+  The case it was meant for, an agent that should have asked first, is tested another
+  way. TC-229's user really does leave out what they want, and the app really does call
+  <code>clarify</code>. Each of those choices is marked correct and then perturbed with
+  TOOL_SWAP like any other choice, so the copy shows an agent that went ahead on a guess.
+  The approved drafts of the left-out kind stay in the drafts file, and go into no kit.
 </p>
 <h3>A tool that is not on the menu, and no menu at all</h3>
 <p>

@@ -1,0 +1,138 @@
+"""What the annotation kit shows about the tools an agent was offered."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pytest
+
+_LABEL_SCHEME_DIR = (
+    Path(__file__).resolve().parents[3] / "packages/testbed/library/label-scheme"
+)
+sys.path.insert(0, str(_LABEL_SCHEME_DIR))
+
+import build_annotation_kit  # noqa: E402
+from _shared import load_trace, process_session_for_annotation  # noqa: E402
+
+# TC-203 Trial 2, whose coordinator is offered answer, clarify and route_rag.
+_TRACE = (
+    _LABEL_SCHEME_DIR / "traces/originals/fab7a01b-8cd5-44ca-b805-4c8fc25870f8.json"
+)
+
+
+def test_each_offered_tool_keeps_its_description() -> None:
+    if not _TRACE.exists():
+        pytest.skip("No original traces in this checkout.")
+    session = process_session_for_annotation(load_trace(_TRACE))
+    choice = next(o for o in session["observations"] if o["id"] == "8be76297405ac511")
+    assert set(choice["tool_descriptions"]) == set(choice["offered_tools"])
+    assert "policy" in choice["tool_descriptions"]["route_rag"]
+
+
+def test_tool_chips_show_the_description_on_hover() -> None:
+    scheme = next(iter(build_annotation_kit.VERDICT_DEFINITIONS))
+    html = build_annotation_kit._render_sample_html(
+        "annotator-1",
+        "sample-001",
+        0,
+        1,
+        "- User: Hello",
+        "- User: Hello",
+        [scheme],
+        offered_tools=["answer", "route_rag"],
+        chosen_tools=["route_rag"],
+        tool_descriptions={
+            "answer": "Reply directly.",
+            "route_rag": "Ask the <policy> agent.",
+        },
+    )
+    assert 'class="tool-chip" data-desc="Reply directly."' in html
+    # The chosen tool's chip shows it too, and the text is escaped.
+    assert (
+        'class="tool-chip tool-selected" data-desc="Ask the &lt;policy&gt; agent."'
+        in html
+    )
+    # The page draws the tooltip itself. A title attribute would also make
+    # the browser show its own slow tooltip on top of it.
+    assert 'class="tool-chip" title=' not in html
+
+
+def test_a_deleted_version_number_is_never_used_again(tmp_path: Path) -> None:
+    # Saved answers in the browser are keyed by the version name, so a
+    # reused number could attach old answers to different samples.
+    first = build_annotation_kit._start_version(tmp_path)
+    second = build_annotation_kit._start_version(tmp_path)
+    assert [first.name, second.name] == [
+        f"{build_annotation_kit.KIT_VERSION_PREFIX}_v1",
+        f"{build_annotation_kit.KIT_VERSION_PREFIX}_v2",
+    ]
+    first.rmdir()
+    second.rmdir()
+    third = build_annotation_kit._start_version(tmp_path)
+    assert third.name == f"{build_annotation_kit.KIT_VERSION_PREFIX}_v3"
+
+
+def test_versions_count_on_from_folders_made_before_the_record(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / f"{build_annotation_kit.KIT_VERSION_PREFIX}_v7").mkdir()
+    started = build_annotation_kit._start_version(tmp_path)
+    assert started.name == f"{build_annotation_kit.KIT_VERSION_PREFIX}_v8"
+
+
+def test_an_answered_scale_shows_the_answer_without_a_tick() -> None:
+    # A green tick reads as "correct", and nothing checks the answer, so the
+    # page only repeats which label was chosen, in plain grey text.
+    scheme = next(iter(build_annotation_kit.VERDICT_DEFINITIONS))
+    html = build_annotation_kit._render_sample_html(
+        "annotator-1",
+        "sample-001",
+        0,
+        1,
+        "- User: Hello",
+        "- User: Hello",
+        [scheme],
+    )
+    assert "'Your answer: ' + (LABEL_NAMES[val] || val)" in html
+    assert "'\\u2713 ' + (LABEL_NAMES[val] || val)" not in html
+    assert "getElementById('check-' + s).style.color" not in html
+
+
+def _sample_page() -> str:
+    scheme = next(iter(build_annotation_kit.VERDICT_DEFINITIONS))
+    return build_annotation_kit._render_sample_html(
+        "annotator-1",
+        "sample-001",
+        0,
+        1,
+        "- User: Hello",
+        "- User: Hello",
+        [scheme],
+        offered_tools=["answer"],
+        chosen_tools=["answer"],
+    )
+
+
+def test_every_tour_stop_points_at_a_part_of_the_sample_page() -> None:
+    html = _sample_page()
+    assert len(build_annotation_kit.TOUR_STEPS) == 8
+    for step in build_annotation_kit.TOUR_STEPS:
+        assert f'data-tour="{step["target"]}"' in html, step["target"]
+
+
+def test_the_tour_starts_once_and_replays_from_a_button() -> None:
+    html = _sample_page()
+    assert 'id="tour-btn"' in html
+    assert 'onclick="startTour()"' in html
+    # The tour is remembered as seen with the kit's own answers, so a new
+    # kit version shows it again.
+    assert "STORE_PREFIX + ':tour-seen'" in html
+    assert "if (!localStorage.getItem(tourSeenKey())) startTour();" in html
+
+
+def test_the_tour_exists_before_the_script_starts_it() -> None:
+    # The script starts the tour as the page loads, so the tour's elements
+    # have to come earlier in the page than the script.
+    html = _sample_page()
+    assert html.index('id="tour"') < html.index("startTour();")
