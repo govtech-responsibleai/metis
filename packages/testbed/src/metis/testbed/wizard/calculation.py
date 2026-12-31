@@ -222,7 +222,9 @@ def render_scores(result: FolderScores) -> str:
         lines += [
             f"Reference: `{result.reference}`",
             "",
-            "| Metric | Similarity | Coverage | Precision |",
+            "Reference items paired and Generated items paired are the share of reference items and the share of generated items that the scorer gave a partner, before any match decision. Profile recall and Profile precision are in the run report.",
+            "",
+            "| Metric | Similarity | Reference items paired | Generated items paired |",
             "|---|---:|---:|---:|",
         ]
         for level in ("features", "behaviours", "criteria", "graders", "tasks"):

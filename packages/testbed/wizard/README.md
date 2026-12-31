@@ -84,7 +84,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
     cases/                                    The cases, each with its two initial inputs and its reference Specification.
     experiments/                              What each experiment runs, and its results.
-    annotations/                              The human labels.
+    annotations/                              The human labels. Git ignores them.
     reviewer/                                 The local page to review the cases.
 
 packages/testbed/results/                     The output of each run. Git does not track it.
@@ -214,7 +214,8 @@ exits with status `1` if any case fails or remains incomplete.
 
 The scorer uses an embedding model to measure text similarity and match generated
 items to reference items. A cache made with a different model is embedded again.
-Matching is one-to-one and does not depend on item IDs or order.
+Matching is one-to-one and does not depend on item IDs or order. The
+[matcher](#matcher) section gives the two steps of the Profile match.
 
 Only the testbed uses an embedding model. It has no default, so set the model in `.env`:
 
@@ -229,7 +230,7 @@ Each metric compares this information:
 | Metric | Compared information |
 |---|---|
 | Feature | Name and description |
-| Expected Behaviour | Name, description, parent Feature, and measurement selection |
+| Expected Behaviour | Name and description within matched Features |
 | Criterion | Name and complete description within matched Behaviours |
 | Grader | Exact Grader FQN and arguments for matched Criteria |
 | Task | Scenario, Persona, Behaviour references, fixtures, and execution settings |
@@ -409,6 +410,23 @@ labels. `read_queue` returns the items with their metadata.
 
 Do not change a queue after its first label. A label refers to its item only by the id.
 
+### Labels stay out of the repository
+
+Git ignores the label files and their queues in `annotations/`. The labels are the answer key
+of the human checks, so the testbed treats them as held-out data. There are two reasons.
+
+- **A method must not see its answers.** A threshold, a decision model, or a judge prompt is
+  scored against the labels. When the labels are not at hand, nobody can adjust a method to
+  them by accident, and a good score means more.
+- **A future model must not learn them.** This repository is public, and public text can go
+  into the training data of a model. An LLM judge that has seen the labels could agree with
+  them from memory.
+
+The owner of the labels keeps them in a private place and gives them to a person who needs
+them for a check. The record of each experiment in `experiments/` states what was run and
+what was labelled, so that the work can be read without the labels. Put the two files of a queue into
+`annotations/` to run the commands that read them.
+
 ### Add a human check
 
 Add a `HumanCheck` to `CHECKS` in `metis.testbed.wizard.annotation.checks`: its id, its title,
@@ -419,6 +437,261 @@ them. A question can have a `detail` that says when to answer yes and when to an
 page shows it only when the person asks for it. Each part has a heading and the name of a Lucide icon from the table `ICONS` in
 `static/annotation.js`. The page shows a step only after the person has answered every question of the step before it, and
 those earlier answers are then locked. The page, the layout, and the style stay the same.
+
+## Benchmark the matching methods
+
+The Profile match needs a method that decides whether a generated item and a reference item
+are the same item. The benchmark checks each matching method on the labels of
+`similarity-pairs.queue.json`. Each method decides each pairing that at least one annotator
+labelled. The command scores the decisions against the labels of each annotator separately. For
+each annotator, it reports the agreement of each method for each level, for all levels, and for
+each run. The agreement is the share of the pairings of the annotator where the method gives the
+same answer as the annotator. The command also shows the false matches and the missed matches.
+
+The matcher is checked in three steps under `metis-testbed check matcher`. `queue` writes the
+pairings of saved runs as `similarity-pairs.queue.json`. `compare` scores the matching methods
+on its labels. `select` saves the chosen method as the [matcher](#matcher) of later runs.
+
+```bash
+uv run metis-testbed check matcher queue <run folders> --size 500 --seed 0
+uv run metis-testbed check annotate
+uv run metis-testbed check matcher compare
+```
+
+| Method | What decides |
+|---|---|
+| Best threshold, text-embedding-3-large | The similarity of the pairing in the queue, at a fitted cut-off. It makes no call. |
+| Decision model gpt-6-luna | The probability of yes from the OpenAI Decisions API, at a fitted cut-off. |
+| Decision model gemini-decision-2 | The probability of yes from the Gemini Decisions API, at a fitted cut-off. |
+| Decision model Jev | The probability of yes from the Typesafe API, at a fitted cut-off. |
+| Judge GPT-6.1 Sol, Judge Claude Opus 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway, at the reasoning effort `medium`. |
+| Majority of the three judges | The majority of the decisions of the three judges. It makes no call. |
+
+A fitted method is fitted on the labels of two runs and decides the pairings of the third run,
+one time for each run. The cut-off is the one with the fewest errors on the labels of the two
+runs, as for the best threshold. The command shows the three cut-offs of each fitted method.
+A judge is not fitted. The command also shows the share of pairings whose three calls of a
+judge do not all give the same answer.
+
+### Annotators
+
+The command prints the full set of tables once for each annotator, in the order of their names.
+Each set has the name of the annotator in its heading and in the title of each table. A method
+is scored against an annotator only on the pairings that the annotator labelled. So a pairing
+that only one annotator labelled is still scored for that annotator. The answers of the models
+do not depend on the annotator, so each pairing is answered one time.
+
+With two or more annotators, the command then prints the table "Agreement between annotators".
+It has one row for each two annotators, and it counts only the pairings that both labelled.
+
+| Column | Content |
+|---|---|
+| Both labelled | The pairings that both annotators labelled. |
+| Both yes | The pairings where both said that the two items are the same item. |
+| Both no | The pairings where both said that the two items differ. |
+| Disagree | The pairings where the two annotators give different answers. |
+| Agreement | The share of the pairings that both labelled where they give the same answer. |
+
+With one annotator, the command says that the agreement between annotators needs a second
+annotator.
+
+### Models
+
+The models read the rules that the person reads: the question of the human check, its detail,
+and its notes. They read the pairing as the annotation view shows it, with the Reference block
+and then the Generated block.
+
+| Judge | Model on the gateway | Method id |
+|---|---|---|
+| GPT-6.1 Sol | `bedrock.gpt-6.1-sol` | `judge.gpt-6-1-sol` |
+| Claude Opus 5.5 | `bedrock.claude-opus-5-5` | `judge.claude-opus-5-5` |
+| Gemini 4 Neon | `gemini-4-neon` | `judge.gemini-4-neon` |
+
+The three judges are of one tier, and each judge runs at the reasoning effort `medium`. So the
+tier and the thinking budget are the same for each judge, and a difference between the judges
+comes from the model. Without a setting, each vendor uses its own default, and the defaults
+differ. For example, Claude Opus 5.5 does not think at all, and Gemini 4 Neon thinks as at
+`high`.
+
+The `effort` of a `JudgeModel` is sent as `reasoning_effort` in each call. The effort is part of
+the `sent_hash` of a saved answer, so an answer at one effort is never reused for another
+effort.
+
+The same effort name gives very different budgets across vendors. At `medium`, Gemini 4 Neon
+used about 45 times the reasoning tokens of GPT-6.1 Sol on the test pairs. So read the
+reasoning tokens in the [usage table](#usage-and-cost) for the real difference.
+
+The timeout of a judge call is set from the longest measured call at `medium`.
+
+### Prompts
+
+Each prompt has the rules of the person. Some prompts add a text before or after the rules.
+
+| Prompt | What the model reads |
+|---|---|
+| `person` | The rules of the person only. |
+| `levels` | A text that describes a Feature, an Expected Behaviour, and a Criterion, then the rules. |
+| `core` | The rules, then a text that asks the model to compare the main requirement of the two items. |
+| `levels-core` | The text of `levels`, the rules, and then the text of `core`. |
+| `reason` | The rules, then a text that asks for a `reason` before `same_item`. Only a judge reads it. |
+
+A judge reads the prompt between the line that names the two items and the line that asks for
+`same_item`. The reply of the `reason` prompt is an object with `reason`, a string, and then
+`same_item`. A decision model reads the prompt as the instructions of its question.
+
+The three judges read the five prompts. Decision models gemini-decision-2 and Jev read `person`,
+`levels`, `core`, and `levels-core`. The other methods read `person` only. The majority of the
+three judges reads the decisions of the `person` prompt of each judge.
+
+A method with more than one prompt has one row for each prompt, as `<method> [<prompt>]`. Each
+row is scored as above. The method also has the row `<method>, prompt selected per run`. For
+each held-out run, each prompt is fitted on the other two runs, when the method is fitted, and
+its errors are counted on those two runs. The prompt with the fewest errors decides the held-out
+run, with its cut-off. On a tie, the first prompt of the table above wins. So the labels of a run
+never select the prompt that decides it. The command shows the prompt that each held-out run
+selected.
+
+| Setting | Variables |
+|---|---|
+| Judges and gpt-6-luna | `OPENAI_API_KEY` and `OPENAI_BASE_URL`. The judges read `JUDGE_API_KEY` and `JUDGE_BASE_URL` first. |
+| gemini-decision-2 | `GEMINI_API_KEY` |
+| Jev | `TYPESAFE_API_KEY`, and `TYPESAFE_BASE_URL` when it is not `https://api.typesafe.ai/v1` |
+
+A method without its key is not scored, and the command says which variable is not set. A
+method with a pairing that has no answer is not scored either, and the command shows each
+failed call. The command exits with status `1` when a method is not scored against an
+annotator.
+
+### Answer file
+
+The answers of each prompt of a method that calls a model are saved in
+`packages/testbed/results/matching-benchmark/<method-id>.<prompt-id>.answers.json`. Git does not
+track them. Use `--cache` for another folder. A file `<method-id>.answers.json` has the answers of
+the `person` prompt, and the command renames it to `<method-id>.person.answers.json`.
+
+```json
+{
+  "schema_version": 1,
+  "method": "judge.gpt-6-1-sol",
+  "model": "bedrock.gpt-6.1-sol",
+  "answers": {
+    "billing-support.feature.3": {"sent_hash": "9f2c...", "values": [true, true, false]}
+  }
+}
+```
+
+| Field | Content |
+|---|---|
+| `method` | The id of the method. The prompt id is in the file name. |
+| `model` | The model that gave the answers. A file of another model is not used. |
+| `answers` | One entry for each item id of the queue. |
+| `sent_hash` | The SHA-256 of the model, the effort of a judge, the instructions, and the item text that the call sent. |
+| `values` | The probability of yes of a decision model, or the three answers of a judge. |
+
+The command reuses an answer only when its `sent_hash` is the hash of the current request. It
+calls a model only for an item that has no such answer, so a second run with all the answers
+makes no call. The file is saved after each answered item, so an interrupted run keeps its
+answers.
+
+### Usage and cost
+
+Each saved call keeps its usage: the seconds that it took, with its retries, and its input,
+output, and reasoning tokens. `compare` prints a usage table with one row for each method and
+prompt.
+
+| Column | Content |
+|---|---|
+| Items | The items that the method answered. |
+| Timed | The items whose calls have a saved usage. |
+| Median seconds | The median time of an item. |
+| Longest seconds | The longest time of an item. |
+| Input tokens | The input tokens of the calls. |
+| Output tokens | The output tokens of the calls. |
+| Reasoning tokens | The reasoning tokens of the calls. These are already in the output tokens. |
+
+A judge makes its three calls one after another, so the time of an item is the sum of its three
+calls. The majority of the three judges can run its judges at the same time, so the time of an
+item is the time of its slowest judge. An answer that was saved without usage shows "not timed".
+The command does not guess a time for it.
+
+To get the cost of a judge, multiply its tokens by the price of its model. These prices are in
+US dollars for each million tokens, at the standard tier. Thinking is billed as output, and
+the output tokens already include the reasoning tokens. So the cost is the input tokens times
+the input price, plus the output tokens times the output price. Do not add the reasoning tokens
+again. The gateway can have other prices.
+
+| Model | Input | Output |
+|---|---|---|
+| GPT-6.1 Sol | $2 | $10 |
+| Claude Opus 5.5 | $4 | $20 |
+| Gemini 4 Neon | $3 | $15 |
+
+### Matcher
+
+The matcher is the matching method that decides the Profile match of a run. It is one method of
+the benchmark with one of its prompts. The file `annotations/matcher.json` keeps it. Git does not
+track the file, because it holds the agreement of a method on the labels. To swap the method,
+write a new file. `metis-testbed check matcher select` writes it from the labels of one
+annotator.
+
+The choice can change later. When more pairings are labelled, or a second annotator labels
+them, run the benchmark again on all the labels. A new model needs one more entry in the
+methods of the benchmark. Then select the matcher again, and later runs use the new file.
+
+```bash
+uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-id> --annotator <name>
+```
+
+| Field | Content |
+|---|---|
+| `method` | The id of a method of the benchmark. |
+| `prompt` | The id of a prompt of the method. |
+| `model` | The model that the method calls. The embedding threshold has none. |
+| `effort` | The reasoning effort of a judge in the benchmark. A method that is not a judge has none. |
+| `cutoff` | The cut-off of a fitted method, with the fewest errors on all the labels of the annotator. A judge has none. |
+| `embedding_model` | The embedding model of the labelled pairings. |
+| `queue` | The name of the queue file. |
+| `annotator` | The annotator whose labels selected the matcher. |
+| `labelled_pairings` | The number of labelled pairings. |
+| `agreement` | The held-out agreement of the method and the prompt in the benchmark. |
+| `selected_at` | The time of the selection, in UTC. |
+
+The agreement comes from the held-out runs, so the labels that set the cut-off do not measure it.
+
+`metis-testbed eval wizard` reads the file. Use `--matcher` for another file. The Profile match of
+each scored Test Case has two steps, at each Profile level:
+
+1. **Select the pairs.** The scorer computes the embedding similarity of each reference item with
+   each generated item. Then it selects the pairs with the highest total similarity, with at most
+   one partner for each item. This is an optimal one-to-one assignment, which the Hungarian method
+   finds. The number of pairs is the smaller of the two item counts. A pair can have a low
+   similarity, because this step does not decide a match.
+2. **Decide each pair.** The matcher decides whether the two items of each pair are the same item.
+
+Each step has its own job. The embedding is fast, and it finds the likely partner of each item.
+The matcher is slower, and it decides. A matcher that compares each reference item with each
+generated item needs one call for each two items: for example, 7,548 calls for 68 reference
+Criteria and 111 generated Criteria, against 68 calls for the selected pairs. The labels also
+cover only the selected pairs, so they measure the matcher on those pairs only. When the real
+partner of a reference item is not selected, the match is missed, and the labels do not measure
+how often this happens.
+
+The matcher decides each pair as follows:
+
+- The embedding threshold decides a match when the similarity is at or above the cut-off. It
+  makes no call. It applies only to a run with the embedding model of its labels.
+- A decision model reads the pairing as the annotation view shows it. A probability at or above
+  the cut-off is a match.
+- A judge decides by the majority of its calls. Each call uses the effort of the matcher file.
+  The majority of the judges decides by the majority of their decisions.
+
+The answers of the models are saved in `matcher-answers.json` in the folder of the run. A call
+is made again only for a pairing whose request changed or that has no answer. The report names
+the method, the prompt, and the cut-off.
+
+The run reports no Profile recall and no Profile precision when the file does not exist. It
+also reports none when the matcher cannot decide every pairing, for example when a key is not
+set or a call fails. The report says why.
 
 ## Maintain reference cases
 

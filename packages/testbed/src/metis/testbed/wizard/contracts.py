@@ -11,6 +11,9 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from metis.core.specification import Specification
 
+ReasoningEffort = Literal["low", "medium", "high"]
+"""The reasoning effort that an LLM judge is called with."""
+
 
 class InteractionMode(StrEnum):
     """How a user or agent moves through a Wizard Interview."""
@@ -133,6 +136,41 @@ class ItemMatch(BaseModel):
     details: dict[str, float | None] = Field(default_factory=dict)
 
 
+class Matcher(BaseModel):
+    """The matching method that decides the Profile match, selected from human labels.
+
+    `method` and `prompt` are ids of the matching benchmark. A fitted method has
+    a `cutoff`, and a judge has none. `effort` is the reasoning effort that the
+    benchmark called the judges with. It is None for a method that is not a
+    judge. `agreement` is the held-out agreement of the method with the labels
+    in the benchmark.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: str
+    prompt: str
+    model: str | None = None
+    effort: ReasoningEffort | None = None
+    cutoff: float | None = Field(default=None, ge=0.0, le=1.0)
+    embedding_model: str
+    queue: str
+    annotator: str
+    labelled_pairings: int = Field(ge=1)
+    agreement: float = Field(ge=0.0, le=1.0)
+    selected_at: datetime
+
+
+class ProfileMatch(BaseModel):
+    """Profile recall and Profile precision of one level, as the matcher decides."""
+
+    matched: int = Field(ge=0)
+    reference_count: int = Field(ge=0)
+    generated_count: int = Field(ge=0)
+    recall: float | None = Field(default=None, ge=0.0, le=1.0)
+    precision: float | None = Field(default=None, ge=0.0, le=1.0)
+
+
 class LevelScore(BaseModel):
     """Similarity and structural differences for one curation level."""
 
@@ -176,6 +214,7 @@ class CaseResult(BaseModel):
     error: str | None = None
     scores: SpecificationScores | None = None
     behaviour_nn: dict[str, BehaviourNNSummary] = Field(default_factory=dict)
+    profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
     generated_specification: str | None = None
     score_report: str | None = None
     events: list[InteractionEvent] = Field(default_factory=list)
@@ -210,6 +249,11 @@ class EvaluationRecord(BaseModel):
     config_version: int
     cases: list[CaseResult]
     aggregate: AggregateScores
+    # The matcher that the run applied. Without it, the run has no Profile match,
+    # and `no_profile_match` says why.
+    matcher: Matcher | None = None
+    no_profile_match: str | None = None
+    profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
 
 
 class EvaluationRequest(BaseModel):
@@ -248,6 +292,9 @@ __all__ = [
     "InteractionMode",
     "ItemMatch",
     "LevelScore",
+    "Matcher",
+    "ProfileMatch",
+    "ReasoningEffort",
     "Similarity",
     "SpecificationScores",
     "VersionComparison",
