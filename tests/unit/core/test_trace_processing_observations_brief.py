@@ -8,6 +8,7 @@ stops for a scope item.
 
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
 from metis.core.trace_processing import (
@@ -218,6 +219,69 @@ def test_a_parent_comes_first_even_after_another_section_at_the_same_moment() ->
         '#### Hand-off (type: "AGENT", name: "researcher", id: "a1"',
         '#### Observation (type: "SPAN", name: "group", id: "x1"',
     ]
+
+
+def _delegation_at_one_moment(*, returns_at_once: bool = False) -> Turn:
+    """#515: a hand-off (``a1``), a SPAN with no lines inside it (``p1``) and a model call
+    inside that (``g2``) start at the same moment, and so does the planner's TOOL ``s1``.
+    The trace holds them in the order ``g2``, ``s1``, ``p1``, ``a1``."""
+    d1, g1, a1, g2, p1, s2, g3, _ = planner_observations()
+    moment = {"start_time": a1.start_time}
+    tied = [
+        g2.model_copy(update={**moment, "parent_observation_id": "p1"}),
+        s2.model_copy(update={**moment, "id": "s1", "parent_observation_id": "d1"}),
+        p1.model_copy(update=moment),
+        a1.model_copy(update={"end_time": a1.start_time} if returns_at_once else {}),
+    ]
+    return _turn(Trace(id="t1", session_id="s", observations=(d1, g1, *tied, g3)))
+
+
+def _section_ids(text: str) -> list[str]:
+    return [
+        " ".join(found)
+        for found in re.findall(r'^#### (\S+) .*?\bid: "(\w+)"', text, re.MULTILINE)
+    ]
+
+
+def test_a_section_comes_after_its_ancestors_that_start_at_the_same_moment() -> None:
+    turn = _delegation_at_one_moment()
+    assert _section_ids(render_observations_brief(_every((turn,)))) == [
+        "Observation g1",
+        "Hand-off a1",
+        "Observation p1",
+        "Observation g2",
+        "Observation s1",
+        "Return a1",
+        "Observation g3",
+    ]
+
+
+def test_a_return_comes_after_the_work_inside_it_at_the_same_moment() -> None:
+    turn = _delegation_at_one_moment(returns_at_once=True)
+    a1 = next(o for o in turn.observations if o.id == "a1")
+    inner = a1.model_copy(
+        update={"id": "a2", "name": "reader", "parent_observation_id": "a1"}
+    )
+    observations = (*turn.observations, inner)
+    turn = _turn(Trace(id="t1", session_id="s", observations=observations))
+    assert _section_ids(render_observations_brief(_every((turn,)))) == [
+        "Observation g1",
+        "Hand-off a1",
+        "Observation p1",
+        "Observation g2",
+        "Observation s1",
+        "Hand-off a2",
+        "Return a2",
+        "Return a1",
+        "Observation g3",
+    ]
+
+
+def test_up_to_a_scope_item_the_work_inside_it_at_the_same_moment_is_inside() -> None:
+    # Judging the SPAN: the model call inside it isn't among the work before it.
+    turn = _delegation_at_one_moment()
+    text = render_observations_brief(_every((turn,)), scope_item=[_pair(turn, "p1")])
+    assert _section_ids(text) == ["Observation g1", "Hand-off a1", "Observation g2"]
 
 
 def test_an_observation_whose_parent_is_not_in_the_trace_is_a_root() -> None:
