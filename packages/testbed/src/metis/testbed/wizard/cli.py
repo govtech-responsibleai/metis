@@ -36,6 +36,10 @@ from metis.testbed.wizard.profile_match import print_profile_match
 from metis.testbed.wizard.similarity_threshold import queue_command
 from metis.testbed.wizard.specification_quality import print_specification_quality
 from metis.testbed.wizard.test_case_judge.cli import app as test_case_judge
+from metis.testbed.wizard.test_case_judge.selection import (
+    JUDGE_PATH,
+    read_selected_judge,
+)
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
 
@@ -126,12 +130,22 @@ def wizard(
             "exist.",
         ),
     ] = MATCHER_PATH,
+    judge: Annotated[
+        Path,
+        typer.Option(
+            "--test-case-judge",
+            dir_okay=False,
+            help="File of the Test Case judge that decides Groundedness and "
+            "Validated Coverage. The run reports neither when it does not exist.",
+        ),
+    ] = JUDGE_PATH,
 ) -> None:
     """Evaluate the Wizard with every Test Case in config.yaml."""
     try:
         version = target_version or detect_target_version(REPOSITORY_ROOT)
         load_env()
         selected = read_matcher(matcher)
+        selected_judge = read_selected_judge(judge)
         interviewer = GatewayInterviewer()
     except (InterviewerUnavailable, ModelSettingsError, ValueError) as exc:
         console.print(f"[red]Cannot start Wizard evaluation:[/red] {exc}")
@@ -163,6 +177,7 @@ def wizard(
             target=MetisWizardTarget(interviewer),
             interaction=OneShotInteraction(),
             matcher=selected,
+            test_case_judge=selected_judge,
             env=os.environ,
             on_progress=show_progress,
         )

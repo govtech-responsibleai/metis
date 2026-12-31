@@ -30,7 +30,9 @@ from metis.testbed.wizard.embeddings import (
 )
 from metis.testbed.wizard.evaluation import OneShotInteraction, run_evaluation
 from metis.testbed.wizard.specification_quality import (
+    JUDGED,
     NO_EMBEDDINGS,
+    NO_JUDGE,
     specification_quality,
 )
 
@@ -463,7 +465,7 @@ def test_scoring_a_folder_reports_the_quality_of_it_and_of_its_reference(
     assert result.quality is not None
     assert result.reference_quality is not None
     for quality in (result.quality, result.reference_quality):
-        assert quality.not_computed == {}
+        assert quality.not_computed == dict.fromkeys(JUDGED, NO_JUDGE)
         assert quality.test_case_distinctness is not None
         assert quality.behaviour_distinctness is not None
     repeated = result.quality.test_case_distinctness

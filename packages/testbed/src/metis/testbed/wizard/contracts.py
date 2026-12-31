@@ -7,13 +7,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, computed_field
 
 from metis.core.specification import Specification
 from metis.wizard.metrics.behaviour_vendi import BehaviourVendi
 from metis.wizard.metrics.coverage import Coverage
 from metis.wizard.metrics.coverage_curve import CoverageCurve
 from metis.wizard.metrics.distinctness import Distinctness
+from metis.wizard.metrics.groundedness import Groundedness
 
 ReasoningEffort = Literal["low", "medium", "high"]
 """The reasoning effort that an LLM judge is called with."""
@@ -235,17 +236,47 @@ class BehaviourNNSummary(BaseModel):
 
 
 class SpecificationQuality(BaseModel):
-    """The Specification quality scores that code computes, for one Specification.
+    """The Specification quality scores of one Specification.
 
     A score is None when it cannot be computed, and `not_computed` gives the
     reason, by the name of the field.
     """
 
     coverage: Coverage | None = None
+    """Coverage that counts every pair that a Test Case claims."""
+    validated_coverage: Coverage | None = None
+    """Coverage that counts only the pairs that the Test Case judge accepts."""
+    groundedness: Groundedness | None = None
     coverage_curve: CoverageCurve | None = None
     test_case_distinctness: Distinctness | None = None
     behaviour_distinctness: BehaviourVendi | None = None
     not_computed: dict[str, str] = Field(default_factory=dict)
+
+    @computed_field
+    @property
+    def distinctness(self) -> float | None:
+        """The mean of the Test Case distinctness and the Expected Behaviour
+        distinctness. The Test Case distinctness is the mean of the Persona and
+        the Scenario distinctness."""
+        tests, behaviours = self.test_case_distinctness, self.behaviour_distinctness
+        if tests is None or behaviours is None:
+            return None
+        test_cases = (tests.persona.ratio + tests.scenario.ratio) / 2
+        return (test_cases + behaviours.score.ratio) / 2
+
+    @computed_field
+    @property
+    def value(self) -> float | None:
+        """The one Specification quality value: the mean of Validated Coverage,
+        Groundedness, and Distinctness. None when one of them is missing."""
+        parts = (
+            None if self.validated_coverage is None else self.validated_coverage.score,
+            None if self.groundedness is None else self.groundedness.value,
+            self.distinctness,
+        )
+        if any(part is None for part in parts):
+            return None
+        return sum(part for part in parts if part is not None) / len(parts)
 
 
 class CaseResult(BaseModel):
@@ -303,6 +334,9 @@ class EvaluationRecord(BaseModel):
     matcher: Matcher | None = None
     no_profile_match: str | None = None
     profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
+    test_case_judge: SelectedTestCaseJudge | None = None
+    """The Test Case judge that decided Groundedness and Validated Coverage. None
+    when no judge is selected, and each quality says why in `not_computed`."""
 
 
 class EvaluationRequest(BaseModel):

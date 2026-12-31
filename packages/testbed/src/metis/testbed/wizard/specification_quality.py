@@ -1,9 +1,10 @@
-"""The Specification quality scores that code computes, for one Specification.
+"""The Specification quality scores of one Specification.
 
-The scores are Coverage, the Coverage efficiency curve, the Distinctness of the
-Test Cases, and the Distinctness of the Expected Behaviours. Their functions are in
-`metis.wizard.metrics`. A run computes them for the generated Specification and for
-the reference, so the two can be compared.
+Code computes Coverage, the Coverage efficiency curve, the Distinctness of the Test
+Cases, and the Distinctness of the Expected Behaviours. Groundedness and Validated
+Coverage also need the verdicts of the Test Case judge. The functions of the scores
+are in `metis.wizard.metrics`. A run computes them for the generated Specification
+and for the reference, so the two can be compared.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from metis.wizard.metrics.behaviour_vendi import behaviour_vendi
 from metis.wizard.metrics.coverage import coverage
 from metis.wizard.metrics.coverage_curve import coverage_curve
 from metis.wizard.metrics.distinctness import distinctness
+from metis.wizard.metrics.groundedness import groundedness
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -25,11 +27,19 @@ if TYPE_CHECKING:
     from metis.core.specification import Specification
     from metis.testbed.wizard.contracts import EvaluationRecord
     from metis.testbed.wizard.embeddings import EmbeddingCache
+    from metis.testbed.wizard.test_case_judge.verdicts import Verdicts
     from metis.wizard.metrics.vendi import Embeddings
 
 NO_EMBEDDINGS = "The run has no embeddings."
+NO_JUDGE = "No Test Case judge is selected."
+JUDGED = ("validated_coverage", "groundedness")
+"""The scores that need the verdicts of the Test Case judge."""
 
 QUALITY_HEADINGS = (
+    "Specification quality",
+    "Validated Coverage",
+    "Groundedness",
+    "Distinctness",
     "Coverage",
     "Test Cases for 90%",
     "Persona distinctness",
@@ -51,10 +61,11 @@ def specification_quality(
     """Compute each Specification quality score that code computes.
 
     A score that cannot be computed is None, and `not_computed` says why. The
-    Distinctness scores need the embeddings of their texts.
+    Distinctness scores need the embeddings of their texts. The scores of the Test
+    Case judge are not computed until `judged_quality` adds them.
     """
     scores: dict[str, Any] = {}
-    not_computed: dict[str, str] = {}
+    not_computed: dict[str, str] = dict.fromkeys(JUDGED, NO_JUDGE)
     try:
         scores["coverage"] = coverage(specification)
         scores["coverage_curve"] = coverage_curve(specification)
@@ -79,33 +90,67 @@ def specification_quality(
     return SpecificationQuality(**scores, not_computed=not_computed)
 
 
+def judged_quality(
+    quality: SpecificationQuality,
+    specification: Specification,
+    verdicts: Verdicts | str,
+) -> SpecificationQuality:
+    """Add Groundedness and Validated Coverage from the verdicts of the Test Case judge.
+
+    `verdicts` is a reason when the judge could not decide the pairs.
+    """
+    not_computed = {
+        name: reason
+        for name, reason in quality.not_computed.items()
+        if name not in JUDGED
+    }
+    if isinstance(verdicts, str):
+        not_computed |= dict.fromkeys(JUDGED, verdicts)
+        return quality.model_copy(update={"not_computed": not_computed})
+    scores: dict[str, Any] = {"groundedness": groundedness(specification, verdicts)}
+    accepted = [pair for pair, verdict in verdicts.items() if verdict]
+    try:
+        scores["validated_coverage"] = coverage(specification, accepted)
+    except ValueError as exc:
+        not_computed["validated_coverage"] = str(exc)
+    return quality.model_copy(update={**scores, "not_computed": not_computed})
+
+
 def quality_cells(
     quality: SpecificationQuality, value: Callable[[float | None], str]
 ) -> list[str]:
     """Return the cells of one Specification, in the order of `QUALITY_HEADINGS`."""
-    cells = ["not computed"] * len(QUALITY_HEADINGS)
+    cells = dict.fromkeys(QUALITY_HEADINGS, "not computed")
+    if quality.value is not None:
+        cells["Specification quality"] = value(quality.value)
+    if quality.validated_coverage is not None:
+        cells["Validated Coverage"] = value(quality.validated_coverage.score)
+    if quality.groundedness is not None:
+        cells["Groundedness"] = value(quality.groundedness.value)
+    if quality.distinctness is not None:
+        cells["Distinctness"] = value(quality.distinctness)
     if quality.coverage is not None:
-        cells[0] = value(quality.coverage.score)
+        cells["Coverage"] = value(quality.coverage.score)
     if quality.coverage_curve is not None:
-        cells[1] = (
+        cells["Test Cases for 90%"] = (
             f"{quality.coverage_curve.tests_at_90} of "
             f"{len(quality.coverage_curve.points)}"
         )
     tests = quality.test_case_distinctness
     if tests is not None:
-        cells[2] = value(tests.persona.ratio)
-        cells[3] = value(tests.scenario.ratio)
-        cells[4] = str(len(tests.repeated_pairs))
+        cells["Persona distinctness"] = value(tests.persona.ratio)
+        cells["Scenario distinctness"] = value(tests.scenario.ratio)
+        cells["Repeated pairs"] = str(len(tests.repeated_pairs))
     behaviours = quality.behaviour_distinctness
     if behaviours is not None:
-        cells[5] = value(behaviours.score.ratio)
+        cells["Expected Behaviour distinctness"] = value(behaviours.score.ratio)
         pairs = behaviours.most_similar_pairs
-        cells[6] = (
+        cells["Most alike Expected Behaviours"] = (
             f"{pairs[0].first_id} and {pairs[0].second_id}: {value(pairs[0].similarity)}"
             if pairs
             else "none"
         )
-    return cells
+    return list(cells.values())
 
 
 def quality_rows(
@@ -132,12 +177,17 @@ def _reasons(record: EvaluationRecord) -> list[str]:
 
 
 QUALITY_NOTE = (
-    "Coverage counts every Test Case that names an Expected Behaviour, because the "
-    "Test Case judge is not applied yet. A distinctness is the number of different "
-    "items that the items are worth, from a Vendi score, divided by the number of "
-    "items. It is 1.0 when all the items differ, and 1 divided by the number of items "
-    "when they are all the same. The recommended numbers of Test Cases are "
-    "placeholders."
+    "Specification quality is the mean of Validated Coverage, Groundedness, and "
+    "Distinctness. Validated Coverage counts only the pairs of a Test Case and an "
+    "Expected Behaviour that the Test Case judge accepts, and Coverage counts every "
+    "pair that a Test Case claims. Groundedness is the share of the Test Cases whose "
+    "pairs the judge accepts. Distinctness is the mean of the Test Case "
+    "distinctness, which is the mean of the Persona and the Scenario distinctness, "
+    "and the Expected Behaviour distinctness. A distinctness is the number of "
+    "different items that the items are worth, from a Vendi score, divided by the "
+    "number of items. It is 1.0 when all the items differ, and 1 divided by the "
+    "number of items when they are all the same. The recommended numbers of Test "
+    "Cases are placeholders."
 )
 
 
@@ -193,10 +243,13 @@ def render_specification_quality(
 
 
 __all__ = [
+    "JUDGED",
     "NO_EMBEDDINGS",
+    "NO_JUDGE",
     "QUALITY_HEADINGS",
     "QUALITY_NOTE",
     "cache_vectors",
+    "judged_quality",
     "print_specification_quality",
     "quality_cells",
     "quality_rows",

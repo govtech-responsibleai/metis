@@ -5,6 +5,7 @@ from __future__ import annotations
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 import yaml
@@ -14,6 +15,7 @@ from metis.testbed.wizard.contracts import (
     CaseStatus,
     EvaluationProgress,
     EvaluationRequest,
+    SelectedTestCaseJudge,
     WizardInput,
     WizardState,
 )
@@ -22,8 +24,18 @@ from metis.testbed.wizard.evaluation import (
     compare_versions,
     run_evaluation,
 )
+from metis.testbed.wizard.matching_benchmark import JUDGE_CALLS, CallUsage
 from metis.testbed.wizard.scoring import compare_specifications
+from metis.testbed.wizard.specification_quality import NO_JUDGE
+from metis.testbed.wizard.test_case_judge.benchmark import (
+    QUESTIONS,
+    JudgeCall,
+    Request,
+)
 from metis.wizard.metrics.coverage import coverage
+
+if TYPE_CHECKING:
+    from metis.testbed.wizard.contracts import ReasoningEffort
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 EVALS = REPOSITORY / "packages/testbed/wizard/cases"
@@ -429,7 +441,85 @@ def test_a_run_reports_the_specification_quality_of_the_generated_and_the_refere
         assert set(result.quality.not_computed) == {
             "test_case_distinctness",
             "behaviour_distinctness",
+            "validated_coverage",
+            "groundedness",
         }
+        assert result.quality.not_computed["groundedness"] == NO_JUDGE
     report = (output / "report.md").read_text()
     assert "## Specification quality" in report
     assert "| billing-support | Reference |" in report
+
+
+class AcceptingJudge:
+    """Say yes to every question about every pair."""
+
+    model = "gemini-4-neon"
+    calls = JUDGE_CALLS
+    effort: ReasoningEffort = "medium"
+
+    def __init__(self) -> None:
+        self.asked: list[Request] = []
+
+    def answer(self, request: Request) -> JudgeCall:
+        self.asked.append(request)
+        answers = {question.id: True for question in QUESTIONS}
+        return JudgeCall(
+            answers=answers,
+            reasons=dict.fromkeys(answers, "Given."),
+            usage=CallUsage(seconds=1.0),
+        )
+
+
+def test_the_test_case_judge_decides_groundedness_in_a_run(
+    tmp_path: Path, evaluation_config: Path
+) -> None:
+    judge = SelectedTestCaseJudge(
+        method="judge.gemini-4-neon",
+        prompt="few-shot",
+        model="gemini-4-neon",
+        effort="medium",
+        instructions="Judge the pair.",
+        queue="test-case-judge",
+        annotator="annotator",
+        labelled_pairs=10,
+        agreement=0.9,
+        kappa=0.8,
+        selected_at=datetime(2026, 12, 1, tzinfo=UTC),
+    )
+    models = [AcceptingJudge(), AcceptingJudge()]
+
+    def run(model: AcceptingJudge, version: str):
+        return run_evaluation(
+            EvaluationRequest(
+                config_path=evaluation_config,
+                results_root=tmp_path,
+                target_version=version,
+            ),
+            target=ReferenceTarget(),
+            interaction=OneShotInteraction(),
+            similarity=ExactSimilarity(),
+            test_case_judge=judge,
+            judge_sources=lambda method, env: model,
+        )
+
+    record, output = run(models[0], "v1.0.1")
+    run(models[1], "v1.0.2")
+
+    assert record.test_case_judge == judge
+    for result in record.cases:
+        reference = Specification.model_validate(
+            yaml.safe_load(
+                (
+                    EVALS / result.case_id / "outputs/reference/specification.yaml"
+                ).read_text()
+            )
+        )
+        for quality in (result.quality, result.reference_quality):
+            assert quality is not None
+            assert quality.groundedness is not None
+            assert quality.groundedness.value == 1.0
+            assert quality.validated_coverage == coverage(reference)
+            assert "groundedness" not in quality.not_computed
+    assert models[0].asked
+    assert models[1].asked == []
+    assert "| Groundedness |" in (output / "report.md").read_text()
