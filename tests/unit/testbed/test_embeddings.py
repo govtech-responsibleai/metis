@@ -29,6 +29,10 @@ from metis.testbed.wizard.embeddings import (
     text_hash,
 )
 from metis.testbed.wizard.evaluation import OneShotInteraction, run_evaluation
+from metis.testbed.wizard.specification_quality import (
+    NO_EMBEDDINGS,
+    specification_quality,
+)
 
 EVALS = Path(__file__).resolve().parents[3] / "packages/testbed/wizard/cases"
 
@@ -224,7 +228,7 @@ def test_mean_nn_similarity_counts_each_behaviour_and_excludes_self(tmp_path):
 
     class KnownVectors(LocalEmbedder):
         def embed(self, text):
-            return vectors[text]
+            return vectors.get(text, [1.0, 1.0])
 
     result = calculate_scores(path, embedder=KnownVectors())
     for analysis in result.behaviour_analysis.values():
@@ -441,3 +445,47 @@ def test_modified_cache_text_is_rejected(specification_path):
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="hash"):
         ensure_embeddings(specification_path, embedder=LocalEmbedder())
+
+
+def test_scoring_a_folder_reports_the_quality_of_it_and_of_its_reference(
+    specification_path, tmp_path
+):
+    generated = tmp_path / "generated/generated-specification.yaml"
+    generated.parent.mkdir()
+    data = yaml.safe_load(specification_path.read_text())
+    data["tasks"].append({**data["tasks"][0], "id": "TC-REPEATED"})
+    generated.write_text(yaml.safe_dump(data))
+
+    result = calculate_scores(
+        generated, reference=specification_path, embedder=LocalEmbedder()
+    )
+
+    assert result.quality is not None
+    assert result.reference_quality is not None
+    for quality in (result.quality, result.reference_quality):
+        assert quality.not_computed == {}
+        assert quality.test_case_distinctness is not None
+        assert quality.behaviour_distinctness is not None
+    repeated = result.quality.test_case_distinctness
+    assert repeated is not None
+    assert [pair.task_ids for pair in repeated.repeated_pairs] == [
+        [data["tasks"][0]["id"], "TC-REPEATED"]
+    ]
+    report = (
+        score_directory(generated) / generated.with_suffix(".scores.md").name
+    ).read_text()
+    assert "## Specification quality" in report
+    assert "| Reference |" in report
+
+
+def test_a_score_that_cannot_be_computed_says_why(specification_path):
+    specification = read_specification(specification_path)
+    for behaviour in specification.measured_behaviours():
+        behaviour.ratings = None
+
+    quality = specification_quality(specification, None)
+
+    assert quality.coverage is None
+    assert quality.coverage_curve is None
+    assert "No ratings" in quality.not_computed["coverage"]
+    assert quality.not_computed["test_case_distinctness"] == NO_EMBEDDINGS

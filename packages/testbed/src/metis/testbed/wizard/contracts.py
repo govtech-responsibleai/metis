@@ -10,6 +10,10 @@ from typing import Any, Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from metis.core.specification import Specification
+from metis.wizard.metrics.behaviour_vendi import BehaviourVendi
+from metis.wizard.metrics.coverage import Coverage
+from metis.wizard.metrics.coverage_curve import CoverageCurve
+from metis.wizard.metrics.distinctness import Distinctness
 
 ReasoningEffort = Literal["low", "medium", "high"]
 """The reasoning effort that an LLM judge is called with."""
@@ -230,6 +234,20 @@ class BehaviourNNSummary(BaseModel):
     generated_mean_nn: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
+class SpecificationQuality(BaseModel):
+    """The Specification quality scores that code computes, for one Specification.
+
+    A score is None when it cannot be computed, and `not_computed` gives the
+    reason, by the name of the field.
+    """
+
+    coverage: Coverage | None = None
+    coverage_curve: CoverageCurve | None = None
+    test_case_distinctness: Distinctness | None = None
+    behaviour_distinctness: BehaviourVendi | None = None
+    not_computed: dict[str, str] = Field(default_factory=dict)
+
+
 class CaseResult(BaseModel):
     """The retained result for one configured Test Case."""
 
@@ -242,6 +260,10 @@ class CaseResult(BaseModel):
     scores: SpecificationScores | None = None
     behaviour_nn: dict[str, BehaviourNNSummary] = Field(default_factory=dict)
     profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
+    quality: SpecificationQuality | None = None
+    """The Specification quality of the generated Specification."""
+    reference_quality: SpecificationQuality | None = None
+    """The Specification quality of the reference, to compare with."""
     generated_specification: str | None = None
     score_report: str | None = None
     events: list[InteractionEvent] = Field(default_factory=list)
@@ -324,6 +346,7 @@ __all__ = [
     "ReasoningEffort",
     "SelectedTestCaseJudge",
     "Similarity",
+    "SpecificationQuality",
     "SpecificationScores",
     "VersionComparison",
     "WizardInput",

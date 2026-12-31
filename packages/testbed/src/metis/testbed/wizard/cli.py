@@ -34,6 +34,7 @@ from metis.testbed.wizard.matcher import MATCHER_PATH, read_matcher, select_comm
 from metis.testbed.wizard.matching_benchmark import benchmark_command
 from metis.testbed.wizard.profile_match import print_profile_match
 from metis.testbed.wizard.similarity_threshold import queue_command
+from metis.testbed.wizard.specification_quality import print_specification_quality
 from metis.testbed.wizard.test_case_judge.cli import app as test_case_judge
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
@@ -196,6 +197,7 @@ def wizard(
     )
     console.print(table)
     print_profile_match(record, _score)
+    print_specification_quality(record, _score)
     _print_behaviour_nn(record)
     for result in record.cases:
         if result.error:

@@ -23,6 +23,7 @@ from metis.testbed.wizard.evaluation import (
     run_evaluation,
 )
 from metis.testbed.wizard.scoring import compare_specifications
+from metis.wizard.metrics.coverage import coverage
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 EVALS = REPOSITORY / "packages/testbed/wizard/cases"
@@ -397,3 +398,38 @@ def test_one_shot_accepts_only_ready_final_review(enabled: bool) -> None:
     assert [event.operation for event in candidate.events] == (
         ["start", "end", "accept_review"] if enabled else ["start", "end"]
     )
+
+
+def test_a_run_reports_the_specification_quality_of_the_generated_and_the_reference(
+    tmp_path: Path, evaluation_config: Path
+) -> None:
+    record, output = run_evaluation(
+        EvaluationRequest(
+            config_path=evaluation_config,
+            results_root=tmp_path,
+            target_version="v1.0.1",
+        ),
+        target=ReferenceTarget(),
+        interaction=OneShotInteraction(),
+        similarity=ExactSimilarity(),
+    )
+
+    for result in record.cases:
+        reference = Specification.model_validate(
+            yaml.safe_load(
+                (
+                    EVALS / result.case_id / "outputs/reference/specification.yaml"
+                ).read_text()
+            )
+        )
+        assert result.quality is not None
+        assert result.quality == result.reference_quality
+        assert result.quality.coverage == coverage(reference)
+        assert result.quality.coverage_curve is not None
+        assert set(result.quality.not_computed) == {
+            "test_case_distinctness",
+            "behaviour_distinctness",
+        }
+    report = (output / "report.md").read_text()
+    assert "## Specification quality" in report
+    assert "| billing-support | Reference |" in report

@@ -70,13 +70,32 @@ Coverage. The numbers are placeholders. Wizard also gives each Persona and each 
 
 The scores are functions in `packages/wizard/src/metis/wizard/metrics/`, and their docstrings
 describe them. They make no model call: the caller gives any input that needs a model, such as
-the embeddings. Nothing calls them yet.
+the embeddings.
+
+A testbed run computes Coverage, the Coverage efficiency curve, and the two Distinctness scores
+for the generated Specification and for the reference of each case. The run prints them in the
+table "Specification quality", next to the Profile match, and saves them in `run.json` and
+`report.md`. A score that cannot be computed shows "not computed", and the run says why. Coverage
+counts every Test Case that names an Expected Behaviour, because Groundedness is not in the run
+yet.
+
+To score one saved Specification, for example a reference, run `metis-testbed eval score` on
+it. The report under `packages/testbed/results/scores/` has the same table:
+
+```bash
+uv run metis-testbed eval score packages/testbed/wizard/cases/<case>/outputs/reference/specification.yaml
+```
+
+A reference is the target that the Wizard tries to reach, so its scores are a baseline for the
+scores of a generated Specification. A low score of a reference is a reason to review it. It
+is not proof that the reference is wrong, because the recommended numbers of Test Cases are
+placeholders and no level of a good Distinctness ratio is set yet.
 
 ### Code structure
 
 ```text
 packages/wizard/src/metis/wizard/metrics/     The quality scores, as functions. They read a finished
-                                              specification.yaml. Nothing calls them yet.
+                                              specification.yaml. A testbed run calls them.
 
 packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the commands, the runs, the
                                               drivers that play the user, and the scoring.

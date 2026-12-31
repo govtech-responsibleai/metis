@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
-from metis.testbed.wizard.contracts import SpecificationScores
+from metis.testbed.wizard.contracts import SpecificationQuality, SpecificationScores
 from metis.testbed.wizard.embeddings import (
     BehaviourText,
     CachedSimilarity,
@@ -17,8 +17,17 @@ from metis.testbed.wizard.embeddings import (
     text_hash,
 )
 from metis.testbed.wizard.scoring import compare_specifications
+from metis.testbed.wizard.specification_quality import (
+    QUALITY_HEADINGS,
+    QUALITY_NOTE,
+    cache_vectors,
+    quality_cells,
+    specification_quality,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from metis.core.specification import Specification
     from metis.testbed.wizard.contracts import ItemMatch
     from metis.testbed.wizard.embeddings import TextEmbedder
@@ -80,6 +89,11 @@ class FolderScores(BaseModel):
     pair_scope: str = "All distinct behaviour pairs within each specification, including pairs across features."
     scores: SpecificationScores | None
     behaviour_analysis: dict[BehaviourText, BehaviourAnalysis]
+    quality: SpecificationQuality | None = None
+    """The Specification quality of the scored Specification. None in a file that
+    was saved without it."""
+    reference_quality: SpecificationQuality | None = None
+    """The Specification quality of the reference, when one is given."""
 
 
 def _matrix(
@@ -150,11 +164,9 @@ def calculate_scores(
     report_directory: Path | None = None,
 ) -> FolderScores:
     """Score one folder, or compare it with an explicitly supplied reference."""
-    embedded = ensure_embeddings(
-        path, embedder=embedder, include_metrics=reference is not None
-    )
+    embedded = ensure_embeddings(path, embedder=embedder)
     baseline = (
-        ensure_embeddings(reference, embedder=embedder, include_metrics=True)
+        ensure_embeddings(reference, embedder=embedder)
         if reference is not None
         else embedded
     )
@@ -189,6 +201,14 @@ def calculate_scores(
         endpoint_hash=embedded.cache.endpoint_hash,
         scores=scores,
         behaviour_analysis=analyses,
+        quality=specification_quality(
+            embedded.specification, cache_vectors(embedded.cache)
+        ),
+        reference_quality=specification_quality(
+            baseline.specification, cache_vectors(baseline.cache)
+        )
+        if reference is not None
+        else None,
     )
     destination = report_directory or score_directory(embedded.path)
     destination.mkdir(parents=True, exist_ok=True)
@@ -198,6 +218,31 @@ def calculate_scores(
     )
     report.with_suffix(".scores.md").write_text(render_scores(result), encoding="utf-8")
     return result
+
+
+def _quality_lines(
+    qualities: list[tuple[str, SpecificationQuality]],
+    value: Callable[[float | None], str],
+) -> list[str]:
+    return [
+        "",
+        "## Specification quality",
+        "",
+        QUALITY_NOTE,
+        "",
+        f"| Specification | {' | '.join(QUALITY_HEADINGS)} |",
+        f"|---|{'---:|' * len(QUALITY_HEADINGS)}",
+        *(
+            f"| {name} | {' | '.join(quality_cells(quality, value))} |"
+            for name, quality in qualities
+        ),
+        "",
+        *(
+            f"- {name}: {field} is not computed. {reason}"
+            for name, quality in qualities
+            for field, reason in quality.not_computed.items()
+        ),
+    ]
 
 
 def render_scores(result: FolderScores) -> str:
@@ -232,6 +277,16 @@ def render_scores(result: FolderScores) -> str:
             lines.append(
                 f"| {level} | {value(score.similarity)} | {value(score.coverage)} | {value(score.precision)} |"
             )
+    qualities = [
+        (name, quality)
+        for name, quality in (
+            ("Scored", result.quality),
+            ("Reference", result.reference_quality),
+        )
+        if quality is not None
+    ]
+    if qualities:
+        lines += _quality_lines(qualities, value)
     for version, analysis in result.behaviour_analysis.items():
         lines += [
             "",
@@ -303,7 +358,9 @@ def render_scores(result: FolderScores) -> str:
 def main(path: Path, reference: Path | None = None) -> None:
     """Calculate scores from PATH; compare outputs only with --reference."""
     from metis.core.console import console
+    from metis.core.model_settings import load_env
 
+    load_env()
     result = calculate_scores(path, reference=reference)
     specification = Path(result.specification)
     report = (

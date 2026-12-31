@@ -50,6 +50,10 @@ from metis.testbed.wizard.profile_match import (
     render_profile_match,
 )
 from metis.testbed.wizard.scoring import compare_specifications
+from metis.testbed.wizard.specification_quality import (
+    render_specification_quality,
+    specification_quality,
+)
 from metis.testbed.wizard.use_cases import (
     FULL_INPUT_FOLDER,
     load_case,
@@ -349,6 +353,7 @@ def _render_report(record: EvaluationRecord) -> str:
         ]
     )
     lines.extend(render_profile_match(record, value))
+    lines.extend(render_specification_quality(record, value))
     lines.extend(
         [
             "## Behaviour overlap (experimental)",
@@ -515,6 +520,7 @@ def run_evaluation(
                 )
             score_report = None
             behaviour_nn: dict[str, BehaviourNNSummary] = {}
+            quality = reference_quality = None
             reference = Specification.model_validate(_read_yaml(reference_path))
             if similarity is None:
                 case_root = output / "cases" / _safe_segment(case.id)
@@ -532,6 +538,8 @@ def run_evaluation(
                     generated_path, reference=reference_path, report_directory=case_root
                 )
                 scores = calculation.scores
+                quality = calculation.quality
+                reference_quality = calculation.reference_quality
                 embedding_models.add(calculation.embedding_model)
                 behaviour_nn = {
                     version.value: BehaviourNNSummary(
@@ -550,6 +558,8 @@ def run_evaluation(
                 scores = compare_specifications(
                     candidate.specification, reference, similarity
                 )
+                quality = specification_quality(candidate.specification, None)
+                reference_quality = specification_quality(reference, None)
             if scores is not None:
                 pairings += run_pairings(
                     case.id, scores, reference, candidate.specification
@@ -563,6 +573,8 @@ def run_evaluation(
                 lifecycle_outcome=candidate.outcome,
                 scores=scores,
                 behaviour_nn=behaviour_nn,
+                quality=quality,
+                reference_quality=reference_quality,
                 score_report=score_report,
                 events=candidate.events,
                 raw_output=candidate.raw_output,
