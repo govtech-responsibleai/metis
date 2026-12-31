@@ -870,11 +870,12 @@ def render_observations_brief(
     is not in the trace is treated as a root. ``EVALUATOR`` observations get no section,
     because they record a score about the target rather than its work.
 
-    An observation with no lines is placed after the start of each of its ancestors, so a
-    parent comes before its children, and then before the first section that happened at
-    the same moment or later. It gets the line "[This observation has nothing to show
-    here.]", which goes on "The observations inside it have their own sections." when it
-    holds others.
+    Among sections at the same moment, an observation's start comes before the sections of
+    every observation inside it, and a sub-agent's Return comes after them. An observation
+    with no lines is placed after the start of each of its ancestors, and then before the
+    first section that happened at the same moment or later. It gets the line "[This
+    observation has nothing to show here.]", which goes on "The observations inside it have
+    their own sections." when it holds others.
 
     Under each heading, each line is a Markdown list item. A value over several lines goes
     on indented four spaces, and a tool's description is an item nested under its menu.
@@ -2256,11 +2257,12 @@ def _sections_in_order(
     """The sections of the observations in ``shown_ids``, in the order things happened.
 
     Each observation has a section where its first event falls, and a sub-agent has a
-    second one where its answer comes back. An observation with no events is placed after
-    the start of each of its ancestors, so a parent comes before its children, and then
+    second one where its answer comes back. Among sections at the same moment, an
+    observation's start comes before the sections of every observation inside it, and a
+    sub-agent's Return comes after them. The others keep the order of ``turn.events``. An
+    observation with no events is placed after the start of each of its ancestors, and then
     before the first section that happened at the same moment or later. The dialogue
-    observation's
-    sections come first and last, around the rest.
+    observation's sections come first and last, around the rest.
     """
     sections: dict[tuple[str, bool], _Section] = {}
     for event in turn.events:
@@ -2273,7 +2275,9 @@ def _sections_in_order(
                 by_id[owner], returns, _event_time(event, by_id)
             )
         sections[owner, returns].events.append(event)
-    ordered = list(sections.values())
+    ordered = _ancestors_first(list(sections.values()), by_id, returns=False)
+    # Read backwards, an ancestor's Return comes before the sections inside it.
+    ordered = _ancestors_first(ordered[::-1], by_id, returns=True)[::-1]
     dialogue = turn.dialogue_observation
     without_events = [
         o
@@ -2299,6 +2303,22 @@ def _sections_in_order(
         *ordered,
         _Section(dialogue, True, _when(dialogue.end_time or dialogue.start_time)),
     ]
+
+
+def _ancestors_first(
+    ordered: list[_Section], by_id: dict[str, Observation], *, returns: bool
+) -> list[_Section]:
+    """``ordered``, with the starts of a section's ancestors, or their Returns when
+    ``returns``, moved before it if they happened at the same moment, outermost first."""
+    of_ancestor = {s.observation.id: s for s in ordered if s.returns is returns}
+    placed: dict[tuple[str, bool], _Section] = {}
+    for section in ordered:
+        for ancestor_id in reversed(_ancestors(section.observation, by_id)):
+            above = of_ancestor.get(ancestor_id)
+            if above is not None and above.time == section.time:
+                placed.setdefault((ancestor_id, returns), above)
+        placed.setdefault((section.observation.id, section.returns), section)
+    return list(placed.values())
 
 
 def _position_by_start(
