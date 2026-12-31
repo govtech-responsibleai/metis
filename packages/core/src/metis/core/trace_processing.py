@@ -561,16 +561,16 @@ def session_elapsed_seconds(traces: Sequence[Trace]) -> float | Problem:
 
 
 def execution_step_count(traces: Sequence[Trace]) -> int:
-    """Non-root observations of type GENERATION, TOOL or AGENT across all traces.
+    """Count model calls, tool calls and nested agent runs across all traces.
 
-    SPAN observations are structural grouping and excluded.  The root observation of each trace
-    is excluded because it represents the trace itself, not an execution step.
+    A root GENERATION or TOOL is a call in its own right and counts. A root AGENT
+    represents the whole run and is excluded, as are structural SPAN observations.
     """
     count = 0
     for trace in traces:
         root_id = trace.root.id
         for obs in trace.observations:
-            if obs.id != root_id and obs.type in _STEP_TYPES:
+            if obs.type in _STEP_TYPES and (obs.id != root_id or obs.type != "AGENT"):
                 count += 1
     return count
 
@@ -578,8 +578,7 @@ def execution_step_count(traces: Sequence[Trace]) -> int:
 def generation_count(traces: Sequence[Trace]) -> int:
     """GENERATION observations across all traces, including the root if it is a GENERATION.
 
-    Unlike ``execution_step_count``, which excludes each trace's root, this counts every
-    GENERATION observation because a root-level model call is still a model call.
+    A root-level model call is still a model call, and counts as an execution step too.
     """
     return sum(
         1 for trace in traces for obs in trace.observations if obs.type == "GENERATION"

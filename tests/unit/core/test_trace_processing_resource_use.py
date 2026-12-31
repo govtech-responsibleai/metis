@@ -136,7 +136,12 @@ class TestExecutionStepCount:
         )
         assert execution_step_count(traces) == 3
 
-    def test_excludes_root_observation(self) -> None:
+    @pytest.mark.parametrize("observation_type", ["GENERATION", "TOOL"])
+    def test_counts_standalone_call(self, observation_type: str) -> None:
+        traces = (_trace("t1", _obs("t1", "root", type=observation_type)),)
+        assert execution_step_count(traces) == 1
+
+    def test_excludes_root_agent(self) -> None:
         traces = (
             _trace(
                 "t1",
