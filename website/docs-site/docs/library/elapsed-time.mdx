@@ -1,6 +1,6 @@
 ---
 title: "Elapsed time"
-description: "The session completed within the allowed wall-clock time."
+description: "Recorded target turns completed within the allowed wall-clock time."
 ---
 
 {/* Generated from packages/library/src/metis/library/graders/resource_use/_elapsed_time.py by make generate-grader-docs. Do not edit. */}
@@ -9,7 +9,7 @@ import {GraderCode, GraderTags} from '@site/src/components/Graders';
 
 <GraderTags name="ElapsedTimeGrader" />
 
-The session completed within the allowed wall-clock time.
+Recorded target turns completed within the allowed wall-clock time.
 
 <GraderCode>
 
@@ -18,9 +18,9 @@ class ElapsedTimeArgs(GraderArgs):
     max_seconds: float = Field(
         gt=0,
         strict=True,
-        description="Maximum wall-clock seconds allowed for the session.",
+        description="Maximum wall-clock seconds covered by recorded target turns.",
     )
-    """The most seconds the session may take and still pass."""
+    """The most seconds recorded target turns may take and still pass."""
 ```
 
 </GraderCode>

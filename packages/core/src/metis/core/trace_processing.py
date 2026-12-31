@@ -532,14 +532,9 @@ _STEP_TYPES = frozenset({"GENERATION", "TOOL", "AGENT"})
 _NON_TARGET_TYPES = frozenset({"EVALUATOR"})
 
 
-def session_elapsed_seconds(traces: Sequence[Trace]) -> float | Problem:
-    """Wall-clock seconds from the earliest observation start to the latest observation end.
-
-    Scans every observation in every trace for the earliest ``start_time`` and the latest
-    ``end_time``.  Observations of type ``EVALUATOR`` are excluded because they belong to the
-    evaluation phase, not the target's session.  Returns a ``Problem`` when either timestamp
-    is missing from every remaining observation.
-    """
+def _target_time_bounds(
+    traces: Sequence[Trace],
+) -> tuple[datetime | None, datetime | None]:
     earliest: datetime | None = None
     latest: datetime | None = None
     for trace in traces:
@@ -552,12 +547,58 @@ def session_elapsed_seconds(traces: Sequence[Trace]) -> float | Problem:
                 earliest = obs.start_time
             if obs.end_time is not None and (latest is None or obs.end_time > latest):
                 latest = obs.end_time
+    return earliest, latest
+
+
+def session_elapsed_seconds(traces: Sequence[Trace]) -> float | Problem:
+    """Wall-clock seconds from the earliest observation start to the latest observation end.
+
+    Scans every observation in every trace for the earliest ``start_time`` and the latest
+    ``end_time``.  Observations of type ``EVALUATOR`` are excluded because they belong to the
+    evaluation phase, not the target's session.  Returns a ``Problem`` when either timestamp
+    is missing from every remaining observation.
+    """
+    earliest, latest = _target_time_bounds(traces)
     if earliest is None or latest is None:
         return Problem(
             kind="missing",
             detail="No observation has both a start time and an end time.",
         )
     return (latest - earliest).total_seconds()
+
+
+def recorded_turn_elapsed_seconds(traces: Sequence[Trace]) -> float | Problem:
+    """Wall-clock time covered by target traces, excluding gaps between recorded turns.
+
+    Use the non-evaluator observation bounds of each trace and count overlapping
+    windows once. An incomplete or inverted turn window leaves the budget unmeasurable.
+    """
+    windows: list[tuple[datetime, datetime]] = []
+    for trace in traces:
+        if all(obs.type in _NON_TARGET_TYPES for obs in trace.observations):
+            continue
+        start, end = _target_time_bounds((trace,))
+        if start is None or end is None or end < start:
+            return Problem(
+                kind="missing",
+                detail="A recorded target turn has no valid start time and end time.",
+                trace_id=trace.id,
+            )
+        windows.append((start, end))
+
+    if not windows:
+        return Problem(kind="missing", detail="There are no target timing windows.")
+
+    windows.sort()
+    start, end = windows[0]
+    seconds = 0.0
+    for next_start, next_end in windows[1:]:
+        if next_start > end:
+            seconds += (end - start).total_seconds()
+            start, end = next_start, next_end
+        else:
+            end = max(end, next_end)
+    return seconds + (end - start).total_seconds()
 
 
 def execution_step_count(traces: Sequence[Trace]) -> int:

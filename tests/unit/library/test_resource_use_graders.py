@@ -170,6 +170,56 @@ def test_elapsed_time_exactly_at_budget_scores_one() -> None:
     assert result.score == 1.0
 
 
+@pytest.mark.parametrize(
+    ("windows", "expected"),
+    [(((0, 4), (30, 33)), 7.0), (((2, 7), (0, 5), (3, 4)), 7.0)],
+)
+def test_elapsed_time_excludes_gaps_without_double_counting(
+    windows: tuple[tuple[int, int], ...], expected: float
+) -> None:
+    gi = GradingInput(
+        traces=tuple(
+            _trace(
+                f"t{index}",
+                _obs("root", f"t{index}", type="AGENT", start=start, end=end),
+            )
+            for index, (start, end) in enumerate(windows)
+        )
+    )
+    [result] = _grade(ElapsedTimeGrader(ElapsedTimeArgs(max_seconds=7.0)), gi)
+    assert result.status == "scored"
+    assert result.score == 1.0
+    assert result.measurements == {"elapsed_seconds": expected}
+
+
+def test_elapsed_time_excludes_evaluator_activity() -> None:
+    gi = GradingInput(
+        traces=(
+            _trace(
+                "t1",
+                _obs("root", type="AGENT", start=4, end=7),
+                _obs("eval", type="EVALUATOR", parent="root", start=7, end=9),
+            ),
+            _trace("t2", _obs("root", "t2", type="EVALUATOR", start=10, end=20)),
+        )
+    )
+    [result] = _grade(ElapsedTimeGrader(ElapsedTimeArgs(max_seconds=3.0)), gi)
+    assert result.status == "scored"
+    assert result.score == 1.0
+    assert result.measurements == {"elapsed_seconds": 3.0}
+
+
+def test_elapsed_time_does_not_grade_a_partially_timed_session() -> None:
+    gi = GradingInput(
+        traces=(
+            _trace("t1", _obs("root", type="AGENT", start=0, end=4)),
+            _trace("t2", _obs("root", "t2", type="AGENT", start=30)),
+        )
+    )
+    [result] = _grade(ElapsedTimeGrader(ElapsedTimeArgs(max_seconds=7.0)), gi)
+    assert result.status == "errored"
+
+
 def test_elapsed_time_no_traces_errors() -> None:
     grader = ElapsedTimeGrader(ElapsedTimeArgs(max_seconds=10.0))
     [result] = _grade(grader, EMPTY)
