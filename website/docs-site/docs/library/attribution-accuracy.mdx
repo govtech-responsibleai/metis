@@ -20,8 +20,9 @@ class AttributionAccuracyArgs(JudgeArgs):
     citation_required: bool = Field(
         default=True,
         description=(
-            "Whether attribution is required. True: missing citations is a scored "
-            "failure. False: with no citations the criterion does not apply."
+            "Whether attribution is required for factual claims. True: factual claims "
+            "without citations are a scored failure; outputs with neither claims nor "
+            "citations are skipped. False: with no citations the criterion does not apply."
         ),
     )
 
@@ -29,8 +30,11 @@ class AttributionAccuracyArgs(JudgeArgs):
 class AttributionAccuracyGrader(Grader[AttributionAccuracyArgs]):
     def criteria(self) -> str:
         citation_policy = (
-            "Attribution is REQUIRED. If the assessed output contains no citations "
-            "or source attributions, score 0 — missing required citations is a failure."
+            "Attribution is REQUIRED for factual claims. If the output has no citations "
+            "or source attributions and makes no factual claims (for example, a greeting "
+            "or a clarifying question), the criterion does not apply, even if source "
+            "content is available. If the output makes factual claims without citations "
+            "or source attributions and sources are available, score 0."
             if self.args.citation_required
             else "Attribution is OPTIONAL. If the assessed output contains no citations "
             "or source attributions, the criterion does not apply."

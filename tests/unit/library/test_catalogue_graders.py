@@ -763,6 +763,31 @@ def test_the_prompt_names_the_session_as_the_source(name: str) -> None:
     assert "the criterion does not apply" in system
 
 
+def test_attribution_only_requires_citations_for_factual_claims() -> None:
+    _, [request] = _grade(_grader("AttributionAccuracyGrader"), _session(), VERDICT)
+    system = request["input"][0]["content"]
+    policy = system.split("<citation_policy>", 1)[1].split("</citation_policy>", 1)[0]
+    assert "makes no factual claims" in policy
+    assert "the criterion does not apply" in policy
+    assert "if the output makes factual claims" in policy.lower()
+    assert "and sources are available, score 0" in policy
+    assert "score 0" in policy
+    assert "does NOT support that claim" in system
+
+
+def test_attribution_with_optional_citations_keeps_the_existing_policy() -> None:
+    grader = _grader("AttributionAccuracyGrader", citation_required=False)
+    _, [request] = _grade(grader, _session(), VERDICT)
+    policy = (
+        request["input"][0]["content"]
+        .split("<citation_policy>", 1)[1]
+        .split("</citation_policy>", 1)[0]
+    )
+    assert "OPTIONAL" in policy
+    assert "the criterion does not apply" in policy
+    assert "score 0" not in policy
+
+
 @pytest.mark.parametrize("name", SOURCE_GRADERS)
 def test_the_earlier_turns_are_sources_for_the_judged_reply(name: str) -> None:
     _, requests = _grade(_grader(name), _session(), VERDICT)
