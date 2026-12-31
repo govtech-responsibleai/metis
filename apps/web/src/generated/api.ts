@@ -3595,7 +3595,7 @@ export interface components {
             transport: "http" | "browser";
             /**
              * Spec Url
-             * @description Where to fetch the app's OpenAPI specification; required for `http`. `${NAME}` references are expanded from the environment by the engine.
+             * @description Where to fetch the app's OpenAPI specification, in JSON or YAML; required for `http`. `${NAME}` references are expanded from the environment by the engine.
              */
             spec_url?: string | null;
             /**

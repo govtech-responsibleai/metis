@@ -161,7 +161,8 @@ class TargetBinding(_BindingModel):
         default=None,
         min_length=1,
         description=(
-            "Where to fetch the app's OpenAPI specification; required for `http`. "
+            "Where to fetch the app's OpenAPI specification, in JSON or YAML; required for "
+            "`http`. "
             "`${NAME}` references are expanded from the environment by the engine."
         ),
     )

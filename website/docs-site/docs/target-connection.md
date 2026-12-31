@@ -110,7 +110,7 @@ The JSON schema is in
 
 | Field | Browser field | Meaning |
 |---|---|---|
-| `spec_url` | **OpenAPI URL** | The address of the OpenAPI description. Required. |
+| `spec_url` | **OpenAPI URL** | The address of the OpenAPI description, in JSON or YAML. Required. |
 | `auth.secret_env` | **API key variable** | The variable that holds the API key. The Engine uses the security scheme that the OpenAPI description declares. |
 | `submissions` | **Submissions** | The calls that send the user's message. If you leave it empty, the Engine uses any `POST`, `PUT`, or `PATCH` call with a JSON body. |
 | `forbidden_calls` | **Refused calls** | The calls that the Engine never sends. |

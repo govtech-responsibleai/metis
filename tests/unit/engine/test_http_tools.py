@@ -21,6 +21,7 @@ from metis.engine.simulation.runners import http as http_module
 from metis.engine.simulation.runners.http import HttpRunner, HttpRunnerFactory
 from metis.engine.simulation.runners.rules import ToolRefused
 from metis.engine.simulation.runners.spans import Spans
+from metis.engine.simulation.runners.tools import definition, operation_index
 from metis.engine.simulation.transport_log import TransportLog
 
 if TYPE_CHECKING:
@@ -29,6 +30,20 @@ if TYPE_CHECKING:
 SPEC_URL = "https://app.example/docs/openapi.json"
 SPEC = {"openapi": "3.0.0", "servers": [{"url": "/api/v1"}], "paths": {}}
 _BINDING = f"schema_version: 1\nidentity: {{name: App}}\ntransport: http\nspec_url: {SPEC_URL}\n"
+YAML_SPEC = b"""\
+openapi: 3.0.0
+info: {title: Chat API}
+servers:
+- url: https://app.example/api/v1
+paths:
+  /chat:
+    get:
+      summary: List the chats
+      parameters:
+      - {name: since, in: query, example: 2026-01-31}
+      responses:
+        200: {description: OK}
+"""
 
 
 class Target:
@@ -38,12 +53,13 @@ class Target:
         self.seen: list[httpx.Request] = []
         self.limited = 1  # how many 429s /limited answers before it succeeds
         self.retry_after = "2"
+        self.spec = json.dumps(SPEC).encode()
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
         path = request.url.path
         if path == "/docs/openapi.json":
-            return httpx.Response(200, json=SPEC)
+            return httpx.Response(200, content=self.spec)
         if path == "/api/v1/chat":
             return httpx.Response(201, json={"sessionId": "s-1", "reply": "hi"})
         if path == "/api/v1/files":
@@ -63,7 +79,7 @@ async def _runner(
     tmp_path: Path, *, extra: str = "", spec_url: str = SPEC_URL
 ) -> tuple[HttpRunner, Target]:
     inputs = tmp_path / "inputs"
-    inputs.mkdir()
+    inputs.mkdir(exist_ok=True)
     text = _BINDING.replace(SPEC_URL, spec_url) + extra
     (inputs / "app.yaml").write_text(text, encoding="utf-8")
     target = Target()
@@ -251,6 +267,42 @@ async def test_a_spec_url_without_a_host_is_refused_when_fetched(
 
     with pytest.raises(TargetBindingError, match="no host"):
         await runner.setup(TrialConfig(persona="p", scenario="s"))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["http", "file"])
+async def test_a_yaml_spec_is_read_like_a_json_one(tmp_path: Path, source: str) -> None:
+    (tmp_path / "inputs").mkdir()
+    (tmp_path / "inputs" / "openapi.yaml").write_bytes(YAML_SPEC)
+    runner, target = await _runner(
+        tmp_path, spec_url="openapi.yaml" if source == "file" else SPEC_URL
+    )
+    target.spec = YAML_SPEC
+
+    await runner.setup(TrialConfig(persona="p", scenario="s"))
+    await runner.http_request("GET", "/chat")
+
+    assert str(target.seen[-1].url) == "https://app.example/api/v1/chat"
+    assert operation_index(runner.document) == "Chat API\nGET /chat - List the chats"
+    found = definition(runner.document, "GET", "/chat")["definition"]
+    assert found["parameters"][0]["example"] == "2026-01-31"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "spec", [b"{openapi: 3.0.0", b"\xff\xfe\xff", b"<html>Not found</html>", b"[]", b""]
+)
+async def test_a_spec_that_is_not_an_openapi_mapping_names_the_spec_url(
+    tmp_path: Path, spec: bytes
+) -> None:
+    runner, target = await _runner(tmp_path)
+    target.spec = spec
+
+    with pytest.raises(TargetBindingError) as raised:
+        await runner.setup(TrialConfig(persona="p", scenario="s"))
+
+    assert SPEC_URL in str(raised.value)
+    assert "JSON or YAML" in str(raised.value)
 
 
 # --- 429 ------------------------------------------------------------------------------
