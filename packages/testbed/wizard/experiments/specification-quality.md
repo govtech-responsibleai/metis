@@ -197,7 +197,29 @@ package, so that the Wizard can show the scores to the user later.
   recommended number of Test Cases, yellow when it has fewer, and red when it has none.
   Validated Coverage needs the judge, so it can come after the first release.
 
-## 9. Limits
+## 9. Checks of the scores
+
+Seeded defects check the scores that code computes. Each test puts one known defect into a small
+Specification, computes the score again, and checks the change:
+
+| Defect | Result |
+|---|---|
+| Remove the only Test Case of an Expected Behaviour | Coverage falls. |
+| Add a Test Case with the same Persona and Scenario as another | The run reports a repeated pair. |
+| Add a copy of an Expected Behaviour | The copy and the original are the most alike pair, and the Expected Behaviour distinctness falls. |
+
+The tests give fixed vectors in place of the embeddings, so they make no model call. A fixed
+vector cannot show that a real embedding model sees a paraphrase. A real check did that one time.
+It added three paraphrases of Expected Behaviours to the reference of `enterprise-ai-assistant`,
+and one exact copy as a control, and it embedded them with the embedding model of the run. Each
+paraphrase was most alike to its original, and each pair was among the five pairs of the report.
+For one paraphrase, the margin over the most alike pair of the reference was small. Three
+paraphrases on one reference show that the check can work. They do not give a rate of detection.
+
+The Test Case judge has its own check: the judge set has pairs that are bad on purpose, and the
+benchmark compares the judge with the labels of a person.
+
+## 10. Limits
 
 - The judge results are reported only after the judge agrees with the labels of a person. One
   person labelled the pairs, and the agreement is in the record of the Test Case judge.
