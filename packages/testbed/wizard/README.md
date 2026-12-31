@@ -202,7 +202,9 @@ shortened initial input (see "Case files").
 ## Testing and interpreting results
 
 The testbed starts an Interview with each case's inputs, then asks Wizard to
-finish. It accepts an enabled final Scenario review once. The reference is used
+finish. It accepts the Scenario review and then the Test Case review, each once, when the
+review has one enabled Continue option. Wizard asks for the Test Case review when the inputs
+have documents. The testbed does not answer clarification questions. The reference is used
 only for scoring; it is never sent to Wizard.
 
 Completion and similarity are separate results. `scored` means the Interview
