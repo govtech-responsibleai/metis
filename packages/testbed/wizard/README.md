@@ -15,8 +15,9 @@ Wizard has one method, the Interview. A skipped Interview is the same Interview 
 questions. The testbed checks the result in two ways.
 
 - **Profile match.** The Profile is compared with a reference Specification that a person has
-  confirmed.
-- **Specification quality.** Scores describe the Expected Behaviours and the Test Cases.
+  confirmed. See [the Profile match](experiments/profile-match.md).
+- **Specification quality.** Scores describe the Expected Behaviours and the Test Cases. See
+  [the Specification quality](experiments/specification-quality.md).
 
 A result that depends on an LLM is reported only after a person has checked that LLM against
 human labels. Each run is repeated on each case.
@@ -57,30 +58,24 @@ Ecological validity needs a comparison with real usage logs. It is deferred.
 
 ### Specification quality
 
-| Score | Question | In short |
-|---|---|---|
-| Coverage | Do the Test Cases cover the measured Expected Behaviours? | The share of the recommended Test Cases that each Expected Behaviour has, weighted by its importance and complexity. A curve shows the Coverage that each number of Test Cases can reach. |
-| Distinctness of the Test Cases | Do the Personas and the Scenarios differ from each other? | Vendi scores ([Friedman and Dieng, 2023]) on the Personas and on the Scenarios, with a warning for each Persona and Scenario combination that occurs more than one time. |
-| Distinctness of the Expected Behaviours | Do the Expected Behaviours differ from each other? | A Vendi score on the Expected Behaviours, with at most five sets of two Expected Behaviours that are most alike. |
-| Groundedness | Does each Test Case test the Expected Behaviours that it names? | The share of the Test Cases whose pairs the Test Case judge accepts. A pair is one Test Case with one Expected Behaviour that it names. A person checks the judge. It is not in the testbed yet. |
+The Specification quality has one value: the mean of Validated Coverage, Groundedness, and
+Distinctness. [The Specification quality](experiments/specification-quality.md) says what each
+score means, how it is computed, and how the value is used. The score functions are in
+`packages/wizard/src/metis/wizard/metrics/`.
 
-Wizard rates the importance and the complexity of each Expected Behaviour, and the user can
-correct the ratings. The ratings give the recommended number of Test Cases and the weight in
-Coverage. The numbers are placeholders. Wizard also gives each Persona and each Scenario a type.
-
-The scores are functions in `packages/wizard/src/metis/wizard/metrics/`, and their docstrings
-describe them. They make no model call: the caller gives any input that needs a model, such as
-the embeddings.
-
-A testbed run computes Coverage, the Coverage efficiency curve, and the two Distinctness scores
-for the generated Specification and for the reference of each case. The run prints them in the
-table "Specification quality", next to the Profile match, and saves them in `run.json` and
-`report.md`. A score that cannot be computed shows "not computed", and the run says why. Coverage
-counts every Test Case that names an Expected Behaviour, because Groundedness is not in the run
-yet.
+A testbed run computes every score for the generated Specification and for the reference of each
+case. The selected Test Case judge (see "Selected Test Case judge") decides each pair after the
+cases run. Its answers are saved under `packages/testbed/results/test-case-judge-answers/` by the
+hash of each call, and every run shares them, so a pair that was judged before makes no call. The
+run prints the scores in the table "Specification quality", next to the Profile match, and saves
+them in `run.json` and `report.md`. A score that cannot be computed shows "not computed", and the
+run says why. Without a selected judge, the run reports no Validated Coverage, no Groundedness,
+and no Specification quality value.
 
 To score one saved Specification, for example a reference, run `metis-testbed eval score` on
-it. The report under `packages/testbed/results/scores/` has the same table:
+it. The report under `packages/testbed/results/scores/` has the same table. This command does not
+call the Test Case judge, so its table has no Validated Coverage, no Groundedness, and no
+Specification quality value:
 
 ```bash
 uv run metis-testbed eval score packages/testbed/wizard/cases/<case>/outputs/reference/specification.yaml
@@ -677,8 +672,9 @@ uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-
 
 The agreement comes from the held-out runs, so the labels that set the cut-off do not measure it.
 
-`metis-testbed eval wizard` reads the file. Use `--matcher` for another file. The Profile match of
-each scored Test Case has two steps, at each Profile level:
+`metis-testbed eval wizard` reads the file. Use `--matcher` for another file.
+[The Profile match](experiments/profile-match.md) says what the Profile match means and how its
+value is used. The Profile match of each scored Test Case has two steps, at each Profile level:
 
 1. **Select the pairs.** The scorer computes the embedding similarity of each reference item with
    each generated item. Then it selects the pairs with the highest total similarity, with at most
@@ -845,12 +841,13 @@ with a new `--cache` folder.
 
 ### Selected Test Case judge
 
-The selected Test Case judge is the judge that decides Groundedness. It is one LLM judge of the
-benchmark with one of its prompts. The majority of the judges and the decision models cannot be
-selected. The file `annotations/test-case-judge.json` keeps the judge. Git does not track the
-file, because it holds the agreement of the judge on the labels, and the few-shot prompt holds
-labelled pairs as examples. To swap the judge, write a new file.
-`metis-testbed check test-case-judge select` writes it from the labels of one annotator.
+The selected Test Case judge is the judge that decides Groundedness and Validated Coverage in a
+run. It is one LLM judge of the benchmark with one of its prompts. The majority of the judges and
+the decision models cannot be selected. The file `annotations/test-case-judge.json` keeps the
+judge, and `--test-case-judge` gives a run another file. Git does not track the file, because it
+holds the agreement of the judge on the labels, and the few-shot prompt holds labelled pairs as
+examples. To swap the judge, write a new file. `metis-testbed check test-case-judge select` writes
+it from the labels of one annotator.
 
 The choice can change later. When more pairs are labelled, or a second annotator labels them,
 run the benchmark again on all the labels. Then select the judge again.

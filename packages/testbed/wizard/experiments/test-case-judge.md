@@ -4,13 +4,14 @@ Status: complete. The selected Test Case judge is the LLM judge Gemini 4 Neon wi
 `few-shot`, at the reasoning effort `medium`.
 
 This record gives the structure of the experiment, for a later paper. It holds no result
-numbers.
+numbers. [The Specification quality](specification-quality.md) says what Groundedness and
+Validated Coverage mean and how they are computed.
 
 ## 1. Motivation
 
-- The Specification quality reports Groundedness: the share of the pairs of a Specification
-  that are valid tests. A pair is one Test Case with one Expected Behaviour that the Test Case
-  names.
+- The Specification quality reports Groundedness: the share of the Test Cases of a Specification
+  whose pairs are all valid tests. A pair is one Test Case with one Expected Behaviour that the
+  Test Case names. Validated Coverage counts only the valid pairs.
 - A judge decides each pair. It answers three questions with yes or no, and it accepts the pair
   when all three answers are yes.
 - Question: which method gives the same decision as a person most often?
