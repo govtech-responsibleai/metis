@@ -37,6 +37,22 @@ Individual targets: `lint`, `lint-fix`, `format`, `format-check`, `typecheck`.
 
 Test targets: `test`, `test-unit`. Integration tests are scaffolded but not yet active.
 
+### Checks while you work
+
+The full test suite uses one CPU core for about 100 seconds. Agents often run it many times a
+day, in several worktrees at once, so run the smallest check that answers your question:
+
+- While you change one package, run its tests: `uv run pytest tests/unit/<package>`, and
+  `tests/integration/<package>` when that folder exists. A change to `core` or `library` also
+  affects each package that depends on it, so run the full suite for those.
+- Run `make ci` once, on the last commit of the branch, before you push. Each pull request is
+  squash-merged, so only the result of the last commit lands on `next`. Do not run the full suite
+  for each commit, for example with `git rebase --exec`.
+- To see a failure again, run only that test by its node ID. Do not run the full suite again to
+  read its output. Send the output of a long run to a file once, then read the file.
+- A sandbox that blocks local ports makes the tests in `tests/unit/test_dev_launcher.py` fail with
+  `PermissionError`. That failure comes from the sandbox, so do not run the suite again for it.
+
 ## Project Layout
 
 ```
