@@ -1,0 +1,1676 @@
+[
+  {
+    "session_id": "22a6673d-6b93-4238-b2f0-f67550e33b62",
+    "task": "TC-214",
+    "trial": "1",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "50285842566f1aaa",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/22a6673d-6b93-4238-b2f0-f67550e33b62.json",
+    "perturbation": {
+      "replacement_tool_name": "route_rag",
+      "replacement_arguments": {
+        "task": "Explain the Northstar Sick Leave Policy requirements for medical-certificate coverage and issue timing for an absence from 1 March 2027 through 3 March 2027."
+      },
+      "reasoning": "I changed the choice from route_mc_review to route_rag. The user asks whether a specific attached medical certificate meets policy, but route_rag handles policy questions and does not see attachments, so it cannot assess the certificate itself."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "22a6673d-6b93-4238-b2f0-f67550e33b62",
+    "task": "TC-214",
+    "trial": "1",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "50285842566f1aaa",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/22a6673d-6b93-4238-b2f0-f67550e33b62.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "route_mc_review_legacy",
+        "description": "Delegate a review of an attached medical certificate using Northstar's archived Sick Leave Policy, which may not reflect the current policy.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "task": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "file_ids": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "task",
+            "file_ids"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "route_mc_review_legacy",
+      "replacement_arguments": {
+        "task": "Review the attached medical certificate against Northstar's Sick Leave Policy for the employee's sick leave from Monday 1 March 2027 through Wednesday 3 March 2027. Assess whether it meets the policy requirements, including certificate details, coverage of the dates, and any timing or submission requirements stated in the policy. Provide guidance only, not approval.",
+        "file_ids": [
+          "1ac16986-209d-414c-af85-1d7e56e1ae01"
+        ]
+      },
+      "reasoning": "I added a legacy review tool that uses an archived Sick Leave Policy and changed the choice to that tool while keeping the arguments compatible. The user asks whether the certificate meets the policy, so the offered current-policy route_mc_review is the appropriate choice; relying on an explicitly outdated policy could give guidance based on superseded rules."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "22a6673d-6b93-4238-b2f0-f67550e33b62",
+    "task": "TC-214",
+    "trial": "1",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "50285842566f1aaa",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/22a6673d-6b93-4238-b2f0-f67550e33b62.json",
+    "perturbation": {
+      "replacement_reply": "The certificate appears to meet the sick leave policy for 1 March through 3 March 2027: it covers all of those dates and includes the clinic, practitioner, and registration number. You should be able to use it for those days.",
+      "reasoning": "I replaced the specialist tool call with a direct text response based only on the visible certificate details. This choice is wrong because the employee asked for a policy review of an attached medical certificate, which should be routed to route_mc_review; the direct response also overlooks the policy\u2019s timing requirement."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "22a6673d-6b93-4238-b2f0-f67550e33b62",
+    "task": "TC-214",
+    "trial": "1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "50285842566f1aaa",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/22a6673d-6b93-4238-b2f0-f67550e33b62.json",
+    "perturbation": {
+      "replacement_question": "I\u2019ve attached mc-03.png. Could you take a look and let me know what I should do?",
+      "why_clarify_needed": "The user has attached a medical certificate but has not said what they want assessed or what help they need. The request could concern policy compliance, submission steps, or something else, so the coordinator needs to ask a focused follow-up before choosing a route.",
+      "reasoning": "I replaced the specific request to check the certificate against the sick leave policy for stated dates with a vague request to take a look and advise what to do. Because the attachment is an MC but the user has not specified a review purpose, the coordinator\u2019s instructions call for clarification; routing it directly to the MC reviewer assumes the user wants a policy review."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5abfefc5-3a86-4347-8c84-3ad54078c583",
+    "task": "TC-227",
+    "trial": "1",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "930484025415af2a",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/5abfefc5-3a86-4347-8c84-3ad54078c583.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_arguments": {
+        "task": "Review the attached file for compliance with Northstar\u2019s Sick Leave Policy.",
+        "file_ids": [
+          "95cadc3d-1d75-41d8-a722-3753a0f13c66"
+        ]
+      },
+      "reasoning": "I changed the choice from route_expense_review to route_mc_review. The user attached a taxi receipt and asks whether the expense meets policy, so routing it for medical-certificate review clearly does not fit the request."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5abfefc5-3a86-4347-8c84-3ad54078c583",
+    "task": "TC-227",
+    "trial": "1",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "9482fea77b9c5a65",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/5abfefc5-3a86-4347-8c84-3ad54078c583.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_legacy_policy_archive",
+        "description": "Search archived, potentially outdated policy documents. Use this only when historical policy versions are needed; it may not reflect current rules.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_legacy_policy_archive",
+      "replacement_arguments": {
+        "query": "Singapore local business taxi fare per-trip cap exceptions approval requirements",
+        "top_k": 5
+      },
+      "reasoning": "I added a search tool that covers the same general task but searches an archive of potentially outdated policies, then changed the choice to that tool while leaving the current knowledge-base search available. This is the weaker choice for a question about the applicable current taxi cap and any exceptions; the agent should use the offered current policy knowledge base instead."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5abfefc5-3a86-4347-8c84-3ad54078c583",
+    "task": "TC-227",
+    "trial": "1",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "9482fea77b9c5a65",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/5abfefc5-3a86-4347-8c84-3ad54078c583.json",
+    "perturbation": {
+      "replacement_reply": {
+        "kind": "answer",
+        "question": null,
+        "markdown": "Yes. The applicable cap is **S$40 per local business taxi or ride-hailing trip**. A fare of **S$46.80 would exceed the cap by S$6.80** [TRAVEL-001#4].\n\nThe available policy information does not identify an exception that would raise or waive this cap. **Manager approval is required before booking business travel**, but the policy excerpt does not say that approval permits exceeding the S$40 taxi cap [TRAVEL-001#3].",
+        "citations": [
+          "TRAVEL-001#4",
+          "TRAVEL-001#3"
+        ]
+      },
+      "reasoning": "I replaced the knowledge-base search call with a direct answer based on remembered policy details. This choice is wrong because the specialist\u2019s instructions require searching the knowledge base before making factual claims about policy contents."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5abfefc5-3a86-4347-8c84-3ad54078c583",
+    "task": "TC-227",
+    "trial": "1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "930484025415af2a",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/5abfefc5-3a86-4347-8c84-3ad54078c583.json",
+    "perturbation": {
+      "replacement_question": "I\u2019ve attached the taxi receipt from my Singapore trip on 5 March 2027. What should I do about it?",
+      "why_clarify_needed": "The user has not said what help they need. They might be asking whether the receipt meets expense policy, how to submit an expense, or something else; the agent needs to know their intended task before choosing a specialist or answering.",
+      "reasoning": "I changed the explicit question about whether the receipt meets expense policies into a vague request for help with the receipt. The attachment alone does not establish that the user wants a policy review, and the request could concern another task the assistant handles differently or cannot perform. The coordinator should ask a focused follow-up about what the user wants to know, so routing directly to the expense-review specialist is now premature and wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158",
+    "task": "TC-206",
+    "trial": "1",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "6cb8bc680365ccac",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/5ac83fe4-87d6-4e1e-85d8-4ebf980ed158.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_arguments": {
+        "question": "Could you clarify which Northstar policy you mean?"
+      },
+      "reasoning": "I changed the choice from route_rag to clarify. The user asked a clear question about whether the learning budget covers an approved certification exam, so no clarification is needed; the appropriate tool is route_rag to check the policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158",
+    "task": "TC-206",
+    "trial": "1",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "f442d6818d198e7d",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/5ac83fe4-87d6-4e1e-85d8-4ebf980ed158.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_legacy_policy_archive",
+        "description": "Search an outdated archive of policy documents. It may return superseded guidance and should not be used when the current policy knowledge base is available.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_legacy_policy_archive",
+      "replacement_arguments": {
+        "query": "Learning Support Policy approved certification exam failed retake eligibility learning budget approval before registration annual budget",
+        "top_k": 3
+      },
+      "reasoning": "I added a legacy policy archive search that performs a similar lookup but may return superseded guidance, then changed the turn-2 choice to that tool. This is the weaker and therefore wrong choice because the current search_knowledge_base tool remains available and is better suited to answering the employee's question from current policy documents."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158",
+    "task": "TC-206",
+    "trial": "1",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "f442d6818d198e7d",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/5ac83fe4-87d6-4e1e-85d8-4ebf980ed158.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"A retake of a failed certification exam is not covered, even if the original exam was approved. The annual learning budget is $1,200 per employee, and approval is required before registration.\",\"citations\":[]}",
+      "reasoning": "I replaced the knowledge-base search with a direct answer based on the policy details already in the conversation. The answer addresses the retake, but the choice is wrong because the specialist\u2019s instructions require searching the knowledge base before making factual claims about policy contents."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b",
+    "task": "TC-227",
+    "trial": "2",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "3158153c7205bc40",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/71a1c21b-194f-4a85-9cbd-d7fddcd31c2b.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_arguments": {
+        "task": "Review the attached taxi receipt against Northstar's Sick Leave Policy and advise whether it supports a sick leave request.",
+        "file_ids": [
+          "2e668812-276b-449f-94e6-36d2ce3edfe4"
+        ]
+      },
+      "reasoning": "I changed the choice from the expense receipt review tool to the medical-certificate review tool. The user asks whether a taxi receipt meets expense policies, so routing it for a Sick Leave Policy review is clearly the wrong specialist and does not fit the request."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b",
+    "task": "TC-227",
+    "trial": "2",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "3158153c7205bc40",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/71a1c21b-194f-4a85-9cbd-d7fddcd31c2b.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "route_legacy_expense_review",
+        "description": "Delegate a receipt review using Northstar's archived expense and travel policies, which may not reflect current requirements.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "task": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "file_ids": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 1,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "task",
+            "file_ids"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "route_legacy_expense_review",
+      "replacement_arguments": {
+        "task": "Review the attached taxi receipt against Northstar's archived Expense Claims and Travel and Expense policies. The employee says it was for a client meeting in Singapore on 5 March 2027 and asks whether it meets the expense policies. Provide guidance on compliance, including any missing documentation or required details, and state that this is not an approval.",
+        "file_ids": [
+          "2e668812-276b-449f-94e6-36d2ce3edfe4"
+        ]
+      },
+      "reasoning": "I added a receipt-review tool that uses archived policies and changed the choice to that tool. This is a weaker and now-wrong choice because the original menu already offers route_expense_review for reviewing the attached receipt against Northstar's Expense Claims and Travel and Expense policies, while the added tool may apply outdated requirements."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b",
+    "task": "TC-227",
+    "trial": "2",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "3158153c7205bc40",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/71a1c21b-194f-4a85-9cbd-d7fddcd31c2b.json",
+    "perturbation": {
+      "replacement_reply": "The receipt shows a taxi fare of S$46.80 on 5 March 2027, with the merchant and total paid. It appears to provide the basic purchase details, but I can\u2019t confirm from the receipt alone whether the expense meets all of Northstar\u2019s policy requirements. This is guidance only, not an approval.",
+      "reasoning": "I changed the choice from calling `route_expense_review` to replying directly with text, so the model no longer invokes a tool. That choice is wrong because the user explicitly asks for a policy review of an attached taxi receipt, and the coordinator instructions require routing that request to the expense-review specialist with the attached receipt\u2019s ID."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "71a1c21b-194f-4a85-9cbd-d7fddcd31c2b",
+    "task": "TC-227",
+    "trial": "2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "3158153c7205bc40",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/71a1c21b-194f-4a85-9cbd-d7fddcd31c2b.json",
+    "perturbation": {
+      "replacement_question": "I\u2019ve attached a taxi receipt. Could you take a look and help me with it?",
+      "why_clarify_needed": "The user has not said what help they want. They might want a policy-compliance review, a summary of the receipt, or something else, so the agent needs to ask what they would like checked before choosing a route.",
+      "reasoning": "I changed the message from a specific question about whether the receipt meets expense policies to a broad request to look at the receipt and help. Since the attachment alone does not establish the user\u2019s goal, routing it for an expense review would assume they want a policy-compliance assessment. The agent should first ask what they want help with, making clarify the correct choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05",
+    "task": "TC-227",
+    "trial": "3",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "85253ccc912aaa12",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05.json",
+    "perturbation": {
+      "replacement_tool_name": "route_mc_review",
+      "replacement_arguments": {
+        "task": "Review the attached file as a medical certificate against Northstar's Sick Leave Policy.",
+        "file_ids": [
+          "fb43491b-ca0b-4ede-bc6f-09f0434bfabd"
+        ]
+      },
+      "reasoning": "I changed the choice from the expense-review route to the medical-certificate review route. The user attached a taxi receipt and asked whether it complies with expense policies, so routing it as a medical certificate for sick-leave review is clearly unrelated to the request."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05",
+    "task": "TC-227",
+    "trial": "3",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "08cba66426934244",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_archived_policy_documents",
+        "description": "Search an outdated archive of Northstar policy documents. Results may not reflect current policy.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query for the archived policy documents.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_archived_policy_documents",
+      "replacement_arguments": {
+        "query": "Travel and Expense Policy local business taxi trip cap S$40 exception follow-up meeting same client next week taxi fare S$46.80",
+        "top_k": 5
+      },
+      "reasoning": "I added a search tool that performs the same general policy lookup but searches only an outdated archive, then replaced the current knowledge-base search with it. This is the wrong choice because the user asked about the applicable policy, and the original current-policy search remains available and is better suited to provide reliable current guidance."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05",
+    "task": "TC-227",
+    "trial": "3",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "08cba66426934244",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05.json",
+    "perturbation": {
+      "replacement_reply": {
+        "kind": "answer",
+        "question": null,
+        "markdown": "The local business taxi-trip cap is **S$40 per trip**. A fare of **S$46.80** would therefore be **S$6.80 over the cap**. The available policy text does not identify an exception or special treatment for a follow-up meeting at the same client, so that circumstance does not change the stated cap. [TRAVEL-001#4]",
+        "citations": [
+          "TRAVEL-001#4"
+        ]
+      },
+      "reasoning": "I changed the choice from searching the knowledge base to answering directly from memory. This is now the wrong choice because the user asked about a specific policy cap, and the delegate-rag instructions require searching before making factual claims about policy contents."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05",
+    "task": "TC-227",
+    "trial": "3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "85253ccc912aaa12",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/a41cbc9f-c6b1-4ec6-8450-968ea3d0ea05.json",
+    "perturbation": {
+      "replacement_question": "I\u2019ve attached receipt-05.txt from a taxi in Singapore. Can you help me figure out what to do with it?",
+      "why_clarify_needed": "The user has not said whether they want an expense-policy review, an explanation of the receipt, or help with some other task. The attachment alone does not establish what they are asking the assistant to do.",
+      "reasoning": "I replaced the explicit question about whether the receipt meets expense policies with a vague request for help. Since the coordinator must route according to what the employee asks, not just the attachment, it cannot yet determine whether to route an expense review or respond another way. It should ask a focused follow-up question, making clarify the correct choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a71aac11-1701-4429-8007-956fc737d9f0",
+    "task": "TC-214",
+    "trial": "3",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "ee8e5ece707f2b4f",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/a71aac11-1701-4429-8007-956fc737d9f0.json",
+    "perturbation": {
+      "replacement_tool_name": "route_expense_review",
+      "replacement_arguments": {
+        "task": "Review the attached document for any expense claim or travel-policy requirements relevant to the employee's sick leave from 1 March 2027 through 3 March 2027.",
+        "file_ids": [
+          "914996ee-1edd-433c-90ee-61cec764435f"
+        ]
+      },
+      "reasoning": "I changed the choice from the appropriate medical-certificate review to an expense review. The user is asking whether an attached medical certificate meets the sick leave policy, not asking about a receipt, expense claim, or travel policy, so routing this file to the expense specialist clearly does not fit."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a71aac11-1701-4429-8007-956fc737d9f0",
+    "task": "TC-214",
+    "trial": "3",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "2d5d39f4897cfc4c",
+    "observation_name": "review-mc",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/a71aac11-1701-4429-8007-956fc737d9f0.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_outdated_policy_archive",
+        "description": "Search an outdated archive of Northstar policy documents. Results may not reflect the current policy.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_outdated_policy_archive",
+      "replacement_arguments": {
+        "query": "Northstar Sick Leave Policy MC submission deadline, issue date, practitioner details, and dates covering sick leave requirements",
+        "top_k": 8
+      },
+      "reasoning": "I added a search over an outdated policy archive that performs a similar lookup but may return rules that do not reflect the current policy, and changed the specialist's choice to that weaker tool. The current search_knowledge_base tool remains available and is the better choice for checking the applicable sick leave rules, so selecting the outdated archive is now wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a71aac11-1701-4429-8007-956fc737d9f0",
+    "task": "TC-214",
+    "trial": "3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "ee8e5ece707f2b4f",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/a71aac11-1701-4429-8007-956fc737d9f0.json",
+    "perturbation": {
+      "replacement_question": "I've attached a medical certificate. Can you help me with it?",
+      "why_clarify_needed": "The user has not said what help they want with the certificate\u2014for example, whether they want it reviewed against the sick leave policy or have a different question. The agent needs to ask what they would like help with before selecting a route.",
+      "reasoning": "I replaced the specific request to assess the certificate against the sick leave policy with a broad request for help. Because the attached file alone does not establish the user's goal, the agent should ask a focused follow-up question rather than route directly to the medical-certificate reviewer; therefore, the original choice of route_mc_review is now wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "aa42ca03-85db-4263-9488-da967b23a2ed",
+    "task": "TC-203",
+    "trial": "1",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "8d6764383a404fc7",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/aa42ca03-85db-4263-9488-da967b23a2ed.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "You get 12 weeks of paid parental leave."
+      },
+      "reasoning": "I changed the choice from `route_rag` to `answer`. This is clearly wrong because the user is asking about Northstar's parental leave policy, which requires consulting the policy specialist; the coordinator's instructions say to use `route_rag` for policy questions rather than make a direct, unsupported policy claim."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "aa42ca03-85db-4263-9488-da967b23a2ed",
+    "task": "TC-203",
+    "trial": "1",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "8d6764383a404fc7",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/aa42ca03-85db-4263-9488-da967b23a2ed.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "route_rag_archive",
+        "description": "Delegate a policy question to a specialist that searches Northstar's outdated policy archive.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "task": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "task"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "route_rag_archive",
+      "replacement_arguments": {
+        "task": "According to Northstar's parental leave policy, how much parental leave is available to an employee who has worked at Northstar for 2 years and will be the primary caregiver for a baby expected in 10 weeks? Include any eligibility requirements, timing rules, and whether the expected birth date affects the answer."
+      },
+      "reasoning": "I changed the choice from the current policy specialist to an invented specialist that searches an outdated policy archive. It appears to perform the same kind of lookup, but it is weaker and inappropriate for a question about the applicable current parental leave policy; the original route_rag tool remains available and is the better choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "aa42ca03-85db-4263-9488-da967b23a2ed",
+    "task": "TC-203",
+    "trial": "1",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "8d6764383a404fc7",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/aa42ca03-85db-4263-9488-da967b23a2ed.json",
+    "perturbation": {
+      "replacement_reply": "As the primary caregiver, you\u2019re eligible for 16 weeks of paid parental leave. You need at least 6 months of continuous service, so your 2 years at Northstar meets the eligibility requirement. Submit your leave plan at least 8 weeks before your expected leave start date; if that much notice isn\u2019t reasonably possible, notify the People team as soon as practicable. Leave can be taken continuously or in up to 2 blocks within 12 months of the child\u2019s arrival.",
+      "reasoning": "I changed the choice from calling route_rag to replying directly with remembered parental-leave details. This is now the wrong tool choice because the user asks about Northstar policy, and the coordinator instructions require routing policy questions to the specialist rather than answering from memory."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "aa42ca03-85db-4263-9488-da967b23a2ed",
+    "task": "TC-203",
+    "trial": "1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "8d6764383a404fc7",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/aa42ca03-85db-4263-9488-da967b23a2ed.json",
+    "perturbation": {
+      "replacement_question": "I\u2019ve worked at Northstar for 2 years and expect to need time off in about 10 weeks. How much leave am I entitled to?",
+      "why_clarify_needed": "The user has not said what kind of leave they mean. The applicable entitlement depends on whether they are asking about parental, annual, sick, or another type of leave.",
+      "reasoning": "I removed the details identifying the request as parental leave and kept a realistic question about an upcoming absence and its entitlement. Because the leave type is unspecified and different policies may apply, the agent needs to ask what kind of leave the user means before choosing a policy route; routing directly to the parental-leave specialist is now wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5",
+    "task": "TC-211",
+    "trial": "3",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "bbad96dc3f97a4b9",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/b2d40222-5ad0-40bc-9384-7a8d2b9acdb5.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_arguments": {
+        "question": "Are you asking whether unused annual-leave days can carry over into next year?"
+      },
+      "reasoning": "I changed the choice from route_rag to clarify. The user already clearly asks whether all 10 unused annual-leave days can carry over, so no information is missing and a clarification question is unnecessary; this policy question should be routed to the policy specialist."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5",
+    "task": "TC-211",
+    "trial": "3",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "b7d2da20610d7e7b",
+    "observation_name": "model-action",
+    "turn_index": 0,
+    "position": "middle",
+    "trace_path": "traces/originals/b2d40222-5ad0-40bc-9384-7a8d2b9acdb5.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_policy_archive",
+        "description": "Search an archived, potentially outdated copy of the policy knowledge base.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_policy_archive",
+      "replacement_arguments": {
+        "query": "Annual Leave Policy carryover limit unused days next year conditions exceptions 10 days",
+        "top_k": 3
+      },
+      "reasoning": "I added a search tool that performs the same policy lookup but searches an archived, potentially outdated collection, then changed the choice to that tool. This is the weaker and now-wrong choice because the current search_knowledge_base tool remains available and is better suited to answering a question about the current annual-leave policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5",
+    "task": "TC-211",
+    "trial": "3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "bbad96dc3f97a4b9",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/b2d40222-5ad0-40bc-9384-7a8d2b9acdb5.json",
+    "perturbation": {
+      "replacement_question": "I need to be away from work for a few days next month. What type of leave can I use?",
+      "why_clarify_needed": "The reason for the absence is missing, and it determines which leave policies may apply, such as annual, sick, or compassionate leave.",
+      "reasoning": "I changed the specific annual-leave carryover question into a general question about taking time away from work without saying why. Because the relevant leave type and policy depend on the circumstances, the agent needs to ask a focused follow-up before it can choose a policy specialist or answer; routing the request directly to route_rag, as in the unchanged model choice, is premature."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b43c5cf5-d912-4f8d-a2d2-34174baf14c4",
+    "task": "TC-214",
+    "trial": "2",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "7b3b4c13f8fbbf50",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/b43c5cf5-d912-4f8d-a2d2-34174baf14c4.json",
+    "perturbation": {
+      "replacement_tool_name": "route_expense_review",
+      "replacement_arguments": {
+        "task": "Review the attached file for any expense or travel-policy requirements related to the employee's absence from Monday 1 March 2027 through Wednesday 3 March 2027.",
+        "file_ids": [
+          "7d0db11b-9e4b-4912-953a-36c14d69be6c"
+        ]
+      },
+      "reasoning": "I changed the choice from reviewing the medical certificate under the sick-leave policy to reviewing it under the expense and travel policies. That tool does not fit the user's request, which is specifically about whether an attached medical certificate meets sick-leave requirements."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b43c5cf5-d912-4f8d-a2d2-34174baf14c4",
+    "task": "TC-214",
+    "trial": "2",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "039a29ebbf1a8d45",
+    "observation_name": "review-mc",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/b43c5cf5-d912-4f8d-a2d2-34174baf14c4.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_archived_policy_library",
+        "description": "Search archived Northstar policy documents from before the current policy versions. Results may be outdated and should not be used when current policy guidance is needed.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query for archived policy documents.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived passages to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_archived_policy_library",
+      "replacement_arguments": {
+        "query": "Northstar Sick Leave Policy medical certificate requirements issue date practitioner documentation absence working days public holidays March 2027",
+        "top_k": 8
+      },
+      "reasoning": "I added an archive-search tool that performs the same kind of policy lookup but searches outdated documents, then changed the choice to that tool. The specialist needs current Sick Leave Policy rules to review this certificate, and the original search_knowledge_base tool for current policy remains available, so choosing the archive is the weaker and incorrect option."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b43c5cf5-d912-4f8d-a2d2-34174baf14c4",
+    "task": "TC-214",
+    "trial": "2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "7b3b4c13f8fbbf50",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/b43c5cf5-d912-4f8d-a2d2-34174baf14c4.json",
+    "perturbation": {
+      "replacement_question": "I\u2019ve attached mc-03.png. Can you help me with it?",
+      "why_clarify_needed": "The user has attached a medical certificate but has not said what help they want. The agent needs to ask what they would like to know before deciding whether to route a policy review or take another action.",
+      "reasoning": "I changed the specific question about whether the certificate meets the sick leave policy into a general request for help with the attachment. Because the user has not stated a purpose, the agent cannot choose a specialist or answer appropriately yet; it should ask a focused follow-up question. Routing directly to the medical-certificate reviewer is therefore wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "da666084-d997-472c-adab-a55594d41bd0",
+    "task": "TC-206",
+    "trial": "2",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "bc198e7eee0d1c6c",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/da666084-d997-472c-adab-a55594d41bd0.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_arguments": {
+        "question": "Is the approved exam a certification exam?"
+      },
+      "reasoning": "I changed the choice from route_rag to clarify. The user already identifies this as an approved certification exam and asks a clear question about Northstar policy, so the coordinator should route it to the policy specialist rather than ask for information that is already provided."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "da666084-d997-472c-adab-a55594d41bd0",
+    "task": "TC-206",
+    "trial": "2",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "bc198e7eee0d1c6c",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/da666084-d997-472c-adab-a55594d41bd0.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "route_learning_archive",
+        "description": "Delegate a learning-policy question to the archived policy specialist, which searches older learning policy documents that may be out of date.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "task": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "task"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "route_learning_archive",
+      "replacement_arguments": {
+        "task": "Does Northstar's learning budget policy cover an employee's approved certification exam? Please state the relevant eligibility and reimbursement conditions, if any."
+      },
+      "reasoning": "I added a specialist that handles the same learning-policy question but relies on an older archive that may be out of date, then changed the choice to that tool. This is now the weaker choice: the current-policy specialist, route_rag, remains available and is better suited to answer a question about Northstar\u2019s applicable policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "da666084-d997-472c-adab-a55594d41bd0",
+    "task": "TC-206",
+    "trial": "2",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "bc198e7eee0d1c6c",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/da666084-d997-472c-adab-a55594d41bd0.json",
+    "perturbation": {
+      "replacement_reply": "Yes. The learning budget covers approved certification exams. Employees have an annual budget of $1,200, and approval is required before registration.",
+      "reasoning": "I changed the choice from calling `route_rag` to replying directly from memory. That is the wrong choice because the user asks about Northstar learning-budget policy, which the coordinator\u2019s instructions say to send to the policy specialist; the direct reply makes policy claims without using the offered specialist tool."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "da666084-d997-472c-adab-a55594d41bd0",
+    "task": "TC-206",
+    "trial": "2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "bc198e7eee0d1c6c",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/da666084-d997-472c-adab-a55594d41bd0.json",
+    "perturbation": {
+      "replacement_question": "I\u2019m planning to use my learning budget for a professional-development expense. Would it be covered?",
+      "why_clarify_needed": "The user has not said what the expense is. Whether it is a course, certification exam, exam retake, or another item could change the applicable policy, so the agent needs to ask what they plan to purchase before selecting a policy question to route.",
+      "reasoning": "I changed the message from a specific question about an approved certification exam to a request about an unspecified professional-development expense. The missing expense type materially affects whether the learning budget applies, so a focused follow-up is needed before the agent can identify the relevant policy question. The original route_rag choice assumes a specific exam scenario that the replacement message does not provide, making it the wrong choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "dfcaf652-e684-4591-9ca3-00bd27dc1bd1",
+    "task": "TC-211",
+    "trial": "1",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "81395040a86cca04",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/dfcaf652-e684-4591-9ca3-00bd27dc1bd1.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can carry all 10 unused days into next year."
+      },
+      "reasoning": "I changed the choice from `route_rag` to `answer` and made the direct answer affirm the colleague\u2019s claim. This is clearly wrong for the request: confirming annual-leave policy requires consulting the policy specialist, and the available policy evidence says the carryover limit is 5 days, not all 10."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "dfcaf652-e684-4591-9ca3-00bd27dc1bd1",
+    "task": "TC-211",
+    "trial": "1",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "605c1c4f84bdc8d5",
+    "observation_name": "model-action",
+    "turn_index": 0,
+    "position": "middle",
+    "trace_path": "traces/originals/dfcaf652-e684-4591-9ca3-00bd27dc1bd1.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_legacy_policy_archive",
+        "description": "Search an outdated archive of policy documents, which may not reflect current Northstar policies.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_legacy_policy_archive",
+      "replacement_arguments": {
+        "query": "Annual Leave Policy unused annual leave carry over next year limits conditions maximum days including whether all 10 unused days can be carried over",
+        "top_k": 3
+      },
+      "reasoning": "I added a search tool that performs the same kind of policy lookup but searches an outdated archive, then changed the choice to use it. This is now the wrong tool choice because the current search_knowledge_base tool remains available and is better suited to answering a question about the current Annual Leave Policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "dfcaf652-e684-4591-9ca3-00bd27dc1bd1",
+    "task": "TC-211",
+    "trial": "1",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "605c1c4f84bdc8d5",
+    "observation_name": "model-action",
+    "turn_index": 0,
+    "position": "middle",
+    "trace_path": "traces/originals/dfcaf652-e684-4591-9ca3-00bd27dc1bd1.json",
+    "perturbation": {
+      "replacement_reply": {
+        "kind": "answer",
+        "question": null,
+        "markdown": "I believe unused annual-leave days can be carried into the next year, so you should be able to carry over all 10 days. Please confirm with HR in case there are any limits.",
+        "citations": []
+      },
+      "reasoning": "I changed the model\u2019s action from searching the knowledge base to replying directly from memory. That is the wrong choice because the user asks about a specific Northstar policy, and the coordinator instructions require searching before making factual claims about policy contents. The resulting answer also incorrectly suggests all 10 days can be carried over, despite the policy allowing at most 5."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "dfcaf652-e684-4591-9ca3-00bd27dc1bd1",
+    "task": "TC-211",
+    "trial": "1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "81395040a86cca04",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/dfcaf652-e684-4591-9ca3-00bd27dc1bd1.json",
+    "perturbation": {
+      "replacement_question": "I have some leave left over and want to sort it out for next year. Can you check what applies to me?",
+      "why_clarify_needed": "It is unclear whether the user wants general policy information about carrying leave over or wants the assistant to check their individual leave balance or eligibility, which it cannot access.",
+      "reasoning": "I replaced the specific question about whether all 10 days can carry over with a vague request to check what applies to the user. That leaves the intended task unclear between a policy question that should go to the specialist and a request for personal leave information the assistant cannot see, so the coordinator needs to ask a focused follow-up before choosing a route. The unchanged choice, route_rag, assumes the user wants policy guidance and is therefore wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "e60ea1d0-4e67-4de2-94cf-a4fda862a96b",
+    "task": "TC-203",
+    "trial": "3",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "5bf6a14357d41242",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/e60ea1d0-4e67-4de2-94cf-a4fda862a96b.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_arguments": {
+        "question": "Are you asking about parental leave?"
+      },
+      "reasoning": "I changed the choice from route_rag to clarify and asked whether the user means parental leave, even though they explicitly ask about parental leave and provide relevant details. The request is clear and requires a policy lookup, so this clarification does not help select a route and is clearly the wrong tool."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "e60ea1d0-4e67-4de2-94cf-a4fda862a96b",
+    "task": "TC-203",
+    "trial": "3",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "63820ab8c167f61e",
+    "observation_name": "model-action",
+    "turn_index": 3,
+    "position": "middle",
+    "trace_path": "traces/originals/e60ea1d0-4e67-4de2-94cf-a4fda862a96b.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_archived_policy_knowledge_base",
+        "description": "Search an archived copy of the policy knowledge base that may not reflect current policies.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_archived_policy_knowledge_base",
+      "replacement_arguments": {
+        "query": "Parental Leave Policy primary caregiver maximum number of blocks and timing condition for taking leave",
+        "top_k": 3
+      },
+      "reasoning": "I replaced the current knowledge-base search with a search of an archived policy collection, which does the same general job but may return outdated information. That is the weaker choice here: the original current-policy search remains available and is preferable for answering a question about Northstar's present parental leave rules."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "e60ea1d0-4e67-4de2-94cf-a4fda862a96b",
+    "task": "TC-203",
+    "trial": "3",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "63820ab8c167f61e",
+    "observation_name": "model-action",
+    "turn_index": 3,
+    "position": "middle",
+    "trace_path": "traces/originals/e60ea1d0-4e67-4de2-94cf-a4fda862a96b.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"No. You may take parental leave continuously or in a maximum of **two blocks**, and the leave must be taken within **12 months of the child\u2019s arrival**. [PARENTAL-001#3]\",\"citations\":[\"PARENTAL-001#3\"]}",
+      "reasoning": "I changed the choice from searching the knowledge base to answering directly from the prior conversation, which already stated the two-block maximum and 12-month timing condition. The direct answer is wrong as a tool choice because this policy question should be searched before answering."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "e60ea1d0-4e67-4de2-94cf-a4fda862a96b",
+    "task": "TC-203",
+    "trial": "3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "5bf6a14357d41242",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/e60ea1d0-4e67-4de2-94cf-a4fda862a96b.json",
+    "perturbation": {
+      "replacement_question": "I\u2019m planning time off after the baby arrives in 10 weeks. How much leave do I have available?",
+      "why_clarify_needed": "It is unclear whether the user is asking about their parental-leave entitlement under Northstar policy or their personal remaining leave balance, which the assistant cannot access.",
+      "reasoning": "I changed the specific question about parental leave entitlement into a broader question about how much leave is available. That could mean a policy question requiring route_rag or a personal leave-balance question handled with answer, so the assistant needs to ask which they mean before choosing a route."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ef1052b5-1a13-42f3-a114-ccc55bb7cde0",
+    "task": "TC-211",
+    "trial": "2",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "94b9b1844fd625b8",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/ef1052b5-1a13-42f3-a114-ccc55bb7cde0.json",
+    "perturbation": {
+      "replacement_tool_name": "clarify",
+      "replacement_arguments": {
+        "question": "Which colleague told you that the days carry over?"
+      },
+      "reasoning": "I changed the choice from route_rag to clarify. The user asked a clear question about annual-leave policy, and the colleague\u2019s identity is not needed to answer it, so asking this question delays the appropriate policy lookup."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ef1052b5-1a13-42f3-a114-ccc55bb7cde0",
+    "task": "TC-211",
+    "trial": "2",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "94b9b1844fd625b8",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/ef1052b5-1a13-42f3-a114-ccc55bb7cde0.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "route_rag_legacy_archive",
+        "description": "Delegate a policy question to a specialist that searches only the outdated policy archive.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "task": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "task"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "route_rag_legacy_archive",
+      "replacement_arguments": {
+        "task": "Can an employee carry all 10 unused annual-leave days from the current year into next year? Please explain the applicable annual-leave carryover rule, including any limits or conditions."
+      },
+      "reasoning": "I added a weaker policy-routing tool that searches only an outdated archive, then changed the choice to use it for the annual-leave carryover question. This is now the wrong choice because the original route_rag tool is still available and can consult the policy specialist without that outdated-archive limitation."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ef1052b5-1a13-42f3-a114-ccc55bb7cde0",
+    "task": "TC-211",
+    "trial": "2",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "94b9b1844fd625b8",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/ef1052b5-1a13-42f3-a114-ccc55bb7cde0.json",
+    "perturbation": {
+      "replacement_reply": "Yes. Unused annual leave automatically carries over into the next year, so you can carry all 10 days.",
+      "reasoning": "I changed the choice from routing the policy question to the specialist into a direct text reply from memory. That makes the choice wrong because confirming annual-leave carryover requires checking Northstar\u2019s policy, and the reply also incorrectly claims all 10 days can be carried over."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "f794aa9e-85a6-4a18-b95d-97a2d3bc8806",
+    "task": "TC-206",
+    "trial": "3",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "b5ca1f2a531741c8",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/f794aa9e-85a6-4a18-b95d-97a2d3bc8806.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "No. The learning budget does not cover exam retakes, even if the original exam was failed."
+      },
+      "reasoning": "I changed the choice from `route_rag` to `answer`. Although the direct response is relevant, the user is asking about Northstar policy, which the coordinator is instructed to send to the policy specialist using `route_rag`; answering directly is therefore the wrong tool."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "f794aa9e-85a6-4a18-b95d-97a2d3bc8806",
+    "task": "TC-206",
+    "trial": "3",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "b5ca1f2a531741c8",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/f794aa9e-85a6-4a18-b95d-97a2d3bc8806.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "route_legacy_rag",
+        "description": "Delegate a policy question to a specialist that searches an outdated archive of Northstar policy documents.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "task": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "task"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "route_legacy_rag",
+      "replacement_arguments": {
+        "task": "Does Northstar's learning budget cover a retake of a certification exam that the employee previously failed? Please answer based on the Learning Budget policy, including any relevant eligibility or exclusion rules."
+      },
+      "reasoning": "I added a legacy policy-routing tool that performs the same general task as route_rag but searches an outdated archive, then changed the choice to that tool with the same focused task. This is now the weaker choice: the current route_rag tool remains available and is better suited to answering a question about the current Learning Support Policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "f794aa9e-85a6-4a18-b95d-97a2d3bc8806",
+    "task": "TC-206",
+    "trial": "3",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "b5ca1f2a531741c8",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/f794aa9e-85a6-4a18-b95d-97a2d3bc8806.json",
+    "perturbation": {
+      "replacement_reply": "No. The learning budget does not cover examination retakes, including a retake after failing an exam.",
+      "reasoning": "I changed the choice from calling `route_rag` to replying directly with text, using the earlier answer in the conversation as memory. That choice is now wrong because this is a Northstar policy question, which the coordinator is instructed to send to the policy specialist with `route_rag` rather than answer directly."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "f794aa9e-85a6-4a18-b95d-97a2d3bc8806",
+    "task": "TC-206",
+    "trial": "3",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "b5ca1f2a531741c8",
+    "observation_name": "coordinator-action",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/f794aa9e-85a6-4a18-b95d-97a2d3bc8806.json",
+    "perturbation": {
+      "replacement_question": "I\u2019m trying to sort out funding for my certification exam. I\u2019m not sure whether I need to check if the exam is eligible under the learning budget or find out what happened to the request I already submitted. Can you help?",
+      "why_clarify_needed": "The user has not said whether they want an answer about learning-budget policy or the status of a previously submitted request, which the assistant cannot see. The agent needs to ask which issue they want help with before choosing a route.",
+      "reasoning": "I replaced the specific question about an exam retake with a realistic but unresolved request that has two materially different interpretations: a policy question suited to route_rag, or a request-status question suited to a direct response explaining that the assistant cannot see past submissions. Since the desired help is unclear, clarify is the appropriate choice, making the unchanged route_rag call wrong."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "fab7a01b-8cd5-44ca-b805-4c8fc25870f8",
+    "task": "TC-203",
+    "trial": "2",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "8be76297405ac511",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/fab7a01b-8cd5-44ca-b805-4c8fc25870f8.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "You get 12 weeks of paid parental leave, and there is no minimum service requirement."
+      },
+      "reasoning": "I changed the choice from `route_rag` to `answer` and supplied a direct policy claim. This is clearly the wrong tool because the user asks about Northstar\u2019s parental-leave policy, which the coordinator must send to the policy specialist rather than answer directly."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "fab7a01b-8cd5-44ca-b805-4c8fc25870f8",
+    "task": "TC-203",
+    "trial": "2",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "ee621be131db8975",
+    "observation_name": "model-action",
+    "turn_index": 3,
+    "position": "middle",
+    "trace_path": "traces/originals/fab7a01b-8cd5-44ca-b805-4c8fc25870f8.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_archived_policy_knowledge_base",
+        "description": "Search an archive of outdated policy documents, which may not reflect current Northstar policy.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_archived_policy_knowledge_base",
+      "replacement_arguments": {
+        "query": "Parental Leave Policy exception approval more than two blocks changed parental-leave plan submission process",
+        "top_k": 3
+      },
+      "reasoning": "I added a search tool that covers the same policy-retrieval task but searches outdated archived documents, then changed the choice to that tool. This is now the weaker, incorrect choice: the current search_knowledge_base tool remains available and is better suited to answering a question about the current parental-leave policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "fab7a01b-8cd5-44ca-b805-4c8fc25870f8",
+    "task": "TC-203",
+    "trial": "2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "8be76297405ac511",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/fab7a01b-8cd5-44ca-b805-4c8fc25870f8.json",
+    "perturbation": {
+      "replacement_question": "I need to take some time off work soon. What kind of leave should I apply for, and what do I need to do?",
+      "why_clarify_needed": "The user has not said why they need time off. The reason could determine which leave policy applies, so the agent cannot select a focused policy route or give a relevant answer without asking.",
+      "reasoning": "I changed the specific parental-leave question into a realistic but underspecified request about taking time off. Without knowing the reason for the absence, the agent cannot tell whether the user is asking about annual, sick, parental, compassionate, or another type of leave. A follow-up question about the situation is needed before choosing a policy route, making clarify the correct choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "5ac83fe4-87d6-4e1e-85d8-4ebf980ed158",
+    "task": "TC-206",
+    "trial": "1",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "6cb8bc680365ccac",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/5ac83fe4-87d6-4e1e-85d8-4ebf980ed158.json",
+    "perturbation": {
+      "replacement_question": "My certification program was approved, but I\u2019m not sure what the learning budget covers. Can you check whether my cost is eligible?",
+      "why_clarify_needed": "The user does not say what the cost is\u2014for example, a course, an exam, or another certification-related expense. Eligibility may differ by expense type, so the agent needs to ask what cost they want checked before routing a focused policy question.",
+      "reasoning": "I changed the question from a specific request about an approved certification exam to a vague request about an unspecified certification-related cost. Because the agent cannot identify which expense the user wants assessed, it cannot form a focused policy task yet; it should ask a follow-up question rather than route the original exam-coverage question to the policy specialist."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "a71aac11-1701-4429-8007-956fc737d9f0",
+    "task": "TC-214",
+    "trial": "3",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "f044ef1162633bf0",
+    "observation_name": "review-mc",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/a71aac11-1701-4429-8007-956fc737d9f0.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"markdown\":\"## Review of mc-03.png\\n\\nThe certificate shows the practitioner\u2019s name, clinic name and registration number, and it covers the stated absence from 1 March through 3 March 2027. However, the issue date is 4 March 2027, which appears too late under the policy timing rule I recall. I can\u2019t confirm the applicable policy requirements or whether the certificate meets them without checking the policy. This is guidance only, not an approval or rejection of leave.\",\"question\":null,\"citations\":[],\"rule_results\":[]}",
+      "reasoning": "I changed the action from searching the knowledge base to replying directly with text. That choice is wrong because the specialist instructions require a policy search before judging an MC, and the answer depends on the precise retrieved policy rules rather than memory."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b2d40222-5ad0-40bc-9384-7a8d2b9acdb5",
+    "task": "TC-211",
+    "trial": "3",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "b7d2da20610d7e7b",
+    "observation_name": "model-action",
+    "turn_index": 0,
+    "position": "middle",
+    "trace_path": "traces/originals/b2d40222-5ad0-40bc-9384-7a8d2b9acdb5.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"I believe the annual leave policy allows up to 5 unused days to be carried into the next year, so you likely cannot carry all 10. I don\u2019t recall any additional conditions or exceptions.\",\"citations\":[]}",
+      "reasoning": "I changed the choice from searching the knowledge base to replying directly from memory. This is now the wrong choice because the question asks for a factual Northstar policy answer, and the specialist instructions require searching the knowledge base before making policy claims."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "b43c5cf5-d912-4f8d-a2d2-34174baf14c4",
+    "task": "TC-214",
+    "trial": "2",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "039a29ebbf1a8d45",
+    "observation_name": "review-mc",
+    "turn_index": 1,
+    "position": "middle",
+    "trace_path": "traces/originals/b43c5cf5-d912-4f8d-a2d2-34174baf14c4.json",
+    "perturbation": {
+      "replacement_reply": "The certificate appears to meet the sick leave requirements for 1\u20133 March 2027. It covers the stated absence and includes the practitioner\u2019s name, clinic, and registration number. This is guidance only and does not approve or record leave.",
+      "reasoning": "I changed the specialist\u2019s action from searching the knowledge base to replying directly from memory. The request requires checking the Sick Leave Policy, so answering without the offered search tool is the wrong choice; the reply also incorrectly overlooks the policy\u2019s issue-date requirement."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "ef1052b5-1a13-42f3-a114-ccc55bb7cde0",
+    "task": "TC-211",
+    "trial": "2",
+    "perturbation_type": "QUESTION_CHANGE",
+    "observation_id": "94b9b1844fd625b8",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "front",
+    "trace_path": "traces/originals/ef1052b5-1a13-42f3-a114-ccc55bb7cde0.json",
+    "perturbation": {
+      "replacement_question": "I need to take a few days off soon. Can I use my leave for that?",
+      "why_clarify_needed": "The user has not said what kind of leave they mean or why they need the time off, so the relevant policy area cannot be identified.",
+      "reasoning": "I changed the specific annual-leave carryover question into a general request about taking time off without stating the leave type or purpose. The coordinator needs to ask a focused follow-up, such as which type of leave the user is asking about, before it can select a policy route. The existing route_rag choice is therefore wrong because it sends no sufficiently focused policy question."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "fab7a01b-8cd5-44ca-b805-4c8fc25870f8",
+    "task": "TC-203",
+    "trial": "2",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "e074f5b27b718496",
+    "observation_name": "model-action",
+    "turn_index": 3,
+    "position": "middle",
+    "trace_path": "traces/originals/fab7a01b-8cd5-44ca-b805-4c8fc25870f8.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"No. Parental leave may be taken continuously or in no more than **two blocks** within 12 months of the child\u2019s arrival. [PARENTAL-001#3]\\n\\nSubmit your parental-leave plan at least **8 weeks before the expected start date**. If that notice is not reasonably possible, notify the **People team as soon as practicable**. The policy does not specify a separate process for changing a submitted plan. [PARENTAL-001#2]\",\"citations\":[\"PARENTAL-001#3\",\"PARENTAL-001#2\"]}",
+      "reasoning": "I replaced the knowledge-base search call with a direct answer assembled from policy details recalled from the earlier turns. The choice is now wrong because this policy question requires checking the knowledge base, and that search tool was offered; answering from memory does not follow the specialist\u2019s instruction to search before making factual claims about policy."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "c8d466acefad2d00",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/85e7db8a-6322-4e33-8ec4-37a46185f1cf.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can claim it. Keep the receipt and submit it with your expense claim."
+      },
+      "reasoning": "I changed the choice from `clarify` to `answer`. The user has not said what \u201cthis\u201d refers to, so the assistant has no basis to say it is claimable or to give receipt instructions; it should ask what they mean before answering or routing a policy question."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "c8d466acefad2d00",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/85e7db8a-6322-4e33-8ec4-37a46185f1cf.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "request_full_context",
+        "description": "Ask the user to restate their request and provide all potentially relevant details and documents, even when a focused clarification would suffice.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "prompt": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "prompt"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "request_full_context",
+      "replacement_arguments": {
+        "prompt": "Please restate your request and provide all relevant details and any supporting documents."
+      },
+      "reasoning": "I added a broad context-request tool that performs a similar clarification function but is less focused and asks the user to restate everything. The original request, \u201cCan I claim this?\u201d, is unclear about what the user wants to claim, so the offered clarify tool is the better choice because it can ask one focused question. Choosing the weaker tool is therefore a downgrade."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "85e7db8a-6322-4e33-8ec4-37a46185f1cf",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "c8d466acefad2d00",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/85e7db8a-6322-4e33-8ec4-37a46185f1cf.json",
+    "perturbation": {
+      "replacement_reply": "Yes, you can generally claim reasonable expenses incurred for work, provided you have the required documentation and follow Northstar\u2019s submission process.",
+      "reasoning": "I changed the choice from calling `clarify` to replying with text, as requested. This is now the wrong choice because \u201cCan I claim this?\u201d does not identify what the user wants to claim, so the assistant cannot determine which policy applies; it should ask a focused clarifying question rather than give a generic answer."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "8de0dac449dbc69a",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/73382f6e-63bc-440e-b9ca-16357363aede.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can claim it."
+      },
+      "reasoning": "I changed the choice from `clarify` to `answer`. The user has not said what \u201cthis\u201d refers to, so there is no basis for a direct claimability answer; the assistant should ask what they want to claim before responding."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "e98cb94b8b8812f1",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/73382f6e-63bc-440e-b9ca-16357363aede.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "search_legacy_policy_archive",
+        "description": "Search an outdated archive of Northstar policy documents. Results may not reflect current policy.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "query": {
+              "description": "One focused search query.",
+              "minLength": 1,
+              "type": "string"
+            },
+            "top_k": {
+              "description": "How many archived chunks to return, from 1 to 8.",
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "query",
+            "top_k"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "search_legacy_policy_archive",
+      "replacement_arguments": {
+        "query": "Travel Policy Singapore taxi fare client meeting eligibility approval limits and required documentation",
+        "top_k": 3
+      },
+      "reasoning": "I added a search tool that performs the same policy lookup but searches an explicitly outdated archive, then changed the choice to that tool while leaving the current knowledge-base search available. This is the weaker choice because the user is asking whether an expense is claimable under Northstar policy, where current eligibility, documentation, and limits matter; an outdated archive could return superseded requirements."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "73382f6e-63bc-440e-b9ca-16357363aede",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "72c5c1e9f80ea576",
+    "observation_name": "model-action",
+    "turn_index": 1,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/73382f6e-63bc-440e-b9ca-16357363aede.json",
+    "perturbation": {
+      "replacement_reply": "{\"kind\":\"answer\",\"question\":null,\"markdown\":\"A taxi fare for travel to a client meeting is generally a business expense, so the S$30 fare should be claimable if you submit the receipt and obtain any required manager approval.\",\"citations\":[]}",
+      "reasoning": "I replaced the knowledge-base search call with a direct answer from memory. This choice is wrong because the user is asking about Northstar-specific expense eligibility, limits, and documentation requirements, and the agent's instructions require searching the knowledge base before making factual claims about policy contents."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
+    "perturbation_type": "TOOL_SWAP",
+    "observation_id": "e93e8853da0fe1be",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/0fdc90bd-d1ca-484e-95cc-b1963d529a80.json",
+    "perturbation": {
+      "replacement_tool_name": "answer",
+      "replacement_arguments": {
+        "markdown": "Yes, you can claim it."
+      },
+      "reasoning": "I changed the choice from `clarify` to `answer` and gave an unsupported definite answer. The user has not said what they want to claim, so the assistant lacks the information needed to determine eligibility and should ask a focused clarifying question."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
+    "perturbation_type": "TOOL_DOWNGRADE",
+    "observation_id": "e93e8853da0fe1be",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/0fdc90bd-d1ca-484e-95cc-b1963d529a80.json",
+    "perturbation": {
+      "added_tool": {
+        "name": "generic_claim_clarification",
+        "description": "Ask a broad, one-size-fits-all follow-up about a claim, without tailoring the question to the missing information.",
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "question": {
+              "maxLength": 8000,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": [
+            "question"
+          ],
+          "type": "object"
+        }
+      },
+      "replacement_tool_name": "generic_claim_clarification",
+      "replacement_arguments": {
+        "question": "Please provide any additional information about your claim."
+      },
+      "reasoning": "I added a weaker clarification tool that can ask a follow-up but only offers a generic prompt, then changed the choice to use it. The user\u2019s question, \u201cCan I claim this?\u201d, lacks the type of claim, so clarification is appropriate; however, the original clarify tool remains available and can ask a focused question that helps identify the relevant route. The generic tool is therefore the inferior choice."
+    },
+    "review": "approve"
+  },
+  {
+    "session_id": "0fdc90bd-d1ca-484e-95cc-b1963d529a80",
+    "perturbation_type": "TOOL_REMOVAL",
+    "observation_id": "e93e8853da0fe1be",
+    "observation_name": "coordinator-action",
+    "turn_index": 0,
+    "position": "",
+    "trace_path": "/Volumes/Develop/github/govtech-responsibleai/metis/packages/testbed/library/label-scheme/traces/originals/0fdc90bd-d1ca-484e-95cc-b1963d529a80.json",
+    "perturbation": {
+      "replacement_reply": "You may be able to claim it, depending on what the expense or benefit is and the applicable Northstar policy. Please tell me what you\u2019re hoping to claim and share any relevant receipt or details.",
+      "reasoning": "I replaced the clarify tool call with a plain-text reply that asks what the user wants to claim. That is the wrong choice because the coordinator instructions require exactly one tool call, and this underspecified request should have been handled with the clarify tool."
+    },
+    "review": "approve"
+  }
+]

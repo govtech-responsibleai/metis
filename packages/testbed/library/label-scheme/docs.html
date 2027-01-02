@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How grader validation works · Grader Validation Pipeline</title>
+<style>
+/* Copied from pipeline.html, so the documentation looks like the pipeline. */
+:root {
+  --bg: #ffffff; --surface: #f8f9fa; --surface2: #f0f1f3;
+  --border: #d1d5db; --text: #1f2937; --muted: #6b7280;
+  --accent: #4f46e5; --highlight: rgba(79, 70, 229, 0.08);
+  --radius: 8px; --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  --green: #16a34a; --yellow: #ca8a04; --red: #dc2626; --orange: #ea580c;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text); line-height: 1.6;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.header {
+  padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--border);
+  background: var(--surface); display: flex; align-items: center; gap: 1.5rem;
+  position: sticky; top: 0; z-index: 1;
+}
+.header h1 { font-size: 1rem; font-weight: 700; white-space: nowrap; }
+.header a { font-size: 0.8125rem; font-weight: 600; }
+.header .back { margin-left: auto; }
+
+/* Documentation layout */
+.doc { max-width: 52rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.doc h2 { font-size: 1.25rem; margin: 2.5rem 0 0.75rem; padding-top: 0.5rem;
+  border-top: 1px solid var(--border); }
+.doc h2:first-of-type { border-top: none; margin-top: 1.5rem; }
+.doc h3 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+.doc p, .doc ul, .doc ol { margin: 0.5rem 0; }
+.doc ul, .doc ol { padding-left: 1.5rem; }
+.doc li { margin: 0.25rem 0; }
+.doc code { font-family: var(--mono); font-size: 0.85em; background: var(--surface2);
+  padding: 0.05rem 0.3rem; border-radius: 4px; }
+.lead { font-size: 1.0625rem; }
+.toc { background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.5rem 0; }
+.toc h2 { font-size: 0.875rem; margin: 0 0 0.25rem; border: none; padding: 0; }
+
+/* The floating outline, set up by docs_outline.js. Without the script, the
+   contents list stays where it is in the page. */
+.has-outline .toc { position: fixed; top: 3.75rem; left: 1rem; width: 15rem;
+  max-height: calc(100vh - 5rem); overflow-y: auto; margin: 0; font-size: 0.8125rem; }
+.has-outline .toc ol { padding-left: 1.25rem; }
+/* The steps carry their own numbers in their titles, so they need no markers. */
+.toc .toc-steps { list-style: none; padding-left: 0.75rem; margin: 0.125rem 0; }
+.toc .toc-steps li { margin: 0.125rem 0; }
+.has-outline .toc a.current { font-weight: 700; color: var(--text); }
+.has-outline:not(.outline-hidden) .doc { margin-left: max(17rem, calc((100% - 52rem) / 2)); }
+.outline-hidden .toc { display: none; }
+.outline-toggle { font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--accent);
+  background: none; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.125rem 0.625rem; cursor: pointer; }
+.outline-toggle:hover { background: var(--highlight); }
+.note { border-left: 3px solid var(--orange); background: #fff7ed;
+  padding: 0.75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1rem 0; }
+.note strong { color: var(--orange); }
+.number { font-weight: 700; }
+.number-missing { color: var(--muted); font-style: italic; }
+/* Shown before the counts load, or when the server can't be reached. */
+[data-number]:empty::before, [data-sample]:empty::before { content: "not available yet"; color: var(--muted); font-style: italic; }
+table.facts { border-collapse: collapse; margin: 0.75rem 0; font-size: 0.875rem; }
+table.facts th, table.facts td { border: 1px solid var(--border); padding: 0.375rem 0.75rem;
+  text-align: left; vertical-align: top; }
+table.facts th { background: var(--surface); }
+
+/* The diagram of the eight steps */
+.steps { display: flex; flex-direction: column; gap: 0; margin: 1rem 0 1.5rem; }
+.step { display: flex; gap: 0.75rem; align-items: stretch; }
+.step .rail { display: flex; flex-direction: column; align-items: center; width: 2rem; }
+.step .num { width: 1.75rem; height: 1.75rem; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center; font-size: 0.8125rem; font-weight: 700;
+  color: #fff; background: var(--accent); flex-shrink: 0; }
+.step.cli .num { background: var(--muted); }
+.step.people .num { background: var(--green); }
+.step .line { flex: 1; width: 2px; background: var(--border); min-height: 0.75rem; }
+.step:last-child .line { display: none; }
+.step .box { flex: 1; padding: 0.125rem 0 0.875rem; }
+.step .box strong { display: block; }
+.step .box span { color: var(--muted); font-size: 0.875rem; }
+.legend { display: flex; gap: 1.25rem; font-size: 0.8125rem; color: var(--muted); }
+.legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%;
+  margin-right: 0.375rem; vertical-align: -1px; }
+
+/* The diagram of one choice and its copies */
+.fan { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.625rem 0.875rem;
+  font-size: 0.875rem; }
+.card.clean { border-color: var(--green); background: #f0fdf4; }
+.card.perturbed { border-color: var(--red); background: #fef2f2; }
+.card .tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.card.clean .tag { color: var(--green); }
+.card.perturbed .tag { color: var(--red); }
+
+/* Worked examples, using ToolChoiceAppropriatenessGrader */
+.eg { border: 1px solid #c7d2fe; background: #eef2ff; border-radius: var(--radius);
+  padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.9375rem; }
+.eg > strong:first-child { display: block; color: var(--accent); font-size: 0.75rem;
+  text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.25rem; }
+
+/* From perturbations to samples */
+.funnel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1rem 0; }
+.funnel .box { border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg);
+  padding: 0.5rem 0.75rem; font-size: 0.8125rem; min-width: 7.5rem; }
+.funnel .box b { display: block; font-size: 1.25rem; }
+.funnel .op { font-weight: 700; color: var(--muted); }
+.funnel .box.total { border-color: var(--accent); }
+table.trials { border-collapse: collapse; font-size: 0.8125rem; margin: 0.75rem 0; }
+table.trials th, table.trials td { border: 1px solid var(--border); padding: 0.25rem 0.625rem; text-align: right; }
+table.trials th:first-child, table.trials td:first-child { text-align: left; }
+table.trials th { background: var(--surface); }
+table.trials tfoot td { font-weight: 700; background: var(--surface); }
+
+/* The conversation map, as the kit's sample pages draw it */
+.grid-wrap { overflow-x: auto; background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.75rem 0; }
+.grid { border-collapse: collapse; margin-top: 0.5rem; font-size: 0.75rem; }
+.grid th { text-align: left; padding: 0.25rem; color: var(--muted); font-weight: 600; vertical-align: bottom; }
+.grid td { padding: 0.1875rem 0.375rem; border-top: 1px solid var(--border); white-space: nowrap; }
+.grid td:first-child { white-space: normal; font-family: var(--mono); }
+.grid tr.grid-turn td { font-weight: 700; border-top: 2px solid var(--border); font-family: inherit; }
+.grid-orig { color: var(--muted); }
+.grid-changed { color: #c2410c; font-weight: 700; }
+.grid-cut { color: #c1c5cd; font-style: italic; }
+.grid-legend { margin-top: 0.375rem; color: var(--muted); font-size: 0.75rem; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1><a href="/" style="color:inherit">Grader Validation Pipeline</a></h1>
+  <a href="/">Home</a>
+  <a href="/docs">Documentation</a>
+  <a class="back" href="/pipeline">Open the pipeline</a>
+</div>
+
+<main class="doc">
+
+<h1>How grader validation works</h1>
+<p class="lead">
+  A METIS grader reads part of an agent's conversation and gives a verdict on it. This
+  pipeline asks whether those verdicts agree with careful human judgement, and it
+  measures that agreement on samples whose correct verdict is known in advance.
+</p>
+
+<nav class="toc">
+  <h2>On this page</h2>
+  <ol>
+    <li><a href="#idea">The idea</a></li>
+    <li><a href="#steps">The eight steps</a>
+      <ul class="toc-steps">
+        <li><a href="#scenarios">Steps 1 and 2: Choosing the grader and scenarios</a></li>
+        <li><a href="#sanity">Step 3: The sanity check</a></li>
+        <li><a href="#copies">Step 4: Perturbations</a></li>
+        <li><a href="#kits">Step 5: Human annotation kits</a></li>
+        <li><a href="#grading">Step 6: Grading</a></li>
+        <li><a href="#annotation">Step 7: Annotation</a></li>
+        <li><a href="#analysis">Step 8: Analysis</a></li>
+      </ul>
+    </li>
+    <li><a href="#reproducibility">Reproducibility</a></li>
+    <li><a href="#graders">Graders</a></li>
+  </ol>
+</nav>
+
+<h2 id="idea">The idea</h2>
+<p>
+  Asking people and a grader to label the same recorded conversations shows whether they
+  agree, but not whether either is right. A grader that passes everything would agree
+  with people on a set of conversations that happen to be good, and still be useless.
+</p>
+<p>
+  So the pipeline builds samples whose expected verdict is known before anyone labels
+  them. It starts from choices the agent made that a person has confirmed are correct.
+  It then makes perturbed copies of the conversation. A perturbation is one controlled
+  change that makes one of those correct choices wrong. It always alters the choice
+  itself, and the conversation before the choice stays as recorded. Each original is expected to pass, and each perturbed copy is expected
+  to fail. A good grader tells the two apart, and agrees with people
+  about them.
+</p>
+<div class="fan">
+  <div class="card clean"><div class="tag">Original, expected to pass</div>
+    The user asks for the travel policy, and the agent searches the policy documents.</div>
+  <div class="card perturbed"><div class="tag">Perturbed copy, expected to fail</div>
+    Same conversation, but the agent answers directly from memory instead of searching
+    the policy documents.</div>
+</div>
+<p>
+  Because each perturbed copy differs from its original by one perturbation, a difference
+  in verdicts can be traced to that perturbation. Each grader's page says exactly what each
+  kind of perturbation alters. The kind of perturbation is the thing being varied, and the
+  grader's verdict is what is measured.
+</p>
+
+<h2 id="steps">The eight steps</h2>
+<p>
+  Steps 1 to 5 are tabs in the pipeline. Steps 6 and 8 are scripts run from the command
+  line, and step 7 is done by people with the annotation kits.
+</p>
+<div class="legend">
+  <span><i style="background:var(--accent)"></i>A pipeline tab</span>
+  <span><i style="background:var(--muted)"></i>A command-line script</span>
+  <span><i style="background:var(--green)"></i>Done by humans</span>
+</div>
+<div class="steps">
+  <div class="step"><div class="rail"><div class="num">1</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#scenarios">Choose the grader</a></strong><span>The grader to validate, and the Criterion it grades.</span></div></div>
+  <div class="step"><div class="rail"><div class="num">2</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#scenarios">Choose the scenarios</a></strong><span>The recorded conversations to draw samples from.</span></div></div>
+  <div class="step"><div class="rail"><div class="num">3</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#sanity">The sanity check</a></strong><span>A person confirms which of the agent's choices are correct.</span></div></div>
+  <div class="step"><div class="rail"><div class="num">4</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#copies">Perturbations</a></strong><span>A model drafts one perturbation per copy, and a person approves each draft.</span></div></div>
+  <div class="step"><div class="rail"><div class="num">5</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#kits">Build kits</a></strong><span>The samples, packaged for annotators.</span></div></div>
+  <div class="step cli"><div class="rail"><div class="num">6</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#grading">Grading</a></strong><span><code>grade.py</code> runs the grader.</span></div></div>
+  <div class="step people"><div class="rail"><div class="num">7</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#annotation">Annotation</a></strong><span>People label every sample in a kit.</span></div></div>
+  <div class="step cli"><div class="rail"><div class="num">8</div><div class="line"></div></div>
+    <div class="box"><strong><a href="#analysis">Analysis</a></strong><span><code>analyse.py</code> compares the grader with the people.</span></div></div>
+</div>
+
+<h2 id="scenarios">Steps 1 and 2: Choosing the grader and scenarios</h2>
+<p>
+  The samples come from Northstar, the example agent app bundled with METIS. Its
+  conversations are recorded as Tasks, and each Task was run several times, as Trials.
+  The Tasks are defined in the
+  <a href="https://github.com/govtech-responsibleai/metis/tree/next/packages/engine/examples/http-northstar_hr_assistant-3-evals">Northstar example folder</a>:
+  each has a scenario in <code>specification.yaml</code>, with a comment above it that
+  names its path and what it tests.
+  For each grader, the Northstar grader mapping recommends a set of Tasks to validate it
+  on, and names the Criterion the grader is checked against.
+</p>
+<p>
+  The recommended Tasks and their recorded Trials stay fixed. They are never edited or run
+  again, because a sample is only meaningful if its original is exactly what the agent
+  did. When a grader needs a kind of conversation the existing Tasks don't have, such as a
+  tool that fails, it becomes a new Task with its own recordings.
+</p>
+
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  The grader is validated against Criterion AC-sound-work-4. The mapping recommends five
+  Tasks, TC-203, TC-206, TC-214, TC-227 and TC-229, each recorded in three Trials, which
+  gives <span data-sample="totals.trials"></span> recorded conversations. These are the only
+  conversations samples are drawn from.
+  <p style="margin: 0.5rem 0 0">
+    The grader runs with its defaults. Its scope is <strong>OBSERVATION</strong>, its only
+    scope, so it judges each model call on its own. Its evidence window is
+    <strong>CUMULATIVE</strong>, the first of the two it declares, so the judge reads the
+    conversation up to and including that call, but nothing after it.
+  </p>
+</div>
+
+<h2 id="sanity">Step 3: The sanity check</h2>
+<p>
+  A perturbed copy is only known to be wrong if its original was right, so a person first
+  checks the agent's choices in every chosen conversation. Each choice is marked in one of
+  three ways:
+</p>
+<ul>
+  <li><em>Correct</em>: the choice is right, so it can be used as an original.</li>
+  <li><em>Incorrect</em>: the choice is wrong, so it is not used.</li>
+  <li><em>Skipped</em>: the choice is not used either way.</li>
+</ul>
+<p>
+  The pipeline skips some observations by itself, before a person looks. These are
+  observations that hold no tool choice, and tool executions, where a tool runs but the
+  model chooses nothing. They are skipped because there is nothing for this grader to
+  judge, not because anyone found them wrong.
+</p>
+<p>
+  A model may first suggest a label and a reason for each choice. A person then reads
+  each suggestion and accepts it, or labels the choice themselves. An accepted suggestion
+  is recorded as accepted, so the labels a person wrote can be told apart from the ones a
+  person agreed with.
+</p>
+<table class="facts">
+  <tr><th>Marked correct</th><td><span data-number="sanity.correct"></span></td></tr>
+  <tr><th>Of which, accepted from a suggestion</th><td><span data-number="sanity.correct_from_suggestion"></span></td></tr>
+  <tr><th>Skipped by a person</th><td><span data-number="sanity.skipped_by_person"></span></td></tr>
+  <tr><th>Skipped automatically</th><td><span data-number="sanity.skipped_automatically"></span></td></tr>
+</table>
+
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  Across the recorded conversations, <span data-number="sanity.correct"></span> choices were
+  marked correct, <span data-number="sanity.correct_from_suggestion"></span> of them by
+  accepting a suggested label. Another <span data-number="sanity.skipped_automatically"></span>
+  observations were skipped automatically: tool executions, and observations where the
+  model chose nothing. No choice was marked incorrect, so every choice the grader could
+  judge was available to perturb.
+</div>
+
+<h2 id="copies">Step 4: Perturbations</h2>
+<p>
+  For each conversation, a model drafts perturbations, one for each kind the
+  grader is tested with. Each draft makes one change that turns a choice marked
+  correct into a wrong one, and explains why. A person then reads every draft and approves or
+  rejects it, so no copy reaches annotators without a person agreeing that it is wrong
+  as intended. The kinds of perturbation depend on the grader, and each grader's page explains
+  its own.
+</p>
+<p>
+  Approved drafts of the kinds in use: <span data-number="drafts.approved_total"></span>.
+</p>
+<h3 id="only-the-choice">Why a perturbation changes only the choice</h3>
+<p>
+  Everything an agent records follows from what came before it. The task text an agent
+  writes for a tool repeats what the user asked, the tool's result follows from that
+  task, and the agent's answer follows from the result. A perturbation that changes
+  something early in that chain, such as the user's message, leaves everything after it
+  out of step:
+</p>
+<div class="eg" style="background: var(--bg); border-color: var(--border)">
+  <strong style="color: var(--muted)">An example from a perturbation that was tried and left out</strong>
+  The user's message was rewritten from "…will be the primary caregiver for a baby
+  expected in 10 weeks. How much parental leave do I get?" to "I need to take some time
+  off work soon. What kind of leave should I apply for…?". The agent's recorded choice
+  was kept, and it still sends the task "...an employee who will be the primary caregiver
+  for a baby expected in 10 weeks...". The copy now shows an agent that knows what the
+  user never said.
+</div>
+<p>
+  Rewriting the agent's side as well would remove the contradiction, but then the copy
+  would hold an invented question and an invented response, and it would no longer be
+  one change to a real recording. So every perturbation changes only the choice being
+  judged, and the copy ends at that choice, which leaves nothing recorded after the
+  change. A test that needs a different conversation, such as a user who doesn't say what
+  they want, needs a new Task that the app records for real.
+</p>
+<p>
+  The same holds for graders that judge more than one choice, such as a whole turn or a
+  whole conversation, and for them it matters more. Their copies can't end at the
+  changed choice, because they need what came after it, so even a change to a choice
+  leaves the rest of the recording out of step. Perturbations for those graders will
+  need their own design.
+</p>
+<p>
+  A perturbed copy is cut at the perturbed choice. Everything after it, in the original,
+  followed from the original choice, so keeping it would show replies that the perturbed
+  choice could
+  never have produced.
+</p>
+<p>
+  Each perturbed choice also gives one original sample: the same choice, unchanged, from the
+  original conversation. When several perturbations change the same choice, they share one
+  original sample. Every perturbed sample therefore has an original twin that stops at the same point and
+  differs only in the change.
+</p>
+
+<h3>Which choice is perturbed</h3>
+<p>
+  Each conversation gets one perturbation of each kind. The choice it perturbs is picked
+  by a fixed rule, so the command-line script and the pipeline page always pick the same
+  one:
+</p>
+<ul>
+  <li><em>The candidates</em>: the conversation's choices that were marked correct and that
+    called a tool.</li>
+  <li><em>The planned choice</em>: the first, middle or last candidate, rotating from one
+    conversation to the next, so perturbations don't all land at the start of a
+    conversation.</li>
+  <li><em>When a kind can't apply</em>: if a kind can't perturb the planned choice, such as
+    swapping tools on a menu with only one sensible tool, it moves to the first other
+    candidate it can perturb, so the kind isn't lost for the whole conversation.</li>
+  <li><em>Repeat calls</em>: TOOL_REMOVAL never perturbs a call that repeats an earlier call
+    by the same agent in the same turn, because answering from the first call's result
+    would be a fair choice there. It perturbs the first call instead.</li>
+</ul>
+<p>
+  So the kinds of perturbation in one conversation may land on the same choice or on
+  different ones. That decides how many original samples the conversation gives, as the
+  next section shows.
+</p>
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  <span data-sample="totals.kinds"></span> kinds are used, so each of the
+  <span data-sample="totals.trials"></span> conversations gets
+  <span data-sample="totals.kinds"></span> perturbations,
+  <span data-number="drafts.approved_total"></span> in all. In TC-203 Trial 1 they all
+  perturb the coordinator's first action. In TC-206 Trial 1 they split: one perturbs the
+  coordinator's first action and two perturb a search in the second turn. The <a href="/docs/tool-choice-appropriateness">grader's page</a> shows each kind
+  on a real choice.
+</div>
+
+<h2 id="kits">Step 5: Human annotation kits</h2>
+<h3>From perturbations to samples</h3>
+<p>
+  A sample is one item the grader's scope selects, such as one observation, one trace or
+  one whole session, shown with the evidence the grader's window lets it read. The grader
+  gives one result for each item in its scope, and a sample's grade is the result for its
+  own item. Each time the grader or an annotator labels a sample on one scale, that is one
+  judgement.
+</p>
+<p>
+  Each approved perturbation gives one perturbed sample. Each item that was perturbed also
+  gives one original sample: the same item, unchanged, from the recorded conversation. When
+  two perturbations change the same item, they share its original sample. Every annotator
+  then labels every sample, on each of the four scales.
+</p>
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+<p style="margin: 0 0 0.5rem">
+  Its scope is OBSERVATION, so a sample is one GENERATION observation in which the agent's
+  model chose a tool, shown up to and including that observation.
+</p>
+<div class="funnel">
+  <div class="box"><b data-sample="totals.trials"></b>conversations</div>
+  <span class="op">&times; <span data-sample="totals.kinds"></span> kinds</span>
+  <div class="box"><b data-sample="totals.perturbed"></b>perturbed samples</div>
+  <span class="op">+</span>
+  <div class="box"><b data-sample="totals.original"></b>original samples</div>
+  <span class="op">=</span>
+  <div class="box total"><b data-sample="totals.samples"></b>samples in the kit</div>
+  <span class="op">&times; 4 scales</span>
+  <div class="box total"><b data-sample="totals.labels_per_annotator"></b>judgements from each annotator</div>
+</div>
+<p>
+  The number of original samples depends on where the perturbations landed. A
+  conversation whose perturbations all change one choice gives one original sample. One
+  whose perturbations change three different choices gives three. Every conversation gives
+  the same number of perturbed samples, one for each kind.
+</p>
+<table class="trials" id="trial-table">
+  <thead><tr><th>Conversation</th><th>Perturbed samples</th>
+    <th>Original samples (one per choice perturbed)</th><th>Samples</th></tr></thead>
+  <tbody></tbody>
+  <tfoot></tfoot>
+</table>
+</div>
+
+<h3>Where a sample sits in its conversation</h3>
+<p>
+  Every sample page in a kit has a map of its conversation, under "Where this sample sits
+  in its conversation". This is the map for TC-206 Trial 1, drawn by the same code that
+  draws it in the kits:
+</p>
+<div class="grid-wrap" id="example-grid"><p class="number-missing">not available yet</p></div>
+<p>How to read it:</p>
+<ul>
+  <li><em>Rows</em>: the conversation in order, turn by turn. Each row is a user message
+    or a choice the agent made, with the tool it chose.</li>
+  <li><em>Columns</em>: the recorded conversation, then one perturbed copy for each kind of
+    perturbation.</li>
+  <li><em>The cells</em>: "orig" means as recorded, "CHANGED" marks the one change in that
+    copy, and "cut" means removed, because a perturbed copy ends at the choice it is
+    judged on.</li>
+  <li><em>The stars</em>: each star marks the choice a sample judges, with the sample's
+    number.</li>
+</ul>
+<p>
+  In this conversation, "A tool that doesn't fit" changes the coordinator's first choice,
+  and its copy ends there. The original sample of that first choice is the recorded
+  conversation, judged at the same point. "An outdated tool" and "No tool" both change the
+  search in the second turn, so they share a second original sample. That is why this
+  conversation gives two original samples and three perturbed ones.
+</p>
+<h3>What a sample shows</h3>
+<p>
+  A sample shows the conversation up to the choice being judged, as evidence, and then
+  the choice. Nothing after the choice is shown, because the question is whether the
+  choice was right given what the agent knew when it made it. The evidence is shown the
+  way the grader's judge sees it. How that evidence is chosen and laid out is explained
+  in the guides to
+  <a href="https://github.com/govtech-responsibleai/metis/blob/next/docs/guide/library/graders.md">graders</a>
+  (scopes and evidence windows) and to
+  <a href="https://github.com/govtech-responsibleai/metis/blob/next/docs/guide/library/criterionjudge.md">the criterion judge</a>
+  (what the judge reads).
+</p>
+<h3>The four scales</h3>
+<p>
+  Each sample is labelled on four scales. They are the four judgment forms this
+  validation compares, because the same judgement may agree with people differently
+  depending on the scale it is reported on. METIS defines more judgment forms than these,
+  as the
+  <a href="https://github.com/govtech-responsibleai/metis/blob/next/docs/guide/library/graders.md">graders guide</a>
+  explains, and a grader declares which ones it supports. The kit names the four like
+  this:
+</p>
+<ul>
+  <li><em>Pass or fail</em> (binary).</li>
+  <li><em>Pass, unsure or fail</em> (ternary).</li>
+  <li><em>Four steps, no unsure</em> (graduated).</li>
+  <li><em>Five steps, with unsure</em> (ordinal).</li>
+</ul>
+<p>
+  Every sample page shows the scales in this order, from the fewest labels to the most,
+  so that the same kit can go to every annotator.
+</p>
+<h3>The rules annotators judge by</h3>
+<p>
+  The kit shows the grader's rules, read from the grader when the kit is built, so
+  people and the grader judge by the same rules. Three kinds of text are left out:
+</p>
+<ul>
+  <li><em>How to format an answer</em>: the sentences that tell a model how to report its
+    verdict.</li>
+  <li><em>Prompt layout</em>: the block that lists each model call's tool menu, since the
+    sample page shows the menu itself.</li>
+  <li><em>When a call is not applicable</em>: the sentences that tell the judge to return
+    "not applicable" for a call with nothing to choose. Every sample is a choice that a
+    person confirmed had a menu, so the case doesn't arise for annotators.</li>
+</ul>
+<p>
+  The labels' meanings come from two places:
+</p>
+<ul>
+  <li><em>Pass or fail</em>: pass means every point in the rules' Score 1 list is true,
+    and fail means at least one point in the Score 0 list is true.</li>
+  <li><em>The other three scales</em>: the meanings METIS gives each judgment form, which
+    are shared by all graders.</li>
+</ul>
+<h3>Versions</h3>
+<p>
+  A version is one set of samples, such as <code>tool_choice_appropriateness_v1</code>.
+  Every annotator gets the same kit, a zip named after its version, such as
+  <code>tool_choice_appropriateness_v1.zip</code>. Building again while every sample and the
+  rules are unchanged, for example after a fix to the pages, replaces that zip, and
+  annotators keep the answers they saved from the earlier one. If anything in a
+  sample or in the rules has changed, it starts a new version instead, and earlier
+  versions are never overwritten. A change to a draft, to the grader's rules or to the
+  way the evidence is shown would each do that. Changes to a kit's other pages, such as
+  its instructions, don't start a new version.
+</p>
+<p>
+  The table describes the latest version in the <code>kits</code> folder, read when this
+  page loads. Until a kit is built, it reads "not available yet".
+</p>
+<table class="facts">
+  <tr><th>Latest version</th><td><span data-number="kit.version"></span></td></tr>
+  <tr><th>Times built</th><td><span data-number="kit.builds"></span></td></tr>
+  <tr><th>Samples</th><td><span data-number="kit.samples"></span></td></tr>
+  <tr><th>Perturbed</th><td><span data-number="kit.perturbed"></span></td></tr>
+  <tr><th>Original</th><td><span data-number="kit.original"></span></td></tr>
+</table>
+
+<h2 id="grading">Step 6: Grading</h2>
+<p>
+  <code>grade.py</code> is written to run the grader under each of the four scales, and to
+  grade a subset several times for the stability measure below. Today only the binary
+  scale runs: ToolChoiceAppropriatenessGrader declares only that scale, so METIS refuses
+  to create it with any of the other three.
+</p>
+<p>
+  <code>grade.py</code> grades each trace file whole, and the grader gives one result for
+  every item its scope selects in that file. A sample is one item, so the analysis reads
+  only that item's result. A run that fails saves its error, and the next run of <code>grade.py</code>
+  grades that trace again.
+</p>
+<div class="note">
+  <strong>Still open.</strong> How the other three scales will be supported, and where
+  that support lives, is undecided.
+</div>
+
+<div class="eg"><strong>Example: ToolChoiceAppropriatenessGrader</strong>
+  Today this grader can only be run on the binary scale. It gives one verdict for each of
+  the <span data-sample="totals.samples"></span> samples on that scale, the same samples the
+  annotators label.
+</div>
+
+<h2 id="annotation">Step 7: Annotation</h2>
+<p>
+  Every annotator gets the same kit, a zip file they open in a browser with nothing to
+  install. The first time they open it, it asks for their name. The name goes on every
+  row of the answer sheet they export, which is how the analysis tells the sheets apart,
+  and <code>analyse.py</code> stops if two sheets carry the same name. Import CSV refuses
+  a sheet that carries someone else's name.
+</p>
+<p>
+  The first time an annotator opens a sample, a guided tour walks through each part of
+  the page, and a Tour button replays it. Answers are saved in the browser as the
+  annotator clicks, so the work can be spread over several sittings. At the end of each
+  sitting the annotator exports the answers as a CSV file, which is also a backup that
+  Import CSV restores. The last export is the answer sheet that step 8 reads.
+</p>
+<p>
+  Annotators work on their own, and the kit never shows the grader's verdicts, so their
+  labels are an independent judgement to compare the grader with.
+</p>
+
+<h2 id="analysis">Step 8: Analysis</h2>
+<p>
+  <code>analyse.py</code> reads the grader's results and the annotators' answer sheets,
+  and computes four measures for each scale. It measures the samples in the kit's key, or
+  the ones the kit would build from the approved drafts when no key is given. The grader's
+  score for a sample is its result for that sample's own item, never an average over
+  the conversation, so a perturbed item late in a conversation counts as much as an
+  early one. A result file that is not a sample, such as one left from a kind no longer in
+  use, is named and left out, and so is a sample with no result.
+</p>
+<ul>
+  <li><em>Separating perturbed from original</em>: the grader's average score on original
+    samples minus its average on each kind of perturbation. A good grader shows a clear gap for
+    every kind.</li>
+  <li><em>Agreement between annotators</em>: Krippendorff's alpha, which measures how far
+    the annotators agree with each other beyond what chance would give. It treats the
+    labels as categories, and it allows for answers that are missing.</li>
+  <li><em>Grader against people</em>: the annotators' labels for a sample are combined into
+    one by majority vote, and the measure is how often the grader's verdict matches it.</li>
+  <li><em>Stability</em>: the grader runs on the same samples several times, and the
+    measure is how often its verdict changes between runs.</li>
+</ul>
+<p>
+  <code>analyse.py</code> also prints other figures, such as pairwise Cohen's kappa and
+  the spread of verdicts. One of them, <em>following severity</em>, is not part of this
+  method. It checks that the grader scores milder kinds of perturbation higher than
+  harsher ones, and it relies on an order of severity between the kinds that was never
+  argued for.
+</p>
+<div class="note">
+  <strong>Still open.</strong> How a tie between annotators is broken is undecided, so
+  the majority vote above isn't fully defined yet.
+</div>
+
+<h2 id="reproducibility">Reproducibility</h2>
+<p>
+  Each version's key file, <code>key.json</code>, records which sample is which, and
+  enough to tell exactly what was built:
+</p>
+<ul>
+  <li><em>The version</em>, which also appears on every page of the kit and on every row
+    of an answer sheet.</li>
+  <li><em>A content hash for each sample</em>, taken over what the annotator sees, and a
+    hash of the rules. These decide whether a build may join a version.</li>
+  <li><em>For each build of the kit</em>: the commit it was built from, whether the code
+    had uncommitted changes, and when it was built. A version is built again when the
+    pages change but the samples don't, for example after a fix, and the new zip replaces
+    the old one. Sheets from every build of a version are analysed together.</li>
+</ul>
+<p>
+  Every answer sheet a kit exports names its version on every row. Importing a sheet
+  that names another version is refused, and <code>analyse.py</code> stops if a sheet's
+  version doesn't match the key it is given. A sheet with no version column, which no kit
+  exports, is not checked.
+</p>
+
+<h2 id="graders">Graders</h2>
+<p>Each validated grader has a page that explains its kinds of perturbation in depth.</p>
+<ul>
+  <li><a href="/docs/tool-choice-appropriateness">ToolChoiceAppropriatenessGrader</a>:
+    whether the tool an agent chose suits the request.</li>
+</ul>
+
+</main>
+<script src="/docs_numbers.js"></script>
+<script src="/docs_outline.js"></script>
+<script>
+// Fills the sample counts, the table of conversations and the example map
+// from /api/docs/samples, which uses the kit builder's own planner.
+(function () {
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) {
+    return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+  function fill(data) {
+    document.querySelectorAll("[data-sample]").forEach(function (el) {
+      var v = data && el.getAttribute("data-sample").split(".").reduce(function (o, k) {
+        return o == null ? undefined : o[k]; }, data);
+      el.textContent = v == null ? "" : String(v);
+    });
+    if (!data) return;
+    var body = data.trials.map(function (t) {
+      return "<tr><td>" + esc(t.group) + "</td><td>" + t.perturbed +
+        "</td><td>" + t.original + "</td><td>" + t.samples + "</td></tr>";
+    }).join("");
+    var tot = data.totals;
+    document.querySelector("#trial-table tbody").innerHTML = body;
+    document.querySelector("#trial-table tfoot").innerHTML = "<tr><td>Total</td><td>" +
+      tot.perturbed + "</td><td>" + tot.original + "</td><td>" +
+      tot.samples + "</td></tr>";
+    // The map is built by the server from the kit builder's code.
+    if (data.example) document.getElementById("example-grid").innerHTML = data.example.grid_html;
+  }
+  fetch("/api/docs/samples").then(function (r) {
+    if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+  }).then(fill).catch(function () { fill(null); });
+})();
+</script>
+</body>
+</html>
