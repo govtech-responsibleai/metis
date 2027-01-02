@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from metis.testbed.wizard.matching_benchmark import JudgeModel as GatewayModel
 from metis.testbed.wizard.matching_benchmark import Unavailable
+from metis.testbed.wizard.specification_quality import judged_quality
 from metis.testbed.wizard.test_case_judge.benchmark import (
     BenchmarkItem,
     JudgeCall,
@@ -33,7 +34,10 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from metis.core.specification import Specification
-    from metis.testbed.wizard.contracts import SelectedTestCaseJudge
+    from metis.testbed.wizard.contracts import (
+        SelectedTestCaseJudge,
+        SpecificationQuality,
+    )
     from metis.testbed.wizard.test_case_judge.benchmark import AnswerSource, Method
     from metis.wizard.metrics.groundedness import TestCasePair
 
@@ -103,4 +107,28 @@ def judge_specifications(
     return verdicts
 
 
-__all__ = ["JUDGE_ANSWERS", "Verdicts", "judge_specifications"]
+def judge_qualities(
+    qualities: Mapping[str, tuple[Specification, SpecificationQuality]],
+    judge: SelectedTestCaseJudge,
+    cache_dir: Path,
+    env: Mapping[str, str],
+    sources: Callable[[Method, Mapping[str, str]], AnswerSource] | None = None,
+) -> dict[str, SpecificationQuality]:
+    """Add the scores of the judge to the quality of each Specification, by its name.
+
+    The judge decides the pairs of all the Specifications in one batch.
+    """
+    verdicts = judge_specifications(
+        judge,
+        {name: specification for name, (specification, _) in qualities.items()},
+        cache_dir,
+        env,
+        sources,
+    )
+    return {
+        name: judged_quality(quality, specification, verdicts[name])
+        for name, (specification, quality) in qualities.items()
+    }
+
+
+__all__ = ["JUDGE_ANSWERS", "Verdicts", "judge_qualities", "judge_specifications"]

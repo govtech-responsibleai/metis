@@ -379,20 +379,23 @@ def test_evaluation_saves_embeddings_and_metric_reports(
 
 
 def test_cli_embeds_missing_inputs_once_and_reuses_them(
-    specification_path, monkeypatch
+    specification_path, monkeypatch, tmp_path
 ):
     provider = LocalEmbedder()
     monkeypatch.setattr(
         "metis.testbed.wizard.embeddings.GatewayEmbedder", lambda: provider
     )
+    no_judge = ["--test-case-judge", str(tmp_path / "no-judge.json")]
     runner = CliRunner()
-    result = runner.invoke(app, ["eval", "score", str(specification_path.parent)])
+    result = runner.invoke(
+        app, ["eval", "score", str(specification_path.parent), *no_judge]
+    )
     assert result.exit_code == 0, result.output
     assert provider.calls
     provider.calls.clear()
     result = runner.invoke(app, ["eval", "embed", str(specification_path)])
     assert result.exit_code == 0, result.output
-    result = runner.invoke(app, ["eval", "score", str(specification_path)])
+    result = runner.invoke(app, ["eval", "score", str(specification_path), *no_judge])
     assert result.exit_code == 0, result.output
     assert provider.calls == []
 

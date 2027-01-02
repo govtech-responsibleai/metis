@@ -279,6 +279,31 @@ class SpecificationQuality(BaseModel):
         return sum(part for part in parts if part is not None) / len(parts)
 
 
+class CaseQuality(BaseModel):
+    """The Specification quality of one case of a saved run, computed again."""
+
+    case_id: str
+    quality: SpecificationQuality
+    """The Specification quality of the generated Specification."""
+    reference_quality: SpecificationQuality
+    """The Specification quality of the reference, as the reference is now."""
+
+
+class SavedRunQuality(BaseModel):
+    """The Specification quality of a saved run, computed again.
+
+    `metis-testbed eval quality` writes it as `specification-quality.json` in the
+    folder of the run. The run record `run.json` keeps the scores of the run.
+    """
+
+    run: str
+    """The id of the run."""
+    computed_at: datetime
+    test_case_judge: SelectedTestCaseJudge | None
+    """The judge that decided Groundedness and Validated Coverage, or None."""
+    cases: list[CaseQuality]
+
+
 class CaseResult(BaseModel):
     """The retained result for one configured Test Case."""
 

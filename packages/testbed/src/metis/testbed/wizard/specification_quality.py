@@ -9,7 +9,7 @@ and for the reference, so the two can be compared.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from rich.table import Table
 
@@ -22,10 +22,9 @@ from metis.wizard.metrics.distinctness import distinctness
 from metis.wizard.metrics.groundedness import groundedness
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from metis.core.specification import Specification
-    from metis.testbed.wizard.contracts import EvaluationRecord
     from metis.testbed.wizard.embeddings import EmbeddingCache
     from metis.testbed.wizard.test_case_judge.verdicts import Verdicts
     from metis.wizard.metrics.vendi import Embeddings
@@ -153,12 +152,26 @@ def quality_cells(
     return list(cells.values())
 
 
+class CaseQualities(Protocol):
+    """The Specification quality of one case: of its generated Specification and of
+    its reference."""
+
+    @property
+    def case_id(self) -> str: ...
+
+    @property
+    def quality(self) -> SpecificationQuality | None: ...
+
+    @property
+    def reference_quality(self) -> SpecificationQuality | None: ...
+
+
 def quality_rows(
-    record: EvaluationRecord,
+    cases: Sequence[CaseQualities],
 ) -> list[tuple[str, str, SpecificationQuality]]:
     """Return the case, the Specification, and the scores of each scored case."""
     rows: list[tuple[str, str, SpecificationQuality]] = []
-    for result in record.cases:
+    for result in cases:
         for name, quality in (
             ("Generated", result.quality),
             ("Reference", result.reference_quality),
@@ -168,10 +181,10 @@ def quality_rows(
     return rows
 
 
-def _reasons(record: EvaluationRecord) -> list[str]:
+def _reasons(cases: Sequence[CaseQualities]) -> list[str]:
     return [
         f"{case_id}, {specification.lower()}: {name} is not computed. {reason}"
-        for case_id, specification, quality in quality_rows(record)
+        for case_id, specification, quality in quality_rows(cases)
         for name, reason in quality.not_computed.items()
     ]
 
@@ -192,10 +205,10 @@ QUALITY_NOTE = (
 
 
 def print_specification_quality(
-    record: EvaluationRecord, value: Callable[[float | None], str]
+    cases: Sequence[CaseQualities], value: Callable[[float | None], str]
 ) -> None:
-    """Print the Specification quality of each scored case of a run."""
-    rows = quality_rows(record)
+    """Print the Specification quality of each scored case."""
+    rows = quality_rows(cases)
     if not rows:
         return
     table = Table(title="Specification quality")
@@ -211,15 +224,15 @@ def print_specification_quality(
         table.add_row(case_id, specification, *quality_cells(quality, value))
     console.print(table)
     console.print(QUALITY_NOTE, markup=False)
-    for reason in _reasons(record):
+    for reason in _reasons(cases):
         console.print(reason, markup=False)
 
 
 def render_specification_quality(
-    record: EvaluationRecord, value: Callable[[float | None], str]
+    cases: Sequence[CaseQualities], value: Callable[[float | None], str]
 ) -> list[str]:
-    """Return the Markdown lines of the Specification quality of a run."""
-    rows = quality_rows(record)
+    """Return the Markdown lines of the Specification quality of each scored case."""
+    rows = quality_rows(cases)
     if not rows:
         return []
     lines = [
@@ -236,13 +249,14 @@ def render_specification_quality(
             f"{' | '.join(quality_cells(quality, value))} |"
         )
     lines.append("")
-    reasons = _reasons(record)
+    reasons = _reasons(cases)
     if reasons:
         lines += [*(f"- {reason}" for reason in reasons), ""]
     return lines
 
 
 __all__ = [
+    "CaseQualities",
     "JUDGED",
     "NO_EMBEDDINGS",
     "NO_JUDGE",

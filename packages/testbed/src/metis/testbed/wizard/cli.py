@@ -33,6 +33,7 @@ from metis.testbed.wizard.evaluation import (
 from metis.testbed.wizard.matcher import MATCHER_PATH, read_matcher, select_command
 from metis.testbed.wizard.matching_benchmark import benchmark_command
 from metis.testbed.wizard.profile_match import print_profile_match
+from metis.testbed.wizard.saved_quality import quality_command
 from metis.testbed.wizard.similarity_threshold import queue_command
 from metis.testbed.wizard.specification_quality import print_specification_quality
 from metis.testbed.wizard.test_case_judge.cli import app as test_case_judge
@@ -64,6 +65,7 @@ app.add_typer(eval_app, name="eval")
 app.add_typer(check_app, name="check")
 eval_app.command("embed")(embed_folder)
 eval_app.command("score")(score_folder)
+eval_app.command("quality")(quality_command)
 matcher_app = typer.Typer(
     help="Check the matcher of the Profile match: queue the pairings to label, "
     "compare the matching methods on the labels, and select the matcher."
@@ -212,7 +214,7 @@ def wizard(
     )
     console.print(table)
     print_profile_match(record, _score)
-    print_specification_quality(record, _score)
+    print_specification_quality(record.cases, _score)
     _print_behaviour_nn(record)
     for result in record.cases:
         if result.error:

@@ -51,13 +51,12 @@ from metis.testbed.wizard.profile_match import (
 )
 from metis.testbed.wizard.scoring import compare_specifications
 from metis.testbed.wizard.specification_quality import (
-    judged_quality,
     render_specification_quality,
     specification_quality,
 )
 from metis.testbed.wizard.test_case_judge.verdicts import (
     JUDGE_ANSWERS,
-    judge_specifications,
+    judge_qualities,
 )
 from metis.testbed.wizard.use_cases import (
     FULL_INPUT_FOLDER,
@@ -82,7 +81,11 @@ from metis.wizard.contracts.conversation import AnyRequest, options_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from metis.testbed.wizard.contracts import Matcher, SelectedTestCaseJudge
+    from metis.testbed.wizard.contracts import (
+        Matcher,
+        SelectedTestCaseJudge,
+        SpecificationQuality,
+    )
     from metis.testbed.wizard.matching_benchmark import AnswerSource, Method, Prompt
     from metis.testbed.wizard.test_case_judge import benchmark as judge_benchmark
     from metis.wizard.application.interviewer import Interviewer
@@ -359,7 +362,7 @@ def _render_report(record: EvaluationRecord) -> str:
         ]
     )
     lines.extend(render_profile_match(record, value))
-    lines.extend(render_specification_quality(record, value))
+    lines.extend(render_specification_quality(record.cases, value))
     lines.extend(
         [
             "## Behaviour overlap (experimental)",
@@ -477,30 +480,32 @@ def _apply_judge(
     | None,
 ) -> list[CaseResult]:
     """Add Groundedness and Validated Coverage to each Specification quality of a run."""
-    specifications: dict[str, Specification] = {}
+    pending: dict[str, tuple[Specification, SpecificationQuality]] = {}
     for result in results:
         if result.quality is not None:
-            specifications[f"{result.case_id} generated"] = generated[result.case_id]
+            pending[f"{result.case_id} generated"] = (
+                generated[result.case_id],
+                result.quality,
+            )
         if result.reference_quality is not None:
-            specifications[f"{result.case_id} reference"] = references[result.case_id]
-    if not specifications:
+            pending[f"{result.case_id} reference"] = (
+                references[result.case_id],
+                result.reference_quality,
+            )
+    if not pending:
         return results
-    verdicts = judge_specifications(judge, specifications, cache_dir, env, sources)
-    judged: list[CaseResult] = []
-    for result in results:
-        update: dict[str, object] = {}
-        if result.quality is not None:
-            name = f"{result.case_id} generated"
-            update["quality"] = judged_quality(
-                result.quality, specifications[name], verdicts[name]
-            )
-        if result.reference_quality is not None:
-            name = f"{result.case_id} reference"
-            update["reference_quality"] = judged_quality(
-                result.reference_quality, specifications[name], verdicts[name]
-            )
-        judged.append(result.model_copy(update=update))
-    return judged
+    judged = judge_qualities(pending, judge, cache_dir, env, sources)
+    return [
+        result.model_copy(
+            update={
+                "quality": judged.get(f"{result.case_id} generated", result.quality),
+                "reference_quality": judged.get(
+                    f"{result.case_id} reference", result.reference_quality
+                ),
+            }
+        )
+        for result in results
+    ]
 
 
 def run_evaluation(
