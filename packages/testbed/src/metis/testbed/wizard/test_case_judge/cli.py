@@ -264,6 +264,13 @@ def select_command(
         str, typer.Option(help="Name of the annotator whose labels select the judge.")
     ],
     prompt: Annotated[str, typer.Option(help="Id of a prompt of the judge.")] = RUBRIC,
+    calls: Annotated[
+        int,
+        typer.Option(
+            help="Calls of the judge for each pair in a run. The agreement is "
+            "scored on the first calls of the benchmark."
+        ),
+    ] = 1,
     queue: QueuePath = DEFAULT_QUEUE,
     cache: Annotated[
         Path,
@@ -304,6 +311,7 @@ def select_command(
             annotator,
             labels,
             answers,
+            calls=calls,
             queue_name=queue.name,
             now=datetime.now(UTC),
         )
@@ -313,7 +321,9 @@ def select_command(
     kappa = "not defined" if judge.kappa is None else f"{judge.kappa:.3f}"
     console.print(
         f"Test Case judge {judge.method} with the prompt {judge.prompt}, at the "
-        f"effort {judge.effort or 'of its vendor'}. Held-out agreement to accept a "
+        f"effort {judge.effort or 'of its vendor'}, with {judge.calls} "
+        f"{'call' if judge.calls == 1 else 'calls'} for "
+        f"each pair. Held-out agreement to accept a "
         f"pair on {judge.labelled_pairs} labelled pairs: {judge.agreement:.1%}. "
         f"Cohen's kappa: {kappa}.",
         markup=False,

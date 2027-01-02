@@ -1,7 +1,7 @@
 # Test Case judge for Groundedness
 
 Status: complete. The selected Test Case judge is the LLM judge Gemini 4 Neon with the prompt
-`few-shot`, at the reasoning effort `medium`.
+`few-shot`, at the reasoning effort `medium`, with one call for each pair.
 
 This record gives the structure of the experiment, for a later paper. It holds no result
 numbers. [The Specification quality](specification-quality.md) says what Groundedness and
@@ -106,6 +106,9 @@ the content of a pair and the three answers of the person, without the notes.
 - Information sufficiency is the hardest question for every LLM judge.
 - Gemini 4 Neon is the slowest judge per pair. Its cost per pair is close to that of Claude Opus
   5.5.
+- The selected judge makes one call for each pair. The benchmark made three calls, and the
+  agreement of the first call alone is close to that of the majority of three. One call costs a
+  third as much, and a run can have more than a hundred pairs.
 - The selected judge is saved with `metis-testbed check test-case-judge select`.
 
 ### Examples of the selected judge

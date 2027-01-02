@@ -570,15 +570,17 @@ def test_the_command_prints_the_tables_and_exits_1_when_a_method_is_not_scored(
     assert "Cohen's kappa" in result.output
 
 
-def test_the_selected_judge_keeps_its_held_out_kappa_and_examples_from_all_labels() -> (
+def test_the_selected_judge_keeps_the_held_out_kappa_of_its_calls_and_all_examples() -> (
     None
 ):
     items = _benchmark_items()
     method = METHOD["judge.gemini-4-neon"]
     wrong = JudgeCall(answers={BR: True, OI: True, IS: True}, reasons={})
+    right = JudgeCall(answers=TRUTH["case-a.1"], reasons={})
     answers = _judge_answers(
-        method, FEW_SHOT, items, {"case-a.1": [wrong] * JUDGE_CALLS}
+        method, FEW_SHOT, items, {"case-a.1": [wrong, right, right]}
     )
+    first_calls = _judge_answers(method, FEW_SHOT, items, {"case-a.1": [wrong]})
 
     judge = select_judge(
         method.id,
@@ -587,15 +589,20 @@ def test_the_selected_judge_keeps_its_held_out_kappa_and_examples_from_all_label
         "annotator-1",
         TRUTH,
         answers,
+        calls=1,
         queue_name="test-case-judge.queue.json",
         now=datetime(2026, 12, 31, tzinfo=UTC),
     )
 
-    held_out = score_method(method, FEW_SHOT, items, TRUTH, answers, {})
+    held_out = score_method(method, FEW_SHOT, items, TRUTH, first_calls, {})
     assert held_out.acceptance is not None
     assert (judge.method, judge.prompt) == ("judge.gemini-4-neon", FEW_SHOT)
     assert (judge.model, judge.effort) == ("gemini-4-neon", "medium")
-    assert (judge.labelled_pairs, judge.annotator) == (12, "annotator-1")
+    assert (judge.labelled_pairs, judge.annotator, judge.calls) == (
+        12,
+        "annotator-1",
+        1,
+    )
     assert judge.agreement == held_out.acceptance.agreement == 11 / 12
     assert judge.kappa == held_out.acceptance.kappa
     assert judge.instructions == judge_instructions(FEW_SHOT, items, TRUTH)

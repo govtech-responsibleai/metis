@@ -57,13 +57,14 @@ class SameVector(Mapping[str, list[float]]):
         return 0
 
 
-def _judge() -> SelectedTestCaseJudge:
+def _judge(calls: int = JUDGE_CALLS) -> SelectedTestCaseJudge:
     return SelectedTestCaseJudge(
         method="judge.gemini-4-neon",
         prompt="few-shot",
         model="gemini-4-neon",
         effort="medium",
         instructions="Judge the pair.",
+        calls=calls,
         queue="test-case-judge",
         annotator="annotator",
         labelled_pairs=10,
@@ -133,6 +134,26 @@ def test_the_judge_accepts_a_pair_when_most_calls_say_yes_to_every_question(
         for task in reference.tasks
         for behaviour_id in task.behaviour_refs
     }
+
+
+def test_a_one_call_judge_decides_each_pair_with_its_one_call(
+    tmp_path: Path,
+) -> None:
+    reference = _reference()
+    rejected = reference.tasks[0].id
+    judge = ScriptedJudge("gemini-4-neon", {rejected: 1})
+
+    verdicts = judge_specifications(
+        _judge(calls=1), {"billing": reference}, tmp_path, {}, _sources(judge)
+    )
+
+    pairs = [
+        (task.id, behaviour_id)
+        for task in reference.tasks
+        for behaviour_id in task.behaviour_refs
+    ]
+    assert len(judge.asked) == len(pairs)
+    assert verdicts["billing"] == {pair: pair[0] != rejected for pair in pairs}
 
 
 def test_a_pair_judged_before_makes_no_call(tmp_path: Path) -> None:

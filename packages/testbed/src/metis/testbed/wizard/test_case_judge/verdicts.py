@@ -1,8 +1,9 @@
 """The verdicts of the selected Test Case judge on the pairs of Specifications.
 
 A pair is one Test Case with one Expected Behaviour that it names. The judge
-answers each pair `JUDGE_CALLS` times, the majority of the calls decides each
-question, and the judge accepts a pair when it answers yes to every question.
+answers each pair as many times as its file says, the majority of the calls
+decides each question, and the judge accepts a pair when it answers yes to
+every question.
 
 The answers are saved by the hash of exactly what a call sends, so a pair that
 was judged before, with the same judge, makes no call again.
@@ -10,7 +11,7 @@ was judged before, with the same judge, makes no call again.
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from metis.testbed.wizard.matching_benchmark import JudgeModel as GatewayModel
@@ -18,6 +19,7 @@ from metis.testbed.wizard.matching_benchmark import Unavailable
 from metis.testbed.wizard.specification_quality import judged_quality
 from metis.testbed.wizard.test_case_judge.benchmark import (
     BenchmarkItem,
+    DecisionCall,
     JudgeCall,
     Request,
     collect_answers,
@@ -35,6 +37,7 @@ if TYPE_CHECKING:
 
     from metis.core.specification import Specification
     from metis.testbed.wizard.contracts import (
+        ReasoningEffort,
         SelectedTestCaseJudge,
         SpecificationQuality,
     )
@@ -46,6 +49,25 @@ JUDGE_ANSWERS = "test-case-judge-answers"
 
 Verdicts = dict["TestCasePair", bool]
 """Whether the judge accepts each pair of one Specification."""
+
+
+@dataclass(frozen=True)
+class _WithCalls:
+    """A source that makes the number of calls of the selected judge."""
+
+    source: AnswerSource
+    calls: int
+
+    @property
+    def model(self) -> str:
+        return self.source.model
+
+    @property
+    def effort(self) -> ReasoningEffort | None:
+        return self.source.effort
+
+    def answer(self, request: Request) -> JudgeCall | DecisionCall:
+        return self.source.answer(request)
 
 
 def judge_specifications(
@@ -67,7 +89,7 @@ def judge_specifications(
         method, kind=replace(method.kind, model=judge.model, effort=judge.effort)
     )
     try:
-        source = (sources or source_for)(method, env)
+        source = _WithCalls((sources or source_for)(method, env), judge.calls)
     except Unavailable as exc:
         reason = f"The Test Case judge cannot call its model: {exc}"
         return dict.fromkeys(specifications, reason)

@@ -173,9 +173,11 @@ class SelectedTestCaseJudge(BaseModel):
     the method is one LLM judge. `effort` is the reasoning effort that the
     benchmark called the judge with. `instructions` is the system message that
     the judge reads. The examples of the `few-shot` prompt come from all the
-    labels of the annotator. `agreement` and `kappa` are the held-out agreement
-    and Cohen's kappa of the decision to accept a pair in the benchmark. The
-    kappa is None when it is not defined.
+    labels of the annotator. `calls` is the number of calls for each pair, and
+    the majority of the calls decides each question. `agreement` and `kappa` are
+    the held-out agreement and Cohen's kappa of the decision to accept a pair in
+    the benchmark, from the first `calls` calls of each pair. The kappa is None
+    when it is not defined.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -185,6 +187,7 @@ class SelectedTestCaseJudge(BaseModel):
     model: str
     effort: ReasoningEffort | None = None
     instructions: str
+    calls: int = Field(ge=1)
     queue: str
     annotator: str
     labelled_pairs: int = Field(ge=1)

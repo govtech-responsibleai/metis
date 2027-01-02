@@ -45,6 +45,7 @@ JUDGE = SelectedTestCaseJudge(
     model="gemini-4-neon",
     effort="medium",
     instructions="Judge the pair.",
+    calls=1,
     queue="test-case-judge",
     annotator="annotator",
     labelled_pairs=10,

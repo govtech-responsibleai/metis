@@ -479,6 +479,7 @@ def test_the_test_case_judge_decides_groundedness_in_a_run(
         model="gemini-4-neon",
         effort="medium",
         instructions="Judge the pair.",
+        calls=1,
         queue="test-case-judge",
         annotator="annotator",
         labelled_pairs=10,

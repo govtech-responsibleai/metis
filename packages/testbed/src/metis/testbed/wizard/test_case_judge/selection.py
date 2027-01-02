@@ -12,10 +12,12 @@ chose the examples.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from metis.testbed.wizard.contracts import SelectedTestCaseJudge
 from metis.testbed.wizard.embeddings import save_cache
+from metis.testbed.wizard.matching_benchmark import JUDGE_CALLS
 from metis.testbed.wizard.matching_benchmark import JudgeModel as GatewayModel
 from metis.testbed.wizard.similarity_threshold import ANNOTATIONS
 from metis.testbed.wizard.test_case_judge.benchmark import (
@@ -70,18 +72,30 @@ def select_judge(
     labels: Mapping[str, Answers],
     answers: MethodAnswers,
     *,
+    calls: int,
     queue_name: str,
     now: datetime,
 ) -> SelectedTestCaseJudge:
     """Return the Test Case judge of one method and prompt, from the labels of one annotator.
 
     `labels` has the answers of the annotator for each pair that it labelled, and
-    `answers` has the answers of the method in the benchmark.
+    `answers` has the answers of the method in the benchmark. The judge makes
+    `calls` calls for each pair, so the agreement is scored on the first `calls`
+    saved calls of each pair.
 
-    Raises ValueError when the method is not one LLM judge, when the annotator
-    labelled no pair, or when the benchmark cannot score the method on the labels.
+    Raises ValueError when the method is not one LLM judge, when `calls` is not
+    from 1 to the calls of the benchmark, when the annotator labelled no pair, or
+    when the benchmark cannot score the method on the labels.
     """
     method = judge_method(method_id, prompt)
+    if not 1 <= calls <= JUDGE_CALLS:
+        raise ValueError(
+            f"The Test Case judge makes from 1 to {JUDGE_CALLS} calls for each "
+            f"pair, because the benchmark saved {JUDGE_CALLS}."
+        )
+    answers = replace(
+        answers, calls={key: found[:calls] for key, found in answers.calls.items()}
+    )
     assert isinstance(method.kind, GatewayModel)
     items = benchmark_items(queue, {annotator: labels})
     if not items:
@@ -97,6 +111,7 @@ def select_judge(
         model=method.kind.model,
         effort=method.kind.effort,
         instructions=judge_instructions(prompt, items, labels),
+        calls=calls,
         queue=queue_name,
         annotator=annotator,
         labelled_pairs=len(items),

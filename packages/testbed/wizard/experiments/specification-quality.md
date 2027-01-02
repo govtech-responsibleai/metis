@@ -62,8 +62,8 @@ questions for each pair:
 - **Information sufficiency.** Do the Persona, the Scenario, and the fixtures give what the
   session needs to test the Expected Behaviour?
 
-The judge answers each pair three times, and the majority of the three calls decides each
-question. The judge accepts a pair when the answer to all three questions is yes.
+The judge answers each pair one time. The judge accepts a pair when the answer to all three
+questions is yes.
 
 A person labelled pairs with the same three questions, and the benchmark selected the judge that
 agrees best with the person. The README gives the rubric and the benchmark.

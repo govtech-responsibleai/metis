@@ -91,7 +91,7 @@ uv run metis-testbed eval score packages/testbed/wizard/cases/<case>/outputs/ref
 ```
 
 Both commands read the selected Test Case judge, and `--test-case-judge` gives them another
-file. The judge makes three calls for each pair, and a Specification of the Wizard can have more than
+file. The judge makes one call for each pair, and a Specification of the Wizard can have more than
 a hundred pairs. The prices of the models are in "Usage and cost".
 
 A reference is the target that the Wizard tries to reach, so its scores are a baseline for the
@@ -869,6 +869,8 @@ run the benchmark again on all the labels. Then select the judge again.
 uv run metis-testbed check test-case-judge select --method <method-id> --prompt <prompt-id> --annotator <name>
 ```
 
+`--calls` gives the number of calls for each pair in a run, from 1 to 3. The default is 1.
+
 | Field | Content |
 |---|---|
 | `method` | The id of an LLM judge of the benchmark. |
@@ -876,6 +878,7 @@ uv run metis-testbed check test-case-judge select --method <method-id> --prompt 
 | `model` | The model on the gateway that the judge calls. |
 | `effort` | The reasoning effort of the judge in the benchmark. |
 | `instructions` | The system message that the judge reads. The examples of the `few-shot` prompt come from all the labels of the annotator. |
+| `calls` | The number of calls for each pair. The majority of the calls decides each question. |
 | `queue` | The name of the queue file. |
 | `annotator` | The annotator whose labels selected the judge. |
 | `labelled_pairs` | The number of labelled pairs. |
@@ -884,7 +887,8 @@ uv run metis-testbed check test-case-judge select --method <method-id> --prompt 
 | `selected_at` | The time of the selection, in UTC. |
 
 The agreement and the kappa come from the held-out cases, so the labels that give the examples
-do not measure them. The command uses the saved answers of the benchmark, and it calls the
+do not measure them. They use the first `calls` calls of each pair in the benchmark, so they
+measure the judge that a run uses. The command uses the saved answers of the benchmark, and it calls the
 judge only for a pair that has no saved answer.
 
 ## Maintain reference cases
