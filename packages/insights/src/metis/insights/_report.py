@@ -279,12 +279,13 @@ def _legacy_failure_details(
     except OSError:
         return None, None
 
-    user_agent_marker = "STOP: system_error (user agent LLM failed: "
-    marker_at = log_text.rfind(user_agent_marker)
+    wrapped = "STOP: system_error (user agent LLM failed: "
+    current = "STOP: user agent LLM failed: "
+    marker_at, marker = max((log_text.rfind(m), m) for m in (wrapped, current))
     if marker_at >= 0:
-        message = log_text[marker_at + len(user_agent_marker) :]
+        message = log_text[marker_at + len(marker) :]
         message = message.split("\n[", 1)[0].strip()
-        if message.endswith(")"):
+        if marker == wrapped and message.endswith(")"):
             message = message[:-1].rstrip()
         return "userAgent", message or None
 

@@ -374,9 +374,30 @@ async def test_a_failing_user_agent_is_a_system_error(tmp_path: Path) -> None:
 
     record = await orch.execute()
 
-    assert record.outcome.stop_reason == "system_error"
+    assert _failure(record) == ("system_error", "user_agent", "llm down")
     assert record.outcome.simulated_turns_completed == 1
     assert "end_chat" not in runner.events
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [(ValueError("unknown model"), "unknown model"), (RuntimeError(), "RuntimeError")],
+)
+async def test_first_decision_failure_is_recorded_and_warns(
+    tmp_path: Path, error: Exception, message: str
+) -> None:
+    runner = FakeRunner([])
+    agent = ScriptedAgent([error])
+    with structlog.testing.capture_logs() as logs:
+        record = await _build(tmp_path, runner, agent).execute()
+
+    assert _failure(record) == ("system_error", "user_agent", message)
+    assert record.outcome.simulated_turns_completed == 0
+    assert runner.events == ["setup", "teardown"]
+    assert agent.closed
+    (warning,) = [entry for entry in logs if entry["log_level"] == "warning"]
+    assert "STOP: user agent LLM failed:" in warning["event"]
 
 
 @pytest.mark.asyncio
@@ -393,7 +414,9 @@ async def test_an_unavailable_user_agent_raises_so_the_trial_is_retried(
     with pytest.raises(UserAgentUnavailableError):
         await orch.execute()
 
-    assert orch.partial_record("system_error").outcome.simulated_turns_completed == 1
+    partial = orch.partial_record("system_error")
+    assert partial.outcome.simulated_turns_completed == 1
+    assert _failure(partial) == ("system_error", None, None)
     assert runner.events[-1] == "teardown"
 
 

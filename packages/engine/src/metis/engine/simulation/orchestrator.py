@@ -112,7 +112,8 @@ class Orchestrator:
         self._session_id: str | None = None
         self._start = time.time()
         self._failure: tuple[str, str] | None = None
-        """``(failure_source, failure_message)`` when a METIS check failed the trial."""
+        """``(failure_source, failure_message)`` for the trial record."""
+        self._close_after_failure = False
 
     async def execute(self) -> TrialRecord:
         """Run the trial to a stop reason and return its record."""
@@ -128,7 +129,7 @@ class Orchestrator:
             await self._runner.setup(self._config)
             stop_reason = await self._run_turns()
             if self._turns and (
-                stop_reason in _STOPS_WITH_CLOSING_CALL or self._failure is not None
+                stop_reason in _STOPS_WITH_CLOSING_CALL or self._close_after_failure
             ):
                 await self._close()
             if self._turns and stop_reason not in _UNCHECKED_STOPS:
@@ -188,7 +189,11 @@ class Orchestrator:
             except UserAgentUnavailableError:
                 raise
             except Exception as exc:
-                logger.info("[turn %d] STOP: user agent LLM failed: %s", turn, exc)
+                message = str(exc) or type(exc).__name__
+                self._failure = ("user_agent", message)
+                logger.warning(
+                    "[turn %d] STOP: user agent LLM failed: %s", turn, message
+                )
                 return "system_error"
             if output.decision in _DECISION_STOPS:
                 return _DECISION_STOPS[output.decision]
@@ -245,12 +250,14 @@ class Orchestrator:
             )
             if empty_actions >= _MAX_EMPTY_ACTIONS:
                 self._failure = ("user_agent", "no_message_quoted")
+                self._close_after_failure = True
                 logger.info("[turn %d] STOP: no_message_quoted", turn)
                 return "system_error"
             if observation.submission_unresolved:
                 # No new submission may be sent while one is open, so no later turn
                 # could proceed; the closing step still collects what it can.
                 self._failure = ("evaluation_runner", "submission_unresolved")
+                self._close_after_failure = True
                 logger.info("[turn %d] STOP: submission_unresolved", turn)
                 return "system_error"
 

@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+import pytest
+
 from metis.core.trials import TrialConfig, TrialOutcome, TrialRecord
 from metis.insights._report import _load_trial_records
 
@@ -46,6 +48,38 @@ def _only_trial(
 def test_a_clean_trial_is_not_blamed_on_the_target(tmp_path: Path) -> None:
     trial = _only_trial(tmp_path, "goal_achieved")
     assert trial["failureSource"] == "outcome"
+
+
+@pytest.mark.parametrize(
+    "stop",
+    [
+        "STOP: system_error (user agent LLM failed: model missing (404))",
+        "STOP: user agent LLM failed: model missing (404)",
+    ],
+)
+def test_unattributed_error_uses_the_last_user_agent_stop(
+    tmp_path: Path, stop: str
+) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "simulate-s_p-01.log").write_text(
+        "[turn 1] STOP: system_error (user agent LLM failed: earlier)\n"
+        f"[turn 1] {stop}\n[sim] STOP: system_error after 0 turn(s)"
+    )
+    trial = _only_trial(tmp_path, "system_error")
+    assert trial["failureSource"] == "userAgent"
+    assert trial["message"] == "model missing (404)"
+
+
+def test_recorded_user_agent_error_takes_precedence_over_logs(tmp_path: Path) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    (logs / "simulate-s_p-01.log").write_text(
+        "[turn 1] STOP: user agent LLM failed: old"
+    )
+    trial = _only_trial(tmp_path, "system_error", "user_agent", "unknown model")
+    assert trial["failureSource"] == "userAgent"
+    assert trial["message"] == "unknown model"
 
 
 def test_a_recorded_cause_is_used(tmp_path: Path) -> None:
