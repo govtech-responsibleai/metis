@@ -79,3 +79,19 @@ def test_embedded_text_is_the_name_and_the_description() -> None:
         "Quotes\nQuotes.",
         "Refuses\nRefuses.",
     ]
+
+
+def test_a_duplicate_expected_behaviour_is_the_most_similar_pair() -> None:
+    specification = _specification()
+    seeded = specification.model_copy(deep=True)
+    copy = seeded.features[1].behaviours[0].model_copy(update={"id": "EB-4"})
+    seeded.features[1].behaviours.append(copy)
+    embeddings = _embeddings(specification)
+
+    before = behaviour_vendi(specification, embeddings)
+    after = behaviour_vendi(seeded, embeddings)
+
+    first = after.most_similar_pairs[0]
+    assert (first.first_id, first.second_id) == ("EB-3", "EB-4")
+    assert first.similarity == pytest.approx(1.0)
+    assert after.score.ratio < before.score.ratio

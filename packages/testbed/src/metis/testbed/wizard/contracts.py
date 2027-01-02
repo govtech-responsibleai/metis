@@ -7,9 +7,14 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, computed_field
 
 from metis.core.specification import Specification
+from metis.wizard.metrics.behaviour_vendi import BehaviourVendi
+from metis.wizard.metrics.coverage import Coverage
+from metis.wizard.metrics.coverage_curve import CoverageCurve
+from metis.wizard.metrics.distinctness import Distinctness
+from metis.wizard.metrics.groundedness import Groundedness
 
 ReasoningEffort = Literal["low", "medium", "high"]
 """The reasoning effort that an LLM judge is called with."""
@@ -161,6 +166,36 @@ class Matcher(BaseModel):
     selected_at: datetime
 
 
+class SelectedTestCaseJudge(BaseModel):
+    """The Test Case judge that decides Groundedness, selected from human labels.
+
+    `method` and `prompt` are ids of the benchmark of the Test Case judge, and
+    the method is one LLM judge. `effort` is the reasoning effort that the
+    benchmark called the judge with. `instructions` is the system message that
+    the judge reads. The examples of the `few-shot` prompt come from all the
+    labels of the annotator. `calls` is the number of calls for each pair, and
+    the majority of the calls decides each question. `agreement` and `kappa` are
+    the held-out agreement and Cohen's kappa of the decision to accept a pair in
+    the benchmark, from the first `calls` calls of each pair. The kappa is None
+    when it is not defined.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    method: str
+    prompt: str
+    model: str
+    effort: ReasoningEffort | None = None
+    instructions: str
+    calls: int = Field(ge=1)
+    queue: str
+    annotator: str
+    labelled_pairs: int = Field(ge=1)
+    agreement: float = Field(ge=0.0, le=1.0)
+    kappa: float | None = Field(default=None, ge=-1.0, le=1.0)
+    selected_at: datetime
+
+
 class ProfileMatch(BaseModel):
     """Profile recall and Profile precision of one level, as the matcher decides."""
 
@@ -203,6 +238,75 @@ class BehaviourNNSummary(BaseModel):
     generated_mean_nn: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
+class SpecificationQuality(BaseModel):
+    """The Specification quality scores of one Specification.
+
+    A score is None when it cannot be computed, and `not_computed` gives the
+    reason, by the name of the field.
+    """
+
+    coverage: Coverage | None = None
+    """Coverage that counts every pair that a Test Case claims."""
+    validated_coverage: Coverage | None = None
+    """Coverage that counts only the pairs that the Test Case judge accepts."""
+    groundedness: Groundedness | None = None
+    coverage_curve: CoverageCurve | None = None
+    test_case_distinctness: Distinctness | None = None
+    behaviour_distinctness: BehaviourVendi | None = None
+    not_computed: dict[str, str] = Field(default_factory=dict)
+
+    @computed_field
+    @property
+    def distinctness(self) -> float | None:
+        """The mean of the Test Case distinctness and the Expected Behaviour
+        distinctness. The Test Case distinctness is the mean of the Persona and
+        the Scenario distinctness."""
+        tests, behaviours = self.test_case_distinctness, self.behaviour_distinctness
+        if tests is None or behaviours is None:
+            return None
+        test_cases = (tests.persona.ratio + tests.scenario.ratio) / 2
+        return (test_cases + behaviours.score.ratio) / 2
+
+    @computed_field
+    @property
+    def value(self) -> float | None:
+        """The one Specification quality value: the mean of Validated Coverage,
+        Groundedness, and Distinctness. None when one of them is missing."""
+        parts = (
+            None if self.validated_coverage is None else self.validated_coverage.score,
+            None if self.groundedness is None else self.groundedness.value,
+            self.distinctness,
+        )
+        if any(part is None for part in parts):
+            return None
+        return sum(part for part in parts if part is not None) / len(parts)
+
+
+class CaseQuality(BaseModel):
+    """The Specification quality of one case of a saved run, computed again."""
+
+    case_id: str
+    quality: SpecificationQuality
+    """The Specification quality of the generated Specification."""
+    reference_quality: SpecificationQuality
+    """The Specification quality of the reference, as the reference is now."""
+
+
+class SavedRunQuality(BaseModel):
+    """The Specification quality of a saved run, computed again.
+
+    `metis-testbed eval quality` writes it as `specification-quality.json` in the
+    folder of the run. The run record `run.json` keeps the scores of the run.
+    """
+
+    run: str
+    """The id of the run."""
+    computed_at: datetime
+    test_case_judge: SelectedTestCaseJudge | None
+    """The judge that decided Groundedness and Validated Coverage, or None."""
+    cases: list[CaseQuality]
+
+
 class CaseResult(BaseModel):
     """The retained result for one configured Test Case."""
 
@@ -215,6 +319,10 @@ class CaseResult(BaseModel):
     scores: SpecificationScores | None = None
     behaviour_nn: dict[str, BehaviourNNSummary] = Field(default_factory=dict)
     profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
+    quality: SpecificationQuality | None = None
+    """The Specification quality of the generated Specification."""
+    reference_quality: SpecificationQuality | None = None
+    """The Specification quality of the reference, to compare with."""
     generated_specification: str | None = None
     score_report: str | None = None
     events: list[InteractionEvent] = Field(default_factory=list)
@@ -254,6 +362,9 @@ class EvaluationRecord(BaseModel):
     matcher: Matcher | None = None
     no_profile_match: str | None = None
     profile_match: dict[str, ProfileMatch] = Field(default_factory=dict)
+    test_case_judge: SelectedTestCaseJudge | None = None
+    """The Test Case judge that decided Groundedness and Validated Coverage. None
+    when no judge is selected, and each quality says why in `not_computed`."""
 
 
 class EvaluationRequest(BaseModel):
@@ -295,7 +406,9 @@ __all__ = [
     "Matcher",
     "ProfileMatch",
     "ReasoningEffort",
+    "SelectedTestCaseJudge",
     "Similarity",
+    "SpecificationQuality",
     "SpecificationScores",
     "VersionComparison",
     "WizardInput",

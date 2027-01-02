@@ -232,7 +232,8 @@ def test_the_models_read_the_rules_and_the_item_that_the_person_reads() -> None:
     )
 
     assert question.text in instructions
-    assert question.detail in instructions
+    assert question.detail is not None
+    assert question.detail.text in instructions
     assert all(note in instructions for note in SIMILARITY_PAIRS.notes)
     assert SIMILARITY_PAIRS.purpose not in instructions
     assert text == (

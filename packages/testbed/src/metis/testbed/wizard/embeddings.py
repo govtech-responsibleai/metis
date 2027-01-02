@@ -207,9 +207,9 @@ class EmbeddedSpecification:
 
 
 def ensure_embeddings(
-    path: Path, *, embedder: TextEmbedder | None = None, include_metrics: bool = False
+    path: Path, *, embedder: TextEmbedder | None = None
 ) -> EmbeddedSpecification:
-    """Reuse valid entries and embed missing text for either specification role."""
+    """Reuse valid entries and embed each missing text that a score reads."""
     path = resolve_specification(path)
     specification = read_specification(path)
     provider = embedder or GatewayEmbedder()
@@ -233,18 +233,9 @@ def ensure_embeddings(
         }
         for version in BehaviourText
     }
-    required = (
-        current
-        if include_metrics
-        else {
-            text_hash(text): text
-            for version in BehaviourText
-            for text in behaviour_texts(specification, version).values()
-        }
-    )
     cache.entries = {key: item for key, item in cache.entries.items() if key in current}
     try:
-        for key, text in required.items():
+        for key, text in current.items():
             if key in cache.entries:
                 continue
             entry = TextEmbedding(text=text, vector=provider.embed(text))
@@ -306,7 +297,9 @@ class CachedSimilarity:
 def main(path: Path) -> None:
     """Save embeddings beside the YAML file in PATH."""
     from metis.core.console import console
+    from metis.core.model_settings import load_env
 
+    load_env()
     embedded = ensure_embeddings(path)
     console.print(f"Saved: {embedded.path.with_suffix('.embeddings.json')}")
 

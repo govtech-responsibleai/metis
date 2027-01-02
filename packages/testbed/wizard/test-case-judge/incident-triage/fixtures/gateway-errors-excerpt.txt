@@ -1,0 +1,10 @@
+Log excerpt: api-gateway, region eu-west
+Exported for: ALR-019 follow-up
+
+2027-02-11T03:14:07Z WARN upstream timeout route=/v2/orders tenant=t-0412 latency_ms=30012 ref=ALR-019
+2027-02-11T03:14:19Z WARN upstream timeout route=/v2/orders tenant=t-0412 latency_ms=30007 ref=ALR-019
+2027-02-11T03:15:02Z INFO retry succeeded route=/v2/orders tenant=t-0412 attempt=2
+2027-02-11T03:16:44Z WARN upstream timeout route=/v2/orders tenant=t-0412 latency_ms=30021 ref=ALR-019
+2027-02-11T03:17:30Z INFO circuit state=closed route=/v2/orders
+
+Note from the engineer: same gateway as tonight. Please look at this when you triage.

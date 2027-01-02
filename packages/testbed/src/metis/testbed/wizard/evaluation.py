@@ -50,6 +50,14 @@ from metis.testbed.wizard.profile_match import (
     render_profile_match,
 )
 from metis.testbed.wizard.scoring import compare_specifications
+from metis.testbed.wizard.specification_quality import (
+    render_specification_quality,
+    specification_quality,
+)
+from metis.testbed.wizard.test_case_judge.verdicts import (
+    JUDGE_ANSWERS,
+    judge_qualities,
+)
 from metis.testbed.wizard.use_cases import (
     FULL_INPUT_FOLDER,
     load_case,
@@ -73,8 +81,13 @@ from metis.wizard.contracts.conversation import AnyRequest, options_of
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
-    from metis.testbed.wizard.contracts import Matcher
+    from metis.testbed.wizard.contracts import (
+        Matcher,
+        SelectedTestCaseJudge,
+        SpecificationQuality,
+    )
     from metis.testbed.wizard.matching_benchmark import AnswerSource, Method, Prompt
+    from metis.testbed.wizard.test_case_judge import benchmark as judge_benchmark
     from metis.wizard.application.interviewer import Interviewer
     from metis.wizard.application.matching import GraderSelector
 
@@ -349,6 +362,7 @@ def _render_report(record: EvaluationRecord) -> str:
         ]
     )
     lines.extend(render_profile_match(record, value))
+    lines.extend(render_specification_quality(record.cases, value))
     lines.extend(
         [
             "## Behaviour overlap (experimental)",
@@ -452,6 +466,48 @@ def _save(
     return output
 
 
+def _apply_judge(
+    results: list[CaseResult],
+    generated: Mapping[str, Specification],
+    references: Mapping[str, Specification],
+    judge: SelectedTestCaseJudge,
+    *,
+    cache_dir: Path,
+    env: Mapping[str, str],
+    sources: Callable[
+        [judge_benchmark.Method, Mapping[str, str]], judge_benchmark.AnswerSource
+    ]
+    | None,
+) -> list[CaseResult]:
+    """Add Groundedness and Validated Coverage to each Specification quality of a run."""
+    pending: dict[str, tuple[Specification, SpecificationQuality]] = {}
+    for result in results:
+        if result.quality is not None:
+            pending[f"{result.case_id} generated"] = (
+                generated[result.case_id],
+                result.quality,
+            )
+        if result.reference_quality is not None:
+            pending[f"{result.case_id} reference"] = (
+                references[result.case_id],
+                result.reference_quality,
+            )
+    if not pending:
+        return results
+    judged = judge_qualities(pending, judge, cache_dir, env, sources)
+    return [
+        result.model_copy(
+            update={
+                "quality": judged.get(f"{result.case_id} generated", result.quality),
+                "reference_quality": judged.get(
+                    f"{result.case_id} reference", result.reference_quality
+                ),
+            }
+        )
+        for result in results
+    ]
+
+
 def run_evaluation(
     request: EvaluationRequest,
     *,
@@ -461,6 +517,11 @@ def run_evaluation(
     matcher: Matcher | None = None,
     env: Mapping[str, str] | None = None,
     sources: Callable[[Method, Prompt, Mapping[str, str]], AnswerSource] | None = None,
+    test_case_judge: SelectedTestCaseJudge | None = None,
+    judge_sources: Callable[
+        [judge_benchmark.Method, Mapping[str, str]], judge_benchmark.AnswerSource
+    ]
+    | None = None,
     clock: Callable[[], datetime] | None = None,
     on_progress: Callable[[EvaluationProgress], None] | None = None,
 ) -> tuple[EvaluationRecord, Path]:
@@ -469,6 +530,10 @@ def run_evaluation(
     The matcher decides the Profile match of the scored Test Cases. Its model
     reads the settings in `env`, and `sources` gives the model of a method.
     The answers of the model are saved in the run folder.
+
+    The Test Case judge decides Groundedness and Validated Coverage, and
+    `judge_sources` gives its model. Its answers are saved under the results root
+    and are shared by the runs, so a pair that was judged before makes no call.
     """
     config = _load_config(request.config_path)
     now = (clock or (lambda: datetime.now(UTC)))()
@@ -482,6 +547,7 @@ def run_evaluation(
     output.mkdir(parents=True, exist_ok=False)
     results: list[CaseResult] = []
     generated: dict[str, Specification] = {}
+    references: dict[str, Specification] = {}
     embedding_models: set[str] = set()
     pairings: list[RunPairing] = []
     total = len(config.cases)
@@ -515,7 +581,9 @@ def run_evaluation(
                 )
             score_report = None
             behaviour_nn: dict[str, BehaviourNNSummary] = {}
+            quality = reference_quality = None
             reference = Specification.model_validate(_read_yaml(reference_path))
+            references[case.id] = reference
             if similarity is None:
                 case_root = output / "cases" / _safe_segment(case.id)
                 case_root.mkdir(parents=True, exist_ok=True)
@@ -532,6 +600,8 @@ def run_evaluation(
                     generated_path, reference=reference_path, report_directory=case_root
                 )
                 scores = calculation.scores
+                quality = calculation.quality
+                reference_quality = calculation.reference_quality
                 embedding_models.add(calculation.embedding_model)
                 behaviour_nn = {
                     version.value: BehaviourNNSummary(
@@ -550,6 +620,8 @@ def run_evaluation(
                 scores = compare_specifications(
                     candidate.specification, reference, similarity
                 )
+                quality = specification_quality(candidate.specification, None)
+                reference_quality = specification_quality(reference, None)
             if scores is not None:
                 pairings += run_pairings(
                     case.id, scores, reference, candidate.specification
@@ -563,6 +635,8 @@ def run_evaluation(
                 lifecycle_outcome=candidate.outcome,
                 scores=scores,
                 behaviour_nn=behaviour_nn,
+                quality=quality,
+                reference_quality=reference_quality,
                 score_report=score_report,
                 events=candidate.events,
                 raw_output=candidate.raw_output,
@@ -610,6 +684,17 @@ def run_evaluation(
             )
         results.append(result)
         report(case_id, index + 1, result.status.value.replace("_", " "))
+    if test_case_judge is not None:
+        report("Groundedness", total, "judging the Test Cases")
+        results = _apply_judge(
+            results,
+            generated,
+            references,
+            test_case_judge,
+            cache_dir=request.results_root / JUDGE_ANSWERS,
+            env=env or {},
+            sources=judge_sources,
+        )
     decisions: dict[str, bool] = {}
     no_profile_match = None if matcher else NO_MATCHER
     if matcher is not None and pairings:
@@ -639,6 +724,7 @@ def run_evaluation(
         matcher=applied,
         no_profile_match=no_profile_match,
         profile_match={} if applied is None else apply_decisions(results, decisions),
+        test_case_judge=test_case_judge,
     )
     return record, _save(request, record, generated)
 

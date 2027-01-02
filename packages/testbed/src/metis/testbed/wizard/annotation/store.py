@@ -65,6 +65,10 @@ class Label(BaseModel):
     item_id: str
     annotator: str
     answers: dict[str, bool]
+    notes: dict[str, str] = Field(default_factory=dict)
+    """The reason that the annotator gave for an answer, by question id."""
+    other_issues: str = ""
+    """Any other issue that the annotator found in the item, outside the questions."""
     labelled_at: datetime
 
 
@@ -97,9 +101,15 @@ def read_labels(path: Path) -> list[Label]:
 
 
 def save_label(
-    queue_path: Path, *, item_id: str, annotator: str, answers: dict[str, bool]
+    queue_path: Path,
+    *,
+    item_id: str,
+    annotator: str,
+    answers: dict[str, bool],
+    notes: dict[str, str] | None = None,
+    other_issues: str = "",
 ) -> Label:
-    """Add one label to the label file of the queue."""
+    """Add one label to the label file of the queue. A note without text is left out."""
     queue = read_queue(queue_path)
     if all(item.id != item_id for item in queue.items):
         raise ValueError(f"The queue has no item '{item_id}'.")
@@ -107,10 +117,18 @@ def save_label(
     if not annotator:
         raise ValueError("A label needs the name of its annotator.")
     queue.human_check.validate_answers(answers)
+    notes = {
+        question: note.strip()
+        for question, note in (notes or {}).items()
+        if note.strip()
+    }
+    queue.human_check.validate_notes(notes)
     label = Label(
         item_id=item_id,
         annotator=annotator,
         answers=answers,
+        notes=notes,
+        other_issues=other_issues.strip(),
         labelled_at=datetime.now(UTC),
     )
     with labels_path(queue_path).open("a", encoding="utf-8") as file:

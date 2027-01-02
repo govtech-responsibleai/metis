@@ -33,7 +33,14 @@ from metis.testbed.wizard.evaluation import (
 from metis.testbed.wizard.matcher import MATCHER_PATH, read_matcher, select_command
 from metis.testbed.wizard.matching_benchmark import benchmark_command
 from metis.testbed.wizard.profile_match import print_profile_match
+from metis.testbed.wizard.saved_quality import quality_command
 from metis.testbed.wizard.similarity_threshold import queue_command
+from metis.testbed.wizard.specification_quality import print_specification_quality
+from metis.testbed.wizard.test_case_judge.cli import app as test_case_judge
+from metis.testbed.wizard.test_case_judge.selection import (
+    JUDGE_PATH,
+    read_selected_judge,
+)
 from metis.wizard import InterviewerUnavailable
 from metis.wizard.adapters.llm.gateway import GatewayInterviewer
 
@@ -58,6 +65,7 @@ app.add_typer(eval_app, name="eval")
 app.add_typer(check_app, name="check")
 eval_app.command("embed")(embed_folder)
 eval_app.command("score")(score_folder)
+eval_app.command("quality")(quality_command)
 matcher_app = typer.Typer(
     help="Check the matcher of the Profile match: queue the pairings to label, "
     "compare the matching methods on the labels, and select the matcher."
@@ -66,6 +74,7 @@ check_app.add_typer(matcher_app, name="matcher")
 matcher_app.command("queue")(queue_command)
 matcher_app.command("compare")(benchmark_command)
 matcher_app.command("select")(select_command)
+check_app.add_typer(test_case_judge, name="test-case-judge")
 
 
 def _score(value: float | None) -> str:
@@ -123,12 +132,22 @@ def wizard(
             "exist.",
         ),
     ] = MATCHER_PATH,
+    judge: Annotated[
+        Path,
+        typer.Option(
+            "--test-case-judge",
+            dir_okay=False,
+            help="File of the Test Case judge that decides Groundedness and "
+            "Validated Coverage. The run reports neither when it does not exist.",
+        ),
+    ] = JUDGE_PATH,
 ) -> None:
     """Evaluate the Wizard with every Test Case in config.yaml."""
     try:
         version = target_version or detect_target_version(REPOSITORY_ROOT)
         load_env()
         selected = read_matcher(matcher)
+        selected_judge = read_selected_judge(judge)
         interviewer = GatewayInterviewer()
     except (InterviewerUnavailable, ModelSettingsError, ValueError) as exc:
         console.print(f"[red]Cannot start Wizard evaluation:[/red] {exc}")
@@ -160,6 +179,7 @@ def wizard(
             target=MetisWizardTarget(interviewer),
             interaction=OneShotInteraction(),
             matcher=selected,
+            test_case_judge=selected_judge,
             env=os.environ,
             on_progress=show_progress,
         )
@@ -194,6 +214,7 @@ def wizard(
     )
     console.print(table)
     print_profile_match(record, _score)
+    print_specification_quality(record.cases, _score)
     _print_behaviour_nn(record)
     for result in record.cases:
         if result.error:

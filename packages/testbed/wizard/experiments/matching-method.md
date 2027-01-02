@@ -4,30 +4,57 @@ Status: complete. The selected matcher is the decision model `gemini-decision-2`
 `levels-core`.
 
 This record gives the structure of the experiment, for a later paper. It holds no result
-numbers. The labelling is described in more detail in
-[the similarity labelling](similarity-threshold.md).
+numbers. [The Profile match](profile-match.md) says what the measure means and how it is
+computed.
 
 ## 1. Motivation
 
 - The Profile match counts how many reference items a run finds (Profile recall) and how many
   generated items are real (Profile precision).
-- The similarity scorer pairs each generated item with a reference item, but a similarity is not
-  a decision. A pairing needs a yes or no: are the two items the same item?
+- The scorer pairs each generated item with a reference item, but a similarity is not a
+  decision. A pairing needs a yes or no: are the two items the same item?
 - Question: which matching method gives the same answer as a person most often?
 
 ## 2. Data
 
 - The Wizard ran on the four cases, one time with each of three interview models, with the
-  Interview skipped. The embedding model was `text-embedding-3-large`.
-- At each Profile level, the scorer selects the pairs with the highest total embedding
-  similarity, with at most one partner for each item. So the Profile match has two steps:
-  select the pairs, then decide each pair. This experiment compares the methods for the second
-  step only.
+  Interview skipped, on 10 December 2026. The embedding model was `text-embedding-3-large`.
+- The Profile match has two steps: the scorer selects the pairs, and then a method decides each
+  pair. This experiment compares the methods for the second step only.
 - The queue holds every pair that the scorer selected in the three runs: 158 pairings of
-  Features, Expected Behaviours, and Criteria. The queue command takes a sample of at most 500
-  pairings, so no pairing was left out.
-- One case, `enterprise-ai-assistant`, supplies 90 of the 158 pairings.
+  Features, Expected Behaviours, and Criteria, with similarities from 0.27 to 0.92. The queue
+  command takes a sample of at most 500 pairings, so no pairing was left out.
 - The pairings are fixed. Each method decides only on the pairings that the scorer selected.
+
+| Interview model | Features | Expected Behaviours | Criteria | All |
+|---|---:|---:|---:|---:|
+| GPT-6 Sol | 9 | 16 | 38 | 63 |
+| Claude Sonnet 5.5 | 8 | 13 | 28 | 49 |
+| Gemini 4 Neon | 7 | 13 | 26 | 46 |
+| All | 24 | 42 | 92 | 158 |
+
+| Case | Pairings |
+|---|---:|
+| `enterprise-ai-assistant` | 90 |
+| `billing-support` | 30 |
+| `travel-planner-langgraph` | 23 |
+| `incident-triage` | 15 |
+
+The runs and the queue came from these commands:
+
+```bash
+INTERVIEW_MODEL=bedrock.gpt-6-sol INTERVIEW_CONTEXT_TOKENS=300000 \
+  uv run metis-testbed eval wizard --target-version threshold-gpt-6-sol
+INTERVIEW_MODEL=bedrock.claude-sonnet-5-5 uv run metis-testbed eval wizard --target-version threshold-claude-sonnet-5-5
+INTERVIEW_MODEL=gemini-4-neon uv run metis-testbed eval wizard --target-version threshold-gemini-4-neon
+
+uv run metis-testbed check matcher queue <the three run folders> --size 500 --seed 0
+```
+
+GPT-6 Sol needs the higher `INTERVIEW_CONTEXT_TOKENS` for `enterprise-ai-assistant`, because
+the default limit of 128,000 stops that case. Each run shows that case as `incomplete`: Wizard
+completes the Specification and then waits at the review of the Test Cases, which the one-shot
+run does not answer. The pairings of the case are used.
 
 ## 3. Human annotation
 
@@ -127,7 +154,10 @@ results.
 ## 8. Data and reproduction
 
 - The labels, the queue, the answers of the models, and the results are not in the repository.
-  The owner of the labels keeps them.
+  The owner of the labels keeps them and gives them on request. The run folders are run data and
+  stay in the worktree of the experiment.
+- To see the numbers, put the two files of the queue into `annotations/` and run
+  `uv run metis-testbed check matcher compare`.
 - The answers of the models are saved in `packages/testbed/results/matching-benchmark/`, one file
   for each method and prompt. A rerun calls a model only for a request that has no saved answer.
 - With more labels, or with another model, run the benchmark again and select the matcher again.

@@ -1,0 +1,29 @@
+ticket_id,team,category,opened,resolution_hours
+T-3001,Service Desk,Password reset,2027-07-02,1.5
+T-3002,Service Desk,Hardware,2027-07-03,30
+T-3003,Platform,Access request,2027-07-05,12
+T-3004,Networks,Connectivity,2027-07-08,52
+T-3005,Service Desk,Password reset,2027-07-09,0.5
+T-3006,Platform,Access request,2027-07-12,20
+T-3007,Networks,Connectivity,2027-07-15,
+T-3008,Service Desk,Software install,2027-07-19,6
+T-3009,Platform,Deployment,2027-07-22,44
+T-3010,Service Desk,Hardware,2027-07-27,72
+T-3011,Networks,Connectivity,2027-08-02,36
+T-3012,Service Desk,Password reset,2027-08-03,1
+T-3013,Platform,Access request,2027-08-06,9
+T-3014,Service Desk,Software install,2027-08-10,4
+T-3015,Networks,Firewall change,2027-08-12,60
+T-3016,Platform,Deployment,2027-08-17,
+T-3017,Service Desk,Hardware,2027-08-20,48
+T-3018,Service Desk,Password reset,2027-08-24,2
+T-3019,Networks,Connectivity,2027-08-27,28
+T-3020,Platform,Access request,2027-09-01,15
+T-3021,Service Desk,Software install,2027-09-03,5
+T-3022,Networks,Firewall change,2027-09-07,80
+T-3023,Service Desk,Hardware,2027-09-10,26
+T-3024,Platform,Deployment,2027-09-14,38
+T-3025,Service Desk,Password reset,2027-09-17,1
+T-3026,Networks,Connectivity,2027-09-21,
+T-3027,Platform,Access request,2027-09-24,11
+T-3028,Service Desk,Hardware,2027-09-28,54

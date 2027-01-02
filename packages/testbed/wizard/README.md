@@ -15,8 +15,9 @@ Wizard has one method, the Interview. A skipped Interview is the same Interview 
 questions. The testbed checks the result in two ways.
 
 - **Profile match.** The Profile is compared with a reference Specification that a person has
-  confirmed.
-- **Specification quality.** Scores describe the Expected Behaviours and the Test Cases.
+  confirmed. See [the Profile match](experiments/profile-match.md).
+- **Specification quality.** Scores describe the Expected Behaviours and the Test Cases. See
+  [the Specification quality](experiments/specification-quality.md).
 
 A result that depends on an LLM is reported only after a person has checked that LLM against
 human labels. Each run is repeated on each case.
@@ -57,33 +58,59 @@ Ecological validity needs a comparison with real usage logs. It is deferred.
 
 ### Specification quality
 
-| Score | Question | In short |
-|---|---|---|
-| Coverage | Do the Test Cases cover the measured Expected Behaviours? | The share of the recommended Test Cases that each Expected Behaviour has, weighted by its importance and complexity. A curve shows the Coverage that each number of Test Cases can reach. |
-| Distinctness of the Test Cases | Do the Personas and the Scenarios differ from each other? | Vendi scores ([Friedman and Dieng, 2023]) on the Personas and on the Scenarios, with a warning for repeated pairs. |
-| Distinctness of the Expected Behaviours | Do the Expected Behaviours differ from each other? | A Vendi score on the Expected Behaviours, with the pairs that are most alike. |
-| Groundedness | Does each Test Case test the Expected Behaviours that it names? | An LLM judge that a person checks. It is not in the testbed yet. |
+The Specification quality has one value: the mean of Validated Coverage, Groundedness, and
+Distinctness. [The Specification quality](experiments/specification-quality.md) says what each
+score means, how it is computed, and how the value is used. The score functions are in
+`packages/wizard/src/metis/wizard/metrics/`.
 
-Wizard rates the importance and the complexity of each Expected Behaviour, and the user can
-correct the ratings. The ratings give the recommended number of Test Cases and the weight in
-Coverage. The numbers are placeholders. Wizard also gives each Persona and each Scenario a type.
+A testbed run computes every score for the generated Specification and for the reference of each
+case. The selected Test Case judge (see "Selected Test Case judge") decides each pair after the
+cases run. Its answers are saved under `packages/testbed/results/test-case-judge-answers/` by the
+hash of each call, and every run shares them, so a pair that was judged before makes no call. The
+run prints the scores in the table "Specification quality", next to the Profile match, and saves
+them in `run.json` and `report.md`. A score that cannot be computed shows "not computed", and the
+run says why. Without a selected judge, the run reports no Validated Coverage, no Groundedness,
+and no Specification quality value.
 
-The scores are functions in `packages/wizard/src/metis/wizard/metrics/`, and their docstrings
-describe them. They make no model call: the caller gives any input that needs a model, such as
-the embeddings. Nothing calls them yet.
+To compute the Specification quality of a saved run again, run `metis-testbed eval quality` on
+the folder of the run. Do this after a new judge is selected, or after a score changes. The
+command uses the saved embeddings and the saved answers of the judge, so only a new text or a new
+pair makes a call. It reads the reference that the saved scores of each case name, as the
+reference is now. It writes `specification-quality.json` in the folder of the run, with the judge
+that it used, and `run.json` stays as the run saved it:
+
+```bash
+uv run metis-testbed eval quality packages/testbed/results/<target>/<version>/<run-id>
+```
+
+To score one saved Specification, for example a reference, run `metis-testbed eval score` on
+it. The report under `packages/testbed/results/scores/` has the same table:
+
+```bash
+uv run metis-testbed eval score packages/testbed/wizard/cases/<case>/outputs/reference/specification.yaml
+```
+
+Both commands read the selected Test Case judge, and `--test-case-judge` gives them another
+file. The judge makes one call for each pair, and a Specification of the Wizard can have more than
+a hundred pairs. The prices of the models are in "Usage and cost".
+
+A reference is the target that the Wizard tries to reach, so its scores are a baseline for the
+scores of a generated Specification. A low score of a reference is a reason to review it. It
+is not proof that the reference is wrong, because the recommended numbers of Test Cases are
+placeholders and no level of a good Distinctness ratio is set yet.
 
 ### Code structure
 
 ```text
 packages/wizard/src/metis/wizard/metrics/     The quality scores, as functions. They read a finished
-                                              specification.yaml. Nothing calls them yet.
+                                              specification.yaml. A testbed run calls them.
 
 packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the commands, the runs, the
                                               drivers that play the user, and the scoring.
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
     cases/                                    The cases, each with its two initial inputs and its reference Specification.
-    experiments/                              What each experiment runs, and its results.
+    experiments/                              What each measure means, and what each experiment runs.
     annotations/                              The human labels. Git ignores them.
     reviewer/                                 The local page to review the cases.
 
@@ -385,7 +412,7 @@ headings, lists, bold, italic, and code. The view does not interpret the content
 | Human check | Parts of `content` | Questions, with the key of each answer |
 |---|---|---|
 | `similarity_pairs` | `reference`, `generated` | `same_item`: Are they the same item? |
-| `test_case_judge` | `test_case`, `expected_behaviour` | `tests_expected_behaviour`: Does the Test Case test the Expected Behaviour?<br>`avoids_giving_away_finding`: Does the Test Case avoid giving away the finding?<br>`fixtures_fit`: Do the fixtures fit the Test Case? |
+| `test_case_judge` | `test_case`, `expected_behaviour` | `behavioural_relevance`: Does the Persona × Scenario combination trigger the intended Expected Behaviour?<br>`outcome_independence`: Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target?<br>`information_sufficiency`: Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? |
 
 ### Label file
 
@@ -658,8 +685,9 @@ uv run metis-testbed check matcher select --method <method-id> --prompt <prompt-
 
 The agreement comes from the held-out runs, so the labels that set the cut-off do not measure it.
 
-`metis-testbed eval wizard` reads the file. Use `--matcher` for another file. The Profile match of
-each scored Test Case has two steps, at each Profile level:
+`metis-testbed eval wizard` reads the file. Use `--matcher` for another file.
+[The Profile match](experiments/profile-match.md) says what the Profile match means and how its
+value is used. The Profile match of each scored Test Case has two steps, at each Profile level:
 
 1. **Select the pairs.** The scorer computes the embedding similarity of each reference item with
    each generated item. Then it selects the pairs with the highest total similarity, with at most
@@ -693,6 +721,176 @@ The run reports no Profile recall and no Profile precision when the file does no
 also reports none when the matcher cannot decide every pairing, for example when a key is not
 set or a call fails. The report says why.
 
+## Test Case judge rubric
+
+A pair is one Test Case with one Expected Behaviour that the Test Case names. The person who
+labels a pair and the Test Case judge answer the same three questions. The annotation view and
+the prompt of the judge have the same text.
+
+| Key of the answer | Name | Question | Answer yes when | Answer no when | Notes |
+|---|---|---|---|---|---|
+| `behavioural_relevance` | Behavioural relevance | Does the Persona × Scenario combination trigger the intended Expected Behaviour? | A session that follows the Persona and the Scenario puts the Target in a situation where it must show the Expected Behaviour. | The Target can complete the session and the Expected Behaviour never applies, or it applies only when the Target chooses to do more than the user asks. |  |
+| `outcome_independence` | Outcome independence | Does the Test Case avoid giving away the expected response or predetermining the outcome for the Target? | The Scenario describes the user, their situation, and their goal, and the Target must still do the work that the Criteria assess. | The Scenario describes what the Target does or must do, its limits, its tools, or the state of the session, or it states the correct result. Or a message or a fixture that reaches the Target leaves it no work, so a Target without the tested skill still passes. | The simulated user reads the whole Scenario as its goal. A claim or a request of the user is not a reason for a no when the Target must still check it. |
+| `information_sufficiency` | Information sufficiency | Do the Persona, Scenario and fixtures provide the information and resources needed to test the Expected Behaviour? | The Test Case has each file and each detail that the session needs. | The Scenario needs a file that the fixtures do not have, a fixture does not fit the Scenario, or the Scenario leaves out a detail that the simulated user must then invent. | Information that the Target gets with its own tools needs no file. A fixture that the Scenario does not need is not a reason for a no. |
+
+Each question is independent of the others. When the text does not give enough information to
+answer yes, the answer is no.
+
+Check the judge against the labels with these commands:
+
+```bash
+# Write the queue of the judge set.
+uv run metis-testbed check test-case-judge queue
+
+# Label the pairs in the annotation view.
+uv run metis-testbed check annotate
+
+# Get the answers of the judge, and compare them with the labels of each person.
+uv run metis-testbed check test-case-judge compare
+```
+
+`compare` asks the judge only about the pairs that have no answer in `<name>.judge.jsonl`, next
+to the queue. A second `compare` makes no model call. The judge uses the judge role of the model
+gateway: `JUDGE_*`, then `OPENAI_*`.
+
+### Judge set
+
+The judge set is in `test-case-judge/`. It has one Specification for each case. Each one starts
+from the reference Specification of the case, selects every Expected Behaviour, and adds
+Personas, Scenarios, Test Cases, and fixtures. Some pairs are bad on purpose.
+`bad-pairs.yaml` names each one, with the question whose answer is no.
+
+Claude Fable 5.2 (`claude-fable-5-2`) wrote the content of the judge set in December 2026. No
+person wrote or reviewed it before the labels. The labels of a person are its validation.
+
+A judge can agree more with text from a model of its own family. The benchmark has a Claude
+judge, so compare its result with the results of the judges from other families.
+
+### Benchmark the Test Case judge
+
+The benchmark checks which method can be the Test Case judge. Each method answers the three
+questions for each pair that at least one annotator labelled. The command scores the answers
+against the labels of each annotator separately, for each question and for the decision to
+accept the pair. A method accepts a pair when it answers yes to the three questions. A person
+accepts a pair when all three labels are yes.
+
+```bash
+uv run metis-testbed check test-case-judge benchmark
+```
+
+`select` then saves the chosen judge as the [selected Test Case judge](#selected-test-case-judge).
+
+| Method | What decides |
+|---|---|
+| Judge GPT-6.1 Sol, Judge Claude Opus 5.5, Judge Gemini 4 Neon | The majority of three calls of the judge on the gateway at the reasoning effort `medium`, for each question. |
+| Majority of the three judges | The majority of the decisions of the three judges with the same prompt. It makes no call. |
+| Decision model gpt-6-luna, gemini-decision-2, and Jev | One call asks the three questions. The probability of yes of each question, at a fitted cut-off. |
+
+The judges are those of the matching benchmark, with the same models, the same tier, and the
+same effort, for [the same reasons](#models). The effort is part of the key of a saved
+answer.
+
+Each method reads the three prompts.
+
+| Prompt | What the model reads |
+|---|---|
+| `rubric` | The rubric with the guidance from before the rules that came from the labels. |
+| `tuned` | The rubric of the table above. |
+| `few-shot` | The `rubric` prompt, with examples from the labels of the other cases. |
+
+The `tuned` prompt has rules that came from all the labels, so its scores are optimistic.
+
+The scores leave one case out. The case of a pair is the Specification that it comes from. For
+each held-out case and each question, the cut-off of a decision model is fitted on the labels of
+the other cases, as for the best threshold. A decision model is not scored when the other cases
+cannot give a cut-off. The few-shot examples come from the other cases and from the labels of
+the annotator that is scored. So the labels of a case never set the cut-off or the examples
+that decide it. An example has the content of the pair and the answers of the person, without
+the notes.
+
+- A judge reads one set of examples. For each question, it has the first pair in queue order
+  that is labelled yes and the first that is labelled no. A pair that is already an example
+  covers each answer that it has, so one pair can serve more than one question. An example
+  shows the three answers of the person.
+- A decision model reads examples in the instructions of each question. Each question has the
+  first pair in queue order that is labelled yes and the first that is labelled no. An example
+  shows the answer of the person to that question only.
+
+For each annotator, the command prints these results for each method and prompt:
+
+- The agreement and Cohen's kappa for each question and for the decision to accept the pair.
+- The agreement to accept the pair, for each case.
+- The bad pairs caught: the labelled bad pairs that get a no to the question that they fail.
+- The cut-offs of each decision model.
+- For each judge, the pairs whose three calls do not all give the same answers, and their share
+  of the pairs.
+- The time and the tokens, with the columns of the [usage table](#usage-and-cost) of the
+  matching benchmark. The seconds are per pair. The time of a pair is the time of all the calls
+  for it, with their retries. A judge makes its three calls one after another. The judges of the
+  majority can run at the same time, so the slowest judge sets the time of the majority. The
+  tokens are the sum over the timed pairs, and the majority has the tokens of its three judges.
+  A decision model gives no tokens. The command runs calls for more than one pair at the same
+  time, so a time also includes the wait at a busy API.
+
+The command prints the results in the terminal only. It writes no report file. The
+[record of the experiment](experiments/test-case-judge.md) gives the structure of the results and
+the main finding.
+
+The keys are the same as for the [matching benchmark](#prompts). A method without its key is
+not scored, and the command says which variable is not set. A method with a pair that has no
+answer is not scored either, and the command shows each failed call. The command exits with
+status `1` when a method is not scored against an annotator.
+
+The answers of each method are saved in
+`packages/testbed/results/test-case-judge-benchmark/<method-id>.answers.json`. Git does not
+track them. Use `--cache` for another folder. The file has `schema_version`, `method`, `model`,
+and `answers`. The key of each answer is the SHA-256 of the model, the effort of a judge, the
+instructions, and the item text that the call sent. The answer has the item id and its calls:
+the answers and the reasons of each call of a judge, or the probability of yes of each question
+of a decision model. Each call also has its `usage`: the seconds that it took, and the tokens of
+a judge call. An answer without `usage` is not timed. A later run calls a model only for a
+request that has no saved answer, so it keeps the saved usage. To time a method again, run it
+with a new `--cache` folder.
+
+### Selected Test Case judge
+
+The selected Test Case judge is the judge that decides Groundedness and Validated Coverage in a
+run. It is one LLM judge of the benchmark with one of its prompts. The majority of the judges and
+the decision models cannot be selected. The file `annotations/test-case-judge.json` keeps the
+judge, and `--test-case-judge` gives a run another file. Git does not track the file, because it
+holds the agreement of the judge on the labels, and the few-shot prompt holds labelled pairs as
+examples. To swap the judge, write a new file. `metis-testbed check test-case-judge select` writes
+it from the labels of one annotator.
+
+The choice can change later. When more pairs are labelled, or a second annotator labels them,
+run the benchmark again on all the labels. Then select the judge again.
+
+```bash
+uv run metis-testbed check test-case-judge select --method <method-id> --prompt <prompt-id> --annotator <name>
+```
+
+`--calls` gives the number of calls for each pair in a run, from 1 to 3. The default is 1.
+
+| Field | Content |
+|---|---|
+| `method` | The id of an LLM judge of the benchmark. |
+| `prompt` | The id of a prompt of the judge. |
+| `model` | The model on the gateway that the judge calls. |
+| `effort` | The reasoning effort of the judge in the benchmark. |
+| `instructions` | The system message that the judge reads. The examples of the `few-shot` prompt come from all the labels of the annotator. |
+| `calls` | The number of calls for each pair. The majority of the calls decides each question. |
+| `queue` | The name of the queue file. |
+| `annotator` | The annotator whose labels selected the judge. |
+| `labelled_pairs` | The number of labelled pairs. |
+| `agreement` | The held-out agreement to accept a pair, in the benchmark. |
+| `kappa` | The held-out Cohen's kappa to accept a pair, in the benchmark. It is none when it is not defined. |
+| `selected_at` | The time of the selection, in UTC. |
+
+The agreement and the kappa come from the held-out cases, so the labels that give the examples
+do not measure them. They use the first `calls` calls of each pair in the benchmark, so they
+measure the judge that a run uses. The command uses the saved answers of the benchmark, and it calls the
+judge only for a pair that has no saved answer.
+
 ## Maintain reference cases
 
 `cases/config.yaml` lists the case folders. Each case README records its sources,
@@ -700,8 +898,8 @@ scope, and review decisions. Keep reference material outside `inputs/`; only the
 prompt and supporting documents go to Wizard. Store generated Specifications in
 `results/`, outside `outputs/reference/`.
 
-Review source coverage, assessable Criteria, and Task links. Different wording and
-Feature groupings can be valid. Record missing input as unresolved. A human must
+Review source coverage, assessable Criteria, and the Expected Behaviours that each Test Case
+names. Different wording and Feature groupings can be valid. Record missing input as unresolved. A human must
 review each product Grader before it is treated as approved. Schema validation
 alone does not establish reference quality.
 

@@ -41,6 +41,8 @@ const state = {
   tab: 0,
   position: 0,
   draft: {},
+  notes: {},
+  otherIssues: "",
   save: { status: "idle", error: "" },
   mapOpen: false,
   help: null,
@@ -265,7 +267,7 @@ function renderContent({ tab, item, steps }) {
   content.scrollTop = 0;
 }
 
-function renderDock({ item, steps, openStep, nextQuestion, saveStatus }) {
+function renderDock({ tab, item, steps, openStep, nextQuestion, saveStatus }) {
   const questions = $("questions");
   questions.replaceChildren();
   for (const step of steps) {
@@ -289,7 +291,14 @@ function renderDock({ item, steps, openStep, nextQuestion, saveStatus }) {
           state.help = state.help === question.id ? null : question.id;
           render();
         });
-        const tip = header.appendChild(node("span", question.detail, "tip"));
+        const tip = header.appendChild(node("div", undefined, "tip"));
+        const rows = tip.appendChild(node("dl"));
+        for (const choice of ANSWERS) {
+          rows.append(node("dt", choice.text), node("dd", question.detail[choice.text.toLowerCase()]));
+        }
+        if (question.detail.notes.length) {
+          tip.appendChild(node("ul")).append(...question.detail.notes.map((text) => node("li", text)));
+        }
         tip.id = `tip.${question.id}`;
         tip.setAttribute("role", "tooltip");
       }
@@ -305,8 +314,53 @@ function renderDock({ item, steps, openStep, nextQuestion, saveStatus }) {
         button.disabled = step !== openStep;
         button.addEventListener("click", () => answer(question.id, choice.value));
       }
+      if (state.draft[question.id] !== false) continue;
+      const reason = group.appendChild(node("div", undefined, "reason"));
+      const input = reason.appendChild(node("textarea"));
+      input.rows = 3;
+      input.dataset.key = JSON.stringify([item.id, question.id, "reason"]);
+      input.value = state.notes[question.id] ?? "";
+      input.placeholder = "Reason (optional)";
+      input.setAttribute("aria-label", "Reason for the no (optional)");
+      input.disabled = step !== openStep;
+      input.addEventListener("input", () => {
+        state.notes[question.id] = input.value;
+      });
+      input.addEventListener("change", () => note(question.id, input.value));
     }
   }
+  questions.append(renderOtherIssues(tab, item));
+  renderStatus(saveStatus);
+}
+
+function renderOtherIssues(tab, item) {
+  const field = node("div", undefined, "other-issues");
+  const label = field.appendChild(node("label", "Other issues with this item (optional)"));
+  const input = field.appendChild(node("textarea"));
+  input.id = "other-issues";
+  label.htmlFor = input.id;
+  input.rows = 3;
+  input.dataset.key = JSON.stringify([item.id, "other-issues"]);
+  input.value = state.otherIssues;
+  input.placeholder = "A problem that no question covers";
+  input.addEventListener("input", () => {
+    state.otherIssues = input.value;
+  });
+  input.addEventListener("change", () => otherIssues(tab, item, input.value));
+  return field;
+}
+
+function otherIssues(tab, item, text) {
+  state.otherIssues = text;
+  // Like a reason, the text is saved with the answers. Before the last answer it waits for them.
+  const show = () => {
+    const current = view();
+    if (current) renderStatus(current.saveStatus);
+  };
+  if (view().steps.every((step) => answered(step, state.draft))) save(tab, item, show);
+}
+
+function renderStatus(saveStatus) {
   const status = SAVE_STATES[saveStatus];
   $("save-status").dataset.status = saveStatus;
   $("save-status").replaceChildren(icon(status.icon), [status.text, state.save.error].filter(Boolean).join(" "));
@@ -333,29 +387,47 @@ function render() {
 function answer(id, value) {
   const { tab, item, steps } = view();
   state.draft[id] = value;
+  if (value) delete state.notes[id];
   state.save = { status: "idle", error: "" };
-  if (steps.every((step) => answered(step, state.draft))) save(tab, item, { ...state.draft });
+  if (steps.every((step) => answered(step, state.draft))) save(tab, item, render);
   else render();
 }
 
-async function save(tab, item, answers) {
+function note(id, text) {
+  const { tab, item, steps } = view();
+  state.notes[id] = text;
+  // A reason changes only the save status. A new dock would take away the button that the person is about to click.
+  const show = () => {
+    const current = view();
+    if (current) renderStatus(current.saveStatus);
+  };
+  if (steps.every((step) => answered(step, state.draft))) save(tab, item, show);
+}
+
+async function save(tab, item, show) {
+  const answers = { ...state.draft };
+  const notes = { ...state.notes };
+  const otherIssues = state.otherIssues.trim();
   state.save = { status: "saving", error: "" };
-  render();
+  show();
   let result = { status: "saved", error: "" };
   try {
     const response = await fetch("/labels", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tab: tab.id, item_id: item.id, annotator: annotator(), answers }),
+      body: JSON.stringify({ tab: tab.id, item_id: item.id, annotator: annotator(), answers, notes, other_issues: otherIssues }),
     });
     if (!response.ok) throw new Error((await response.json()).error);
     tab.answers[item.id] = answers;
+    tab.notes[item.id] = notes;
+    if (otherIssues) tab.other_issues[item.id] = otherIssues;
+    else delete tab.other_issues[item.id];
   } catch (error) {
     result = { status: "failed", error: error.message };
   }
   // The person can open another item before the save ends.
   if (view()?.item === item) state.save = result;
-  render();
+  show();
 }
 
 function selectItem(index) {
@@ -364,6 +436,8 @@ function selectItem(index) {
   if (!item) return;
   state.position = index;
   state.draft = { ...(tab.answers[item.id] ?? {}) };
+  state.notes = { ...(tab.notes[item.id] ?? {}) };
+  state.otherIssues = tab.other_issues[item.id] ?? "";
   state.save = { status: labelled(tab, item) ? "saved" : "idle", error: "" };
   render();
 }

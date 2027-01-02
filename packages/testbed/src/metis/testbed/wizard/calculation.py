@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from itertools import combinations
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
+import typer
 from pydantic import BaseModel
 
-from metis.testbed.wizard.contracts import SpecificationScores
+from metis.testbed.wizard.contracts import SpecificationQuality, SpecificationScores
 from metis.testbed.wizard.embeddings import (
     BehaviourText,
     CachedSimilarity,
@@ -17,11 +18,26 @@ from metis.testbed.wizard.embeddings import (
     text_hash,
 )
 from metis.testbed.wizard.scoring import compare_specifications
+from metis.testbed.wizard.specification_quality import (
+    QUALITY_HEADINGS,
+    QUALITY_NOTE,
+    cache_vectors,
+    quality_cells,
+    specification_quality,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
     from metis.core.specification import Specification
     from metis.testbed.wizard.contracts import ItemMatch
     from metis.testbed.wizard.embeddings import TextEmbedder
+
+    QualityJudge = Callable[
+        [Mapping[str, tuple[Specification, SpecificationQuality]]],
+        dict[str, SpecificationQuality],
+    ]
+    """Add the scores of the Test Case judge to each quality, by its name."""
 
 
 TESTBED_ROOT = Path(__file__).resolve().parents[4]
@@ -80,6 +96,11 @@ class FolderScores(BaseModel):
     pair_scope: str = "All distinct behaviour pairs within each specification, including pairs across features."
     scores: SpecificationScores | None
     behaviour_analysis: dict[BehaviourText, BehaviourAnalysis]
+    quality: SpecificationQuality | None = None
+    """The Specification quality of the scored Specification. None in a file that
+    was saved without it."""
+    reference_quality: SpecificationQuality | None = None
+    """The Specification quality of the reference, when one is given."""
 
 
 def _matrix(
@@ -148,13 +169,15 @@ def calculate_scores(
     reference: Path | None = None,
     embedder: TextEmbedder | None = None,
     report_directory: Path | None = None,
+    judge: QualityJudge | None = None,
 ) -> FolderScores:
-    """Score one folder, or compare it with an explicitly supplied reference."""
-    embedded = ensure_embeddings(
-        path, embedder=embedder, include_metrics=reference is not None
-    )
+    """Score one folder, or compare it with an explicitly supplied reference.
+
+    `judge`, when given, adds Groundedness and Validated Coverage.
+    """
+    embedded = ensure_embeddings(path, embedder=embedder)
     baseline = (
-        ensure_embeddings(reference, embedder=embedder, include_metrics=True)
+        ensure_embeddings(reference, embedder=embedder)
         if reference is not None
         else embedded
     )
@@ -178,6 +201,26 @@ def calculate_scores(
             if scores is not None
             else BehaviourAnalysis(reference=matrix)
         )
+    qualities = {
+        "scored": (
+            embedded.specification,
+            specification_quality(
+                embedded.specification, cache_vectors(embedded.cache)
+            ),
+        )
+    }
+    if reference is not None:
+        qualities["reference"] = (
+            baseline.specification,
+            specification_quality(
+                baseline.specification, cache_vectors(baseline.cache)
+            ),
+        )
+    quality = (
+        {name: scored for name, (_, scored) in qualities.items()}
+        if judge is None
+        else judge(qualities)
+    )
     result = FolderScores(
         specification=str(embedded.path),
         specification_hash=text_hash(embedded.path.read_text(encoding="utf-8")),
@@ -189,6 +232,8 @@ def calculate_scores(
         endpoint_hash=embedded.cache.endpoint_hash,
         scores=scores,
         behaviour_analysis=analyses,
+        quality=quality["scored"],
+        reference_quality=quality.get("reference"),
     )
     destination = report_directory or score_directory(embedded.path)
     destination.mkdir(parents=True, exist_ok=True)
@@ -198,6 +243,31 @@ def calculate_scores(
     )
     report.with_suffix(".scores.md").write_text(render_scores(result), encoding="utf-8")
     return result
+
+
+def _quality_lines(
+    qualities: list[tuple[str, SpecificationQuality]],
+    value: Callable[[float | None], str],
+) -> list[str]:
+    return [
+        "",
+        "## Specification quality",
+        "",
+        QUALITY_NOTE,
+        "",
+        f"| Specification | {' | '.join(QUALITY_HEADINGS)} |",
+        f"|---|{'---:|' * len(QUALITY_HEADINGS)}",
+        *(
+            f"| {name} | {' | '.join(quality_cells(quality, value))} |"
+            for name, quality in qualities
+        ),
+        "",
+        *(
+            f"- {name}: {field} is not computed. {reason}"
+            for name, quality in qualities
+            for field, reason in quality.not_computed.items()
+        ),
+    ]
 
 
 def render_scores(result: FolderScores) -> str:
@@ -232,6 +302,16 @@ def render_scores(result: FolderScores) -> str:
             lines.append(
                 f"| {level} | {value(score.similarity)} | {value(score.coverage)} | {value(score.precision)} |"
             )
+    qualities = [
+        (name, quality)
+        for name, quality in (
+            ("Scored", result.quality),
+            ("Reference", result.reference_quality),
+        )
+        if quality is not None
+    ]
+    if qualities:
+        lines += _quality_lines(qualities, value)
     for version, analysis in result.behaviour_analysis.items():
         lines += [
             "",
@@ -300,11 +380,49 @@ def render_scores(result: FolderScores) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
-def main(path: Path, reference: Path | None = None) -> None:
+def main(
+    path: Path,
+    reference: Path | None = None,
+    judge: Annotated[
+        Path | None,
+        typer.Option(
+            "--test-case-judge",
+            dir_okay=False,
+            help="File of the Test Case judge that decides Groundedness and "
+            "Validated Coverage. The default is annotations/test-case-judge.json. "
+            "Neither is computed when the file does not exist.",
+        ),
+    ] = None,
+) -> None:
     """Calculate scores from PATH; compare outputs only with --reference."""
-    from metis.core.console import console
+    import os
+    from functools import partial
 
-    result = calculate_scores(path, reference=reference)
+    from metis.core.console import console
+    from metis.core.model_settings import load_env
+    from metis.testbed.wizard.test_case_judge.selection import (
+        JUDGE_PATH,
+        read_selected_judge,
+    )
+    from metis.testbed.wizard.test_case_judge.verdicts import (
+        JUDGE_ANSWERS,
+        judge_qualities,
+    )
+
+    load_env()
+    selected = read_selected_judge(judge or JUDGE_PATH)
+    result = calculate_scores(
+        path,
+        reference=reference,
+        judge=None
+        if selected is None
+        else partial(
+            judge_qualities,
+            judge=selected,
+            cache_dir=RESULTS_ROOT / JUDGE_ANSWERS,
+            env=os.environ,
+        ),
+    )
     specification = Path(result.specification)
     report = (
         score_directory(specification) / specification.with_suffix(".scores.md").name
@@ -313,6 +431,4 @@ def main(path: Path, reference: Path | None = None) -> None:
 
 
 if __name__ == "__main__":
-    import typer
-
     typer.run(main)
