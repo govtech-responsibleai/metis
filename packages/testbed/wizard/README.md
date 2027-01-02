@@ -72,14 +72,27 @@ them in `run.json` and `report.md`. A score that cannot be computed shows "not c
 run says why. Without a selected judge, the run reports no Validated Coverage, no Groundedness,
 and no Specification quality value.
 
+To compute the Specification quality of a saved run again, run `metis-testbed eval quality` on
+the folder of the run. Do this after a new judge is selected, or after a score changes. The
+command uses the saved embeddings and the saved answers of the judge, so only a new text or a new
+pair makes a call. It reads the reference that the saved scores of each case name, as the
+reference is now. It writes `specification-quality.json` in the folder of the run, with the judge
+that it used, and `run.json` stays as the run saved it:
+
+```bash
+uv run metis-testbed eval quality packages/testbed/results/<target>/<version>/<run-id>
+```
+
 To score one saved Specification, for example a reference, run `metis-testbed eval score` on
-it. The report under `packages/testbed/results/scores/` has the same table. This command does not
-call the Test Case judge, so its table has no Validated Coverage, no Groundedness, and no
-Specification quality value:
+it. The report under `packages/testbed/results/scores/` has the same table:
 
 ```bash
 uv run metis-testbed eval score packages/testbed/wizard/cases/<case>/outputs/reference/specification.yaml
 ```
+
+Both commands read the selected Test Case judge, and `--test-case-judge` gives them another
+file. The judge makes three calls for each pair, and a Specification of the Wizard can have more than
+a hundred pairs. The prices of the models are in "Usage and cost".
 
 A reference is the target that the Wizard tries to reach, so its scores are a baseline for the
 scores of a generated Specification. A low score of a reference is a reason to review it. It
@@ -97,7 +110,7 @@ packages/testbed/src/metis/testbed/wizard/    The code that tests Wizard: the co
 
 packages/testbed/wizard/                      The data of the Wizard testbed. No code imports it.
     cases/                                    The cases, each with its two initial inputs and its reference Specification.
-    experiments/                              What each experiment runs, and its results.
+    experiments/                              What each measure means, and what each experiment runs.
     annotations/                              The human labels. Git ignores them.
     reviewer/                                 The local page to review the cases.
 
